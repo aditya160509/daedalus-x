@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Metric } from "@/components/ui/primitives";
 
-export function repeatNoise(values: number[]) {
+function repeatNoise(values: number[]) {
   if (values.length < 3 || values.length > 100 || values.some((v) => !Number.isFinite(v) || v <= 0))
     return null;
   const mean = values.reduce((a, b) => a + b, 0) / values.length;
