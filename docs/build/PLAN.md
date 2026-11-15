@@ -161,7 +161,7 @@ Source tags on every number: measured, simulated, estimated, synthetic. Race and
 - [x] ✅ Nearest-limit list and chart with unit filter.
 - [x] ✅ Manufacturing-spread pass probability per rule.
 - [x] ✅ Margin bars with ±1σ bands and percent-of-span margins, ordered by points at risk.
-- [ ] 🟨 Rule coverage reconciled with the regulation text. The YAML has 79 entries; the recount is pending. `data`
+- [x] ✅ Rule coverage reconciled with the regulation text: 80 entries cover the 77 penalised clauses of T3 to T10 (T7.5 split front and rear, plus the two T2.7.1 notes). Classes, penalties, the T2.5.2 and C4.5 lists match. See `references/FORGE-RULE-RECOUNT.md`. `data`
 - [x] ✅ Feasible frontier across imported CAD samples. `mid`
 - [ ] ⬜ Wall thickness, chamber holes, full section chord, halo comparison. `mid`
 - [x] ✅ Inspection log with physical builds, part identity, rule revision, instrument, operator, raw values and operator verdict. `mid`
@@ -283,7 +283,7 @@ Taken from the TODO.md review (2026-11-04). Headline claim: "we optimise expecte
 - [x] ✅ **Why this recommendation.** ORACLE shows its reasons in one line: length-scale importance, EI, uncertainty and nearest rule risk. `easy`
 - [ ] ⬜ **One status badge everywhere:** legal + accepted CFD + calibrated race model, as a filter across Design, ORACLE, Race and FORGE. `mid`
 - [ ] ⬜ **Rule-versioned points engine.** Race-mode switch (automatic vs manual reaction). Every scoring rule stored as data with its clause number, with the C9.1/C9.4 and C9.6/C9.7.2 contradictions flagged. Property-test ties and the 3rd/4th-place cliff. Show the ms→points exchange rate next to ms/g. `mid`
-- [ ] ⬜ **Class-aware FORGE:** General / Safety / Performance class, rectifiable-at-half-penalty flag, per-car or per-wheel multiplicity, gauge guard band so margin means margin after tool error. Performance failure = ineligible for Fastest Car and Best Engineered Car. `mid`
+- [x] ✅ **Class-aware FORGE:** General / Safety / Performance totals, half penalty for rectified C4.5 faults, per-wheel, per-axle and per-car charging, a declared gauge guard band, the T7.4/T7.5 one-wheel reclassification, and award eligibility with the knock-out round-one cap (`forge_class.py`, `/v1/forge/classes`, Design › Classes). Guard band default is an estimate. `mid`
 - [x] ✅ **Regulation proof-load presets in Strength:** 100 g wheel, 1 kg halo, 200 g tether guide; plus launch and stopping dynamic loads. `easy`
 - [ ] ⬜ **Design-for-manufacture panel:** draft and undercut detection, minimum internal radius vs cutter, 3-axis reach, minimum feature size, model-block containment (trimesh / manifold3d). Extends the open wall-thickness and CNC-reach items. `hard`
 - [ ] ⬜ **Turbulence model-form uncertainty:** SST vs transition (kOmegaSSTLM) vs laminar spread as a Cd error bar (wings at Re 3e4–1e5). Needs runs. `data`

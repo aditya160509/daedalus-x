@@ -3,14 +3,14 @@
 Generated from `PLAN.md` by `scripts/board.py` on every commit. Do not edit by hand:
 tick the item in PLAN.md instead.
 
-**Whole plan: 110/168 done (65%).**
+**Whole plan: 112/168 done (67%).**
 
 | Group | Done | Open |
 |---|---|---|
 | Easy (10-30 min each) | 14 | 5 |
-| Medium (1-2 h each) | 19 | 22 |
+| Medium (1-2 h each) | 20 | 21 |
 | Hard (3-8 h each) | 0 | 11 |
-| Needs CFD runs or real measurements | 0 | 20 |
+| Needs CFD runs or real measurements | 1 | 19 |
 
 ## Easy (10-30 min each)
 
@@ -44,7 +44,6 @@ tick the item in PLAN.md instead.
 - [ ] **Counterfactual decision record.** Save one comparison of what lowest-Cd would choose against what the points-aware engine chooses, with signed deltas (CdA, mass, margins, time, points) and the reason. This is the smallest useful decision log. _(5b. Innovation backlog (researched 2026-11-04))_
 - [ ] **One status badge everywhere:** legal + accepted CFD + calibrated race model, as a filter across Design, ORACLE, Race and FORGE. _(5b. Innovation backlog (researched 2026-11-04))_
 - [ ] **Rule-versioned points engine.** Race-mode switch (automatic vs manual reaction). Every scoring rule stored as data with its clause number, with the C9.1/C9.4 and C9.6/C9.7.2 contradictions flagged. Property-test ties and the 3rd/4th-place cliff. Show the ms→points exchange rate next to ms/g. _(5b. Innovation backlog (researched 2026-11-04))_
-- [ ] **Class-aware FORGE:** General / Safety / Performance class, rectifiable-at-half-penalty flag, per-car or per-wheel multiplicity, gauge guard band so margin means margin after tool error. Performance failure = ineligible for Fastest Car and Best Engineered Car. _(5b. Innovation backlog (researched 2026-11-04))_
 - [ ] **Car A/B nomination and reaction advisor:** paired-timing posterior, ex-Gaussian reaction fit (scipy `exponnorm`), earlier reaction vs false-start (−2.5 pts) trade-off. _(5b. Innovation backlog (researched 2026-11-04))_
 - [ ] Race replay: 8 mini sectors with live sector colours and sector deltas. _(5c. Added from the full doc sweep (2026-11-05))_
 - [ ] Compatible replay overlays: only compare runs with matching track and model. _(5c. Added from the full doc sweep (2026-11-05))_
@@ -73,6 +72,7 @@ tick the item in PLAN.md instead.
 - [x] Interactive per-rule dimensional what-if and signed headroom. _(3.6 FORGE (India rules, in app))_
 - [x] Source-linked engineering decision log with existing candidate and support record IDs. _(3.8 Records, quality and operations)_
 - [x] **A/B design comparison:** matched accepted CFD and CAD hashes, shared TITAN assumptions, common rule margins and paired finish-time uncertainty. _(5b. Innovation backlog (researched 2026-11-04))_
+- [x] **Class-aware FORGE:** General / Safety / Performance totals, half penalty for rectified C4.5 faults, per-wheel, per-axle and per-car charging, a declared gauge guard band, the T7.4/T7.5 one-wheel reclassification, and award eligibility with the knock-out round-one cap (`forge_class.py`, `/v1/forge/classes`, Design › Classes). Guard band default is an estimate. _(5b. Innovation backlog (researched 2026-11-04))_
 - [x] **Race-objective optimiser benchmark:** equal-budget GP/EI versus random search, with regret against the finite TITAN grid. _(5b. Innovation backlog (researched 2026-11-04))_
 - [x] **Value-of-information test planner:** choose tests that reduce local timing-driven points uncertainty using a declared scoring slope. _(5b. Innovation backlog (researched 2026-11-04))_
 - [x] **Frozen demo mode:** browser-cached summaries of designs, accepted CFD and saved calibration. No solver or WebGL is used in the demo view. _(5b. Innovation backlog (researched 2026-11-04))_
@@ -99,7 +99,6 @@ tick the item in PLAN.md instead.
 - [ ] Accepted current-car baseline, three-mesh GCI, physical correlation. _(3.2 Wind Tunnel and CFD)_
 - [ ] Adjoint tooling exists. Accepted adjoint sensitivity map and constrained updates do not. _(3.4 ORACLE and closed loop)_
 - [ ] Repeat-run control chart and gauge R&R. _(3.5 Calibration and physical tests)_
-- [ ] Rule coverage reconciled with the regulation text. The YAML has 79 entries; the recount is pending. _(3.6 FORGE (India rules, in app))_
 - [ ] Predicted versus measured load-test chart. _(3.7 Structure (strength))_
 - [ ] Grouped browser, keyboard, download and responsive review at 1440, 1024 and 375 px. _(3.8 Records, quality and operations)_
 - [ ] 8. Screenshot at 1440, compare with Linear and Vercel, fix anything louder than them. _(5. UI redo plan (from UI-REDO.md))_
@@ -114,3 +113,4 @@ tick the item in PLAN.md instead.
 - [ ] Load tests: measured deflection and failure load to compare with the beam FEM. _(7. Real-data needs)_
 - [ ] Rule text: the official India rule pages, to reconcile the 79 YAML rule entries. _(7. Real-data needs)_
 - [ ] Race-day timing: a live or recorded event ledger for calibration and the stadium view. _(7. Real-data needs)_
+- [x] Rule coverage reconciled with the regulation text: 80 entries cover the 77 penalised clauses of T3 to T10 (T7.5 split front and rear, plus the two T2.7.1 notes). Classes, penalties, the T2.5.2 and C4.5 lists match. See `references/FORGE-RULE-RECOUNT.md`. _(3.6 FORGE (India rules, in app))_

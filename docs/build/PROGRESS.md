@@ -175,3 +175,15 @@ difference in ms, alpha and target power, it returns the smallest N whose noncen
 the target, with power at N and N−1, or an explicit out-of-bounds reason instead of a rounded
 number. UI adds the effect field and required-pairs metric. Tests cover minimality, N−1 failure and
 out-of-bounds cases. Field validation with real paired runs remains. Evidence: `evidence/F08.md`.
+
+## Class-aware FORGE and rule recount — 2026-11-15
+
+Added `forge_class.py`: every India NF check now carries its class, rectify flag, penalty basis
+(car, wheel, axle, each) and instance count from the rulebook. `class_summary` totals points by
+class across both judged cars, halves rectifiable Safety faults (C4.5), treats a margin inside the
+declared tool error as exposed, and reports Fastest Car / Best Engineered Car eligibility and the
+knock-out round-one cap (C3.6.2). `class_risk` gives the analytic expected penalty and legality
+under a declared process sigma, including the T7.4/T7.5 one-wheel reclassification. API
+`/v1/forge/classes`; UI Design › Classes. The rulebook was recounted against the regulation text:
+80 entries, all classes and penalties match (`references/FORGE-RULE-RECOUNT.md`). The guard band
+default (0.1 mm) is an estimate, not a regulation value. Browser check of the new tab remains.

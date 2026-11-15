@@ -8,11 +8,13 @@ import math
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Literal
+from typing import Literal, cast
 
 import yaml
 
 State = Literal["pass_cad_only", "at_risk", "fail_cad", "manual_review"]
+RuleClass = Literal["general", "safety", "performance"]
+Per = Literal["car", "wheel", "axle", "each"]
 AT_RISK_MM = 1.0  # within 1 mm of a limit is flagged amber: CAD and the build differ by about this
 PLANE_OFFSET_MM = 16.0  # reference planes A and B sit 16.0 mm beyond the axle centre lines (T1.17)
 WHEEL_SOLID_TOLERANCE = 0.03  # a wheel solid spans the wheel diameter in z within 3 percent
@@ -36,6 +38,12 @@ class Check:
     # Axis of the measured span when one is defined; None means the CAD overlay must not draw a
     # dimension line because the measure has no single feature axis.
     axis: str | None = None
+    # Class-aware fields (T2.4, T2.5.1, C4.5); the defaults keep hand-built checks valid.
+    rule_class: RuleClass = "general"
+    rectify: bool = False  # on the C4.5 list: fixed in the service session for half the penalty
+    per: Per = "car"  # what one penalty is charged for
+    count: int = 1  # instances on one car that this entry covers; a minimum when per is "each"
+    one_wheel_general: bool = False  # T7.4, T7.5: one wheel outside is reclassified as General
 
 
 def load_rulebook(path: Path) -> dict[str, object]:
@@ -273,6 +281,35 @@ def penalty_terms(penalty: str) -> tuple[float, str | None] | None:
     return float(match.group(1)), match.group(2)
 
 
+def penalty_per(penalty: str) -> Per:
+    """What one penalty is charged for, read from the rulebook penalty text."""
+    text = penalty.lower()
+    if "per wheel" in text:
+        return "wheel"
+    if "per axle" in text:
+        return "axle"
+    if "each" in text or "per component" in text:
+        return "each"
+    return "car"
+
+
+def _class_fields(rule: dict[str, object]) -> tuple[RuleClass, bool, Per, int, bool]:
+    """Class, rectify flag, penalty basis, instance count and the one-wheel flag of a rule."""
+    rule_class = str(rule.get("class", "general"))
+    if rule_class not in ("general", "safety", "performance"):
+        raise ValueError(f"rule {rule['id']} has unknown class {rule_class!r}")
+    count = rule.get("count", 1)
+    if not isinstance(count, int) or isinstance(count, bool) or count < 1:
+        raise ValueError(f"rule {rule['id']} count must be a positive whole number")
+    return (
+        cast(RuleClass, rule_class),
+        bool(rule.get("rectify", False)),
+        penalty_per(str(rule["penalty"])),
+        count,
+        bool(rule.get("one_wheel_general", False)),
+    )
+
+
 def points_at_risk(checks: list[Check]) -> PointsAtRisk:
     """Sum the penalties the CAD checks say are being lost now and those at risk of being lost."""
     failing = at_risk = 0.0
@@ -330,6 +367,7 @@ def run_checks(rulebook: dict[str, object], geometry: dict[str, object]) -> list
                     (),
                     r.get("note", "measure on the car"),
                     None,
+                    *_class_fields(r),
                 )
             )
             continue
@@ -358,6 +396,7 @@ def run_checks(rulebook: dict[str, object], geometry: dict[str, object]) -> list
                 parts,
                 r.get("note", ""),
                 _measure_axis(str(r["measure"])),
+                *_class_fields(r),
             )
         )
     return checks

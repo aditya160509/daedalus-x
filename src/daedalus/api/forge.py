@@ -10,7 +10,7 @@ from pathlib import Path
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 
-from daedalus import forge, forge_probability
+from daedalus import forge, forge_class, forge_probability
 from daedalus.api.engineering import data_root
 
 router = APIRouter(prefix="/v1/forge", tags=["forge"])
@@ -116,6 +116,41 @@ def frontier_samples(design: str, rulebook: str = DEFAULT_RULEBOOK) -> dict[str,
         "rules": len(basis),
         "excluded": skipped,
         "outside_sample_limit": max(0, len(others) - 39),
+    }
+
+
+@router.get("/classes")
+def classes(
+    design: str,
+    rulebook: str = DEFAULT_RULEBOOK,
+    guard_mm: float = forge_class.DEFAULT_GUARD_BAND["mm"],
+    sigma_mm: float = 0.05,
+    cars: int = forge_class.CARS_JUDGED,
+) -> dict[str, object]:
+    """Class-aware view: points by class, rectification, award eligibility and guard band."""
+    path = _rulebook_path(rulebook)
+    book = forge.load_rulebook(path)
+    results = forge.check_design(_design_dir(design), path)
+    guard = {**forge_class.DEFAULT_GUARD_BAND, "mm": guard_mm}
+    try:
+        summary = forge_class.class_summary(results, guard_band=guard, cars=cars)
+    except forge_class.ForgeClassError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    try:
+        risk: dict[str, object] | None = forge_class.class_risk(
+            results, sigma_mm=sigma_mm, guard_band=guard, cars=cars
+        ).to_mapping()
+    except forge_class.ForgeClassError as exc:
+        if "no rule has a CAD value" not in str(exc):
+            raise HTTPException(422, str(exc)) from exc
+        risk = None  # nothing measurable yet: the summary still lists every rule for review
+    return {
+        "design": design,
+        "rulebook": rulebook,
+        "revision": book["revision"],
+        "provenance": "estimated",
+        "summary": summary.to_mapping(),
+        "risk": risk,
     }
 
 

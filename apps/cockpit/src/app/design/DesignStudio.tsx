@@ -6,6 +6,7 @@ import { Save } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { LegalPanel } from "@/components/pitwall/LegalPanel";
+import { ClassPanel } from "@/components/pitwall/ClassPanel";
 import { FrontierPanel } from "@/components/pitwall/FrontierPanel";
 import { StrengthPanel } from "@/components/strength/StrengthPanel";
 import { useTab, WorkspaceTabs } from "@/components/shell/WorkspaceTabs";
@@ -20,6 +21,7 @@ const TABS = [
   { id: "inspect", label: "Inspect" },
   { id: "rules", label: "Rules" },
   { id: "frontier", label: "Limits" },
+  { id: "classes", label: "Classes" },
   { id: "strength", label: "Strength" },
 ] as const;
 
@@ -224,6 +226,11 @@ function Studio({
         {tab === "frontier" && (
           <div className="mx-auto h-full max-w-4xl p-3 [&>section]:h-full">
             <FrontierPanel design={current === BLANK ? undefined : current} onFocus={focus} />
+          </div>
+        )}
+        {tab === "classes" && (
+          <div className="mx-auto h-full max-w-5xl p-3 [&>section]:h-full">
+            <ClassPanel design={current === BLANK ? undefined : current} />
           </div>
         )}
         {tab === "rules" && (
