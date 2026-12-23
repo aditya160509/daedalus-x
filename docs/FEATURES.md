@@ -9,7 +9,6 @@ In build order. Reasons and sources are in [RESEARCH.md](RESEARCH.md).
 - [ ] 142. PiSim benchmark: test our race model on PiSim's public 7 cars and 55 runs.
 - [ ] 103. Accepted CFD only: stop rejected or fake CFD from teaching ORACLE.
 - [ ] 105. Points engine: score by season, with automatic or manual launch.
-- [ ] 104. Smarter FORGE: use the right penalty for each rule class, including half-penalty fixes.
 - [ ] 107. Wall thickness: check the 3.5 mm body minimum.
 - [ ] 106. Car A/B advisor: connect the existing car chooser (82) to the app and add reaction advice.
 - [ ] 149. Is it really faster?: show the chance that a gain is real and how many more runs would prove it.
@@ -124,6 +123,7 @@ The code exists. The app has not been fully checked in a browser, and ORACLE sti
 
 - [x] 101. Points-aware optimiser: picks the design with the most expected points.
 - [x] 102. Decision record: shows what lowest drag would pick, and the points difference.
+- [x] 104. Rule classes: the right penalty for each rule class, half-penalty fixes and award eligibility (Jainam K).
 - [x] 137. Wheel spin: the energy used to spin the wheels is in the race model (0 until a wheel is measured).
 - [x] 143. Prediction league: scores every sealed prediction against its first measured run.
 - [x] 144. Real rival times: the points panel can use the World Finals 2026 field.

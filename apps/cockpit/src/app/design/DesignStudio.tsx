@@ -6,6 +6,7 @@ import { FloppyDisk as Save } from "@phosphor-icons/react";
 import { useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { LegalPanel } from "@/components/pitwall/LegalPanel";
+import { ClassPanel } from "@/components/pitwall/ClassPanel";
 import { FrontierPanel } from "@/components/pitwall/FrontierPanel";
 import { StrengthPanel } from "@/components/strength/StrengthPanel";
 import { useTab, WorkspaceTabs } from "@/components/shell/WorkspaceTabs";
@@ -21,6 +22,7 @@ const TABS = [
   { id: "inspect", label: "Inspect" },
   { id: "rules", label: "Rules" },
   { id: "frontier", label: "Limits" },
+  { id: "classes", label: "Classes" },
   { id: "strength", label: "Strength" },
 ] as const;
 
@@ -220,6 +222,7 @@ function Studio({
         {tab === "frontier" && (
           <FrontierPanel design={current === BLANK ? undefined : current} onFocus={focus} />
         )}
+        {tab === "classes" && <ClassPanel design={current === BLANK ? undefined : current} />}
         {tab === "rules" && (
           <LegalPanel design={current === BLANK ? undefined : current} onFocus={focus} />
         )}

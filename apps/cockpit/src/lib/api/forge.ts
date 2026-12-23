@@ -157,3 +157,79 @@ export const getForgeRisk = (design: string, sigma_mm: number) =>
     method: "POST",
     body: JSON.stringify({ design, sigma_mm }),
   });
+
+const RuleClass = z.enum(["general", "safety", "performance"]);
+const ForgeClassRow = z.object({
+  rule_id: z.string(),
+  name: z.string(),
+  page: z.number(),
+  rule_class: RuleClass,
+  state: z.enum(["pass_cad_only", "at_risk", "guard_band", "fail_cad", "manual_review"]),
+  unit: z.string(),
+  margin: z.number().nullable(),
+  guard_band: z.number(),
+  guarded_margin: z.number().nullable(),
+  per: z.enum(["car", "wheel", "axle", "each"]),
+  count: z.number(),
+  count_is_minimum: z.boolean(),
+  rectify: z.boolean(),
+  points: z.number().nullable(),
+  points_if_rectified: z.number().nullable(),
+});
+const ForgeClasses = z.object({
+  design: z.string(),
+  revision: z.string(),
+  provenance: z.literal("estimated"),
+  summary: z.object({
+    cars: z.number(),
+    guard_band: z.record(z.string(), z.number()),
+    rows: z.array(ForgeClassRow),
+    classes: z.array(
+      z.object({
+        rule_class: RuleClass,
+        rules: z.number(),
+        failing: z.number(),
+        inside_guard_band: z.number(),
+        at_risk: z.number(),
+        manual_review: z.number(),
+        failing_points: z.number(),
+        failing_points_if_rectified: z.number(),
+        exposed_points: z.number(),
+      }),
+    ),
+    failing_points: z.number(),
+    failing_points_if_rectified: z.number(),
+    exposed_points: z.number(),
+    allocation_points: z.number(),
+    points_kept: z.number(),
+    points_kept_if_rectified: z.number(),
+    award_eligibility: z.enum(["ineligible", "no_cad_failure"]),
+    performance_failures: z.array(z.string()),
+    performance_rules_unverified: z.number(),
+    knockout_round_one_only: z.boolean(),
+    safety_failures: z.array(z.string()),
+    rectifiable_failures: z.array(z.string()),
+    unquantified_rules: z.array(z.string()),
+    assumptions: z.array(z.string()),
+  }),
+  risk: z
+    .object({
+      sigma_mm: z.number(),
+      car_legal_probability: z.number(),
+      team_legal_probability: z.number(),
+      car_performance_compliant_probability: z.number(),
+      knockout_round_one_only_probability: z.number(),
+      expected_points: z.number(),
+      expected_points_if_rectified: z.number(),
+      expected_points_by_class: z.record(z.string(), z.number()),
+      excluded_rules: z.number(),
+      assumptions: z.array(z.string()),
+    })
+    .nullable(),
+});
+export type ForgeClasses = z.infer<typeof ForgeClasses>;
+export const getForgeClasses = (design: string, guardMm: number, sigmaMm: number, cars: number) =>
+  request(
+    `/v1/forge/classes?design=${encodeURIComponent(design)}&guard_mm=${guardMm}&sigma_mm=${sigmaMm}&cars=${cars}`,
+    ForgeClasses,
+  );
