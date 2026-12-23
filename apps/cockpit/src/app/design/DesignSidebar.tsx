@@ -4,7 +4,7 @@ import { Eye, EyeOff, Focus, Search } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Button, Panel } from "@/components/ui/primitives";
 import { matchCadPart, notWatertight } from "@/components/viewer/design/designMath";
-import type { DesignGeometry, DesignSummary } from "@/lib/api";
+import { type DesignGeometry, type DesignSummary } from "@/lib/api/design";
 import type { LoadedModel } from "@/lib/gltf";
 import { cn } from "@/lib/utils";
 

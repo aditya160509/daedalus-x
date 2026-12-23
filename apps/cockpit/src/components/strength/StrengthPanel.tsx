@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/primitives";
 import { Button } from "@/components/ui/button";
 import { DataTable, type DataColumn } from "@/components/ui/data-table";
-import { getBeamMaterials, solveBeam, type BeamRequest, type BeamResult } from "@/lib/api";
+import { getBeamMaterials, solveBeam, type BeamRequest, type BeamResult } from "@/lib/api/analysis";
 import { useDebouncedValue } from "@/lib/useDebouncedValue";
 import { LoadComparison } from "./LoadComparison";
 import { BeamPlots } from "./BeamPlots";

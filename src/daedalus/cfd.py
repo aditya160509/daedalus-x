@@ -20,6 +20,8 @@ from typing import TYPE_CHECKING, Any, Literal
 
 import numpy as np
 
+from daedalus.dynamics import RHO_AIR
+
 if TYPE_CHECKING:
     from daedalus.geometry import Axle
 
@@ -55,7 +57,7 @@ ASSUMPTIONS = (
 class CaseConfig:
     speed_m_s: float = 20.0
     nu_m2_s: float = 1.5e-5
-    rho_kg_m3: float = 1.204
+    rho_kg_m3: float = RHO_AIR
     base_cell_m: float = 0.02
     domain_cell_m: float | None = None
     surface_level: tuple[int, int] = (4, 5)

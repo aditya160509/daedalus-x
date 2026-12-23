@@ -3,41 +3,24 @@
 from __future__ import annotations
 
 import json
-import os
-import re
 import subprocess
 import tempfile
 import threading
 from pathlib import Path
 from typing import Any
 
-import numpy as np
-from fastapi import APIRouter, HTTPException, Query, Request
+from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel
-from starlette.concurrency import run_in_threadpool
 
+from daedalus.api._shared import downsample, safe_dir
 from daedalus.cfd import OPENFOAM_LAUNCHER, CfdError, read_dat
+from daedalus.paths import data_root
 
 router = APIRouter(prefix="/v1", tags=["engineering"])
 
-_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,80}$")
 MAX_HISTORY_POINTS = 600
 _FIELD_EXPORT_LOCK = threading.Lock()  # native field reads are memory-heavy
-
-
-def data_root() -> Path:
-    default = Path(__file__).resolve().parents[3] / "data"
-    return Path(os.environ.get("DAEDALUS_DATA", default))
-
-
-def _safe_dir(kind: str, item_id: str) -> Path:
-    if not _ID.match(item_id):
-        raise HTTPException(400, f"invalid {kind} id")
-    path = (data_root() / kind / item_id).resolve()
-    if path.parent != (data_root() / kind).resolve() or not path.is_dir():
-        raise HTTPException(404, f"{kind[:-1]} {item_id!r} not found")
-    return path
 
 
 class DesignSummary(BaseModel):
@@ -77,7 +60,7 @@ def list_designs() -> list[DesignSummary]:
 
 @router.get("/designs/{design_id}/display.glb")
 def design_glb(design_id: str) -> FileResponse:
-    path = _safe_dir("designs", design_id) / "display.glb"
+    path = safe_dir("designs", design_id) / "display.glb"
     if not path.exists():
         raise HTTPException(404, "display model not generated")
     return FileResponse(path, media_type="model/gltf-binary")
@@ -109,7 +92,7 @@ class DesignGeometry(BaseModel):
 @router.get("/designs/{design_id}/geometry.json", response_model=DesignGeometry)
 def design_geometry(design_id: str) -> DesignGeometry:
     """Full import record, including per-part volume and watertight warnings."""
-    path = _safe_dir("designs", design_id) / "geometry.json"
+    path = safe_dir("designs", design_id) / "geometry.json"
     if not path.exists():
         raise HTTPException(404, "geometry record not found")
     try:
@@ -134,12 +117,6 @@ class CfdRunDetail(BaseModel):
     provenance: str = "simulated"
 
 
-def _downsample(n: int) -> np.ndarray:
-    if n <= MAX_HISTORY_POINTS:
-        return np.arange(n)
-    return np.unique(np.linspace(0, n - 1, MAX_HISTORY_POINTS).round().astype(int))
-
-
 def _series(path: Path | None, columns: list[str]) -> Series | None:
     if path is None or not path.exists():
         return None
@@ -147,7 +124,7 @@ def _series(path: Path | None, columns: list[str]) -> Series | None:
         names, data = read_dat(path)
     except (CfdError, OSError, ValueError, IndexError):  # a history file being written mid-read
         return None
-    idx = _downsample(len(data))
+    idx = downsample(len(data), MAX_HISTORY_POINTS)
     vals: dict[str, list[float]] = {}
     for c in columns:
         if c in names:
@@ -185,7 +162,7 @@ def list_runs() -> list[dict[str, Any]]:
 
 @router.get("/cfd/runs/{run_id}", response_model=CfdRunDetail)
 def get_run(run_id: str) -> CfdRunDetail:
-    run = _safe_dir("runs", run_id)
+    run = safe_dir("runs", run_id)
     manifest = json.loads((run / "daedalus_manifest.json").read_text())
     res_path = run / "daedalus_result.json"
     pp = run / "postProcessing"
@@ -203,7 +180,7 @@ def get_run(run_id: str) -> CfdRunDetail:
 
 @router.get("/cfd/runs/{run_id}/viz.json")
 def run_viz_meta(run_id: str) -> FileResponse:
-    path = _safe_dir("runs", run_id) / "viz/viz.json"
+    path = safe_dir("runs", run_id) / "viz/viz.json"
     if not path.exists():
         raise HTTPException(404, "no flow-field export for this run; run `daedalus cfd viz`")
     return FileResponse(path, media_type="application/json")
@@ -211,7 +188,7 @@ def run_viz_meta(run_id: str) -> FileResponse:
 
 @router.get("/cfd/runs/{run_id}/viz.bin")
 def run_viz_bin(run_id: str) -> FileResponse:
-    path = _safe_dir("runs", run_id) / "viz/viz.bin"
+    path = safe_dir("runs", run_id) / "viz/viz.bin"
     if not path.exists():
         raise HTTPException(404, "no flow-field export for this run; run `daedalus cfd viz`")
     return FileResponse(path, media_type="application/octet-stream")
@@ -230,7 +207,7 @@ def list_studies() -> list[dict[str, object]]:
 def get_study(study_id: str) -> dict[str, object]:
     from daedalus.gridstudy import report
 
-    _safe_dir("studies", study_id)
+    safe_dir("studies", study_id)
     try:
         return report(data_root(), study_id)
     except FileNotFoundError as exc:
@@ -241,7 +218,7 @@ def get_study(study_id: str) -> dict[str, object]:
 
 @router.get("/cfd/runs/{run_id}/buildup.json")
 def run_drag_buildup(run_id: str) -> FileResponse:
-    path = _safe_dir("runs", run_id) / "viz/buildup.json"
+    path = safe_dir("runs", run_id) / "viz/buildup.json"
     if not path.exists():
         raise HTTPException(404, "no drag build-up; export flow with wallShearStress first")
     return FileResponse(path, media_type="application/json")
@@ -252,7 +229,7 @@ def run_wake(run_id: str) -> FileResponse:
     """Momentum-deficit drag and total-pressure loss behind the car (cross-check of forces)."""
     from daedalus.viz.wake import export_wake
 
-    run = _safe_dir("runs", run_id)
+    run = safe_dir("runs", run_id)
     try:
         with _FIELD_EXPORT_LOCK:
             path = export_wake(run)
@@ -268,7 +245,7 @@ def run_velocity_meta(run_id: str) -> FileResponse:
     """Grid metadata for the GPU particle advection texture."""
     from daedalus.viz.vtkexport import export_velocity
 
-    run = _safe_dir("runs", run_id)
+    run = safe_dir("runs", run_id)
     try:
         with _FIELD_EXPORT_LOCK:
             _, meta_path = export_velocity(run)
@@ -284,7 +261,7 @@ def run_velocity_texture(run_id: str) -> FileResponse:
     """RGBA Float32 velocity texture (u/U∞, v/U∞, w/U∞, valid) for the flow particles."""
     from daedalus.viz.vtkexport import export_velocity
 
-    run = _safe_dir("runs", run_id)
+    run = safe_dir("runs", run_id)
     try:
         with _FIELD_EXPORT_LOCK:
             path, _ = export_velocity(run)
@@ -307,7 +284,7 @@ def run_vtk_layer(run_id: str, filename: str) -> FileResponse:
     layer, _, ext = filename.partition(".")
     if LAYERS.get(layer) != ext:
         raise HTTPException(404, f"unknown layer {filename!r}")
-    run = _safe_dir("runs", run_id)
+    run = safe_dir("runs", run_id)
     try:
         with _FIELD_EXPORT_LOCK:
             path = export_layer(run, layer)
@@ -327,7 +304,7 @@ def run_mesh_diagnostics(run_id: str, request: Request) -> dict[str, object]:
     from daedalus.viz.mesh_quality import read_mesh_summary
     from daedalus.viz.vtkexport import _latest_time
 
-    run = _safe_dir("runs", run_id)
+    run = safe_dir("runs", run_id)
     try:
         manifest = json.loads((run / "daedalus_manifest.json").read_text())
         with _FIELD_EXPORT_LOCK:
@@ -377,7 +354,7 @@ def cp_probe(run_id: str, line: ProbeLine) -> dict[str, object]:
     from daedalus.viz import _reader
     from daedalus.viz.vtkexport import probe_cp
 
-    run = _safe_dir("runs", run_id)
+    run = safe_dir("runs", run_id)
     try:
         manifest = json.loads((run / "daedalus_manifest.json").read_text())
         with _FIELD_EXPORT_LOCK:
@@ -402,7 +379,7 @@ def compare_cp_metadata(base: str, other: str) -> dict[str, object]:
     from daedalus.viz.compare import compare_sources
 
     try:
-        a, b = compare_sources(_safe_dir("runs", base), _safe_dir("runs", other))
+        a, b = compare_sources(safe_dir("runs", base), safe_dir("runs", other))
     except FileNotFoundError as exc:
         raise HTTPException(404, str(exc)) from exc
     except (ValueError, KeyError, TypeError) as exc:
@@ -423,7 +400,7 @@ def compare_cp_surface(base: str, other: str) -> Response:
 
     try:
         with _FIELD_EXPORT_LOCK:
-            surface, meta = build_comparison(_safe_dir("runs", base), _safe_dir("runs", other))
+            surface, meta = build_comparison(safe_dir("runs", base), safe_dir("runs", other))
             with tempfile.TemporaryDirectory() as directory:
                 path = Path(directory) / "delta.vtp"
                 _write(surface, path)
@@ -443,30 +420,3 @@ def compare_cp_surface(base: str, other: str) -> Response:
             "X-Geometry-Sha256": meta["base"]["geometry_sha256"],
         },
     )
-
-
-_RENDER_LOCK = threading.Lock()  # one offscreen render at a time (memory-heavy)
-
-
-@router.get("/cfd/runs/{run_id}/render")
-async def run_render(
-    run_id: str, view: str = Query("iso", pattern="^(iso|side|top|front)$")
-) -> FileResponse:
-    """Photo-style hero still (car Cp + streamtubes), cached under runs/<id>/render/."""
-    run = _safe_dir("runs", run_id)
-    out = run / "render" / f"{view}.png"
-    if not out.exists():
-        if not (run / "daedalus_result.json").exists():
-            raise HTTPException(409, "run has not finished; no field to render")
-
-        def _go() -> Path:
-            from daedalus.viz.render import cached_render
-
-            with _RENDER_LOCK:
-                return cached_render(run, view)
-
-        try:
-            out = await run_in_threadpool(_go)
-        except Exception as exc:  # surface renderer failure as 500 detail
-            raise HTTPException(500, f"render failed: {exc}") from exc
-    return FileResponse(out, media_type="image/png", headers={"Cache-Control": "max-age=3600"})

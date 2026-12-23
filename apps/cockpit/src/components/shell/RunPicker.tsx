@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { listCfdRuns } from "@/lib/api";
+import { listCfdRuns } from "@/lib/api/cfd";
 import { useSelectedRun } from "@/lib/runSelection";
 import { ProvenanceBadge } from "@/components/ui/primitives";
 

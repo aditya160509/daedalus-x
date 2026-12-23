@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { VizMeta } from "./api";
+import { VizMeta } from "./api/viz";
 
 const ref = { offset: 0, length: 0, type: "f32" };
 const mesh = {

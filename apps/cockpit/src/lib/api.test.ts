@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CfdResult } from "./api";
+import { CfdResult } from "./api/cfd";
 
 const legacyResult = {
   succeeded: true,

@@ -147,9 +147,9 @@ def test_calibration_and_prediction_gaps_point_at_the_real_ids(store: EvidenceSt
         and a.related_ids == (model.model_id,)
         for a in actions
     )
-    # The prediction has no measured race run and no third-party timestamp yet.
+    # The prediction has no measured race run yet.
     by_prediction = [a for a in actions if a.entity_id == prediction.prediction_id]
-    assert {a.kind for a in by_prediction} == {"race_run", "timestamp"}
+    assert {a.kind for a in by_prediction} == {"race_run"}
     assert (
         prediction.design_id in next(a for a in by_prediction if a.kind == "race_run").related_ids
     )
@@ -190,10 +190,10 @@ def test_coverage_api_matches_the_module(
     from fastapi import FastAPI
     from fastapi.testclient import TestClient
 
-    from daedalus.api import engineering, evidence
+    from daedalus.api import evidence
 
     _design(store)
-    monkeypatch.setattr(engineering, "data_root", lambda: store.root)
+    monkeypatch.setenv("DAEDALUS_DATA", str(store.root))
     app = FastAPI()
     app.include_router(evidence.router)
     client = TestClient(app)

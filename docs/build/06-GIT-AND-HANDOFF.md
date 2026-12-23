@@ -47,4 +47,4 @@
 ## References
 - docs/build/references/<TASK-ID>.md
 ```
-Then tick the item in `PLAN.md` and `PROGRESS.md`, commit as `Docs: <TASK-ID> handoff`, and push.
+Then tick the item in `PLAN.md`, commit as `Docs: <TASK-ID> handoff`, and push.

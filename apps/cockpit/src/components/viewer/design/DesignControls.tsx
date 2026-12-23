@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import { SegmentedControl } from "@/components/ui/primitives";
 import { CAMERA_PRESETS, type CameraPreset } from "@/components/viewer/types";
-import type { DesignSummary } from "@/lib/api";
+import { type DesignSummary } from "@/lib/api/design";
 import { cn } from "@/lib/utils";
 import type { ViewMode } from "./types";
 

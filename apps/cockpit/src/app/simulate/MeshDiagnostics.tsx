@@ -12,7 +12,7 @@ import {
 } from "@/components/charts/useECharts";
 import { Button } from "@/components/ui/button";
 import { Panel, ProvenanceBadge, Skeleton } from "@/components/ui/primitives";
-import { getMeshDiagnostics } from "@/lib/api";
+import { getMeshDiagnostics } from "@/lib/api/cfd";
 
 echarts.use([ScatterChart, VisualMapComponent]);
 type Point = [number, number, number, number];

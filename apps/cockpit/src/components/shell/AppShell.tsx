@@ -4,7 +4,6 @@ import { useQuery } from "@tanstack/react-query";
 import {
   Box,
   ChevronsUpDown,
-  Cpu,
   FileStack,
   Gauge,
   Keyboard,
@@ -19,7 +18,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useState } from "react";
 import { Toaster } from "sonner";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { CommandPalette, OPEN_EVENT } from "./CommandPalette";
@@ -27,7 +26,9 @@ import { RunPicker } from "./RunPicker";
 import { OPEN_SHORTCUTS, ShortcutsDialog } from "./ShortcutsDialog";
 import { EvidenceDrawer, OPEN_EVIDENCE } from "@/components/evidence/EvidenceDrawer";
 import { Key } from "./Key";
-import { getHealth } from "@/lib/api";
+import { getHealth } from "@/lib/api/client";
+import { createPersistedStore } from "@/lib/persistedStore";
+import { useMediaQuery } from "@/lib/useMediaQuery";
 import { cn } from "@/lib/utils";
 
 interface Workspace {
@@ -35,8 +36,6 @@ interface Workspace {
   label: string;
   capability: string;
   icon: LucideIcon;
-  /** Pipeline readiness shown in the sidebar; never a fabricated count. */
-  status: "live" | "partial" | "pending";
 }
 
 interface Section {
@@ -48,59 +47,24 @@ const SECTIONS: Section[] = [
   {
     title: "Workspaces",
     items: [
-      { href: "/", label: "Pit Wall", capability: "ATLAS", icon: LayoutDashboard, status: "live" },
-      { href: "/simulate", label: "Wind Tunnel", capability: "AETHER", icon: Wind, status: "live" },
-      { href: "/design", label: "Design Studio", capability: "AETHER", icon: Box, status: "live" },
-      { href: "/race", label: "Race", capability: "TITAN", icon: Gauge, status: "live" },
-      { href: "/race/day", label: "Race day", capability: "TV", icon: Timer, status: "live" },
-      { href: "/compute", label: "Compute", capability: "AETHER", icon: Cpu, status: "live" },
+      { href: "/", label: "Pit Wall", capability: "ATLAS", icon: LayoutDashboard },
+      { href: "/simulate", label: "Wind Tunnel", capability: "AETHER", icon: Wind },
+      { href: "/design", label: "Design Studio", capability: "AETHER", icon: Box },
+      { href: "/race", label: "Race", capability: "TITAN", icon: Gauge },
+      { href: "/race/day", label: "Race day", capability: "TV", icon: Timer },
     ],
   },
 ];
 
 const ALL = SECTIONS.flatMap((s) => s.items);
 
-const STATUS_DOT: Record<Workspace["status"], string> = {
-  live: "hidden",
-  partial: "bg-brand",
-  pending: "bg-line-strong",
-};
-const STATUS_LABEL: Record<Workspace["status"], string> = {
-  live: "Live",
-  partial: "Partial",
-  pending: "Not built yet",
-};
-
-const COLLAPSE_KEY = "daedalus:sidebar-collapsed";
-
-/** Remembered sidebar state. Storage can be blocked, so reads and writes never throw. */
-function readCollapsed(): boolean {
-  try {
-    return window.localStorage.getItem(COLLAPSE_KEY) === "1";
-  } catch {
-    return false;
-  }
-}
-
-const collapseListeners = new Set<() => void>();
-
-function subscribeCollapsed(listener: () => void) {
-  collapseListeners.add(listener);
-  window.addEventListener("storage", listener);
-  return () => {
-    collapseListeners.delete(listener);
-    window.removeEventListener("storage", listener);
-  };
-}
-
-function writeCollapsed(value: boolean) {
-  try {
-    window.localStorage.setItem(COLLAPSE_KEY, value ? "1" : "0");
-  } catch {
-    // Storage unavailable: the choice lasts for this page view only.
-  }
-  collapseListeners.forEach((listener) => listener());
-}
+/** Remembered sidebar state; storage can be blocked, so reads and writes never throw. */
+const collapseStore = createPersistedStore<boolean>({
+  key: "daedalus:sidebar-collapsed",
+  decode: (raw) => raw === "1",
+  encode: (collapsed) => (collapsed ? "1" : "0"),
+  fallback: false,
+});
 
 function isTyping(target: EventTarget | null): boolean {
   return (
@@ -109,13 +73,6 @@ function isTyping(target: EventTarget | null): boolean {
   );
 }
 
-function subscribeNarrow(listener: () => void) {
-  const media = window.matchMedia("(max-width: 1023px)");
-  media.addEventListener("change", listener);
-  return () => media.removeEventListener("change", listener);
-}
-const readNarrow = () => window.matchMedia("(max-width: 1023px)").matches;
-
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -123,10 +80,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const active = ALL.filter((w) =>
     w.href === "/" ? pathname === "/" : pathname === w.href || pathname.startsWith(`${w.href}/`),
   ).toSorted((a, b) => b.href.length - a.href.length)[0];
-  const storedCollapsed = useSyncExternalStore(subscribeCollapsed, readCollapsed, () => false);
-  const narrow = useSyncExternalStore(subscribeNarrow, readNarrow, () => false);
+  const storedCollapsed = collapseStore.use();
+  const narrow = useMediaQuery("(max-width: 1023px)");
   const collapsed = narrow || storedCollapsed;
-  const toggleCollapsed = () => writeCollapsed(!collapsed);
+  const toggleCollapsed = () => collapseStore.write(!collapsed);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
 
   // Keys 1-4 jump to a workspace (04-UI-QUALITY-BAR).
@@ -275,26 +232,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                           )}
                           strokeWidth={1.75}
                         />
-                        {collapsed ? (
-                          <span
-                            className={cn(
-                              "absolute top-1.5 right-1.5 size-1.5 rounded-full",
-                              STATUS_DOT[w.status],
-                            )}
-                            aria-hidden
-                          />
-                        ) : (
+                        {!collapsed && (
                           <>
                             <span className="flex-1">{w.label}</span>
                             <span className="text-[10px] font-medium tracking-wide text-muted-foreground/70">
                               {w.capability}
                             </span>
-                            <span
-                              className={cn("size-1.5 rounded-full", STATUS_DOT[w.status])}
-                              role="img"
-                              title={STATUS_LABEL[w.status]}
-                              aria-label={STATUS_LABEL[w.status]}
-                            />
                           </>
                         )}
                       </Link>
@@ -320,11 +263,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </nav>
 
           <div className="space-y-2 border-t border-sidebar-border p-3">
-            {!collapsed && (
-              <>
-                <ContextRow label="Rulebook" value="India NF 25/26" />
-              </>
-            )}
+            {!collapsed && <ContextRow label="Rulebook" value="India NF 25/26" />}
             <ApiStatus compact={collapsed} />
             <button
               type="button"
@@ -437,11 +376,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   );
 }
 
-function ContextRow({ label, value, tone }: { label: string; value: string; tone?: "risk" }) {
+function ContextRow({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-center justify-between px-1 text-xs">
       <span className="text-muted-foreground">{label}</span>
-      <span className={cn("font-medium", tone === "risk" && "text-risk")}>{value}</span>
+      <span className="font-medium">{value}</span>
     </div>
   );
 }

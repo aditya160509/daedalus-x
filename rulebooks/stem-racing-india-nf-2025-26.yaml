@@ -13,7 +13,7 @@
 # "PP" in the penalty means proportional: charged per whole unit outside the limit, rounded up (T2.5.2).
 #
 # computable: false means FORGE cannot measure it from the CAD parts and axles yet; it shows as manual review
-# and the "measure" name is the measure to build next (MASTER-PLAN section 1.3). Rules marked
+# and the "measure" name is the measure to build next. Rules marked
 # approx: true use a bounding-box estimate that can prove a failure only loosely and cannot prove a pass.
 #
 # Known inconsistencies in the source documents (not resolved here, ask competitions@stemplify.com):

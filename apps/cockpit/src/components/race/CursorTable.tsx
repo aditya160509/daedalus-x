@@ -3,11 +3,12 @@
 import { Table } from "@/components/ui/table";
 import type { TelemetryTrack } from "@/components/charts/TelemetryChart";
 import { deltaReading, sampleAt } from "./raceMath";
+import { EMPTY, fmt } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-function fmt(value: number | null, signed = false): string {
-  if (value === null) return "—";
-  const text = Math.abs(value) < 1 ? value.toFixed(3) : value.toFixed(2);
+function fmtReading(value: number | null, signed = false): string {
+  if (value == null) return EMPTY;
+  const text = fmt(value, Math.abs(value) < 1 ? 3 : 2);
   return signed && value > 0 ? `+${text}` : text;
 }
 
@@ -78,15 +79,17 @@ export function CursorTable({
                       <span className="text-text-2">{series.label}</span>
                       <span className="ml-1 text-[10px] text-muted-foreground">{track.unit}</span>
                     </td>
-                    <td className="tabular px-1 py-1 text-right font-mono text-text">{fmt(now)}</td>
-                    <td className="tabular px-1 py-1 text-right font-mono text-muted-foreground">
-                      {fmt(pair.a)}
+                    <td className="tabular px-1 py-1 text-right font-mono text-text">
+                      {fmtReading(now)}
                     </td>
                     <td className="tabular px-1 py-1 text-right font-mono text-muted-foreground">
-                      {fmt(pair.b)}
+                      {fmtReading(pair.a)}
+                    </td>
+                    <td className="tabular px-1 py-1 text-right font-mono text-muted-foreground">
+                      {fmtReading(pair.b)}
                     </td>
                     <td className="tabular px-2 py-1 text-right font-mono text-text-2">
-                      {fmt(pair.delta, true)}
+                      {fmtReading(pair.delta, true)}
                     </td>
                   </tr>
                 );

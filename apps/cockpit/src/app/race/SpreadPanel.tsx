@@ -1,6 +1,6 @@
 "use client";
 
-import type { MonteCarlo, UncertaintyInput } from "@/lib/api";
+import { type MonteCarlo, type UncertaintyInput } from "@/lib/api/race";
 import { SpreadChart } from "@/components/charts/SpreadChart";
 import { chartAxis, chartTheme, chartTooltip, useECharts } from "@/components/charts/useECharts";
 import { NumberField, Panel, ProvenanceBadge } from "@/components/ui/primitives";

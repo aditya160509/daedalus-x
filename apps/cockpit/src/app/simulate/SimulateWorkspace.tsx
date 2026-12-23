@@ -3,22 +3,25 @@
 import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle, CheckCircle2, CircleDashed, Wind, XCircle } from "lucide-react";
 import dynamic from "next/dynamic";
-import { useMemo, useState, useSyncExternalStore } from "react";
+import { useMemo, useState } from "react";
 import { JobsDrawer } from "@/components/jobs/JobsDrawer";
 import { NewRunDialog } from "@/components/jobs/NewRunDialog";
 import { DragBuildupChart } from "@/components/charts/DragBuildupChart";
 import { ForceBars } from "@/components/charts/ForceBars";
 import { HistoryChart } from "@/components/charts/HistoryChart";
 import { EmptyState, Panel, ProvenanceBadge } from "@/components/ui/primitives";
-import { type CfdRunDetail, getCfdRun, getDragBuildup, listCfdRuns } from "@/lib/api";
+import { type CfdRunDetail, getCfdRun, listCfdRuns } from "@/lib/api/cfd";
+import { getDragBuildup } from "@/lib/api/viz";
 import { defaultRunId } from "@/lib/cfdRuns";
 import { SERIES, SERIES_CYCLE } from "@/lib/colormap";
 import { useSelectedRun } from "@/lib/runSelection";
+import { useHydrated } from "@/lib/useHydrated";
 import { cn } from "@/lib/utils";
 import { AeroAnalysis } from "./AeroAnalysis";
 import { MeshDiagnostics } from "./MeshDiagnostics";
 import { GridStudyPanel } from "./GridStudyPanel";
 import { StatusBar, useTab, WorkspaceTabs } from "@/components/shell/WorkspaceTabs";
+import { fmtPrecise } from "@/lib/format";
 
 /** The Forces tab has no 3D view, so the chart's linked marker plane has nothing to move. */
 const ignoreMarker = () => undefined;
@@ -44,16 +47,6 @@ const FlowTunnel3D = dynamic(() => import("./FlowTunnel3D").then((m) => m.FlowTu
 
 const RHO = 1.204; // kg/m³, matches the case template
 const CD_WINDOW = 200; // iterations used by the acceptance gate
-
-const fmt = (v: number | null | undefined, digits = 4) =>
-  v == null || !Number.isFinite(v) ? "—" : v.toPrecision(digits);
-
-// The query cache can fill before the route boundary hydrates. Render the server's loading
-// shell on the first client pass so hydration never compares fetched data against SSR markup.
-const subscribeNever = () => () => undefined;
-const clientHydrated = () => true;
-const serverHydrated = () => false;
-const useHydrated = () => useSyncExternalStore(subscribeNever, clientHydrated, serverHydrated);
 
 export function SimulateWorkspace() {
   const runs = useQuery({ queryKey: ["cfd-runs"], queryFn: listCfdRuns, refetchInterval: 15_000 });
@@ -190,7 +183,7 @@ function RunView({
       (result ? `acceptance ${result.acceptance.replace("_", " ")}` : "not solved yet"));
   const numTone = accepted ? undefined : ("muted" as const);
   const status = [
-    { label: "Cd", value: fmt(cd), tone: numTone, title: previewReason },
+    { label: "Cd", value: fmtPrecise(cd), tone: numTone, title: previewReason },
     {
       label: "CdA",
       value: cd == null ? "—" : `${(cd * A * 1e4).toFixed(2)} cm²`,
@@ -203,7 +196,7 @@ function RunView({
       tone: numTone,
       title: previewReason,
     },
-    { label: "Cl", value: fmt(cl), tone: numTone, title: previewReason },
+    { label: "Cl", value: fmtPrecise(cl), tone: numTone, title: previewReason },
     { label: "Cells", value: result?.cells != null ? result.cells.toLocaleString() : "—" },
     {
       label: "Iter",

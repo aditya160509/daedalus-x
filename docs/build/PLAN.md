@@ -1,9 +1,9 @@
 # PLAN — Daedalus X end-to-end (updated 2026-11-04)
 
-Physical-test items are out of scope and removed. Source of truth for what is left; `PROGRESS.md` records what is done.
+Physical-test items are out of scope and removed. Source of truth for what is left and what is done.
 
-This is the single source of truth. It merges MASTER-PLAN, TODO, PROGRESS, UI-REDO and NOW.
-Those five files stay in place as history. When they disagree with this file, this file wins.
+This is the single source of truth. It replaced MASTER-PLAN, TODO, PROGRESS, UI-REDO and NOW,
+which were deleted on 2026-12-19 and remain in git history.
 
 Legend: [x] ✅ built and connected · [ ] 🟨 partly built · [ ] ⬜ not built · [ ] ⏳ needs real data, a browser or a physical test · [ ] 📝 uncommitted draft.
 
@@ -33,7 +33,7 @@ Source tags on every number: measured, simulated, estimated, synthetic. Race and
 - Judge ZIP packs, portfolios, evidence appendices, document pipelines.
 - Official-rule PDF archive and publication. Reading the rules and sourcing rule values stays in scope.
 - Public verification sites, QR publishing, public hosting.
-- OpenTimestamps, RFC 3161 and external timestamp authorities.
+- OpenTimestamps, RFC 3161 and external timestamp authorities. Code removed 2026-12-19, with the artifact verify page, QR, adjoint tooling and the 2026-27 rulebook.
 - Signed release tags and offline demo bundles.
 - Written red-team and post-event reports, separate V&V dossier generation.
 - Sponsor reports, tool-cost comparisons, minutes, receipts, budgets, lessons logs.
@@ -89,9 +89,7 @@ Source tags on every number: measured, simulated, estimated, synthetic. Race and
 - [x] ✅ Compact velocity export with validity mask.
 - [x] ✅ Default run is the lowest-Cd accepted run.
 - [x] ✅ When no run is accepted, the latest solved run loads as a preview with an amber "not accepted" badge and greyed numbers (`ae73c0e`).
-- [x] ✅ Compute table: cells, iterations, solver wall time, CPU time and status per run (`9672ffb`, Compute page).
 - [x] ✅ Animated GPU air coloured by speed, moving floor, camera presets (`6142cd0`).
-- [ ] 🟨 One renderer and one scene for the advanced field layers. `hard`
 - [ ] ⬜ Surface LIC and separation lines. `hard`
 - [x] ✅ Cp probe lines. `easy`
 - [x] ✅ Wall y+ map, projected bad-cell map and skewness histogram from OpenFOAM fields. Generate missing quality fields with checkMesh from the existing mesh. `easy`
@@ -99,7 +97,6 @@ Source tags on every number: measured, simulated, estimated, synthetic. Race and
 - [x] ✅ Aligned-grid Δwake and matched-group Δforces between two runs. `mid`
 - [x] ✅ Run monitor: residual chart per field and ETA in the Jobs drawer (`4853264`).
 - [x] ✅ Frontal-area versus Cd trade chart with iso-drag curves (`ff6bf40`).
-- [ ] ⬜ Yaw and ride-height sweeps. `data`
 - [ ] ⏳ Accepted current-car baseline, three-mesh GCI, physical correlation. `data`
 
 ### 3.3 Race, replay and timing
@@ -107,18 +104,13 @@ Source tags on every number: measured, simulated, estimated, synthetic. Race and
 - [x] ✅ Four main tabs and a reaction trainer with history, statistics and JSON export.
 - [x] ✅ Linked uPlot telemetry with time cursor and trajectory band.
 - [x] ✅ Monte Carlo histogram with p5, p50 and p95. Tornado. Exchange-rate metrics (ms/g, ms/cm², Crr).
-- [x] ✅ Energy Sankey with signed integration residual. Tether is not modelled.
 - [x] ✅ Racing points scenarios, head-to-head, round probabilities. Synthetic and estimated labels kept.
-- [x] ✅ Monte Carlo convergence: p5, p50 and p95 against sample count, one seed (`7de8fa2`).
 - [x] ✅ Optimal legal mass curve from 50.0 g upward with the rule line dashed (`7de8fa2`).
-- [x] ✅ Speed trap: peak and finish speed from the trace, m/s and km/h (`7de8fa2`).
-- [x] ✅ Timing export: CSV and JSON of the trace and speed trap (`7de8fa2`).
 - [x] ✅ Event annotations: launch, burnout, peak and finish markers (`aafbe8f`).
 - [x] ✅ Session timing ledger with best, last, same-lane interval and reaction history. Persists in the browser and exports CSV or JSON. `mid`
 - [x] ✅ Points distribution. `easy`
 - [x] ✅ Stacked time-budget chart with measured reaction. `easy`
 - [x] ✅ Race-level SALib indices and a declared CFD, reaction and timing variance budget. `mid`
-- [x] ✅ Fastest eligible measured distance trace selected from uploads and compared by distance in Race analysis. `mid`
 - [x] ✅ History strip vs prediction band on Race day (`77d738d`).
 - [x] ✅ Stadium view: fullscreen race-day big numbers (`/race/day`, `750b64f`). Panel rotation still open.
 - [x] ✅ M2 tether resistance in deterministic and Monte Carlo dynamics, telemetry and the energy balance. `mid`
@@ -133,11 +125,9 @@ Source tags on every number: measured, simulated, estimated, synthetic. Race and
 - [x] ✅ Equal-budget benchmark: Optuna TPE, CMA-ES, Sobol, LHS, random. Ten to twenty seeds with regret bands. Synthetic labels.
 - [x] ✅ Observation validation with serialised, atomic appends.
 - [x] ✅ Campaign acquisition history and engineer proceed, edit or veto records. `mid`
-- [ ] 🟨 Adjoint tooling exists. Accepted adjoint sensitivity map and constrained updates do not. `data`
 - [ ] ⬜ Accepted-only CFD feedback. STEP-to-mesh hash guard. Performance-rule gate. `hard`
 - [ ] ⬜ Separate training pools: synthetic demo, unreviewed input, accepted CFD, physical data. `hard`
 - [x] ✅ Pareto front with pymoo NSGA-II: predicted CdA vs uncertainty (`40d8dc2`). Mass and rule-margin objectives wait for a mass model.
-- [x] ✅ Same-setup repeat CdA sample SD shown separately from the GP nugget. `mid`
 
 ### 3.5 Calibration and physical tests
 - [x] ✅ Unit-aware timing and thrust input with outlier flags. No rows are dropped silently.
@@ -162,7 +152,6 @@ Source tags on every number: measured, simulated, estimated, synthetic. Race and
 - [x] ✅ Manufacturing-spread pass probability per rule.
 - [x] ✅ Margin bars with ±1σ bands and percent-of-span margins, ordered by points at risk.
 - [ ] 🟨 Rule coverage reconciled with the regulation text. The YAML has 79 entries; the recount is pending. `data`
-- [x] ✅ Feasible frontier across imported CAD samples. `mid`
 - [ ] ⬜ Wall thickness, chamber holes, full section chord, halo comparison. `mid`
 - [x] ✅ Inspection log with physical builds, part identity, rule revision, instrument, operator, raw values and operator verdict. `mid`
 - [x] ✅ Interactive per-rule dimensional what-if and signed headroom. `mid`
@@ -178,7 +167,6 @@ Source tags on every number: measured, simulated, estimated, synthetic. Race and
 - [x] ✅ Saved source, design, run, experiment and model records with content-addressed files and lineage.
 - [x] ✅ Streaming hash checks.
 - [x] ✅ Shared ECharts, uPlot, TanStack Table and Base UI integration.
-- [x] ✅ Compute and wall-time table per CFD run, read from logs.
 - [x] ✅ CI workflow exists in the repo as `ci/github-actions-ci.yml`. Moving it to `.github/workflows` is blocked: the token lacks the `workflow` scope.
 - [x] ✅ Tests for source binding, lineage and numerical helpers. Regression tests for the new endpoints.
 - [x] ✅ Shared provenance badges applied to Wind Tunnel analyses and mesh, nominal Design results, Race timing and Compute. Mixed timing views distinguish prediction from entered measurements. `easy`
@@ -205,7 +193,7 @@ Each chart needs: shared theme, units on axes, a source tag, hairline grid, dash
 | W06 | Wake planes and momentum drag | ✅ | Wake deficit and loss maps plus momentum-deficit drag cross-check. |
 | W07 | Q cores coloured by vorticity | ✅ | Q isosurfaces coloured by dimensionless vorticity magnitude. |
 | W08 | LIC and separation lines | ✅ | vtk.js wall-shear LIC and heuristic low-shear reversal lines. Browser GPU verification pending. |
-| W09 | Speed, yaw and ride-height study | ✅ | Speed study plus yaw and ride-height plots for imported full-car CFD or measured sweeps. Native full-car yaw setup and real sweep data remain separate gates. |
+| W09 | Speed study | ✅ | Yaw and ride-height plots removed 2026-12-19. |
 | W10 | Frontal area versus Cd | ✅ | Frontal area vs Cd with iso-CdA curves. |
 | W11 | Mesh and y+ maps, skewness histogram | ✅ | Existing OpenFOAM solution and checkMesh field summaries. |
 | R01 | Linked telemetry traces and events | ✅ | Linked telemetry with launch, burnout, peak, finish and stop event annotations. |
@@ -252,7 +240,7 @@ Chart references consulted through TinyFish
 
 ---
 
-## 5. UI redo plan (from UI-REDO.md)
+## 5. UI redo plan
 
 **Bar:** Linear, Vercel dashboard, T3 Code. Quiet, dense, precise. No glow, gradient cards, emoji or decorative icons.
 
@@ -272,9 +260,9 @@ Chart references consulted through TinyFish
 
 ---
 
+**Removed 2026-12-19 (low value, see `docs/FEATURES.md`):** hero flow image, race-objective benchmark, repeat-noise panel, cross-design frontier, compute page, Monte Carlo convergence, race Sobol, energy audit and Sankey, speed trap and timing export, measured-trace ghost. Chart rows R02, R07, R10, F03 and P03 in section 4, and the matching parts of R04 and R06, are history.
+
 ## 5b. Innovation backlog (researched 2026-11-04)
-- [ ] ⬜ Live wind tunnel: GPU lattice-Boltzmann preview while editing. FluidX3D (non-commercial licence: run as a separate optional program, never vendored) or MarcosAsh/Lattice_Fluid_Dynamics (MIT). `hard`
-- [ ] ⬜ Neural field surrogate: fine-tune NVIDIA Transolver (DrivAerML, PhysicsNeMo, Apache-2.0) on our runs for instant pressure/wake fields; label "predicted". `hard`
 
 Taken from the TODO.md review (2026-11-04). Headline claim: "we optimise expected competition points under rule and manufacturing uncertainty, not lap time."
 - [ ] ⬜ **Points-aware ORACLE (headline).** Objective = E[racing points] − E[spec penalty], gated by P(legal under manufacturing spread) ≥ 1 − α. Show three picks: fastest, most reliable, recommended. Builds on the P90 robust pick, FORGE pass probability and the race Monte Carlo. `mid`
@@ -287,7 +275,6 @@ Taken from the TODO.md review (2026-11-04). Headline claim: "we optimise expecte
 - [x] ✅ **Regulation proof-load presets in Strength:** 100 g wheel, 1 kg halo, 200 g tether guide; plus launch and stopping dynamic loads. `easy`
 - [ ] ⬜ **Design-for-manufacture panel:** draft and undercut detection, minimum internal radius vs cutter, 3-axis reach, minimum feature size, model-block containment (trimesh / manifold3d). Extends the open wall-thickness and CNC-reach items. `hard`
 - [ ] ⬜ **Turbulence model-form uncertainty:** SST vs transition (kOmegaSSTLM) vs laminar spread as a Cd error bar (wings at Re 3e4–1e5). Needs runs. `data`
-- [x] ✅ **Race-objective optimiser benchmark:** equal-budget GP/EI versus random search, with regret against the finite TITAN grid. `mid`
 - [x] ✅ **Value-of-information test planner:** choose tests that reduce local timing-driven points uncertainty using a declared scoring slope. `mid`
 - [x] ✅ **Race physics terms:** M2 Monte Carlo has a half-normal tether prior, uniform cartridge mass spread (±0.5 g by default in Race), and optional gas mass loss proportional to cumulative thrust impulse. The gas profile is an estimate and defaults to zero until supplied. `easy`
 - [ ] ⬜ **Car A/B nomination and reaction advisor:** paired-timing posterior, ex-Gaussian reaction fit (scipy `exponnorm`), earlier reaction vs false-start (−2.5 pts) trade-off. `mid`
@@ -295,22 +282,24 @@ Taken from the TODO.md review (2026-11-04). Headline claim: "we optimise expecte
 
 Not taken from TODO.md: PDF/submission validator, CadQuery, DAFoam, SU2, preCICE, SMT. Also not taken: MAPIE and PyMC/NumPyro until real held-out data exists, sustainability accounting, and portfolio/talk writing.
 
+Added from research on 2026-12-19:
+- [ ] ⬜ Wheel rotational inertia in the race model. `mid`
+- [ ] ⬜ Wheel spin-down test entry: bearing friction fed into the race model. `mid`
+- [ ] ⬜ Canister-aware testing: canister spread in paired timing. `mid`
+- [ ] ⬜ Simulator discrepancy model (Kennedy-O'Hagan) from real runs. `hard`
+- [ ] ⬜ Tether and yaw model with off-centre thrust and tipping moment. `hard`
+
 ## 5c. Added from the full doc sweep (2026-11-05)
 
 **Race and replay**
 - [ ] ⬜ Race replay: 8 mini sectors with live sector colours and sector deltas. `mid`
 - [ ] ⬜ Race replay finish: full broadcast view with the real car mesh loaded by default, no "needs display mesh" state. `hard`
 - [ ] ⬜ Compatible replay overlays: only compare runs with matching track and model. `mid`
-- [ ] ⬜ Stadium panel rotation between big numbers, table and history. `easy`
-- [ ] ⬜ Event leaderboard in stadium view. `easy`
 
 **Design and CAD**
 - [ ] ⬜ CAD rule-state overlays with real value and limit anchors on the parts. `mid`
-- [ ] ⬜ Geometry deviation frame and alignment checks. `mid`
-- [ ] ⬜ Surface-quality analysis: curvature comb and continuity. `mid`
 
 **Wind Tunnel**
-- [ ] ⬜ Guided run wizard: step-by-step setup before launch (the monitor and ETA already exist). `mid`
 - [ ] ⬜ Source-validated warm starts and mesh reuse to cut run time. `mid`
 - [ ] ⏳ Real-Mac frame rate, memory and first-display time. `data`
 
@@ -318,7 +307,7 @@ Not taken from TODO.md: PDF/submission validator, CadQuery, DAFoam, SU2, preCICE
 - [ ] ⬜ Pareto front with mass and rule margin as objectives. `mid`
 - [ ] ⬜ Prospective candidate snapshots saved before evaluation, scored against accepted results. `mid`
 - [ ] ⬜ Paired sample-size solver and complete uncertainty decomposition. `mid`
-- [ ] ⏳ Scheduled real benchmark and accepted adjoint campaign. `data`
+- [ ] ⏳ Scheduled real benchmark. `data`
 - [ ] ⏳ Independent held-out validation on measured runs. `data`
 - [ ] ⏳ CalculiX 3D halo and wing-mount work, once real materials exist. `data`
 
@@ -344,7 +333,6 @@ Verify a licence before copying code. Keep the notice. No licence means no copyi
 | Tables | TanStack Table v9 | MIT | ✅ used |
 | UI primitives | Base UI | MIT | ✅ used |
 | Palette | cmdk | MIT | ✅ used |
-| QR | qrcode.react | ISC/MIT | ✅ used (QR is cut from scope) |
 | 3D | Three.js, R3F, drei | MIT | ✅ used |
 | Field viewer | vtk.js | BSD-3 | ✅ used |
 | Sensitivity | SALib | MIT | ✅ used |
@@ -386,7 +374,7 @@ These items cannot be finished in software alone.
 2. [ ] Commit the other contributor's `raceTracks.ts` annotation work once they finish it. Then `d42e65f` passes on HEAD.
 3. [ ] Task 10 gaps: the safety-factor table for all four parts in one view. Rule margin bars already exist.
 4. [ ] Wind Tunnel: LIC, Δwake and Δforces. Cp probes, y+ and bad-cell maps are implemented.
-5. [ ] Inspect redo (UI-REDO §3) and Strength redo (§4).
+5. [ ] Inspect redo (section 5) and Strength redo (§4).
 6. [ ] Stadium and TV mode, with F1ReplayTiming for the layout.
 7. [ ] Event timing ledger with lap and interval history, and the speed-trap leaderboard.
 8. [ ] Time-budget stacked chart with measured reaction. Race Sobol indices and the full variance budget.

@@ -5,16 +5,13 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { Metric, Panel, ProvenanceBadge, Skeleton } from "@/components/ui/primitives";
-import {
-  getDesignGeometry,
-  getForgeChecks,
-  getOracleState,
-  listPredictions,
-  type DesignGeometry,
-  type Provenance,
-  type RuleCheck,
-} from "@/lib/api";
+import { type Provenance } from "@/lib/api/client";
+import { getDesignGeometry, type DesignGeometry } from "@/lib/api/design";
+import { getForgeChecks, type RuleCheck } from "@/lib/api/forge";
+import { getOracleState } from "@/lib/api/oracle";
+import { listPredictions } from "@/lib/api/predictions";
 import { cn } from "@/lib/utils";
+import { fmt } from "@/lib/format";
 
 const MIN_MASS_G = 50;
 
@@ -45,10 +42,6 @@ const STATE_TEXT: Record<RuleCheck["state"], string> = {
   manual_review: "text-muted-foreground",
   pass_cad_only: "text-text-3",
 };
-
-function fmt(v: number | null | undefined, digits = 2) {
-  return v == null || !Number.isFinite(v) ? "—" : v.toFixed(digits);
-}
 
 function MassEstimate({ parts }: { parts: DesignGeometry["parts"] }) {
   const [densities, setDensities] = useState<Record<number, string>>({});

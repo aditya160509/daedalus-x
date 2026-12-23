@@ -12,7 +12,7 @@ import {
 } from "@/components/charts/useECharts";
 import { Panel, Metric, ProvenanceBadge, Skeleton } from "@/components/ui/primitives";
 import { DataTable, type DataColumn } from "@/components/ui/data-table";
-import { getOracleDiagnostics, type OracleDiagnostics as Diagnostics } from "@/lib/api";
+import { getOracleDiagnostics, type OracleDiagnostics as Diagnostics } from "@/lib/api/oracle";
 
 echarts.use([ScatterChart, ToolboxComponent]);
 type Row = Diagnostics["rows"][number];

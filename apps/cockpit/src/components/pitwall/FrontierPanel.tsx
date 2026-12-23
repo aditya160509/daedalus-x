@@ -1,12 +1,16 @@
 "use client";
 
-import { ForgeSampleFrontier } from "./ForgeSampleFrontier";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { chartTheme, useECharts } from "@/components/charts/useECharts";
 import { Button } from "@/components/ui/button";
 import { Panel, ProvenanceBadge, Skeleton } from "@/components/ui/primitives";
-import { getForgeChecks, getForgeFrontier, type ForgeFrontier, type RuleCheck } from "@/lib/api";
+import {
+  getForgeChecks,
+  getForgeFrontier,
+  type ForgeFrontier,
+  type RuleCheck,
+} from "@/lib/api/forge";
 import { headroomLabel, normalisedHeadroom } from "@/lib/forgeMargin";
 
 type Row = ForgeFrontier["rows"][number] & { check: RuleCheck };
@@ -95,7 +99,6 @@ export function FrontierPanel({
       bodyClassName="overflow-y-auto"
     >
       <div className="space-y-4 p-4">
-        {design && <ForgeSampleFrontier design={design} />}
         <p className="text-sm leading-relaxed text-muted-foreground">
           Headroom to each rule’s nearest boundary for this CAD design. Negative values are outside
           the limit. The ranking below is for the selected design and excludes unmeasurable rules.

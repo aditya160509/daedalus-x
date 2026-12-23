@@ -31,7 +31,6 @@ Everything here is free and open source. Pin to these versions or newer compatib
 ## To add when the task requires it
 | Task | Package | Why |
 |---|---|---|
-| T05 adjoint | none (OpenFOAM `adjointOptimisationFoam` ships with v2606) | drag sensitivity map |
 | T06/T07 visuals | `@react-three/postprocessing` + `postprocessing` | bloom for glowing streamlines, SMAA, tone mapping |
 | T06 | `three-stdlib` (already a drei dependency) | LineSegments2/LineMaterial for thick lines |
 | T07 | drei `Environment`, `Lightformer`, `AccumulativeShadows`, `ContactShadows`, `MeshReflectorMaterial` | studio render, no new install |

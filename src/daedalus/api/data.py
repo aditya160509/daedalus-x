@@ -22,13 +22,13 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from daedalus import contracts as c
 from daedalus import montecarlo, predictions
-from daedalus.api.engineering import data_root
+from daedalus.api._shared import ThrustColumns
 from daedalus.calibration import (
     CalibrationInputError,
     MeasuredRun,
     fit,
 )
-from daedalus.dynamics import ModelLevel, ThrustCurve
+from daedalus.dynamics import RHO_AIR, ModelLevel, ThrustCurve
 from daedalus.importers import (
     ImportRejectedError,
     parse_mass_readings,
@@ -37,6 +37,7 @@ from daedalus.importers import (
     to_mass_observations,
     to_race_runs,
 )
+from daedalus.paths import data_root
 from daedalus.store import (
     EvidenceStore,
     IntegrityError,
@@ -135,20 +136,16 @@ class PhysicalReading(BaseModel):
 
 @router.get("/data/physical-readings/subjects")
 def physical_reading_subjects() -> list[str]:
-    store = _store()
-    try:
+    with _store() as store:
         return [
             *(build.build_id for build in store.records(c.PhysicalBuild)),
             *(design.design_id for design in store.records(c.Design)),
         ]
-    finally:
-        store.close()
 
 
 @router.post("/data/physical-readings", status_code=201)
 def save_physical_reading(req: PhysicalReading) -> c.Observation:
-    store = _store()
-    try:
+    with _store() as store:
         eligible = any(build.build_id == req.subject_id for build in store.records(c.PhysicalBuild))
         eligible = eligible or any(
             design.design_id == req.subject_id for design in store.records(c.Design)
@@ -164,8 +161,6 @@ def save_physical_reading(req: PhysicalReading) -> c.Observation:
                 source=req.source,
             )
         )
-    finally:
-        store.close()
 
 
 @router.post("/data/import")
@@ -210,8 +205,7 @@ def import_data(
                 return out
             if build_id is None:
                 raise HTTPException(422, "race_timing imports need the build_id of a PhysicalBuild")
-            store = _store()
-            try:
+            with _store() as store:
                 _require(store, build_id, c.PhysicalBuild, "build")
                 runs = to_race_runs(timings, build_id=build_id, split=split)
                 ids = [store.add(r).race_run_id for r in runs]
@@ -226,8 +220,6 @@ def import_data(
                 return out.model_copy(
                     update={"committed": True, "record_ids": ids, "artifact_id": art.artifact_id}
                 )
-            finally:
-                store.close()
         if kind == "mass_readings":
             readings = parse_mass_readings(data, name)
             out = ImportResponse(
@@ -250,8 +242,7 @@ def import_data(
                 return out
             if subject_id is None:
                 raise HTTPException(422, "mass_readings imports need the subject_id to attach to")
-            store = _store()
-            try:
+            with _store() as store:
                 if not store.exists(subject_id):
                     raise HTTPException(404, f"subject {subject_id!r} not found")
                 obs = to_mass_observations(readings, subject_id=subject_id)
@@ -267,8 +258,6 @@ def import_data(
                 return out.model_copy(
                     update={"committed": True, "record_ids": ids, "artifact_id": art.artifact_id}
                 )
-            finally:
-                store.close()
         # kind == "thrust_curve"
         curve = parse_thrust_curve(data, name)
         out = ImportResponse(
@@ -283,8 +272,7 @@ def import_data(
             return out
         if build_id is None:
             raise HTTPException(422, "thrust_curve imports need the build_id of a PhysicalBuild")
-        store = _store()
-        try:
+        with _store() as store:
             _require(store, build_id, c.PhysicalBuild, "build")
             art = store.put_artifact(
                 data,
@@ -295,8 +283,6 @@ def import_data(
                 warnings=curve.warnings,
             )
             return out.model_copy(update={"committed": True, "artifact_id": art.artifact_id})
-        finally:
-            store.close()
     except ImportRejectedError as exc:
         raise HTTPException(422, str(exc)) from exc
 
@@ -315,13 +301,11 @@ class CalibrationFitResponse(BaseModel):
     bootstrap_level: float
 
 
-class CalibrateRequest(BaseModel):
+class CalibrateRequest(ThrustColumns):
     model_config = ConfigDict(extra="forbid")
 
     points: list[MeasuredRun] = Field(min_length=3, max_length=1000)
-    thrust_t_s: list[float] = Field(min_length=2, max_length=20_000)
-    thrust_force_n: list[float] = Field(min_length=2, max_length=20_000)
-    rho_kg_m3: float = Field(default=1.204, gt=0.5, lt=1.5)
+    rho_kg_m3: float = Field(default=RHO_AIR, gt=0.5, lt=1.5)
     fit_thrust_scale: bool = True
     bootstrap_samples: int = Field(default=1000, ge=100, le=5000)
     seed: int = Field(default=0, ge=0)
@@ -330,8 +314,6 @@ class CalibrateRequest(BaseModel):
 @router.post("/calibrations")
 def create_calibration(req: CalibrateRequest) -> CalibrationFitResponse:
     """Fit CdA/Crr[/thrust scale] from measured runs; append a new pinned `titan` Model."""
-    if len(req.thrust_t_s) != len(req.thrust_force_n):
-        raise HTTPException(422, "thrust_t_s and thrust_force_n must have the same length")
     times = [p.time_s for p in req.points]
     if any(t <= 0 for t in times):
         raise HTTPException(422, "every measured time_s must be positive")
@@ -349,8 +331,7 @@ def create_calibration(req: CalibrateRequest) -> CalibrationFitResponse:
         )
     except CalibrationInputError as exc:
         raise HTTPException(422, str(exc)) from exc
-    store = _store()
-    try:
+    with _store() as store:
         try:
             model = store.add(cal.to_model())
         except MissingReferenceError as exc:
@@ -368,17 +349,12 @@ def create_calibration(req: CalibrateRequest) -> CalibrationFitResponse:
             bootstrap_failed=cal.bootstrap_failed,
             bootstrap_level=cal.bootstrap_level,
         )
-    finally:
-        store.close()
 
 
 @router.get("/calibrations")
 def list_calibrations() -> list[dict[str, Any]]:
-    store = _store()
-    try:
+    with _store() as store:
         return [m.model_dump(mode="json") for m in store.records(c.Model) if m.kind == "titan"]
-    finally:
-        store.close()
 
 
 _BAYESIAN_LOCK = Lock()
@@ -422,20 +398,18 @@ def _decode_sources(files: list[SourceFile]) -> list[tuple[str, bytes, str | Non
     return decoded
 
 
-class BayesianCalibrationRequest(BaseModel):
+class BayesianCalibrationRequest(ThrustColumns):
     model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
 
     points: list[MeasuredRun] = Field(min_length=1, max_length=30)
     held_out: list[MeasuredRun] = Field(default_factory=list, max_length=20)
-    thrust_t_s: list[float] = Field(min_length=2, max_length=20_000)
-    thrust_force_n: list[float] = Field(min_length=2, max_length=20_000)
     cda_m2: float = Field(gt=0, le=0.05)
     crr: float = Field(gt=0, le=1)
     thrust_scale: float = Field(default=1, gt=0, le=5)
     log_sd: float = Field(default=0.3, gt=0, le=2)
     extra_noise_scale_s: float = Field(default=0.01, gt=0, le=1)
     offset_sd_s: float = Field(default=0.02, gt=0, le=1)
-    rho_kg_m3: float = Field(default=1.204, gt=0.5, lt=1.5)
+    rho_kg_m3: float = Field(default=RHO_AIR, gt=0.5, lt=1.5)
     seed: int = Field(default=0, ge=0, le=2**32 - 1)
     source_files: list[SourceFile] = Field(default_factory=list, max_length=4)
 
@@ -462,8 +436,7 @@ def _save_study(
         summary = summaries.get(key)
         if isinstance(summary, dict) and isinstance(summary.get("median"), (int, float)):
             config[key] = float(summary["median"])
-    store = _store()
-    try:
+    with _store() as store:
         model = store.add(
             c.Model(
                 kind="titan",
@@ -507,8 +480,6 @@ def _save_study(
             )
         )
         return study, model
-    finally:
-        store.close()
 
 
 @router.post("/calibrations/bayesian")
@@ -589,8 +560,7 @@ def bayesian_calibration(req: BayesianCalibrationRequest) -> dict[str, object]:
 
 @router.get("/calibrations/{model_id}")
 def get_calibration(model_id: str) -> dict[str, Any]:
-    store = _store()
-    try:
+    with _store() as store:
         try:
             model = store.get(model_id, c.Model)
         except KeyError as exc:
@@ -598,8 +568,6 @@ def get_calibration(model_id: str) -> dict[str, Any]:
         if model.kind != "titan":
             raise HTTPException(404, f"{model_id!r} is not a titan calibration")
         return model.model_dump(mode="json")
-    finally:
-        store.close()
 
 
 def _study_summary(study: c.CalibrationStudy, store: EvidenceStore) -> dict[str, object]:
@@ -626,23 +594,19 @@ def _study_summary(study: c.CalibrationStudy, store: EvidenceStore) -> dict[str,
 @router.get("/calibration-studies")
 def list_calibration_studies() -> list[dict[str, object]]:
     """Saved calibrations, newest first; each carries the IDs needed to reopen it."""
-    store = _store()
-    try:
+    with _store() as store:
         studies = sorted(
             store.records(c.CalibrationStudy),
             key=lambda s: (s.created_at, s.study_id),
             reverse=True,
         )
         return [_study_summary(s, store) for s in studies]
-    finally:
-        store.close()
 
 
 @router.get("/calibration-studies/{study_id}")
 def get_calibration_study(study_id: str) -> dict[str, object]:
     """Exact stored inputs, results, trust-relevant artifacts and source-file metadata."""
-    store = _store()
-    try:
+    with _store() as store:
         try:
             study = store.get(study_id, c.CalibrationStudy)
         except KeyError as exc:
@@ -678,8 +642,6 @@ def get_calibration_study(study_id: str) -> dict[str, object]:
             "results": results,
             "sources": sources,
         }
-    finally:
-        store.close()
 
 
 def _artifact_size(store: EvidenceStore, artifact_id: str) -> int:
@@ -698,8 +660,7 @@ class CalibrationApplication(BaseModel):
 @router.post("/calibration-studies/{study_id}/applications", status_code=201)
 def apply_calibration(study_id: str, target: CalibrationApplication) -> dict[str, object]:
     """Record which stored posterior medians and thrust curve initialize a Race scenario."""
-    store = _store()
-    try:
+    with _store() as store:
         try:
             study = store.get(study_id, c.CalibrationStudy)
         except KeyError as exc:
@@ -738,22 +699,18 @@ def apply_calibration(study_id: str, target: CalibrationApplication) -> dict[str
             provenance=c.Provenance.PREDICTED,
         )
         return {**payload, "artifact_id": artifact.artifact_id}
-    finally:
-        store.close()
 
 
-class SealRequest(BaseModel):
+class SealRequest(ThrustColumns):
     model_config = ConfigDict(extra="forbid")
 
     model_id: str
     design_id: str
     mass_kg: float = Field(gt=0, le=1)
     track_length_m: float = Field(gt=0, le=100)
-    thrust_t_s: list[float] = Field(min_length=2, max_length=20_000)
-    thrust_force_n: list[float] = Field(min_length=2, max_length=20_000)
     cda_m2: float = Field(ge=0, le=0.05)
     crr: float = Field(ge=0, le=1)
-    rho_kg_m3: float = Field(default=1.204, gt=0.5, lt=1.5)
+    rho_kg_m3: float = Field(default=RHO_AIR, gt=0.5, lt=1.5)
     model_level: Literal["M1", "M2"] = "M2"
     uncertainty: montecarlo.Uncertainty = montecarlo.Uncertainty()
     n: int = Field(default=2000, ge=10, le=5000)
@@ -773,12 +730,9 @@ class SealResponse(BaseModel):
 @router.post("/predictions/seal")
 def seal_prediction(req: SealRequest) -> SealResponse:
     """Seal the next-race p50 with a p_low-p_high MC interval; manifest = the exact request."""
-    if len(req.thrust_t_s) != len(req.thrust_force_n):
-        raise HTTPException(422, "thrust_t_s and thrust_force_n must have the same length")
     if req.uncertainty.expelled_gas_g >= req.mass_kg * 1000:
         raise HTTPException(422, "expelled gas must weigh less than the starting car")
-    store = _store()
-    try:
+    with _store() as store:
         try:
             store.get(req.model_id, c.Model)
         except KeyError as exc:
@@ -821,8 +775,6 @@ def seal_prediction(req: SealRequest) -> SealResponse:
             finish_fraction=res.finish_fraction,
             sealed_at=pred.sealed_at.isoformat(),
         )
-    finally:
-        store.close()
 
 
 def _car_params(req: SealRequest) -> montecarlo.CarParams:
@@ -840,11 +792,8 @@ def _car_params(req: SealRequest) -> montecarlo.CarParams:
 
 @router.get("/predictions")
 def list_predictions() -> list[dict[str, Any]]:
-    store = _store()
-    try:
+    with _store() as store:
         return [p.model_dump(mode="json") for p in store.records(c.Prediction)]
-    finally:
-        store.close()
 
 
 class ScoreRequest(BaseModel):
@@ -866,8 +815,7 @@ class ScoreResponse(BaseModel):
 
 @router.post("/predictions/{prediction_id}/score")
 def score_prediction(prediction_id: str, req: ScoreRequest) -> ScoreResponse:
-    store = _store()
-    try:
+    with _store() as store:
         try:
             s = predictions.score(
                 store, prediction_id, c.Quantity(value=req.measured_value, unit=req.unit)
@@ -885,5 +833,3 @@ def score_prediction(prediction_id: str, req: ScoreRequest) -> ScoreResponse:
             relative_error=s.relative_error,
             inside_interval=s.inside_interval,
         )
-    finally:
-        store.close()

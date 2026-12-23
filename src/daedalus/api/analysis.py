@@ -1,23 +1,21 @@
-"""Analysis endpoints: energy audit (T19), test planner (T23), beam FEM (T21), racing points
-(T15) and third-party timestamps (T16). Thin wrappers; the engineering lives in the modules."""
+"""Analysis endpoints: test planner (T23), beam FEM (T21), racing points
+(T15). Thin wrappers; the engineering lives in the modules."""
 
 from __future__ import annotations
 
-import os
-import shutil
-import subprocess
-from pathlib import Path
 from typing import Literal
 
 import numpy as np
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 
-from daedalus import energy, outcome, structure, testplan
-from daedalus.dynamics import CarParams, ThrustCurve
+from daedalus import outcome, structure, testplan
+from daedalus.api._shared import safe_dir
+from daedalus.dynamics import RHO_AIR, CarParams, ThrustCurve
 
 router = APIRouter(prefix="/v1/analysis", tags=["analysis"])
 MAX_SAMPLES = 20_000
+PAIRED_SAMPLES = 200  # both cars must finish at every sampled draw for a paired comparison
 
 
 class Thrust(BaseModel):
@@ -33,7 +31,7 @@ class Thrust(BaseModel):
             raise HTTPException(422, str(exc)) from exc
 
 
-class EnergyRequest(BaseModel):
+class CarRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     mass_kg: float = Field(gt=0, le=1)
@@ -42,24 +40,7 @@ class EnergyRequest(BaseModel):
     cda_m2: float = Field(ge=0, le=0.05)
     crr: float = Field(ge=0, le=1)
     tether_force_n: float = Field(default=0.0, ge=0, le=2)
-    rho_kg_m3: float = Field(default=1.204, gt=0.5, lt=1.5)
-
-
-@router.post("/energy")
-def energy_audit(req: EnergyRequest) -> dict[str, object]:
-    car = CarParams(
-        req.mass_kg,
-        req.track_length_m,
-        thrust=req.thrust.curve(),
-        cda_m2=req.cda_m2,
-        crr=req.crr,
-        tether_force_n=req.tether_force_n,
-        rho_kg_m3=req.rho_kg_m3,
-    )
-    try:
-        return energy.audit_car(car).to_mapping()
-    except energy.EnergyAuditError as exc:
-        raise HTTPException(422, str(exc)) from exc
+    rho_kg_m3: float = Field(default=RHO_AIR, gt=0.5, lt=1.5)
 
 
 class ConditionIn(BaseModel):
@@ -84,13 +65,15 @@ class TestPlanRequest(BaseModel):
     cda_m2: float = Field(gt=0, le=0.05)
     crr: float = Field(gt=0, le=1)
     thrust_scale: float = Field(default=1.0, gt=0, le=5)
-    rho_kg_m3: float = Field(default=1.204, gt=0.5, lt=1.5)
+    rho_kg_m3: float = Field(default=RHO_AIR, gt=0.5, lt=1.5)
     candidates: list[ConditionIn] = Field(min_length=1, max_length=50)
     coast_downs: list[CoastDownIn] = Field(default_factory=list, max_length=20)
     done: list[ConditionIn] = Field(default_factory=list, max_length=500)
     sigma_s: float = Field(default=0.005, gt=0, le=1)
     prior_relative_sd: float = Field(default=0.2, gt=0, le=5)
     budget: int = Field(default=3, ge=1, le=20)
+    points_target: ConditionIn | None = None
+    points_per_ms: float = Field(default=0, ge=0, le=100)
 
 
 @router.post("/test-plan")
@@ -113,6 +96,8 @@ def test_plan(req: TestPlanRequest) -> dict[str, object]:
             sigma_s=req.sigma_s,
             prior_relative_sd=req.prior_relative_sd,
             budget=req.budget,
+            points_target=cond(req.points_target) if req.points_target else None,
+            points_per_ms=req.points_per_ms,
         )
     except testplan.PlanError as exc:
         raise HTTPException(422, str(exc)) from exc
@@ -234,135 +219,7 @@ def racing_points(req: OutcomeRequest) -> dict[str, object]:
     return result.to_mapping()
 
 
-@router.post("/predictions/{prediction_id}/anchor")
-def anchor_prediction(prediction_id: str) -> dict[str, object]:
-    """Ask a public RFC 3161 timestamp authority to timestamp a sealed prediction's hash."""
-    from daedalus import anchor
-    from daedalus.api.engineering import data_root
-    from daedalus.store import EvidenceStore, IntegrityError
-
-    store = EvidenceStore(data_root())
-    try:
-        token = anchor.anchor_prediction(store, prediction_id)
-        digest = anchor.manifest_digest(store, prediction_id).hex()
-    except (anchor.AnchorError, IntegrityError, KeyError) as exc:
-        raise HTTPException(422, str(exc)) from exc
-    except OSError as exc:  # no network or the authority is down
-        raise HTTPException(503, f"timestamp authority unreachable: {exc}") from exc
-    finally:
-        store.close()
-    return {
-        "prediction_id": prediction_id,
-        "tsa": token.tsa_url,
-        "gen_time": token.gen_time,
-        "verify": anchor.verify_command(digest, f"{prediction_id}.tsr"),
-    }
-
-
-@router.get("/predictions/{prediction_id}/anchor")
-def anchor_status(prediction_id: str) -> dict[str, object]:
-    from daedalus import anchor
-    from daedalus.api.engineering import data_root
-    from daedalus.store import EvidenceStore, IntegrityError
-
-    store = EvidenceStore(data_root())
-    try:
-        anchor.manifest_digest(store, prediction_id)
-        tokens = anchor.stored_tokens(store, prediction_id)
-        history = anchor.verification_history(store, prediction_id)
-        latest = history[0] if history else None
-        return {
-            "token_count": len(tokens),
-            "ca_configured": bool(
-                os.environ.get("DAEDALUS_TSA_CA_FILE")
-                and Path(os.environ["DAEDALUS_TSA_CA_FILE"]).is_file()
-            ),
-            "verification_count": len(history),
-            "latest_verification": _verification_json(latest) if latest else None,
-        }
-    except (anchor.AnchorError, IntegrityError, KeyError) as exc:
-        raise HTTPException(422, str(exc)) from exc
-    finally:
-        store.close()
-
-
-def _verification_json(v: object) -> dict[str, object]:
-    from daedalus import contracts
-
-    if not isinstance(v, contracts.TimestampVerification):
-        raise TypeError("expected a TimestampVerification record")
-    return {
-        "verification_id": v.verification_id,
-        "created_at": v.created_at.isoformat(),
-        "prediction_id": v.prediction_id,
-        "token_artifact_id": v.token_artifact_id,
-        "ca_artifact_id": v.ca_artifact_id,
-        "verified": v.verified,
-        "detail": v.detail,
-        "command": v.command,
-        "openssl_version": v.openssl_version,
-        "gen_time": v.gen_time,
-    }
-
-
-@router.get("/predictions/{prediction_id}/anchor/history")
-def anchor_history(prediction_id: str) -> dict[str, object]:
-    """Append-only verification history plus the stored response and trust-bundle IDs."""
-    from daedalus import anchor
-    from daedalus.api.engineering import data_root
-    from daedalus.store import EvidenceStore, IntegrityError
-
-    store = EvidenceStore(data_root())
-    try:
-        anchor.manifest_digest(store, prediction_id)
-        tokens = anchor.stored_tokens(store, prediction_id)
-        return {
-            "prediction_id": prediction_id,
-            "tokens": [
-                {
-                    "artifact_id": a.artifact_id,
-                    "created_at": a.created_at.isoformat(),
-                    "content_sha256": a.content_sha256,
-                }
-                for a in tokens
-            ],
-            "verifications": [
-                _verification_json(v) for v in anchor.verification_history(store, prediction_id)
-            ],
-        }
-    except (anchor.AnchorError, IntegrityError, KeyError) as exc:
-        raise HTTPException(422, str(exc)) from exc
-    finally:
-        store.close()
-
-
-@router.post("/predictions/{prediction_id}/anchor/verify")
-def verify_anchor(prediction_id: str) -> dict[str, object]:
-    """Verify the latest stored response and persist the verdict as evidence."""
-    from daedalus import anchor
-    from daedalus.api.engineering import data_root
-    from daedalus.store import DuplicateRecordError, EvidenceStore, IntegrityError
-
-    ca = os.environ.get("DAEDALUS_TSA_CA_FILE")
-    if not ca or not Path(ca).is_file():
-        raise HTTPException(
-            503, "Configure DAEDALUS_TSA_CA_FILE with the trusted TSA CA bundle on the server"
-        )
-    if not shutil.which("openssl"):
-        raise HTTPException(503, "OpenSSL is required for timestamp verification")
-    store = EvidenceStore(data_root())
-    try:
-        record = anchor.verify_stored_timestamp(store, prediction_id, Path(ca))
-    except (anchor.AnchorError, IntegrityError, KeyError) as exc:
-        raise HTTPException(422, str(exc)) from exc
-    except (DuplicateRecordError, OSError, subprocess.TimeoutExpired) as exc:
-        raise HTTPException(503, f"Timestamp verification unavailable: {exc}") from exc
-    finally:
-        store.close()
-    return _verification_json(record)
-
-
-class BreakdownRequest(EnergyRequest):
+class BreakdownRequest(CarRequest):
     reaction_s: float = Field(default=0.0, ge=0, le=2)
 
 
@@ -390,21 +247,103 @@ def race_breakdown(req: BreakdownRequest) -> dict[str, object]:
         raise HTTPException(422, str(exc)) from exc
 
 
-@router.post("/race-sobol")
-def race_sobol(req: EnergyRequest) -> dict[str, object]:
-    from daedalus import raceanalysis
+class ComparisonCandidate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    design: str
+    run: str
+    mass_kg: float = Field(gt=0, le=1)
 
+
+class DesignComparisonRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+    a: ComparisonCandidate
+    b: ComparisonCandidate
+    track_length_m: float = Field(gt=0, le=100)
+    thrust: Thrust
+    crr: float = Field(ge=0, le=1)
+    tether_force_n: float = Field(default=0, ge=0, le=2)
+    rho_kg_m3: float = Field(default=RHO_AIR, gt=0.5, lt=1.5)
+
+
+@router.post("/design-comparison")
+def compare_designs(req: DesignComparisonRequest) -> dict[str, object]:
+    from daedalus import forge, montecarlo, runs
+
+    if req.a.design == req.b.design or req.a.run == req.b.run:
+        raise HTTPException(422, "Select two distinct designs and CFD runs")
     try:
-        return raceanalysis.sobol_time(
-            raceanalysis.Car(
-                req.thrust.curve(),
-                req.mass_kg,
-                req.cda_m2,
-                req.crr,
-                req.rho_kg_m3,
+        curve = req.thrust.curve()
+
+        def evaluate(candidate: ComparisonCandidate):
+            design = safe_dir("designs", candidate.design)
+            solved = runs.accepted_run(safe_dir("runs", candidate.run))
+            if not solved.solved_for(design):
+                raise ValueError(
+                    f"{candidate.run} does not match {candidate.design}'s CFD surfaces"
+                )
+            manifest = solved.manifest
+            area, cd = solved.area_m2, solved.cd
+            checks = forge.check_design(design, forge.RULEBOOK)
+            car = CarParams(
+                candidate.mass_kg,
                 req.track_length_m,
-                req.tether_force_n,
+                thrust=curve,
+                cda_m2=area * cd,
+                crr=req.crr,
+                rho_kg_m3=req.rho_kg_m3,
+                tether_force_n=req.tether_force_n,
             )
+            mc = montecarlo.run(car, montecarlo.Uncertainty(), n=PAIRED_SAMPLES, seed=17)
+            if mc.finish_fraction != 1:
+                raise ValueError(
+                    "A/B needs all paired samples to finish under the shared assumptions"
+                )
+            geom = manifest["car"]
+            config = {key: value for key, value in manifest["config"].items() if key != "n_procs"}
+            return (
+                {
+                    "design": candidate.design,
+                    "run": candidate.run,
+                    "mass_g": candidate.mass_kg * 1000,
+                    "area_cm2": area * 10000,
+                    "cd": cd,
+                    "cda_cm2": area * cd * 10000,
+                    "length_mm": geom["length_m"] * 1000,
+                    "width_mm": geom["width_m"] * 1000,
+                    "height_mm": geom["height_m"] * 1000,
+                    "acceptance": "accepted",
+                    "margins_mm": {
+                        row.rule_id: row.margin
+                        for row in checks
+                        if row.unit == "mm"
+                        and row.margin is not None
+                        and row.state != "manual_review"
+                    },
+                    "failed_rules": sum(row.state == "fail_cad" for row in checks),
+                    "manual_rules": sum(row.state == "manual_review" for row in checks),
+                    "p5_s": mc.percentiles_s["p5"],
+                    "p50_s": mc.percentiles_s["p50"],
+                    "p95_s": mc.percentiles_s["p95"],
+                },
+                (manifest["template"], config, solved.speed_m_s),
+                mc.times_s,
+            )
+
+        a, setup_a, time_a = evaluate(req.a)
+        b, setup_b, time_b = evaluate(req.b)
+        if setup_a != setup_b:
+            raise ValueError("Use runs with matching CFD template, settings and inlet speed")
+        low, median, high = (
+            float(v) for v in np.quantile((time_b - time_a) * 1000, (0.05, 0.5, 0.95))
         )
-    except ValueError as exc:
+        winner = "A" if low > 0 else "B" if high < 0 else None
+        return {
+            "a": a,
+            "b": b,
+            "delta_ms": [low, median, high],
+            "winner": winner,
+            "speed_m_s": setup_a[2],
+            "samples": PAIRED_SAMPLES,
+        }
+    except (KeyError, OSError, ValueError, TypeError) as exc:
         raise HTTPException(422, str(exc)) from exc

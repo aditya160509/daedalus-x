@@ -2,31 +2,28 @@
 
 from __future__ import annotations
 
-import json
 import math
 from dataclasses import asdict
 from pathlib import Path
+from typing import Literal
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 
+from daedalus import contracts as c
 from daedalus import forge, forge_probability
-from daedalus.api.engineering import data_root
+from daedalus.paths import data_root
+from daedalus.store import EvidenceStore, StoreError
 
 router = APIRouter(prefix="/v1/forge", tags=["forge"])
-RULEBOOK_DIR = Path(__file__).resolve().parents[3] / "rulebooks"
-RULEBOOKS = {
-    "india-nf-2025-26": RULEBOOK_DIR / "stem-racing-india-nf-2025-26.yaml",
-    "development-2026-27": RULEBOOK_DIR / "stem-racing-development-2026-27.yaml",
-}
-DEFAULT_RULEBOOK = "india-nf-2025-26"
-RULEBOOK = RULEBOOKS[DEFAULT_RULEBOOK]
 
 
 def _rulebook_path(name: str) -> Path:
-    if name not in RULEBOOKS:
-        raise HTTPException(404, f"rulebook {name!r} not found; choose from {sorted(RULEBOOKS)}")
-    return RULEBOOKS[name]
+    if name not in forge.RULEBOOKS:
+        raise HTTPException(
+            404, f"rulebook {name!r} not found; choose from {sorted(forge.RULEBOOKS)}"
+        )
+    return forge.RULEBOOKS[name]
 
 
 def _design_dir(design: str) -> Path:
@@ -39,7 +36,7 @@ def _design_dir(design: str) -> Path:
 
 
 @router.get("/checks")
-def checks(design: str, rulebook: str = DEFAULT_RULEBOOK) -> dict[str, object]:
+def checks(design: str, rulebook: str = forge.DEFAULT_RULEBOOK) -> dict[str, object]:
     path = _rulebook_path(rulebook)
     design_dir = _design_dir(design)
     book = forge.load_rulebook(path)
@@ -54,69 +51,11 @@ def checks(design: str, rulebook: str = DEFAULT_RULEBOOK) -> dict[str, object]:
 
 
 @router.get("/frontier")
-def frontier(design: str, rulebook: str = DEFAULT_RULEBOOK) -> dict[str, object]:
+def frontier(design: str, rulebook: str = forge.DEFAULT_RULEBOOK) -> dict[str, object]:
     """T29: measured rules ranked by headroom to the nearest limit, tightest first."""
     path = _rulebook_path(rulebook)
     results = forge.check_design(_design_dir(design), path)
     return {"rows": [asdict(r) for r in forge.frontier(results)]}
-
-
-@router.get("/frontier-samples")
-def frontier_samples(design: str, rulebook: str = DEFAULT_RULEBOOK) -> dict[str, object]:
-    """Observed CAD sample frontier under the same computable dimensional checks."""
-    rule_path = _rulebook_path(rulebook)
-    reference = _design_dir(design)
-    basis = {
-        r.rule_id
-        for r in forge.check_design(reference, rule_path)
-        if r.unit == "mm" and r.margin is not None and r.state != "manual_review"
-    }
-    rows = []
-    skipped = 0
-    others = sorted(
-        p for p in reference.parent.iterdir() if p != reference and (p / "geometry.json").is_file()
-    )
-    for path in [reference, *others[:39]]:
-        try:
-            geometry = json.loads((path / "geometry.json").read_text())
-            area = float(geometry["frontal_area_m2"])
-            if not math.isfinite(area) or area <= 0:
-                raise ValueError("positive frontal area required")
-            checks = forge.check_design(path, rule_path)
-        except (OSError, ValueError, KeyError, TypeError):
-            skipped += 1
-            continue
-        margins = {
-            r.rule_id: r.margin
-            for r in checks
-            if r.unit == "mm" and r.margin is not None and r.state != "manual_review"
-        }
-        if not basis or not basis.issubset(margins):
-            skipped += 1
-            continue
-        rows.append(
-            {
-                "design": path.name,
-                "area_cm2": area * 10000,
-                "margin_mm": min(margins[r] for r in basis),
-                "failed": sum(r.state == "fail_cad" for r in checks),
-                "manual": sum(r.state == "manual_review" for r in checks),
-            }
-        )
-    eligible = [row for row in rows if row["failed"] == 0]
-    for row in rows:
-        row["frontier"] = row["failed"] == 0 and not any(
-            other["area_cm2"] <= row["area_cm2"]
-            and other["margin_mm"] >= row["margin_mm"]
-            and (other["area_cm2"] < row["area_cm2"] or other["margin_mm"] > row["margin_mm"])
-            for other in eligible
-        )
-    return {
-        "rows": rows,
-        "rules": len(basis),
-        "excluded": skipped,
-        "outside_sample_limit": max(0, len(others) - 39),
-    }
 
 
 @router.post("/measure")
@@ -139,7 +78,7 @@ def measure(design: str) -> dict[str, object]:
 class ProbabilityRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     design: str = Field(min_length=1, max_length=120)
-    rulebook: str = Field(default=DEFAULT_RULEBOOK, max_length=120)
+    rulebook: str = Field(default=forge.DEFAULT_RULEBOOK, max_length=120)
     sigma_mm: float = Field(gt=0, le=10)
     rule_sigmas: dict[str, float] = Field(default_factory=dict, max_length=200)
     samples: int = Field(default=forge_probability.DEFAULT_SAMPLES, ge=1_000, le=100_000)
@@ -166,3 +105,89 @@ def pass_probability(request: ProbabilityRequest) -> dict[str, object]:
         "revision": book["revision"],
         **asdict(result),
     }
+
+
+class BuildRegistration(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    batch: str = Field(min_length=1, max_length=100)
+    route: str = Field(min_length=1, max_length=100)
+
+
+class InspectionInput(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True, allow_inf_nan=False)
+    build_id: str = Field(min_length=1, max_length=100)
+    rule_id: str = Field(min_length=1, max_length=100)
+    physical_part: str = Field(min_length=1, max_length=100)
+    operator: str = Field(min_length=1, max_length=100)
+    instrument: str = Field(min_length=1, max_length=100)
+    unit: str = Field(min_length=1, max_length=30)
+    readings: list[float] = Field(min_length=1, max_length=30)
+    verdict: Literal["pass_measured", "fail_measured", "manual_review"]
+
+
+@router.get("/physical-builds")
+def physical_builds(design: str) -> list[c.PhysicalBuild]:
+    _design_dir(design)
+    with EvidenceStore(data_root()) as store:
+        return [item for item in store.records(c.PhysicalBuild) if item.design_id == design]
+
+
+@router.post("/physical-builds", status_code=201)
+def register_physical_build(design: str, data: BuildRegistration) -> c.PhysicalBuild:
+    _design_dir(design)
+    with EvidenceStore(data_root()) as store:
+        try:
+            store.get(design, c.Design)
+        except (KeyError, StoreError) as exc:
+            raise HTTPException(
+                409, "Import the design in Design Studio to register its physical builds"
+            ) from exc
+        return store.add(
+            c.PhysicalBuild(
+                design_id=design, build_batch=data.batch, manufacturing_route=data.route
+            )
+        )
+
+
+@router.get("/inspections")
+def inspections(design: str) -> list[c.Inspection]:
+    _design_dir(design)
+    with EvidenceStore(data_root()) as store:
+        return [item for item in store.records(c.Inspection) if item.design_id == design][-100:][
+            ::-1
+        ]
+
+
+@router.post("/inspections", status_code=201)
+def record_inspection(
+    design: str, data: InspectionInput, rulebook: str = forge.DEFAULT_RULEBOOK
+) -> c.Inspection:
+    path = _rulebook_path(rulebook)
+    rules = forge.check_design(_design_dir(design), path)
+    rule = next((r for r in rules if r.rule_id == data.rule_id), None)
+    if rule is None or (rule.unit and rule.unit != data.unit):
+        raise HTTPException(422, "Choose a rule and record readings in its declared unit")
+    if not all(math.isfinite(value) for value in data.readings):
+        raise HTTPException(422, "Readings must be finite")
+    with EvidenceStore(data_root()) as store:
+        try:
+            build = store.get(data.build_id, c.PhysicalBuild)
+        except (KeyError, StoreError) as exc:
+            raise HTTPException(404, "Physical build not found") from exc
+        if build.design_id != design:
+            raise HTTPException(422, "Physical build belongs to a different design")
+        return store.add(
+            c.Inspection(
+                build_id=build.build_id,
+                design_id=design,
+                rule_id=None,
+                rule_clause=rule.rule_id,
+                rule_revision=str(forge.load_rulebook(path)["revision"]),
+                instrument=data.instrument,
+                operator=data.operator,
+                raw_readings=tuple(c.Quantity(value=v, unit=data.unit) for v in data.readings),
+                verdict=c.ComplianceState(data.verdict),
+                physical_part=data.physical_part,
+                rulebook=rulebook,
+            )
+        )

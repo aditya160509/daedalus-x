@@ -27,7 +27,7 @@ from scipy.optimize import least_squares
 
 from daedalus import contracts as c
 from daedalus import montecarlo
-from daedalus.dynamics import ModelLevel, ThrustCurve
+from daedalus.dynamics import RHO_AIR, ModelLevel, ThrustCurve
 from daedalus.store import sha256_of
 
 FloatArray = NDArray[np.float64]
@@ -154,7 +154,7 @@ def fit(
     points: list[MeasuredRun],
     thrust: ThrustCurve,
     *,
-    rho_kg_m3: float = 1.204,
+    rho_kg_m3: float = RHO_AIR,
     fit_thrust_scale: bool = True,
     dt_s: float = 1e-3,
     bootstrap_samples: int = 1000,

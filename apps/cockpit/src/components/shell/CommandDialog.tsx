@@ -8,7 +8,8 @@ import { Key } from "./Key";
 import type { PaletteItem } from "./CommandPalette";
 import { OPEN_SHORTCUTS } from "./ShortcutsDialog";
 import { OPEN_EVIDENCE } from "@/components/evidence/EvidenceDrawer";
-import { listCfdRuns, listDesigns } from "@/lib/api";
+import { listCfdRuns } from "@/lib/api/cfd";
+import { listDesigns } from "@/lib/api/design";
 
 const ITEM =
   "flex h-11 cursor-pointer items-center gap-3 rounded-lg px-3 text-[13px] text-text-2 data-[selected=true]:bg-white/[0.06] data-[selected=true]:text-foreground";

@@ -4,7 +4,7 @@ import { Button as ShadButton } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import type { Provenance } from "@/lib/api";
+import { type Provenance } from "@/lib/api/client";
 import { cn } from "@/lib/utils";
 
 /** Card-style panel with a sentence-case header (spec §7.2: calm hierarchy, data first). */

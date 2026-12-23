@@ -14,9 +14,19 @@ from numpy.typing import NDArray
 from scipy.stats import spearmanr
 
 from daedalus.dynamics import G0, CarParams, ModelLevel, ThrustCurve
+from daedalus.race_models import (
+    Histogram,
+    MonteCarloRequest,
+    MonteCarloResponse,
+    car,
+)
+from daedalus.race_models import (
+    TrajectoryBand as TrajectoryBandResponse,
+)
 
 BURN_DT_S = 5e-5  # RK4 step during the thrust phase; error < 1e-6 s on race time
 BAND_POINTS = 200  # common time grid for the v(t) percentile fan
+HISTOGRAM_BINS = 40
 FloatArray = NDArray[np.float64]
 INPUTS = ("mass", "cda", "crr", "thrust")
 
@@ -234,27 +244,6 @@ def race_times(
     return times
 
 
-def velocity_trajectory(
-    thrust: ThrustCurve,
-    thrust_scale: FloatArray,
-    mass: FloatArray,
-    cda: FloatArray,
-    crr: FloatArray,
-    rho: float,
-    track_m: float,
-    model: ModelLevel,
-    record_times: FloatArray,
-) -> FloatArray:
-    """Velocity of every sample at `record_times`, shape (n_samples, record_times.size).
-
-    Reuses the same RK4 burn integration as `race_times`; the coast phase is analytic.
-    """
-    _, velocities = _integrate(
-        thrust, thrust_scale, mass, cda, crr, rho, track_m, model, record_times
-    )
-    return velocities
-
-
 def _integrate(
     thrust: ThrustCurve,
     thrust_scale: FloatArray,
@@ -411,3 +400,41 @@ def _coast_time(v0: FloatArray, a: FloatArray, b: FloatArray, d: FloatArray) -> 
 
     out[d <= 0] = 0.0
     return out
+
+
+def batch(request: MonteCarloRequest) -> MonteCarloResponse:
+    """Run a whole batch request and shape it for the wire (endpoint and queued job alike)."""
+    result = run(
+        car(request.race),
+        Uncertainty(**request.uncertainty.model_dump()),
+        n=request.n,
+        seed=request.seed,
+        model=ModelLevel(request.race.model),
+        trajectory_band=request.trajectory_band,
+    )
+    counts, edges = (
+        np.histogram(result.times_s, bins=HISTOGRAM_BINS)
+        if result.times_s.size
+        else (np.zeros(0), np.zeros(0))
+    )
+    band = (
+        TrajectoryBandResponse(
+            time_s=result.band.time_s.tolist(),
+            p5=result.band.p5.tolist(),
+            p50=result.band.p50.tolist(),
+            p95=result.band.p95.tolist(),
+        )
+        if result.band is not None
+        else None
+    )
+    return MonteCarloResponse(
+        n=result.n,
+        seed=result.seed,
+        finish_fraction=result.finish_fraction,
+        mean_s=result.mean_s,
+        std_s=result.std_s,
+        percentiles_s=result.percentiles_s,
+        sensitivity=result.sensitivity,
+        histogram=Histogram(edges_s=edges.tolist(), counts=[int(c) for c in counts]),
+        trajectory_band=band,
+    )

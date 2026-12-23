@@ -1,11 +1,10 @@
 "use client";
 
-import { ConditionSweep } from "./ConditionSweep";
 import { Table } from "@/components/ui/table";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Panel, ProvenanceBadge, SegmentedControl } from "@/components/ui/primitives";
-import { type GridStudy, listStudies } from "@/lib/api";
+import { type GridStudy, listStudies } from "@/lib/api/cfd";
 import { chartAxis, chartTheme, chartTooltip, useECharts } from "@/components/charts/useECharts";
 import { cn } from "@/lib/utils";
 
@@ -263,7 +262,6 @@ export function GridStudyPanel() {
           )}
         </div>
       )}
-      <ConditionSweep />
     </Panel>
   );
 }

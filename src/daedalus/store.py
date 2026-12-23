@@ -34,7 +34,6 @@ ID_FIELD: dict[type[c.Record], str] = {
     c.RaceRun: "race_run_id",
     c.Model: "model_id",
     c.Prediction: "prediction_id",
-    c.TimestampVerification: "verification_id",
     c.CalibrationStudy: "study_id",
     c.ValidationProtocol: "protocol_id",
     c.Decision: "decision_id",
@@ -61,6 +60,9 @@ class MissingReferenceError(StoreError):
 
 class IntegrityError(StoreError):
     pass
+
+
+PROJECT_ID = "proj_veloira"
 
 
 def sha256_of(data: bytes) -> str:
@@ -92,6 +94,12 @@ class EvidenceStore:
 
     def close(self) -> None:
         self._db.close()
+
+    def __enter__(self) -> EvidenceStore:
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        self.close()
 
     # --- records -------------------------------------------------------------------------
 
@@ -208,28 +216,6 @@ class EvidenceStore:
             digest = hashlib.file_digest(file, "sha256").hexdigest()
             return "sha256:" + digest, os.fstat(file.fileno()).st_size
 
-    def verify_artifact(self, artifact_id: str) -> dict[str, object]:
-        art = self.get(artifact_id, c.Artifact)
-        try:
-            actual, size = self._artifact_digest(art)
-        except FileNotFoundError:
-            actual, size = None, None
-        return {
-            "artifact_id": art.artifact_id,
-            "kind": art.kind,
-            "source_entity_id": art.source_entity_id,
-            "provenance": art.provenance.value,
-            "created_at": art.created_at.isoformat(),
-            "expected_sha256": art.content_sha256,
-            "actual_sha256": actual,
-            "size_bytes": size,
-            "status": "missing"
-            if actual is None
-            else "match"
-            if actual == art.content_sha256
-            else "mismatch",
-        }
-
     def verify_all(self) -> list[str]:
         """Return IDs of artifacts whose files are missing or corrupt, using bounded memory."""
         bad: list[str] = []
@@ -250,3 +236,11 @@ class EvidenceStore:
 
 def kind_by_name(name: str) -> type[c.Record]:
     return _KINDS[name]
+
+
+def ensure_project(store: EvidenceStore) -> None:
+    """Create the one project every record belongs to, once."""
+    if not store.exists(PROJECT_ID):
+        store.add(
+            c.Project(project_id=PROJECT_ID, team="Veloira", competition_class="Professional")
+        )

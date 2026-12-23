@@ -110,3 +110,20 @@ def test_coast_down_sensitivity_signs() -> None:
     assert d_cda > 0 and d_crr > 0 and d_thrust == 0.0
     with pytest.raises(PlanError, match="stops"):
         sensitivity(THRUST, NOMINAL, CoastDown(0.5, 50.0, 0.05))
+
+
+def test_points_target_reduces_local_score_uncertainty() -> None:
+    plan = plan_tests(
+        THRUST, NOMINAL, CANDIDATES, budget=3, points_target=CANDIDATES[0], points_per_ms=0.1
+    )
+    assert plan.starting_points_sd is not None
+    single_test_plans = [
+        plan_tests(
+            THRUST, NOMINAL, [condition], budget=1, points_target=CANDIDATES[0], points_per_ms=0.1
+        )
+        for condition in CANDIDATES
+    ]
+    uncertainties = [item.steps[0].points_sd for item in single_test_plans]
+    assert plan.steps[0].points_sd == pytest.approx(min(v for v in uncertainties if v is not None))
+    assert plan.steps[-1].points_sd is not None
+    assert 0 < plan.steps[-1].points_sd < plan.starting_points_sd

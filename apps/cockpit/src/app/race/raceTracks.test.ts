@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { RaceSimulation } from "@/lib/api";
+import { type RaceSimulation } from "@/lib/api/race";
 import { buildTracks, channelOf, markers } from "./raceTracks";
 
 function sim(overrides: Partial<RaceSimulation> = {}): RaceSimulation {

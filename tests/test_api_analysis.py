@@ -15,26 +15,6 @@ client = TestClient(app)
 THRUST = {"t_s": [0.0, 0.02, 0.1, 0.4, 0.6], "force_n": [0.0, 4.0, 3.0, 1.5, 0.0]}  # synthetic
 
 
-def test_energy_endpoint_balances() -> None:
-    r = client.post(
-        "/v1/analysis/energy",
-        json={"mass_kg": 0.05, "track_length_m": 20, "thrust": THRUST, "cda_m2": 4e-4, "crr": 0.01},
-    )
-    assert r.status_code == 200
-    body = r.json()
-    assert body["closure_fraction"] < 0.01
-    assert body["dominant_loss"] in {"drag", "rolling"}
-
-
-def test_energy_endpoint_rejects_a_bad_thrust_curve() -> None:
-    bad = {"t_s": [0.0, 0.0], "force_n": [1.0, 1.0]}
-    r = client.post(
-        "/v1/analysis/energy",
-        json={"mass_kg": 0.05, "track_length_m": 20, "thrust": bad, "cda_m2": 4e-4, "crr": 0.01},
-    )
-    assert r.status_code == 422
-
-
 def test_test_plan_endpoint_flags_unidentified_parameters() -> None:
     r = client.post(
         "/v1/analysis/test-plan",
@@ -158,3 +138,59 @@ def test_test_plan_endpoint_accepts_coast_downs() -> None:
     assert r.status_code == 200
     assert r.json()["poorly_identified"] == []
     assert any(step["kind"] == "coast_down" for step in r.json()["steps"])
+
+
+def test_design_comparison_checks_surfaces_and_uses_paired_race_samples(
+    tmp_path, monkeypatch
+) -> None:
+    import json
+
+    monkeypatch.setenv("DAEDALUS_DATA", str(tmp_path))
+    geometry = {"length_m": 0.2, "width_m": 0.07, "height_m": 0.04}
+    candidates = {}
+    for name, cd in (("a", 0.2), ("b", 0.5)):
+        design = tmp_path / "designs" / name
+        source = design / "cfd" / "body.stl"
+        source.parent.mkdir(parents=True)
+        source.write_text(f"geometry {name}")
+        (design / "geometry.json").write_text(
+            json.dumps(
+                {
+                    **geometry,
+                    "parts": [
+                        {
+                            "group": "body",
+                            "label": "body",
+                            "bbox_min_m": [0, -0.035, 0],
+                            "bbox_max_m": [0.2, 0.035, 0.04],
+                        }
+                    ],
+                }
+            )
+        )
+        case = tmp_path / "runs" / name
+        surface = case / "constant" / "triSurface" / "body.stl"
+        surface.parent.mkdir(parents=True)
+        surface.write_bytes(source.read_bytes())
+        (case / "daedalus_result.json").write_text(
+            json.dumps({"acceptance": "accepted", "succeeded": True, "cd": cd})
+        )
+        (case / "daedalus_manifest.json").write_text(
+            json.dumps(
+                {
+                    "template": "test",
+                    "config": {"speed_m_s": 20},
+                    "car": geometry,
+                    "reference": {"Aref_full_m2": 0.002, "U_m_s": 20},
+                }
+            )
+        )
+        candidates[name] = {"design": name, "run": name, "mass_kg": 0.05}
+    payload = {**candidates, "track_length_m": 20, "thrust": THRUST, "crr": 0.01}
+    route = "/v1/analysis/design-comparison"
+    result = client.post(route, json=payload)
+    assert result.status_code == 200, result.text
+    assert result.json()["winner"] == "A"
+    assert result.json()["delta_ms"][0] > 0
+    (tmp_path / "runs/b/constant/triSurface/body.stl").write_text("wrong design")
+    assert client.post(route, json=payload).status_code == 422

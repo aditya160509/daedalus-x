@@ -16,7 +16,7 @@ import "@xyflow/react/dist/style.css";
 import { ShieldCheck, ShieldX, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/primitives";
-import { getEvidenceLineage, type EvidenceRow } from "@/lib/api";
+import { getEvidenceLineage, type EvidenceRow } from "@/lib/api/evidence";
 import { cn } from "@/lib/utils";
 
 // Layout integration follows React Flow's official Dagre example (MIT).

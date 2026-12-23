@@ -8,10 +8,9 @@ import { TestPlannerPanel } from "@/components/pitwall/TestPlannerPanel";
 import { LegalPanel } from "@/components/pitwall/LegalPanel";
 import { AeroMap, ParetoFront } from "@/components/pitwall/PitCharts";
 import { SealedReveal } from "@/components/pitwall/SealedReveal";
-import { HeroImage, useHeroRun } from "@/components/render/HeroRender";
 import { StatusBar, useTab, WorkspaceTabs } from "@/components/shell/WorkspaceTabs";
 import { Panel, ProvenanceBadge, Skeleton, SegmentedControl } from "@/components/ui/primitives";
-import { getOracleState } from "@/lib/api";
+import { getOracleState } from "@/lib/api/oracle";
 import { fmtCm2, fmtCount, fmtMs, fmtSec } from "@/lib/format";
 
 const PitWallDock = lazy(() =>
@@ -51,7 +50,6 @@ export function PitWall() {
   const [oracleView, setOracleView] = useState<(typeof ORACLE_VIEWS)[number]["value"]>("map");
   const [tab, setTab] = useTab(TABS);
   const q = useQuery({ queryKey: ["oracle"], queryFn: getOracleState, staleTime: 60_000 });
-  const heroRun = useHeroRun();
   const s = q.data;
   const prov = s?.provenance === "synthetic" ? "synthetic" : "simulated";
   const gain = s ? s.best.race_time_s - s.next.race_time_s : 0;
@@ -78,19 +76,6 @@ export function PitWall() {
           <Suspense fallback={<Skeleton className="h-full min-h-96" />}>
             <PitWallDock
               slots={{
-                flow: heroRun ? (
-                  <Panel
-                    title="Flow"
-                    description={heroRun}
-                    actions={<ProvenanceBadge value="simulated" />}
-                  >
-                    <HeroImage runId={heroRun} fit="contain" className="h-64 w-full" />
-                  </Panel>
-                ) : (
-                  <p className="p-4 text-sm text-muted-foreground">
-                    No flow render available. Select a completed CFD run in Wind Tunnel.
-                  </p>
-                ),
                 car: (
                   <Panel title="Car" bodyClassName="flex items-center gap-8 p-4">
                     {s ? (

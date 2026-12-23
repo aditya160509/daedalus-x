@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { type RaceSimulationRequest, raceMonteCarlo, type UncertaintyInput } from "@/lib/api";
+import { type RaceSimulationRequest, raceMonteCarlo, type UncertaintyInput } from "@/lib/api/race";
 
 /** A tweakable car input; the sweep and the sparkline address each by name. */
 export type WhatIfParam = "massG" | "cdaCm2" | "crr" | "thrustScale";

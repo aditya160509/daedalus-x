@@ -1,4 +1,4 @@
-import type { RuleCheck } from "@/lib/api";
+import { type RuleCheck } from "@/lib/api/forge";
 
 /**
  * Signed nearest-limit margin as a percentage of the allowed two-sided span. Only finite,

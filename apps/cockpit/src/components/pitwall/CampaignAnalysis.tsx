@@ -6,13 +6,13 @@ import { chartAxis, chartTheme, chartTooltip, useECharts } from "@/components/ch
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Panel, ProvenanceBadge } from "@/components/ui/primitives";
+import { listCfdRuns } from "@/lib/api/cfd";
 import {
   getCandidateScore,
   listCandidateForecasts,
-  listCfdRuns,
   listOracleAcquisitions,
   recordOracleAcquisition,
-} from "@/lib/api";
+} from "@/lib/api/oracle";
 
 type Entry = Awaited<ReturnType<typeof listOracleAcquisitions>>[number];
 type Score = Awaited<ReturnType<typeof getCandidateScore>>;

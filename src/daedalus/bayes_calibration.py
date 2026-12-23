@@ -19,7 +19,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from daedalus.calibration import MeasuredRun
-from daedalus.dynamics import ModelLevel, ThrustCurve
+from daedalus.dynamics import RHO_AIR, ModelLevel, ThrustCurve
 from daedalus.montecarlo import race_times
 
 FloatArray = NDArray[np.float64]
@@ -71,7 +71,7 @@ class Posterior:
         *,
         track_m: float,
         mass_kg: float,
-        rho_kg_m3: float = 1.204,
+        rho_kg_m3: float = RHO_AIR,
         sigma_s: float = 0.0,
         seed: int = 0,
     ) -> FloatArray:
@@ -195,7 +195,7 @@ def calibrate(
     thrust: ThrustCurve,
     priors: Priors,
     *,
-    rho_kg_m3: float = 1.204,
+    rho_kg_m3: float = RHO_AIR,
     particles: int = 3000,
     stages: int = 4,
     draws: int = 3000,

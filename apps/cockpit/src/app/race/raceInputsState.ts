@@ -1,4 +1,4 @@
-import type { Provenance } from "@/lib/api";
+import { type Provenance } from "@/lib/api/client";
 import type { ThrustEstimate, ThrustTrace } from "@/lib/thrust";
 
 /** Starting assumptions, all labelled "estimated": spec §1.3 scenario values plus a 20 m track. */

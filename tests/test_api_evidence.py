@@ -48,20 +48,29 @@ def test_single_artifact_verification_detects_changes_and_missing_file(
         provenance=c.Provenance.SYNTHETIC,
     )
     store.close()
-    endpoint = f"/v1/evidence/artifacts/{art.artifact_id}/verify"
-    # The verification path must not call read_bytes, even when invoked by the timeline.
+    # The integrity check must not call read_bytes, so large files are never held in memory.
     monkeypatch.setattr(Path, "read_bytes", lambda _self: pytest.fail("verification must stream"))
-    body = client.get(endpoint).json()
-    assert body["status"] == "match" and body["size_bytes"] == 15
-    assert body["expected_sha256"] == body["actual_sha256"] == art.content_sha256
-    assert "content" not in body
+    assert client.get("/v1/evidence/verify").json()["broken"] == []
     path = tmp_path / "artifacts" / art.content_sha256[7:9] / art.content_sha256[7:]
     path.chmod(0o644)
     path.write_text("tampered")
-    assert client.get(endpoint).json()["status"] == "mismatch"
     assert client.get("/v1/evidence/verify").json()["broken"] == [art.artifact_id]
     path.unlink()
-    missing = client.get(endpoint).json()
-    assert missing["status"] == "missing" and missing["actual_sha256"] is None
-    assert client.get("/v1/evidence/artifacts/not_here/verify").status_code == 404
-    assert client.get(f"/v1/evidence/artifacts/{project.project_id}/verify").status_code == 404
+    assert client.get("/v1/evidence/verify").json()["broken"] == [art.artifact_id]
+
+
+def test_decision_requires_existing_candidates_and_sources(client: TestClient) -> None:
+    rows = client.get("/v1/evidence/records").json()
+    candidate_ids = [r["id"] for r in rows]
+    body = {
+        "candidate_ids": candidate_ids,
+        "accepted_id": candidate_ids[0],
+        "supporting_ids": ["missing"],
+        "rationale": "Recorded engineering comparison",
+        "reviewer": "Team reviewer",
+    }
+    assert client.post("/v1/evidence/decisions", json=body).status_code == 422
+    body["supporting_ids"] = [candidate_ids[1]]
+    saved = client.post("/v1/evidence/decisions", json=body)
+    assert saved.status_code == 201
+    assert client.get("/v1/evidence/decisions").json()[0] == saved.json()

@@ -1,7 +1,7 @@
 "use client";
 
+import { DecisionLog } from "./DecisionLog";
 import dynamic from "next/dynamic";
-import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SegmentedControl, Skeleton } from "@/components/ui/primitives";
@@ -9,7 +9,7 @@ import { useQuery } from "@tanstack/react-query";
 import { FileStack, ShieldCheck, ShieldX } from "lucide-react";
 import { useDeferredValue, useEffect, useState } from "react";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
-import { listEvidence, getEvidenceCoverage, type EvidenceRow } from "@/lib/api";
+import { listEvidence, getEvidenceCoverage, type EvidenceRow } from "@/lib/api/evidence";
 import { cn } from "@/lib/utils";
 
 const EvidenceLineage = dynamic(() => import("./EvidenceLineage"), {
@@ -38,26 +38,10 @@ function summary(r: EvidenceRow): string {
     .join(" · ");
 }
 
-function ArtifactLink({ record, close }: { record: EvidenceRow; close: () => void }) {
-  const hash = record.body.content_sha256;
-  if (record.kind !== "Artifact" || typeof hash !== "string" || !/^sha256:[a-f0-9]{64}$/.test(hash))
-    return null;
-  return (
-    <Link
-      prefetch={false}
-      href={`/verify/${encodeURIComponent(record.id)}?sha256=${hash.slice(7)}`}
-      onClick={close}
-      className="my-2 block text-xs underline underline-offset-4"
-    >
-      Verify artifact / QR
-    </Link>
-  );
-}
-
 /** ATLAS timeline: every stored record newest first, grouped by day, with its hash check. Opens with E. */
 export function EvidenceDrawer() {
   const [open, setOpen] = useState(false);
-  const [mode, setMode] = useState<"timeline" | "lineage" | "coverage">("timeline");
+  const [mode, setMode] = useState<"timeline" | "lineage" | "coverage" | "decisions">("timeline");
   const [q, setQ] = useState("");
   const [sel, setSel] = useState<EvidenceRow | null>(null);
   const query = useDeferredValue(q);
@@ -153,18 +137,23 @@ export function EvidenceDrawer() {
               { value: "timeline", label: "Timeline" },
               { value: "lineage", label: "Lineage" },
               { value: "coverage", label: "Coverage" },
+              { value: "decisions", label: "Decisions" },
             ]}
           />
-          <span className="text-[10px] text-muted-foreground">Stored records · read only</span>
+          <span className="text-[10px] text-muted-foreground">Stored evidence records</span>
         </div>
-        <Input
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder="Search records"
-          aria-label="Search evidence"
-          className="mx-4 mt-3 h-8 rounded-md border bg-transparent px-2.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
-        />
-        {mode === "lineage" ? (
+        {mode !== "decisions" && (
+          <Input
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Search records"
+            aria-label="Search evidence"
+            className="mx-4 mt-3 h-8 rounded-md border bg-transparent px-2.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+          />
+        )}
+        {mode === "decisions" ? (
+          open && <DecisionLog />
+        ) : mode === "lineage" ? (
           <div className="mt-3 flex min-h-0 flex-1 flex-col md:flex-row">
             <div className="min-h-80 min-w-0 flex-1">
               <EvidenceLineage query={query} selected={sel?.id} onSelect={setSel} />
@@ -190,7 +179,6 @@ export function EvidenceDrawer() {
                     ))}
                   </ul>
                 )}
-                <ArtifactLink record={sel} close={() => setOpen(false)} />
                 <pre className="overflow-x-auto font-mono text-[10px] leading-relaxed text-text-2">
                   {JSON.stringify(sel.body, null, 2)}
                 </pre>
@@ -290,7 +278,6 @@ export function EvidenceDrawer() {
                       </button>
                       {sel?.id === r.id && (
                         <div className="ml-4">
-                          <ArtifactLink record={r} close={() => setOpen(false)} />
                           <pre className="mb-2 ml-4 max-h-64 overflow-auto rounded-md bg-black/30 p-2 font-mono text-[10px] leading-relaxed text-text-2">
                             {JSON.stringify(r.body, null, 2)}
                           </pre>

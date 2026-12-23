@@ -3,7 +3,7 @@
 import { EmptyState, Metric, Panel, ProvenanceBadge, Skeleton } from "@/components/ui/primitives";
 import { chartAxis, chartTheme, chartTooltip, useECharts } from "@/components/charts/useECharts";
 import { Input } from "@/components/ui/input";
-import type { RaceBreakdown } from "@/lib/api";
+import { type RaceBreakdown } from "@/lib/api/analysis";
 import { cn } from "@/lib/utils";
 import { Timer } from "lucide-react";
 

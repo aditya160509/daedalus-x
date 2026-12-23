@@ -8,7 +8,7 @@ import {
   applyRaceCalibration,
   listCalibrationStudies,
   type RaceCalibrationApplication,
-} from "@/lib/api";
+} from "@/lib/api/data";
 
 export function SavedCalibrationApplication({
   massG,

@@ -1,6 +1,6 @@
 "use client";
 
-import type { DragBuildup } from "@/lib/api";
+import { type DragBuildup } from "@/lib/api/viz";
 import { SERIES_CYCLE } from "@/lib/colormap";
 import { chartTheme, useECharts } from "./useECharts";
 

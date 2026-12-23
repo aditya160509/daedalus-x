@@ -16,7 +16,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from daedalus.dynamics import ModelLevel, ThrustCurve
+from daedalus.dynamics import RHO_AIR, ModelLevel, ThrustCurve
 from daedalus.montecarlo import race_times
 
 INPUTS = ("mass", "cda", "crr", "thrust", "rho")
@@ -33,7 +33,7 @@ class Car:
     mass_kg: float
     cda_m2: float
     crr: float
-    rho_kg_m3: float = 1.204
+    rho_kg_m3: float = RHO_AIR
     track_m: float = 20.0
     tether_force_n: float = 0.0
 
@@ -141,25 +141,3 @@ def exchange_rates(car: Car) -> dict[str, float]:
         "ms_per_0p001_crr": float((t[4] - t[5]) / (2 if r >= dr else 1) * 1000),
         "ms_per_percent_thrust": float((t[6] - t[7]) / 2 * 1000),
     }
-
-
-def sobol_time(car: Car) -> dict[str, object]:
-    """Variance sensitivity for independent ±10% M2 input ranges."""
-    from daedalus.sensitivity import analyze
-
-    def evaluate(inputs: np.ndarray) -> np.ndarray:
-        m, a, r, thrust = (0.9 + 0.2 * inputs).T
-        return race_times(
-            car.thrust,
-            thrust,
-            car.mass_kg * m,
-            car.cda_m2 * a,
-            car.crr * r,
-            car.rho_kg_m3,
-            car.track_m,
-            ModelLevel.M2,
-            dt_s=5e-4,
-            tether_n=car.tether_force_n,
-        )
-
-    return {**analyze(evaluate, INPUTS[:4]), "target": "TITAN M2 finish time"}

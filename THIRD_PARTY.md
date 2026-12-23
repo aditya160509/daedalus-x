@@ -20,14 +20,13 @@ Rebuild Chili3D: clone it into `vendor/chili3d` at the commit above, `git apply 
 - **Actual library integrations:** uPlot telemetry, React Flow/Dagre evidence lineage, SALib sensitivity and Dockview Pit Wall layouts are connected. ECharts remains in other analytical panels. React Three Fiber, drei, postprocessing, vtk.js, build123d/OpenCascade, PyVista, OpenFOAM and Typst provide rendering, geometry, solver and document machinery.
 - **Not adopted:** FoamPilot, F3D, FastF1, SU2 and Ax/BoTorch/Optuna. BoTorch, OpenMDAO and trame are explicitly skipped by current scope. Their presence in earlier research does not mean they are connected. The GP currently uses NumPy/SciPy.
 
-The complete progress ledger and scoring method are in `docs/build/MASTER-PLAN.md` §§24–25.
 
 
 ## Additional direct component adaptations — reuse pass 1
 
 Pinned racing-game `7816a5d954b75e6ad853ae4e4f0cbbd628072643` (MIT): `src/ui/Speed/Gauge.tsx` → `components/race/upstream/SpeedGauge.tsx`; `src/ui/LeaderBoard.tsx` Score/Scores and `src/ui/Finished.tsx` result structure → `components/race/upstream/ReplayResults.tsx`.
 
-Pinned f1-dash `d21607afbbab44a97863a605bad174d3c92367f2` (AGPL-3.0): `dashboard/src/components/driver/{DriverTag,DriverGap,DriverLapTime,DriverMiniSectors}.tsx` → corresponding files in `components/race/timing/`. Original rendering logic retained where applicable; source stores/feed types replaced with typed adapters to our model results; layout and units restyled. Full mapping and exclusions: MASTER-PLAN §26. Existing retained licence texts apply. Earlier scope notes describe the first pass before these additional imports.
+Pinned f1-dash `d21607afbbab44a97863a605bad174d3c92367f2` (AGPL-3.0): `dashboard/src/components/driver/{DriverTag,DriverGap,DriverLapTime,DriverMiniSectors}.tsx` → corresponding files in `components/race/timing/`. Original rendering logic retained where applicable; source stores/feed types replaced with typed adapters to our model results; layout and units restyled. Full mapping and exclusions: MASTER-PLAN §26 (deleted file; read it with `git show 8cca6e1:docs/build/MASTER-PLAN.md`). Existing retained licence texts apply. Earlier scope notes describe the first pass before these additional imports.
 
 
 ## Additional library integrations — reuse pass 2
@@ -65,7 +64,6 @@ Retained distribution licence texts: `docs/licenses/uplot-LICENSE.txt`, `docs/li
 
 ## Artifact verification QR — 2026-11-03
 
-[qrcode.react 4.2.0](https://github.com/zpao/qrcode.react), ISC, supplies the native SVG QR renderer; its bundled [Project Nayuki QR Code Generator](https://www.nayuki.io/page/qr-code-generator-library) is MIT. GitHub aggregate metadata returned NOASSERTION, so the installed distribution ISC notice and pinned v4.2.0 bundled MIT licence were inspected and retained in `docs/licenses/qrcode-react-LICENSE.txt` and `docs/licenses/qrcodegen-LICENSE.txt`. Hash-pinned artifact links and SVG download are integration code; no QR encoder was written here.
 
 ## pingdotgg/t3code (MIT)
 UI primitives in `apps/cockpit/src/components/ui` (button, badge, input, menu, select, combobox, number-field, switch, checkbox, table, empty, alert, kbd, scroll-area, popover, toggle) and the dark palette are ported from t3code. Copyright (c) 2026 T3 Tools Inc. MIT License.

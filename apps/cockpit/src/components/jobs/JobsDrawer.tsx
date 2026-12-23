@@ -14,7 +14,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { cancelJob, getJobLog, listJobs, type Job } from "@/lib/api";
+import { cancelJob, getJobLog, listJobs, type Job } from "@/lib/api/jobs";
 import { LineChart } from "echarts/charts";
 import {
   chartAxis,

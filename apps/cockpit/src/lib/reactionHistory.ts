@@ -1,13 +1,10 @@
 "use client";
 
-import { useMemo, useSyncExternalStore } from "react";
+import { useMemo } from "react";
 import { z } from "zod";
+import { createPersistedStore } from "./persistedStore";
 
-const KEY = "daedalus:reaction-history:v1";
-const LEGACY = "daedalus:reaction-ms";
-const EVENT = "daedalus:reaction-history-changed";
 const EMPTY = "[]";
-let memory: string | null = null;
 export const RETAINED_ATTEMPTS = 500;
 const Attempt = z
   .object({
@@ -38,24 +35,17 @@ export function parseReactionHistory(raw: string): ReactionAttempt[] {
   return [];
 }
 
-function snapshot(): string {
-  if (memory !== null) return memory;
-  try {
-    return localStorage.getItem(KEY) ?? localStorage.getItem(LEGACY) ?? EMPTY;
-  } catch {
-    return EMPTY;
-  }
-}
-function subscribe(listener: () => void) {
-  window.addEventListener(EVENT, listener);
-  window.addEventListener("storage", listener);
-  return () => {
-    window.removeEventListener(EVENT, listener);
-    window.removeEventListener("storage", listener);
-  };
-}
+const store = createPersistedStore<string>({
+  key: "daedalus:reaction-history:v1",
+  legacyKeys: ["daedalus:reaction-ms"],
+  event: "daedalus:reaction-history-changed",
+  decode: (raw) => raw,
+  encode: (raw) => raw,
+  fallback: EMPTY,
+});
+
 export function useReactionHistory() {
-  const raw = useSyncExternalStore(subscribe, snapshot, () => EMPTY);
+  const raw = store.use();
   return useMemo(() => parseReactionHistory(raw), [raw]);
 }
 export function recordReaction(outcome: ReactionAttempt["outcome"], ms: number | null): boolean {
@@ -65,18 +55,8 @@ export function recordReaction(outcome: ReactionAttempt["outcome"], ms: number |
     outcome,
     ms,
   });
-  const next = [...parseReactionHistory(snapshot()), attempt].slice(-RETAINED_ATTEMPTS);
-  memory = JSON.stringify(next);
-  let persisted = false;
-  try {
-    localStorage.setItem(KEY, memory);
-    memory = null;
-    persisted = true;
-  } catch {
-    /* Session copy remains usable when browser storage is blocked. */
-  }
-  window.dispatchEvent(new Event(EVENT));
-  return persisted;
+  const next = [...parseReactionHistory(store.read()), attempt].slice(-RETAINED_ATTEMPTS);
+  return store.write(JSON.stringify(next));
 }
 
 function quantile(sorted: number[], p: number): number | null {

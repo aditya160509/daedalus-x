@@ -16,28 +16,19 @@ from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Literal
 from uuid import uuid4
 
+from daedalus import jobspecs
 from daedalus.contracts import JobState
 from daedalus.contracts import LocalJob as Job
+from daedalus.jobspecs import KINDS
+from daedalus.paths import NEW_ITEM_ID, data_root
 
-JobKind = Literal["cfd_run", "cfd_viz", "geometry_import", "montecarlo_batch", "oracle_benchmark"]
-KINDS = ("cfd_run", "cfd_viz", "geometry_import", "montecarlo_batch", "oracle_benchmark")
-ID_PATTERN = re.compile(r"^[a-z0-9_]{3,64}$")
 LOG_LIMIT = 64 * 1024
-
-
-def data_root() -> Path:
-    return Path(os.environ.get("DAEDALUS_DATA", Path(__file__).resolve().parents[2] / "data"))
 
 
 def now() -> str:
     return datetime.now(UTC).isoformat()
-
-
-def cpu_limit(requested: int) -> int:
-    return max(1, min(requested, 8, (os.cpu_count() or 2) - 2))
 
 
 def alive(pid: int | None) -> bool:
@@ -96,79 +87,25 @@ class JobQueue:
         return path
 
     def item_path(self, kind: str, item_id: object) -> Path:
-        if not isinstance(item_id, str) or not ID_PATTERN.fullmatch(item_id):
-            raise ValueError("IDs must match ^[a-z0-9_]{3,64}$")
+        if not isinstance(item_id, str) or not NEW_ITEM_ID.fullmatch(item_id):
+            raise ValueError(f"IDs must match {NEW_ITEM_ID.pattern}")
         return self.path_under_root(f"{kind}/{item_id}")
 
     def submit(self, kind: str, params: Mapping[str, object]) -> Job:
-        if kind not in KINDS:
+        spec = jobspecs.JOB_KINDS.get(kind)
+        if spec is None:
             raise ValueError(f"unknown job kind {kind!r}")
-        spec = dict(params)
-        output: Path | None = None
-        if kind == "cfd_run":
-            design = self.item_path("designs", spec.get("design"))
-            if not (design / "geometry.json").is_file():
-                raise ValueError("design does not contain geometry.json")
-            output = self.item_path("runs", spec.get("run"))
-            procs = spec.get("procs", 8)
-            if not isinstance(procs, int) or isinstance(procs, bool) or procs < 1:
-                raise ValueError("procs must be a positive integer")
-            spec["procs"] = cpu_limit(procs)
-            speed = spec.get("speed", 20.0)
-            if not isinstance(speed, (int, float)) or not 0 < speed < 100:
-                raise ValueError("speed must be in (0, 100) m/s")
-            for key in ("base_cell_m", "domain_cell_m"):
-                value = spec.get(key)
-                if value is not None and (
-                    not isinstance(value, (float, int)) or not 0 < value <= 0.5
-                ):
-                    raise ValueError(f"{key} must be in (0, 0.5] m")
-            if spec.get("acceptance_mode") not in (None, "steady", "averaged"):
-                raise ValueError("acceptance_mode must be steady or averaged")
-            if spec.get("fidelity", "quick") not in ("quick", "final"):
-                raise ValueError("fidelity must be quick or final")
-            from daedalus.api.jobs import CfdParams
-
-            spec = CfdParams.model_validate(spec).model_dump(exclude_none=True)
-        elif kind == "cfd_viz":
-            case = self.item_path("runs", spec.get("run"))
-            if not (case / "daedalus_result.json").is_file():
-                raise ValueError("visualization requires a finished CFD run")
-        elif kind == "geometry_import":
-            source = spec.get("step")
-            if not isinstance(source, str):
-                raise ValueError("step must name an existing file under data")
-            step = self.path_under_root(source)
-            if not step.is_file() or step.suffix.lower() not in (".step", ".stp"):
-                raise ValueError("step must name an existing STEP file under data")
-            output = self.item_path("designs", spec.get("design"))
-            for key in ("forward", "up"):
-                if spec.get(key) not in ("+X", "-X", "+Y", "-Y", "+Z", "-Z"):
-                    raise ValueError(f"{key} must name a signed coordinate axis")
-            if str(spec["forward"])[-1] == str(spec["up"])[-1]:
-                raise ValueError("forward and up must be perpendicular")
-        elif kind == "oracle_benchmark":
-            from daedalus.benchmark_campaign import read_protocol
-
-            protocol_id = spec.get("protocol_id")
-            if not isinstance(protocol_id, str) or not ID_PATTERN.fullmatch(protocol_id):
-                raise ValueError("protocol_id must name a stored benchmark protocol")
-            read_protocol(self.root, protocol_id)
-            spec = {"protocol_id": protocol_id}
-        else:
-            # Reuse the API's numerical request boundary; import it only for this job kind.
-            from daedalus.api.race import MonteCarloRequest
-
-            spec = MonteCarloRequest.model_validate(spec).model_dump(mode="json")
+        parsed = spec.prepare(self, spec.params.model_validate(dict(params)))
+        output = spec.output(self, parsed) if spec.output else None
         if output is not None and output.exists():
             raise FileExistsError(f"{output.name} already exists; choose a new output ID")
         job_id = "job_" + uuid4().hex[:16]
-        if kind in ("montecarlo_batch", "oracle_benchmark"):
+        if spec.run is not None:
             output = self.root / "jobs" / f"{job_id}.result.json"
         job = Job(
             id=job_id,
             kind=kind,
-            params_json=json.dumps(spec, allow_nan=False),
+            params_json=json.dumps(parsed.model_dump(mode="json"), allow_nan=False),
             state=JobState.QUEUED,
             created_at=now(),
             started_at=None,
@@ -205,21 +142,35 @@ class JobQueue:
         return [Job(**dict(row)) for row in rows]
 
     def claim(self) -> Job | None:
+        """Mark the oldest runnable queued job as running and return it.
+
+        The transaction is immediate, so two workers can never claim the same row. A kind
+        marked exclusive in the registry runs alone; everything else shares the worker.
+        """
         with self.connection() as db:
             db.execute("BEGIN IMMEDIATE")
-            row = db.execute(
-                """
-                UPDATE jobs SET state='running', started_at=?, pid=?
-                WHERE id=(SELECT id FROM jobs WHERE state='queued'
-                    AND (kind NOT IN ('cfd_run','cfd_viz','oracle_benchmark') OR NOT EXISTS
-                        (SELECT 1 FROM jobs WHERE state='running'
-                         AND kind IN ('cfd_run','cfd_viz','oracle_benchmark')))
-                    ORDER BY created_at, id LIMIT 1)
-                AND state='queued' RETURNING *
-            """,
-                (now(), os.getpid()),
-            ).fetchone()
-        return Job(**dict(row)) if row else None
+            busy = any(
+                jobspecs.JOB_KINDS[str(row[0])].exclusive
+                for row in db.execute("SELECT kind FROM jobs WHERE state='running'")
+            )
+            queued = db.execute(
+                "SELECT * FROM jobs WHERE state='queued' ORDER BY created_at, id"
+            ).fetchall()
+            job = next(
+                (
+                    Job(**dict(row))
+                    for row in queued
+                    if not (busy and jobspecs.JOB_KINDS[str(row["kind"])].exclusive)
+                ),
+                None,
+            )
+            if job is None:
+                return None
+            db.execute(
+                "UPDATE jobs SET state='running', started_at=?, pid=? WHERE id=?",
+                (now(), os.getpid(), job.id),
+            )
+        return self.get(job.id)
 
     def finish(self, job_id: str, state: JobState, error: str | None = None) -> None:
         if state not in (JobState.SUCCEEDED, JobState.FAILED, JobState.CANCELLED):
@@ -353,7 +304,7 @@ def start_process(queue: JobQueue, job: Job, command: list[str]) -> subprocess.P
                             "MKL_NUM_THREADS": "1",
                             "VECLIB_MAXIMUM_THREADS": "1",
                         }
-                        if job.kind == "oracle_benchmark"
+                        if jobspecs.JOB_KINDS[job.kind].single_threaded
                         else {}
                     ),
                 },
@@ -414,62 +365,14 @@ def worker(queue: JobQueue, poll_seconds: float = 0.25) -> None:
 
 
 def execute(queue: JobQueue, job: Job) -> None:
-    params = json.loads(job.params_json)
-    base = [sys.executable, "-m", "daedalus.cli"]
-    if job.kind == "cfd_run":
-        design = queue.item_path("designs", params["design"])
-        case = queue.item_path("runs", params["run"])
-        command = [
-            *base,
-            "cfd",
-            "run",
-            str(design),
-            str(case),
-            "--speed",
-            str(params.get("speed", 20)),
-            "--procs",
-            str(cpu_limit(params.get("procs", 8))),
-            "--fidelity",
-            params.get("fidelity", "quick"),
-        ]
-        for key, flag in (
-            ("base_cell_m", "--base-cell"),
-            ("domain_cell_m", "--domain-cell"),
-            ("acceptance_mode", "--acceptance-mode"),
-            ("early_stop_tolerance", "--early-stop-tolerance"),
-            ("early_stop_window", "--early-stop-window"),
-            ("max_iterations", "--max-iter"),
-        ):
-            if params.get(key) is not None:
-                command.extend([flag, str(params[key])])
-        if params.get("no_early_stop", False):
-            command.append("--no-early-stop")
-    elif job.kind == "cfd_viz":
-        command = [*base, "cfd", "viz", str(queue.item_path("runs", params["run"]))]
-    elif job.kind == "geometry_import":
-        command = [
-            *base,
-            "geometry",
-            "import",
-            str(queue.path_under_root(params["step"])),
-            str(queue.item_path("designs", params["design"])),
-            f"--forward={params['forward']}",
-            f"--up={params['up']}",
-        ]
-    elif job.kind == "oracle_benchmark":
-        from daedalus.benchmark_campaign import execute as execute_benchmark
-
-        execute_benchmark(queue.root, job)
+    spec = jobspecs.JOB_KINDS[job.kind]
+    params = spec.params.model_validate_json(job.params_json)
+    if spec.run is not None:
+        spec.run(queue.root, job, params)
         return
-    elif job.kind == "montecarlo_batch":
-        from daedalus.api.race import MonteCarloRequest, race_montecarlo
-
-        result = race_montecarlo(MonteCarloRequest.model_validate(params))
-        Path(job.result_path or "").write_text(result.model_dump_json(indent=2))
-        print(f"Monte Carlo result: {job.result_path}", flush=True)
-        return
-    else:
-        raise ValueError(f"unsupported persisted kind {job.kind!r}")
+    if spec.argv is None:
+        raise ValueError(f"job kind {job.kind!r} has no command")
+    command = [sys.executable, "-m", "daedalus.cli", *spec.argv(queue, params)]
     subprocess.run(command, check=True, env={**os.environ, "DAEDALUS_DATA": str(queue.root)})
 
 

@@ -30,16 +30,14 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { getRaceBreakdown } from "@/lib/api/analysis";
+import { designGlbUrl, listDesigns } from "@/lib/api/design";
 import {
-  designGlbUrl,
-  listDesigns,
   raceMonteCarlo,
   simulateRace,
-  getEnergyAudit,
-  getRaceBreakdown,
   type RaceSimulationRequest,
   type UncertaintyInput,
-} from "@/lib/api";
+} from "@/lib/api/race";
 import { loadGlbUrl } from "@/lib/gltf";
 import { estimateThrust } from "@/lib/thrust";
 import { useDebouncedValue } from "@/lib/useDebouncedValue";
@@ -57,9 +55,7 @@ const ANALYSIS_VIEWS = [
   { value: "telemetry", label: "Telemetry" },
   { value: "spread", label: "Spread" },
   { value: "breakdown", label: "Breakdown" },
-  { value: "energy", label: "Energy" },
   { value: "mass", label: "Mass" },
-  { value: "timing", label: "Timing" },
 ] as const;
 type RaceTab = (typeof RACE_TABS)[number]["id"];
 type AnalysisView = (typeof ANALYSIS_VIEWS)[number]["value"];
@@ -104,14 +100,10 @@ function useRaceNavigation() {
   return { tab, analysis, trainerOpen, selectTab, selectAnalysis, selectTrainer };
 }
 import { SpreadPanel } from "./SpreadPanel";
-import { MonteCarloConvergence } from "@/components/race/MonteCarloConvergence";
 import { MassCurve } from "@/components/race/MassCurve";
-import { TimingPanel } from "@/components/race/TimingPanel";
-import { EnergyPanel } from "@/components/race/EnergyPanel";
 import { PointsPanel } from "@/components/race/PointsPanel";
 import { VarianceBudget } from "@/components/race/VarianceBudget";
-import { MeasuredGhost } from "@/components/race/MeasuredGhost";
-import { RaceSobol } from "@/components/race/RaceSobol";
+import { DesignComparison } from "@/components/race/DesignComparison";
 import { BreakdownPanel } from "@/components/race/BreakdownPanel";
 import { CalibrationWorkbench } from "@/components/race/CalibrationWorkbench";
 import {
@@ -388,11 +380,6 @@ export function RaceWorkspace() {
   const dragging = sim.isFetching || mc.isFetching;
   const { tab, analysis, trainerOpen, selectTab, selectAnalysis, selectTrainer } =
     useRaceNavigation();
-  const energy = useQuery({
-    queryKey: ["race-energy", request],
-    queryFn: () => getEnergyAudit(request),
-    enabled: valid && tab === "analysis" && analysis === "energy",
-  });
   const [measuredReactionMs, setMeasuredReactionMs] = useState("");
   const reactionMs = measuredReactionMs.trim() === "" ? null : Number(measuredReactionMs);
   const breakdown = useQuery({
@@ -680,22 +667,11 @@ export function RaceWorkspace() {
                 uncertainty={unc}
                 onUncertainty={setUnc}
               />
-              <MonteCarloConvergence race={request} uncertainty={unc} />
             </div>
           )}
           {tab === "analysis" && analysis === "mass" && (
             <div className="mx-auto w-full max-w-4xl">
               <MassCurve race={request} />
-            </div>
-          )}
-          {tab === "analysis" && analysis === "timing" && sim.data && (
-            <div className="mx-auto w-full max-w-4xl">
-              <TimingPanel sim={sim.data} />
-            </div>
-          )}
-          {tab === "analysis" && analysis === "energy" && (
-            <div className="mx-auto w-full max-w-4xl">
-              <EnergyPanel data={energy.data} error={energy.error} fetching={energy.isFetching} />
             </div>
           )}
           {tab === "points" && (
@@ -746,12 +722,9 @@ export function RaceWorkspace() {
                 reactionInput={measuredReactionMs}
                 onReactionInput={setMeasuredReactionMs}
               />
-              {valid && <RaceSobol race={request} />}
+              {valid && <DesignComparison race={request} />}
               {breakdown.data && (
                 <VarianceBudget msPerCm2={breakdown.data.exchange_rates.ms_per_cm2_cda} />
-              )}
-              {sim.data?.finished && primaryTrace && (
-                <MeasuredGhost primary={primaryTrace} finish={request.track_length_m} />
               )}
             </div>
           )}

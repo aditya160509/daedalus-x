@@ -1,4 +1,4 @@
-import type { CalibrationStudyDetail } from "@/lib/api";
+import { type CalibrationStudyDetail } from "@/lib/api/data";
 
 export interface StudyComparisonRow {
   study_id: string;

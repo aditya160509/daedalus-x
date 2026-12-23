@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { comparisonRows } from "./calibrationCompare";
-import type { CalibrationStudyDetail } from "@/lib/api";
+import { type CalibrationStudyDetail } from "@/lib/api/data";
 
 function detail(
   id: string,

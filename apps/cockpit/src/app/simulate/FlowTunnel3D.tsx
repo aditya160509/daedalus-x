@@ -18,7 +18,7 @@ import {
   velocityTextureUrl,
   vizBinUrl,
   vizMetaUrl,
-} from "@/lib/api";
+} from "@/lib/api/viz";
 import { colorize } from "@/lib/colormap";
 import { cn } from "@/lib/utils";
 import { readF32, readU32 } from "@/lib/vizBinary";

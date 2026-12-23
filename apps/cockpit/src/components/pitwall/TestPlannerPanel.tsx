@@ -12,7 +12,7 @@ import { AdvancedFields } from "@/components/ui/advanced-fields";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NumberField, Panel, ProvenanceBadge, Skeleton } from "@/components/ui/primitives";
-import { getTestPlan } from "@/lib/api";
+import { getTestPlan } from "@/lib/api/analysis";
 import { estimateThrust, parseThrustCsv, type ThrustTrace } from "@/lib/thrust";
 
 const PARAMETERS = {
@@ -41,6 +41,7 @@ export function TestPlannerPanel() {
     slowSpeed: 2,
     slowDistance: 1,
   });
+  const [pointsSlope, setPointsSlope] = useState(0);
   const [curve, setCurve] = useState<ThrustTrace | null>(null);
   const [curveName, setCurveName] = useState("");
   const [fileError, setFileError] = useState("");
@@ -125,6 +126,9 @@ export function TestPlannerPanel() {
       sigma_s: values.noise / 1000,
       prior_relative_sd: values.prior / 100,
       budget: values.budget,
+      points_target:
+        pointsSlope > 0 ? { track_m: values.track, mass_kg: values.mass / 1000 } : undefined,
+      points_per_ms: pointsSlope,
       candidates: [values.track, values.shortTrack].flatMap((track_m) =>
         masses.map((mass) => ({ track_m, mass_kg: mass / 1000 })),
       ),
@@ -308,7 +312,33 @@ export function TestPlannerPanel() {
               )}
             </div>
           </AdvancedFields>
-          <Button disabled={!valid || plan.isPending} onClick={submit}>
+          <NumberField
+            id="test-plan-points-slope"
+            label="Local scoring slope"
+            unit="points/ms"
+            value={pointsSlope}
+            min={0}
+            max={100}
+            step={0.01}
+            onChange={(value) => {
+              setPointsSlope(value);
+              plan.reset();
+            }}
+          />
+          <p className="text-xs text-muted-foreground">
+            Use a positive points loss per millisecond near the nominal finish to target points
+            uncertainty. Zero keeps general calibration information as the objective.
+          </p>
+          <Button
+            disabled={
+              !valid ||
+              plan.isPending ||
+              !Number.isFinite(pointsSlope) ||
+              pointsSlope < 0 ||
+              pointsSlope > 100
+            }
+            onClick={submit}
+          >
             Calculate plan
           </Button>
         </fieldset>
@@ -337,8 +367,10 @@ export function TestPlannerPanel() {
               <div>
                 <h3 className="text-sm font-medium">Recommended sequence</h3>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  Each selection maximizes the next information gain given earlier selections. A
-                  test can be repeated.
+                  {result.starting_points_sd == null
+                    ? "Each selection maximizes the next information gain given earlier selections."
+                    : `Initial timing-driven uncertainty is ${result.starting_points_sd.toFixed(2)} points (1σ). Each selection minimizes remaining points uncertainty at the nominal track and mass.`}{" "}
+                  A test can be repeated.
                 </p>
               </div>
               <ol className="space-y-2">
@@ -349,7 +381,9 @@ export function TestPlannerPanel() {
                         {i + 1}. {step.kind === "timing_run" ? "Timing run" : "Coast-down"}
                       </strong>
                       <span className="font-mono text-xs tabular-nums">
-                        +{step.information_gain_nats.toFixed(3)} nats
+                        {step.points_sd == null
+                          ? `+${step.information_gain_nats.toFixed(3)} nats`
+                          : `${step.points_sd.toFixed(2)} points (1σ)`}
                       </span>
                     </div>
                     <p className="mt-1 text-xs text-muted-foreground">

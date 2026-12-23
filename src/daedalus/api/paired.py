@@ -5,10 +5,9 @@ import json
 from fastapi import APIRouter, HTTPException
 
 from daedalus import contracts as c
-from daedalus.api.cad import PROJECT_ID
-from daedalus.api.engineering import data_root
 from daedalus.paired import PairedRequest, analyze
-from daedalus.store import EvidenceStore
+from daedalus.paths import data_root
+from daedalus.store import PROJECT_ID, EvidenceStore, ensure_project
 
 router = APIRouter(prefix="/v1/analysis", tags=["analysis"])
 
@@ -19,12 +18,8 @@ def paired_comparison(request: PairedRequest) -> dict[str, object]:
         result = analyze(request)
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
-    store = EvidenceStore(data_root())
-    try:
-        if not store.exists(PROJECT_ID):
-            store.add(
-                c.Project(project_id=PROJECT_ID, team="Veloira", competition_class="Professional")
-            )
+    with EvidenceStore(data_root()) as store:
+        ensure_project(store)
         source = store.put_artifact(
             request.model_dump_json().encode(),
             kind="paired_timing_source",
@@ -46,5 +41,3 @@ def paired_comparison(request: PairedRequest) -> dict[str, object]:
             "source_artifact_id": source.artifact_id,
             "result_artifact_id": artifact.artifact_id,
         }
-    finally:
-        store.close()

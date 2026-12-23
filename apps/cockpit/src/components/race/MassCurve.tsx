@@ -2,8 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { chartAxis, chartTheme, chartTooltip, useECharts } from "@/components/charts/useECharts";
-import type { RaceSimulationRequest } from "@/lib/api";
-import { simulateRaceExtra } from "@/lib/api-extra";
+import { type RaceSimulationRequest, simulateRace } from "@/lib/api/race";
 import { Panel, ProvenanceBadge } from "@/components/ui/primitives";
 
 /** The legal minimum car mass in grams. Heavier cars are legal but slower. */
@@ -25,7 +24,7 @@ export function MassCurve({ race }: { race: RaceSimulationRequest }) {
     queryFn: () =>
       Promise.all(
         masses.map(async (g) => {
-          const sim = await simulateRaceExtra({ ...race, mass_kg: g / 1000 });
+          const sim = await simulateRace({ ...race, mass_kg: g / 1000 });
           return { g, time: sim.finished ? sim.time_s : null };
         }),
       ),

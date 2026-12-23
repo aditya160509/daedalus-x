@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { designGlbUrl, getDesignGeometry, type DesignGeometry } from "@/lib/api";
+import { designGlbUrl, getDesignGeometry, type DesignGeometry } from "@/lib/api/design";
 import { type LoadedModel, loadGlbUrl } from "@/lib/gltf";
 
 interface State {

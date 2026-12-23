@@ -5,7 +5,7 @@ import { AlertTriangle, Box, FileUp, Maximize2, Minimize2 } from "lucide-react";
 import dynamic from "next/dynamic";
 import { Group, Panel as ResizablePanel, Separator } from "react-resizable-panels";
 import { toast } from "sonner";
-import { useCallback, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import {
   Button,
   EmptyState,
@@ -27,9 +27,10 @@ import {
   type ViewMode,
 } from "@/components/viewer/design/types";
 import { useDesignModel } from "@/components/viewer/design/useDesignModel";
-import { listDesigns } from "@/lib/api";
+import { listDesigns } from "@/lib/api/design";
 import { type LoadedModel, loadGlb } from "@/lib/gltf";
 import { useReducedMotion } from "@/lib/motion";
+import { useMediaQuery } from "@/lib/useMediaQuery";
 import { cn } from "@/lib/utils";
 
 const DesignScene = dynamic(
@@ -40,14 +41,6 @@ const DesignCompare = dynamic(
   () => import("@/components/viewer/design/DesignCompare").then((m) => m.DesignCompare),
   { ssr: false, loading: ViewerFallback },
 );
-
-/** Below the tablet breakpoint the side panel stacks under the viewport instead of squeezing it. */
-function subscribeNarrow(listener: () => void) {
-  const media = window.matchMedia("(max-width: 900px)");
-  media.addEventListener("change", listener);
-  return () => media.removeEventListener("change", listener);
-}
-const readNarrow = () => window.matchMedia("(max-width: 900px)").matches;
 
 export function DesignWorkspace({ designId }: { designId?: string }) {
   const designs = useQuery({ queryKey: ["designs"], queryFn: listDesigns, staleTime: 60_000 });
@@ -80,7 +73,8 @@ export function DesignWorkspace({ designId }: { designId?: string }) {
   const snapshot = useRef<(() => string | null) | null>(null);
   const bus = useMemo(() => cameraBus(), []);
   const reducedMotion = useReducedMotion();
-  const narrow = useSyncExternalStore(subscribeNarrow, readNarrow, () => false);
+  // Below the tablet breakpoint the side panel stacks under the viewport.
+  const narrow = useMediaQuery("(max-width: 900px)");
 
   const compareOptions = useMemo(
     () => (designs.data ?? []).filter((design) => design.design_id !== activeId),

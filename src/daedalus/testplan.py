@@ -23,7 +23,7 @@ from dataclasses import dataclass
 import numpy as np
 from numpy.typing import NDArray
 
-from daedalus.dynamics import G0, ModelLevel, ThrustCurve
+from daedalus.dynamics import G0, RHO_AIR, ModelLevel, ThrustCurve
 from daedalus.montecarlo import _coast_time, race_times
 
 FloatArray = NDArray[np.float64]
@@ -78,7 +78,7 @@ class Nominal:
     cda_m2: float
     crr: float
     thrust_scale: float = 1.0
-    rho_kg_m3: float = 1.204
+    rho_kg_m3: float = RHO_AIR
 
     def __post_init__(self) -> None:
         if self.cda_m2 <= 0 or self.crr <= 0 or self.thrust_scale <= 0 or self.rho_kg_m3 <= 0:
@@ -90,6 +90,7 @@ class PlanStep:
     condition: Test
     information_gain_nats: float  # increase in 0.5 ln det(information)
     relative_sd: dict[str, float]  # parameter sd as a fraction of its value, after this step
+    points_sd: float | None = None
 
 
 @dataclass(frozen=True)
@@ -98,16 +99,19 @@ class PlanResult:
     starting_relative_sd: dict[str, float]
     poorly_identified: tuple[str, ...]  # parameters the plan leaves above half their prior sd
     assumptions: tuple[str, ...]
+    starting_points_sd: float | None = None
 
     def to_mapping(self) -> dict[str, object]:
         return {
             "starting_relative_sd": self.starting_relative_sd,
+            "starting_points_sd": self.starting_points_sd,
             "poorly_identified": list(self.poorly_identified),
             "steps": [
                 {
                     **_describe(s.condition),
                     "information_gain_nats": s.information_gain_nats,
                     "relative_sd": s.relative_sd,
+                    "points_sd": s.points_sd,
                 }
                 for s in self.steps
             ],
@@ -168,6 +172,8 @@ def plan_tests(
     prior_relative_sd: float = 0.2,
     budget: int = 3,
     dt_s: float = 1e-3,
+    points_target: Condition | None = None,
+    points_per_ms: float = 0.0,
 ) -> PlanResult:
     """Choose `budget` tests from `candidates`, after the tests already `done`.
 
@@ -185,19 +191,44 @@ def plan_tests(
         j = jac[condition]
         information = information + np.outer(j, j) / sigma_s**2
     starting = _relative_sd(information)
+    if points_target is not None and not (np.isfinite(points_per_ms) and points_per_ms > 0):
+        raise PlanError("Points target needs a positive local scoring slope")
+    gradient = (
+        sensitivity(thrust, nominal, points_target, dt_s) * (points_per_ms * 1000)
+        if points_target is not None
+        else None
+    )
+
+    def score_sd(matrix: FloatArray) -> float | None:
+        if gradient is None:
+            return None
+        return float(np.sqrt(max(0.0, gradient @ np.linalg.solve(matrix, gradient))))
+
+    def updated(matrix: FloatArray, condition: Test) -> FloatArray:
+        return matrix + np.outer(jac[condition], jac[condition]) / sigma_s**2
+
+    start_points = score_sd(information)
     steps: list[PlanStep] = []
     for _ in range(budget):
         base = _logdet(information)
-        best = max(
-            candidates,
-            key=lambda c: _logdet(information + np.outer(jac[c], jac[c]) / sigma_s**2),
+        if gradient is None:
+            best = max(candidates, key=lambda c: _logdet(updated(information, c)))
+        else:
+            best = min(candidates, key=lambda c: score_sd(updated(information, c)) or 0.0)
+        information = updated(information, best)
+        steps.append(
+            PlanStep(
+                best,
+                0.5 * (_logdet(information) - base),
+                _relative_sd(information),
+                score_sd(information),
+            )
         )
-        information = information + np.outer(jac[best], jac[best]) / sigma_s**2
-        steps.append(PlanStep(best, 0.5 * (_logdet(information) - base), _relative_sd(information)))
     final = steps[-1].relative_sd
     return PlanResult(
         steps=tuple(steps),
         starting_relative_sd=starting,
+        starting_points_sd=start_points,
         poorly_identified=tuple(
             k for k in PARAMETERS if final[k] > IDENTIFIED_FRACTION * starting[k]
         ),
@@ -206,6 +237,14 @@ def plan_tests(
             f"timing noise {sigma_s:g} s per run, independent between runs",
             f"prior relative sd {prior_relative_sd:g} on each parameter",
             "the thrust curve shape is taken as known; only its scale is learned",
+            *(
+                (
+                    f"local scoring slope {points_per_ms:g} points/ms; "
+                    "ranking excludes rule and bracket discontinuities",
+                )
+                if gradient is not None
+                else ()
+            ),
         ),
     )
 

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { Input } from "@/components/ui/input";
 import { useSettings, updateSettings } from "@/lib/settings";
@@ -80,6 +81,18 @@ export function SettingsPanel() {
                 />
                 {!valid && <span className="text-[11px] text-destructive">Enter 1 to 8</span>}
               </div>
+            }
+          />
+        </Group>
+
+        <Group title="Demo">
+          <Row
+            label="Frozen engineering snapshot"
+            description="Open saved result summaries in a lightweight read-only view."
+            control={
+              <Link href="/demo" className="underline underline-offset-4">
+                Open demo
+              </Link>
             }
           />
         </Group>

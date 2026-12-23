@@ -12,15 +12,12 @@ import {
   echarts,
   useECharts,
 } from "@/components/charts/useECharts";
-import { type CfdRunDetail, getCfdWake, getCfdRun, listCfdRuns, probeCfdCp } from "@/lib/api";
+import { type CfdRunDetail, getCfdWake, getCfdRun, listCfdRuns, probeCfdCp } from "@/lib/api/cfd";
+import { fmt } from "@/lib/format";
 
 echarts.use([PieChart, ScatterChart, HeatmapChart, VisualMapComponent, MarkLineComponent]);
 
 const RHO = 1.204;
-
-function fmt(v: number | null | undefined, d = 3) {
-  return v == null || !Number.isFinite(v) ? "—" : v.toFixed(d);
-}
 
 function Caption({ children }: { children: React.ReactNode }) {
   return <p className="px-4 pb-3 text-[11px] text-text-3">{children}</p>;

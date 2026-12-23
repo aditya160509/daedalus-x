@@ -12,6 +12,13 @@ from typing import Literal
 
 import yaml
 
+from daedalus.paths import REPO_ROOT
+
+RULEBOOK_DIR = REPO_ROOT / "rulebooks"
+RULEBOOKS = {"india-nf-2025-26": RULEBOOK_DIR / "stem-racing-india-nf-2025-26.yaml"}
+DEFAULT_RULEBOOK = "india-nf-2025-26"
+RULEBOOK = RULEBOOKS[DEFAULT_RULEBOOK]
+
 State = Literal["pass_cad_only", "at_risk", "fail_cad", "manual_review"]
 AT_RISK_MM = 1.0  # within 1 mm of a limit is flagged amber: CAD and the build differ by about this
 PLANE_OFFSET_MM = 16.0  # reference planes A and B sit 16.0 mm beyond the axle centre lines (T1.17)
@@ -65,9 +72,9 @@ def measures(geometry: dict[str, object]) -> Measures:
         return lo, hi, tuple(str(p["label"]) for p in ps)
 
     out: dict[str, tuple[float, tuple[str, ...]]] = {}
-    car = [g for g in by if g != "cartridge"]
-    lo = [min(box(g)[0][i] for g in car) for i in range(3)]
-    hi = [max(box(g)[1][i] for g in car) for i in range(3)]
+    car = _car_parts(parts)
+    lo = [min(_bounds(p, i)[0] for p in car) for i in range(3)]
+    hi = [max(_bounds(p, i)[1] for p in car) for i in range(3)]
     out["length_excl_cartridge"] = (hi[0] - lo[0], ())
     out["width"] = (hi[1] - lo[1], ())
     if "cartridge" in by:
@@ -106,6 +113,11 @@ def _feature_measures(geometry: dict[str, object], parts: list[dict[str, object]
         label, data = notches[0]
         out["halo_notch_height"] = (float(data["notch_height_mm"]), (label,))
     return out
+
+
+def _car_parts(parts: list[dict[str, object]]) -> list[dict[str, object]]:
+    """Outer car parts: the cartridge and internals ride inside it and never set its extent."""
+    return [p for p in parts if p["group"] not in ("cartridge", "internal")]
 
 
 def _bounds(part: dict[str, object], axis: int) -> tuple[float, float]:
@@ -149,7 +161,7 @@ def _layout_measures(geometry: dict[str, object], parts: list[dict[str, object]]
     wheels = [p for p in parts if p["group"] == "wheels"]
     body_like = [p for p in parts if p["group"] not in ("wheels", "internal")]
     cartridge = [p for p in parts if p["group"] == "cartridge"]
-    car = [p for p in parts if p["group"] not in ("cartridge", "internal")]
+    car = _car_parts(parts)
     track_z = min((_bounds(p, 2)[0] for p in wheels), default=None)
     if track_z is None:
         track_z = min(_bounds(p, 2)[0] for p in parts)

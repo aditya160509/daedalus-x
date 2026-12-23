@@ -188,11 +188,15 @@ class Inspection(Record):
     inspection_id: str = Field(default_factory=lambda: new_id("ins"))
     build_id: str | None  # None for CAD-only checks
     design_id: str
-    rule_id: str
+    rule_id: str | None
     instrument: str | None
     raw_readings: tuple[Quantity, ...]
     operator: str
     verdict: ComplianceState
+    physical_part: str | None = None
+    rulebook: str | None = None
+    rule_clause: str | None = None
+    rule_revision: str | None = None
 
 
 class RaceRun(Record):
@@ -225,24 +229,6 @@ class Prediction(Record):
     in_domain: bool
     sealed_at: datetime | None = None
     manifest_hash: Sha256 | None = None
-
-
-class TimestampVerification(Record):
-    """A recorded OpenSSL check of a stored RFC 3161 response (T16).
-
-    Append-only: a later check adds a record instead of overwriting an earlier verdict, so the
-    verification history shows what was checked, against which token and which CA bundle.
-    """
-
-    verification_id: str = Field(default_factory=lambda: new_id("tsv"))
-    prediction_id: str
-    token_artifact_id: str
-    ca_artifact_id: str
-    verified: bool
-    detail: str
-    command: str
-    openssl_version: str | None = None
-    gen_time: str | None = None
 
 
 class CalibrationStudy(Record):
@@ -337,14 +323,3 @@ class GridConvergence(BaseModel):
     extrapolated_cd: float | None = None
     gci_fine_pct: float | None = None
     asymptotic_ratio: float | None = None
-
-
-class AdjointResult(BaseModel):
-    model_config = ConfigDict(frozen=True, extra="forbid", allow_inf_nan=False)
-    succeeded: bool
-    converged: bool
-    field: str | None
-    residual_ratios: dict[str, float]
-    error: str | None
-    n_procs: int = Field(ge=1, le=8)
-    assumptions: tuple[str, ...]

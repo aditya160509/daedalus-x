@@ -8,6 +8,11 @@ export function fmt(value: number | null | undefined, digits = 2): string {
   return value == null || !Number.isFinite(value) ? EMPTY : value.toFixed(digits);
 }
 
+/** Significant digits instead of decimals, for values that span several orders of magnitude. */
+export function fmtPrecise(value: number | null | undefined, digits = 4): string {
+  return value == null || !Number.isFinite(value) ? EMPTY : value.toPrecision(digits);
+}
+
 export function fmtSec(seconds: number | null | undefined, digits = 3): string {
   return fmt(seconds, digits);
 }

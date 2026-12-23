@@ -59,6 +59,9 @@ class ThrustCurve:
 
 CdAFunction = Callable[[float], float]
 
+# Air density at the spec case: 20 °C, sea level. One default for the whole system.
+RHO_AIR = 1.204
+
 
 @dataclass(frozen=True)
 class CarParams:
@@ -67,7 +70,7 @@ class CarParams:
     thrust: ThrustCurve | None = None
     cda_m2: float | CdAFunction = 0.0
     crr: float = 0.0  # rolling resistance coefficient (F = crr * m * g while moving)
-    rho_kg_m3: float = 1.204
+    rho_kg_m3: float = RHO_AIR
     constant_accel_m_s2: float | None = None  # M0 only
     tether_force_n: float = 0.0
 

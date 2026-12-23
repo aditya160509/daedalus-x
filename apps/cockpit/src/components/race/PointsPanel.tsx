@@ -14,7 +14,7 @@ import {
   SegmentedControl,
   Skeleton,
 } from "@/components/ui/primitives";
-import { racingPoints, type RacingPointsRequest } from "@/lib/api";
+import { racingPoints, type RacingPointsRequest } from "@/lib/api/analysis";
 import { fmt, fmtPct } from "@/lib/format";
 import { cn } from "@/lib/utils";
 

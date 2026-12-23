@@ -8,7 +8,8 @@ import { Panel, ProvenanceBadge, SegmentedControl, Skeleton } from "@/components
 import { chartTheme, echarts, useECharts } from "@/components/charts/useECharts";
 import { GpParameters } from "./GpParameters";
 import { ToolboxComponent } from "echarts/components";
-import { getOracleSensitivity, type OracleSensitivity } from "@/lib/api";
+import { getOracleSensitivity, type OracleSensitivity } from "@/lib/api/oracle";
+import { fmt } from "@/lib/format";
 
 echarts.use([ToolboxComponent]);
 
@@ -81,8 +82,6 @@ function SensitivityChart({ data }: { data: OracleSensitivity }) {
     />
   );
 }
-
-const fmt = (v: number | undefined, scale = 1) => (v == null ? "—" : (v * scale).toFixed(4));
 
 export function SensitivityPanel() {
   const [method, setMethod] = useState<"sobol" | "morris">("sobol");
@@ -163,7 +162,7 @@ export function SensitivityPanel() {
                     <td className="px-4 py-3 font-mono whitespace-nowrap tabular-nums">
                       {method === "sobol"
                         ? `${fmt(row.total_order)} ± ${fmt(row.total_order_ci95)}`
-                        : fmt(row.sigma, 1e4)}
+                        : fmt(row.sigma == null ? null : row.sigma * 1e4, 4)}
                     </td>
                   </tr>
                 ))}

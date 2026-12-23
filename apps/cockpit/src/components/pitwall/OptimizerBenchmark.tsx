@@ -22,13 +22,13 @@ import {
   useECharts,
 } from "@/components/charts/useECharts";
 import { SERIES_CYCLE } from "@/lib/colormap";
+import { cancelJob } from "@/lib/api/jobs";
 import {
-  cancelJob,
   getOracleBenchmark,
   listOracleBenchmarks,
   submitOracleBenchmark,
   type OracleBenchmarkResult,
-} from "@/lib/api";
+} from "@/lib/api/oracle";
 
 echarts.use([ToolboxComponent]);
 const METRICS = [

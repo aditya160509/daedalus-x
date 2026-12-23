@@ -16,7 +16,7 @@ import { Input } from "@/components/ui/input";
 import { AdvancedFields } from "@/components/ui/advanced-fields";
 import { Metric, NumberField, Panel } from "@/components/ui/primitives";
 import { DataTable, type DataColumn } from "@/components/ui/data-table";
-import { analyzePairedTimings, type PairedTimingResult } from "@/lib/api";
+import { analyzePairedTimings, type PairedTimingResult } from "@/lib/api/analysis";
 
 echarts.use([ScatterChart, ToolboxComponent]);
 type Row = PairedTimingResult["rows"][number];

@@ -4,7 +4,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Button, Panel, ProvenanceBadge } from "@/components/ui/primitives";
 import { Input } from "@/components/ui/input";
-import { physicalReadingSubjects, savePhysicalReading } from "@/lib/api";
+import { physicalReadingSubjects, savePhysicalReading } from "@/lib/api/data";
 
 const READINGS = [
   ["part_mass", "Part mass", "g"],

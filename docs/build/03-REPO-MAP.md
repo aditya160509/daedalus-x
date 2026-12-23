@@ -14,7 +14,6 @@ daedalus-x/
 │   ├── cfd.py                 OpenFOAM half-car case writer, runner, evaluator (acceptance gates)
 │   ├── jobs.py                durable SQLite job queue + subprocess worker (T02)
 │   ├── gridstudy.py           grid/speed study planning and GCI (T03)
-│   ├── adjoint.py             gated frozen-turbulence adjoint tooling (T05)
 │   ├── viz/                   field export package: Cp, streamlines, Q, oil flow, separation, drag build-up
 │   ├── cli.py                 `daedalus geometry import`, `daedalus cfd run|viz`
 │   └── api/

@@ -16,9 +16,11 @@ from typing import Any
 import numpy as np
 import pyvista as pv
 
+from daedalus.dynamics import RHO_AIR
+
 from . import _reader
 
-RHO = 1.204
+RHO = RHO_AIR
 STATIONS = (0.25, 0.5, 1.0)  # distance behind the car, in car lengths
 NY, NZ = 48, 32
 VERSION = 2

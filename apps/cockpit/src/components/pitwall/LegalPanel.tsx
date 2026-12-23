@@ -1,5 +1,7 @@
 "use client";
 
+import { DimensionalWhatIf } from "./DimensionalWhatIf";
+import { ForgeInspection } from "./ForgeInspection";
 import { Table } from "@/components/ui/table";
 import { useRouter } from "next/navigation";
 import { useDeferredValue, useMemo, useState } from "react";
@@ -8,14 +10,14 @@ import { cadFocusHref } from "@/lib/cadFocus";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { listDesigns } from "@/lib/api/design";
 import {
   getForgeChecks,
   getForgeRisk,
-  listDesigns,
   measureForge,
   type ForgeRisk,
   type RuleCheck,
-} from "@/lib/api";
+} from "@/lib/api/forge";
 import { chartTheme, useECharts } from "@/components/charts/useECharts";
 import { DataTable, type DataColumn } from "@/components/ui/data-table";
 import { NumberField, Panel, SegmentedControl, Skeleton } from "@/components/ui/primitives";
@@ -517,6 +519,12 @@ export function LegalPanel({
             )}
             {risk.data && <RuleRiskDetail risk={risk.data} checks={checks} />}
           </details>
+          {design && (
+            <>
+              <DimensionalWhatIf key={`what-if-${design}`} rules={checks} />
+              <ForgeInspection key={design} design={design} rules={checks} />
+            </>
+          )}
           <Table aria-label="FORGE rule results" className="w-full text-xs">
             <tbody>
               {checks.map((c) => (

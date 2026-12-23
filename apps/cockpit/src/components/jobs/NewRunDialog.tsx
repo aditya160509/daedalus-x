@@ -14,7 +14,9 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { listDesigns, listCfdRuns, listJobs, submitCfdJob } from "@/lib/api";
+import { listCfdRuns } from "@/lib/api/cfd";
+import { listDesigns } from "@/lib/api/design";
+import { listJobs, submitCfdJob } from "@/lib/api/jobs";
 import { useSettings } from "@/lib/settings";
 import { suggestRunId } from "./jobMath";
 

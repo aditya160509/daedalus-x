@@ -5,7 +5,7 @@ import { VisualMapComponent } from "echarts/components";
 import { useState } from "react";
 import { SegmentedControl } from "@/components/ui/primitives";
 import { useQuery } from "@tanstack/react-query";
-import { getOraclePareto, type OracleState } from "@/lib/api";
+import { getOraclePareto, type OracleState } from "@/lib/api/oracle";
 import {
   chartAxis,
   chartTheme,

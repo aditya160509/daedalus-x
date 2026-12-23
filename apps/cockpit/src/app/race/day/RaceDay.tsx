@@ -4,7 +4,7 @@ import { Table } from "@/components/ui/table";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { Download, Maximize2, Minimize2, Plus, Trash2 } from "lucide-react";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState } from "react";
 import { BarChart } from "echarts/charts";
 import { MarkAreaComponent, MarkLineComponent } from "echarts/components";
 import {
@@ -17,11 +17,15 @@ import {
 import { Button } from "@/components/ui/button";
 import { ProvenanceBadge } from "@/components/ui/primitives";
 import { Input } from "@/components/ui/input";
-import { listPredictions, simulateRace } from "@/lib/api";
+import { listPredictions } from "@/lib/api/predictions";
+import { simulateRace } from "@/lib/api/race";
 import { estimateThrust } from "@/lib/thrust";
+import { createPersistedStore } from "@/lib/persistedStore";
+import { useHydrated } from "@/lib/useHydrated";
 import { cn } from "@/lib/utils";
 import { DEFAULT_CAR, DEFAULT_ESTIMATE } from "../raceInputsState";
 
+import { fmt } from "@/lib/format";
 import {
   DEFAULT_SESSION,
   RACE_DAY_KEY,
@@ -30,18 +34,13 @@ import {
   type TimingRun,
 } from "@/lib/raceDayLedger";
 
-const subscribeHydration = () => () => undefined;
-const clientHydrated = () => true;
-const serverHydrated = () => false;
 const SESSION_KEY = "daedalus.raceday.active-session";
-
-function readActiveSession(): string {
-  try {
-    return localStorage.getItem(SESSION_KEY) || DEFAULT_SESSION;
-  } catch {
-    return DEFAULT_SESSION;
-  }
-}
+const sessionStore = createPersistedStore<string>({
+  key: SESSION_KEY,
+  decode: (raw) => raw || DEFAULT_SESSION,
+  encode: (session) => session,
+  fallback: DEFAULT_SESSION,
+});
 
 echarts.use([BarChart, MarkLineComponent, MarkAreaComponent]);
 
@@ -108,10 +107,6 @@ function HistoryStrip({
   return <div ref={host} className="h-40 w-full" />;
 }
 
-function fmt(v: number | null | undefined, d = 3) {
-  return v == null || !Number.isFinite(v) ? "—" : v.toFixed(d);
-}
-
 function download(name: string, text: string, type: string) {
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([text], { type }));
@@ -159,8 +154,8 @@ function Big({
 export function RaceDay() {
   const root = useRef<HTMLDivElement>(null);
   const [ledger, setRuns] = useState<TimingRun[]>(readRaceDayLedger);
-  const hydrated = useSyncExternalStore(subscribeHydration, clientHydrated, serverHydrated);
-  const [session, setSession] = useState(readActiveSession);
+  const hydrated = useHydrated();
+  const [session, setSession] = useState(() => sessionStore.read());
   const [newSession, setNewSession] = useState("");
   const [formError, setFormError] = useState("");
   const sessions = [...new Set([DEFAULT_SESSION, ...ledger.map((r) => r.session), session])];
@@ -179,11 +174,7 @@ export function RaceDay() {
     }
   }, [ledger]);
   useEffect(() => {
-    try {
-      localStorage.setItem(SESSION_KEY, session);
-    } catch {
-      /* Session selection stays in memory. */
-    }
+    sessionStore.write(session);
   }, [session]);
   useEffect(() => {
     const on = () => setFull(document.fullscreenElement != null);

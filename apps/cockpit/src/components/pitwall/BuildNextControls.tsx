@@ -5,7 +5,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NewRunDialog } from "@/components/jobs/NewRunDialog";
-import { buildOracleStudy, listDesigns } from "@/lib/api";
+import { listDesigns } from "@/lib/api/design";
+import { buildOracleStudy } from "@/lib/api/oracle";
 
 export function BuildNextControls({ unit, reason }: { unit: number[]; reason: string }) {
   const designs = useQuery({ queryKey: ["designs"], queryFn: listDesigns });

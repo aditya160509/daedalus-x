@@ -5,12 +5,14 @@ from __future__ import annotations
 import json
 from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, Path, Query
+from fastapi import APIRouter, HTTPException, Query
 from fastapi.responses import PlainTextResponse
+from pydantic import BaseModel, ConfigDict, Field
 
+from daedalus import contracts as c
 from daedalus import coverage
-from daedalus.api.engineering import data_root
-from daedalus.store import EvidenceStore, StoreError
+from daedalus.paths import data_root
+from daedalus.store import EvidenceStore, MissingReferenceError
 
 router = APIRouter(prefix="/v1/evidence", tags=["evidence"])
 
@@ -19,8 +21,7 @@ router = APIRouter(prefix="/v1/evidence", tags=["evidence"])
 def records(
     kind: str | None = None, q: str | None = None, limit: int = Query(200, ge=1, le=1000)
 ) -> list[dict[str, object]]:
-    store = EvidenceStore(data_root())
-    try:
+    with EvidenceStore(data_root()) as store:
         broken = set(store.verify_all())
         return [
             {
@@ -32,32 +33,63 @@ def records(
             }
             for rid, k, t, body in store.timeline(limit, kind, q)
         ]
-    finally:
-        store.close()
+
+
+RecordId = Annotated[str, Field(min_length=1, max_length=120)]
+
+
+class DecisionInput(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    candidate_ids: list[RecordId] = Field(min_length=2, max_length=20)
+    accepted_id: RecordId
+    supporting_ids: list[RecordId] = Field(min_length=1, max_length=30)
+    rationale: str = Field(min_length=5, max_length=2000)
+    reviewer: str = Field(min_length=1, max_length=120)
+
+
+@router.get("/decisions")
+def list_decisions() -> list[c.Decision]:
+    with EvidenceStore(data_root()) as store:
+        return list(store.records(c.Decision))[-100:][::-1]
+
+
+@router.post("/decisions", status_code=201)
+def save_decision(request: DecisionInput) -> c.Decision:
+    candidates = tuple(dict.fromkeys(request.candidate_ids))
+    supporting = tuple(dict.fromkeys(request.supporting_ids))
+    if len(candidates) < 2 or request.accepted_id not in candidates:
+        raise HTTPException(422, "Pick one accepted candidate from at least two distinct records")
+    try:
+        with EvidenceStore(data_root()) as store:
+            return store.add(
+                c.Decision(
+                    candidate_ids=candidates,
+                    accepted_id=request.accepted_id,
+                    supporting_ids=supporting,
+                    rationale=request.rationale,
+                    reviewer=request.reviewer,
+                )
+            )
+    except MissingReferenceError as exc:
+        raise HTTPException(422, str(exc)) from exc
 
 
 @router.get("/verify")
 def verify() -> dict[str, object]:
-    store = EvidenceStore(data_root())
-    try:
+    with EvidenceStore(data_root()) as store:
         broken = store.verify_all()
         return {"ok": not broken, "broken": broken}
-    finally:
-        store.close()
 
 
 @router.get("/coverage")
 def coverage_report() -> dict[str, object]:
     """Next actions the store has no record of, tied to the waiting records."""
-    store = EvidenceStore(data_root())
-    try:
+    with EvidenceStore(data_root()) as store:
         actions = coverage.missing_actions(store)
         return {
             "items": [action.to_mapping() for action in actions],
             "counts": coverage.counts(actions),
         }
-    finally:
-        store.close()
 
 
 @router.get("/lineage")
@@ -66,8 +98,7 @@ def lineage(limit: int = Query(500, ge=1, le=2000)) -> dict[str, object]:
 
     Never synthesize placeholder nodes for references outside the returned window.
     """
-    store = EvidenceStore(data_root())
-    try:
+    with EvidenceStore(data_root()) as store:
         timeline = store.timeline(limit + 1)
         broken = set(store.verify_all())
         gaps = coverage.coverage_by_entity(store)
@@ -116,24 +147,6 @@ def lineage(limit: int = Query(500, ge=1, le=2000)) -> dict[str, object]:
             "outside_window": len(outside),
             "missing_references": sorted(missing),
         }
-    finally:
-        store.close()
-
-
-@router.get("/artifacts/{artifact_id}/verify")
-def verify_artifact(
-    artifact_id: Annotated[str, Path(pattern=r"^[a-z0-9_]{3,64}$")],
-) -> dict[str, object]:
-    """Verify one stored artifact without returning its contents or claiming scientific validity."""
-    store = EvidenceStore(data_root())
-    try:
-        return store.verify_artifact(artifact_id)
-    except (KeyError, StoreError) as exc:
-        raise HTTPException(404, "Artifact record not found") from exc
-    except OSError as exc:
-        raise HTTPException(503, "Artifact storage is currently unreadable") from exc
-    finally:
-        store.close()
 
 
 @router.get("/ai-log")

@@ -8,7 +8,7 @@ import {
   echarts,
   useECharts,
 } from "@/components/charts/useECharts";
-import type { BeamResult } from "@/lib/api";
+import { type BeamResult } from "@/lib/api/analysis";
 
 echarts.use([ToolboxComponent]);
 

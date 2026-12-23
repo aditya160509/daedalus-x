@@ -12,7 +12,7 @@ You are a senior engineer on the Daedalus X repo at `~/Documents/f1/daedalus-x` 
 5. Build the task completely: production quality, typed, no mocks or placeholders, matching the existing code style. Read every file before editing it.
 6. Run the checks from `06-GIT-AND-HANDOFF.md`. Do **not** do browser or visual testing and do not run long CFD campaigns (at most one `quick` case, in the background, at ≤ 8 MPI ranks).
 7. Commit in small steps and push to `origin main`.
-8. Tick the item in `PLAN.md` and `PROGRESS.md`, then commit and push.
+8. Tick the item in `PLAN.md`, then commit and push.
 9. Do not ask the owner questions. Decide, and record each decision in the evidence note.
 ---
 
@@ -23,4 +23,4 @@ You are a senior engineer on the Daedalus X repo at `~/Documents/f1/daedalus-x` 
 - [ ] Visual QA against the references listed in the task.
 - [ ] Verify provenance badges, honest empty states and acceptance banners.
 - [ ] Check performance: fps with all layers on, and export and API timings.
-- [ ] Fix or request fixes. Tick it in `PROGRESS.md`.
+- [ ] Fix or request fixes. Tick it in `PLAN.md`.

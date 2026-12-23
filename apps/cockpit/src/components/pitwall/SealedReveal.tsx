@@ -3,8 +3,7 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Lock } from "lucide-react";
 import { useState } from "react";
-import { listPredictions, scorePrediction } from "@/lib/api";
-import { TimestampControls } from "@/components/pitwall/TimestampControls";
+import { listPredictions, scorePrediction } from "@/lib/api/predictions";
 import { cn } from "@/lib/utils";
 
 /** Race-day reveal: the newest sealed prediction, then the measured time scored against it. */
@@ -71,7 +70,6 @@ export function SealedReveal() {
           </span>
         )}
       </form>
-      {p.manifest_hash && <TimestampControls key={p.prediction_id} id={p.prediction_id} />}
     </div>
   );
 }

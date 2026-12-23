@@ -26,7 +26,6 @@ GapKind = Literal[
     "race_run",
     "prediction",
     "held_out_runs",
-    "timestamp",
     "inspection",
 ]
 
@@ -88,8 +87,6 @@ class _Index:
     predictions_by_model: dict[str, list[str]] = field(default_factory=dict)
     predictions_by_design: dict[str, list[str]] = field(default_factory=dict)
     inspections_by_design: dict[str, list[str]] = field(default_factory=dict)
-    timed_predictions: frozenset[str] = frozenset()
-    verified_predictions: frozenset[str] = frozenset()
 
 
 def _load(store: EvidenceStore) -> _Index:
@@ -115,16 +112,6 @@ def _load(store: EvidenceStore) -> _Index:
         predictions_by_model=_by(predictions, "model_id"),
         predictions_by_design=_by(predictions, "design_id"),
         inspections_by_design=_by(list(store.records(c.Inspection)), "design_id"),
-        timed_predictions=frozenset(
-            artifact.source_entity_id
-            for artifact in store.records(c.Artifact)
-            if artifact.kind == "rfc3161_timestamp"
-        ),
-        verified_predictions=frozenset(
-            record.prediction_id
-            for record in store.records(c.TimestampVerification)
-            if record.verified
-        ),
     )
 
 
@@ -211,25 +198,6 @@ def _prediction_gaps(prediction: c.Prediction, index: _Index) -> list[MissingAct
                 *design_builds,
             )
         )
-    if prediction.prediction_id not in index.verified_predictions:
-        if prediction.prediction_id in index.timed_predictions:
-            gaps.append(
-                _gap(
-                    "timestamp",
-                    prediction,
-                    "Verify the stored timestamp response",
-                    "A response is stored but no passing verification is recorded.",
-                )
-            )
-        elif prediction.sealed_at is not None:
-            gaps.append(
-                _gap(
-                    "timestamp",
-                    prediction,
-                    "Request and verify a third-party timestamp",
-                    "The seal time is only our own clock; no RFC 3161 response is stored.",
-                )
-            )
     return gaps
 
 

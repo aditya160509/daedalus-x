@@ -11,7 +11,8 @@ from pathlib import Path
 import pytest
 
 from daedalus.contracts import JobState
-from daedalus.jobs import LOG_LIMIT, Job, JobQueue, alive, cpu_limit, start_process
+from daedalus.jobs import LOG_LIMIT, Job, JobQueue, alive, start_process
+from daedalus.jobspecs import cpu_limit
 
 
 @pytest.fixture

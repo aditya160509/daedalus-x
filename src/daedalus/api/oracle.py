@@ -11,12 +11,13 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from daedalus import contracts as c
-from daedalus import geometry, montecarlo, oracle
-from daedalus.api.engineering import _safe_dir, data_root
+from daedalus import geometry, montecarlo, oracle, runs
+from daedalus.api._shared import safe_dir
 from daedalus.contracts import Provenance
 from daedalus.dynamics import ThrustCurve
 from daedalus.oracle_benchmark import BenchmarkSpec
-from daedalus.store import EvidenceStore
+from daedalus.paths import data_root
+from daedalus.store import PROJECT_ID, EvidenceStore
 
 router = APIRouter(prefix="/v1/oracle", tags=["oracle"])
 
@@ -220,15 +221,13 @@ def build_next(body: BuildNextIn) -> dict[str, object]:
     """Build the selected recommendation as an estimated study, never a certified car."""
     from fastapi import HTTPException
 
-    from daedalus import design_loop, geometry
-    from daedalus.api.cad import PROJECT_ID
-    from daedalus.api.engineering import _safe_dir
-    from daedalus.api.forge import RULEBOOK
+    from daedalus import design_loop, forge
+    from daedalus.store import PROJECT_ID
 
-    baseline = _safe_dir("designs", body.baseline)
+    baseline = safe_dir("designs", body.baseline)
     try:
         return design_loop.build(
-            data_root(), baseline, tuple(body.unit), RULEBOOK, project_id=PROJECT_ID
+            data_root(), baseline, tuple(body.unit), forge.RULEBOOK, project_id=PROJECT_ID
         )
     except design_loop.BuildBusyError as exc:
         raise HTTPException(409, str(exc)) from exc
@@ -239,7 +238,6 @@ def build_next(body: BuildNextIn) -> dict[str, object]:
 @router.post("/benchmarks", status_code=202)
 def submit_benchmark(body: BenchmarkSpec) -> dict[str, object]:
     from daedalus import benchmark_campaign
-    from daedalus.api.cad import PROJECT_ID
 
     return benchmark_campaign.register(data_root(), body, PROJECT_ID)
 
@@ -325,8 +323,7 @@ class AcquisitionDecision(BaseModel):
 
 @router.get("/acquisition")
 def acquisition_history() -> list[dict[str, object]]:
-    store = EvidenceStore(data_root())
-    try:
+    with EvidenceStore(data_root()) as store:
         records = [a for a in store.records(c.Artifact) if a.kind == "oracle_acquisition"][-100:]
         return [
             {
@@ -336,13 +333,10 @@ def acquisition_history() -> list[dict[str, object]]:
             }
             for a in records
         ]
-    finally:
-        store.close()
 
 
 @router.post("/acquisition", status_code=201)
 def record_acquisition(decision: AcquisitionDecision) -> dict[str, str]:
-    from daedalus.api.cad import PROJECT_ID
 
     root = data_root()
     obs = oracle.Campaign(root).load()
@@ -351,8 +345,7 @@ def record_acquisition(decision: AcquisitionDecision) -> dict[str, str]:
         "campaign_observations": len(obs),
         **oracle.forecast(obs, tuple(decision.unit)),
     }
-    store = EvidenceStore(root)
-    try:
+    with EvidenceStore(root) as store:
         if not store.exists(PROJECT_ID):
             raise HTTPException(409, "Import a project design before recording a decision")
         artifact = store.put_artifact(
@@ -362,30 +355,24 @@ def record_acquisition(decision: AcquisitionDecision) -> dict[str, str]:
             provenance=c.Provenance.ESTIMATED,
         )
         return {"id": artifact.artifact_id}
-    finally:
-        store.close()
 
 
 @router.get("/candidate-forecasts")
 def candidate_forecasts() -> list[str]:
-    store = EvidenceStore(data_root())
-    try:
+    with EvidenceStore(data_root()) as store:
         records = [a for a in store.records(c.Artifact) if a.kind == "oracle_candidate"][-100:]
         return [
             a.source_entity_id
             for a in reversed(records)
             if "forecast" in json.loads(store.read_artifact(a.artifact_id))
         ]
-    finally:
-        store.close()
 
 
 @router.get("/candidate-score")
 def candidate_score(design: str, run: str) -> dict[str, object]:
-    _safe_dir("designs", design)
-    case = _safe_dir("runs", run)
-    store = EvidenceStore(data_root())
-    try:
+    safe_dir("designs", design)
+    case = safe_dir("runs", run)
+    with EvidenceStore(data_root()) as store:
         record = next(
             (
                 a
@@ -398,39 +385,21 @@ def candidate_score(design: str, run: str) -> dict[str, object]:
             raise HTTPException(404, "No candidate forecast")
         snapshot = json.loads(store.read_artifact(record.artifact_id))
         forecast = snapshot.get("forecast")
-    finally:
-        store.close()
     if not forecast:
         raise HTTPException(404, "Candidate was built before prospective forecasts were captured")
     try:
-        result = json.loads((case / "daedalus_result.json").read_text())
-        manifest = json.loads((case / "daedalus_manifest.json").read_text())
-        if not result.get("succeeded") or result.get("acceptance") != "accepted":
-            raise ValueError("Select an accepted completed CFD run")
-        source = snapshot.get("surface_hashes")
-        solved = {
-            p.name: geometry.sha256_file(p) for p in (case / "constant/triSurface").glob("*.stl")
-        }
-        if not source or source != solved:
-            raise ValueError("Candidate and run do not share identical CFD surface hashes")
-        area = float(manifest["reference"]["Aref_full_m2"])
-        cd = result.get("cd_mean") if result.get("cd_mean") is not None else result.get("cd")
-        speed = float(manifest["reference"]["U_m_s"])
-        actual = float(cd) * area
+        solved = runs.accepted_run(case)
         if (
-            area <= 0
-            or speed <= 0
-            or not np.isfinite(speed)
-            or not np.isfinite(actual)
-            or actual <= 0
+            not snapshot.get("surface_hashes")
+            or snapshot["surface_hashes"] != solved.surface_hashes
         ):
-            raise ValueError("Run has no positive accepted drag area")
+            raise ValueError("Candidate and run do not share identical CFD surface hashes")
     except (ValueError, OSError, KeyError, TypeError) as exc:
         raise HTTPException(422, str(exc)) from exc
     return {
         **forecast,
-        "actual_cda_m2": actual,
-        "speed_m_s": speed,
+        "actual_cda_m2": solved.cda_m2,
+        "speed_m_s": solved.speed_m_s,
         "design": design,
         "run": run,
     }

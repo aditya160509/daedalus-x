@@ -21,19 +21,14 @@ from fastapi.responses import FileResponse
 
 from daedalus import contracts as c
 from daedalus import forge, geometry
-from daedalus.api.engineering import _safe_dir, data_root
-from daedalus.api.forge import RULEBOOK
-from daedalus.store import EvidenceStore, sha256_of
-
-PROJECT_ID = "proj_veloira"
+from daedalus.api._shared import safe_dir
+from daedalus.paths import data_root
+from daedalus.store import PROJECT_ID, EvidenceStore, ensure_project, sha256_of
 
 
 def _record_design(store: EvidenceStore, design_id: str, data: bytes) -> None:
     """A CAD save is a Design record (and the team project, the first time)."""
-    if not store.exists(PROJECT_ID):
-        store.add(
-            c.Project(project_id=PROJECT_ID, team="Veloira", competition_class="Professional")
-        )
+    ensure_project(store)
     store.add(
         c.Design(
             design_id=design_id,
@@ -62,7 +57,7 @@ def _source_step(design_dir: Path) -> Path | None:
 
 @router.get("/{design_id}/source.step")
 def source_step(design_id: str) -> FileResponse:
-    path = _source_step(_safe_dir("designs", design_id))
+    path = _source_step(safe_dir("designs", design_id))
     if path is None:
         raise HTTPException(404, "no source STEP for this design")
     return FileResponse(path, media_type="model/step", filename=f"{design_id}.step")
@@ -118,8 +113,7 @@ async def import_step(
     except Exception as exc:  # the importer raises on unusable geometry; say why, keep nothing
         shutil.rmtree(out)
         raise HTTPException(422, f"could not import geometry: {exc}") from exc
-    store = EvidenceStore(data_root())
-    try:
+    with EvidenceStore(data_root()) as store:
         _record_design(store, design_id, data)
         art = store.put_artifact(
             data,
@@ -129,9 +123,7 @@ async def import_step(
             units=("mm",),
             warnings=tuple(report.warnings),
         )
-    finally:
-        store.close()
-    checks = forge.check_design(out, RULEBOOK)
+    checks = forge.check_design(out, forge.RULEBOOK)
     return {
         "design_id": design_id,
         "artifact_id": art.artifact_id,

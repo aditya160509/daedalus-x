@@ -1,6 +1,7 @@
 import { AlertTriangle } from "lucide-react";
 import { EmptyState, Metric, Panel } from "@/components/ui/primitives";
-import { ApiError, type MonteCarlo, type RaceSimulation } from "@/lib/api";
+import { ApiError } from "@/lib/api/client";
+import { type MonteCarlo, type RaceSimulation } from "@/lib/api/race";
 
 export function MetricsRow({
   sim,
