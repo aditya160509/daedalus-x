@@ -7,9 +7,9 @@ from typing import Literal
 
 import numpy as np
 from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from daedalus import outcome, structure, testplan
+from daedalus import outcome, rivals, structure, testplan
 from daedalus.api._shared import safe_dir
 from daedalus.dynamics import RHO_AIR, CarParams, ThrustCurve
 
@@ -40,6 +40,7 @@ class CarRequest(BaseModel):
     cda_m2: float = Field(ge=0, le=0.05)
     crr: float = Field(ge=0, le=1)
     tether_force_n: float = Field(default=0.0, ge=0, le=2)
+    rotating_mass_kg: float = Field(default=0.0, ge=0, le=0.1)
     rho_kg_m3: float = Field(default=RHO_AIR, gt=0.5, lt=1.5)
 
 
@@ -180,14 +181,53 @@ class OutcomeRequest(BaseModel):
     car_time_s: list[float] = Field(min_length=10, max_length=MAX_SAMPLES)
     reaction_mean_s: float = Field(ge=0, le=2)
     reaction_sd_s: float = Field(ge=0, le=1)
-    other_best_total_s: list[float] = Field(min_length=1, max_length=500)
-    other_best_car_s: list[float] = Field(min_length=1, max_length=500)
-    round_opponents_s: list[list[float]] = Field(min_length=4, max_length=4)
-    field_source: outcome.FieldSource
+    field: rivals.FieldName | None = Field(
+        default=None, description="published field to use instead of explicit rival samples"
+    )
+    rival_count: int = Field(
+        default=rivals.DEFAULT_RIVALS, ge=3, le=500, description="with `field`"
+    )
+    other_best_total_s: list[float] | None = Field(default=None, min_length=1, max_length=500)
+    other_best_car_s: list[float] | None = Field(default=None, min_length=1, max_length=500)
+    round_opponents_s: list[list[float]] | None = Field(default=None, min_length=4, max_length=4)
+    field_source: outcome.FieldSource | None = None
     reaction_races: int = Field(default=2, ge=1, le=10)
     dnf_probability: float = Field(default=0.0, ge=0, le=1)
     performance_compliant: bool = True
     seed: int = 0
+
+    @model_validator(mode="after")
+    def one_field(self) -> OutcomeRequest:
+        samples = (
+            self.other_best_total_s,
+            self.other_best_car_s,
+            self.round_opponents_s,
+            self.field_source,
+        )
+        if self.field and any(s is not None for s in samples):
+            raise ValueError("give either a published field or explicit rival samples, not both")
+        if not self.field and any(s is None for s in samples):
+            raise ValueError(
+                "without a published field, other_best_total_s, other_best_car_s, "
+                "round_opponents_s and field_source are all required"
+            )
+        return self
+
+    def model(self) -> outcome.FieldModel:
+        if self.field:
+            return rivals.sample_field(self.rival_count, self.seed)
+        return outcome.FieldModel(
+            np.array(self.other_best_total_s, dtype=float),
+            np.array(self.other_best_car_s, dtype=float),
+            tuple(np.array(o, dtype=float) for o in self.round_opponents_s or ()),
+            self.field_source or "synthetic",
+        )
+
+
+@router.get("/field")
+def published_field() -> dict[str, object]:
+    """Percentiles of the best times at the World Finals 2026, with source and caveat."""
+    return rivals.describe()
 
 
 @router.post("/racing-points")
@@ -199,16 +239,10 @@ def racing_points(req: OutcomeRequest) -> dict[str, object]:
             reaction_sd_s=req.reaction_sd_s,
             seed=req.seed,
         )
-        field = outcome.FieldModel(
-            np.array(req.other_best_total_s, dtype=float),
-            np.array(req.other_best_car_s, dtype=float),
-            tuple(np.array(o, dtype=float) for o in req.round_opponents_s),
-            req.field_source,
-        )
         result = outcome.expected_racing_outcome(
             car_time_s=req.car_time_s,
             total_time_s=total,
-            field_model=field,
+            field_model=req.model(),
             reaction_races=req.reaction_races,
             dnf_probability=req.dnf_probability,
             performance_compliant=req.performance_compliant,
@@ -216,7 +250,10 @@ def racing_points(req: OutcomeRequest) -> dict[str, object]:
         )
     except outcome.OutcomeInputError as exc:
         raise HTTPException(422, str(exc)) from exc
-    return result.to_mapping()
+    body = result.to_mapping()
+    if req.field:
+        body["assumptions"] = [*result.assumptions, *rivals.ASSUMPTIONS]
+    return body
 
 
 class BreakdownRequest(CarRequest):
@@ -237,6 +274,7 @@ def race_breakdown(req: BreakdownRequest) -> dict[str, object]:
             req.rho_kg_m3,
             req.track_length_m,
             req.tether_force_n,
+            req.rotating_mass_kg,
         )
         return {
             "budget_ms": raceanalysis.time_budget(car, reaction_s=req.reaction_s),
@@ -262,6 +300,7 @@ class DesignComparisonRequest(BaseModel):
     thrust: Thrust
     crr: float = Field(ge=0, le=1)
     tether_force_n: float = Field(default=0, ge=0, le=2)
+    rotating_mass_kg: float = Field(default=0.0, ge=0, le=0.1)
     rho_kg_m3: float = Field(default=RHO_AIR, gt=0.5, lt=1.5)
 
 
@@ -292,6 +331,7 @@ def compare_designs(req: DesignComparisonRequest) -> dict[str, object]:
                 crr=req.crr,
                 rho_kg_m3=req.rho_kg_m3,
                 tether_force_n=req.tether_force_n,
+                rotating_mass_kg=req.rotating_mass_kg,
             )
             mc = montecarlo.run(car, montecarlo.Uncertainty(), n=PAIRED_SAMPLES, seed=17)
             if mc.finish_fraction != 1:

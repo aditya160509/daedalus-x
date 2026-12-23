@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
 from fastapi import HTTPException
 from pydantic import BaseModel, Field, model_validator
 
+from daedalus import forge
 from daedalus.dynamics import ThrustCurve
 from daedalus.paths import item_dir
 
@@ -46,3 +48,17 @@ def downsample(n: int, cap: int) -> np.ndarray:
     if n <= cap:
         return np.arange(n)
     return np.unique(np.linspace(0, n - 1, cap).round().astype(int))
+
+
+@lru_cache(maxsize=8)
+def _checks(directory: Path, stamps: tuple[int, ...]) -> tuple[forge.Check, ...]:
+    return tuple(forge.check_design(directory, forge.RULEBOOK))
+
+
+def design_checks(design: str) -> tuple[forge.Check, ...]:
+    """Rule checks of a design, cached until its geometry files change (used by live sliders)."""
+    directory = safe_dir("designs", design)
+    files = [directory / name for name in ("geometry.json", "forge-features.json")]
+    if not files[0].is_file():
+        raise HTTPException(404, f"design {design!r} has no geometry")
+    return _checks(directory, tuple(f.stat().st_mtime_ns for f in files if f.is_file()))

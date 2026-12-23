@@ -263,3 +263,50 @@ const OracleDiagnostics = z.object({
 export type OracleDiagnostics = z.infer<typeof OracleDiagnostics>;
 
 export const getOracleDiagnostics = () => request("/v1/oracle/diagnostics", OracleDiagnostics);
+
+const PointsPick = z.object({
+  id: z.string(),
+  params: z.record(z.string(), z.number()),
+  unit: z.array(z.number()),
+  mass_kg: z.number(),
+  cda_mean_m2: z.number(),
+  cda_sd_m2: z.number(),
+  time_s: z.object({ p10: z.number(), p50: z.number(), p90: z.number() }),
+  expected_points: z.number(),
+  points_p10: z.number(),
+  points_p90: z.number(),
+  points_worst_tenth: z.number(),
+  expected_penalty_points: z.number(),
+});
+
+export type PointsPick = z.infer<typeof PointsPick>;
+
+const PointsPlan = z.object({
+  fastest: PointsPick,
+  safest: PointsPick,
+  recommended: PointsPick,
+  lowest_drag: PointsPick,
+  decision: z.object({
+    lowest_drag_id: z.string(),
+    picked_id: z.string(),
+    same_design: z.boolean(),
+    points: z.number(),
+    low95: z.number(),
+    high95: z.number(),
+    distinguishable: z.boolean(),
+    summary: z.string(),
+  }),
+  candidates: z.number(),
+  observations: z.object({ total: z.number(), synthetic: z.number() }),
+  provenance: z.enum(["synthetic", "predicted"]),
+  assumptions: z.array(z.string()),
+});
+
+export type PointsPlan = z.infer<typeof PointsPlan>;
+
+/** Pick by expected racing points. Mass only varies between designs when a density is given. */
+export const getPointsPlan = (bodyDensityKgM3: number | null) =>
+  request("/v1/oracle/points", PointsPlan, {
+    method: "POST",
+    body: JSON.stringify({ body_density_kg_m3: bodyDensityKgM3 }),
+  });

@@ -155,6 +155,7 @@ export function TelemetryChart({
           dash: item.dashed ? [4, 3] : undefined,
           points: { show: false },
           spanGaps: false,
+          pxAlign: 0, // whole-pixel rounding turns smooth curves into stairs
         })),
       ];
       const bands: uPlot.Band[] = [];
@@ -175,7 +176,7 @@ export function TelemetryChart({
       );
       const instance = new uPlot(
         {
-          title: `${track.name} [${track.unit}]`,
+          title: `${track.name}, ${track.unit}`,
           width: Math.max(150, el.clientWidth),
           height: Math.max(92, (el.clientHeight - 10 * (tracks.length - 1)) / tracks.length - 16),
           padding: [4, RIGHT, 0, 0],
@@ -198,7 +199,7 @@ export function TelemetryChart({
               size: 28,
               grid: { stroke: theme.line, width: 0.5 },
               ticks: { show: false },
-              font: "10px monospace",
+              font: `12px ${theme.mono}`,
               values: (_u, ticks) => ticks.map((value) => `${value.toFixed(2)} s`),
             },
             {
@@ -206,7 +207,7 @@ export function TelemetryChart({
               size: LEFT,
               grid: { stroke: theme.line, width: 0.5 },
               ticks: { show: false },
-              font: "10px monospace",
+              font: `12px ${theme.mono}`,
               values: (_u, ticks) => ticks.map((value) => String(Number(value.toPrecision(3)))),
             },
           ],
@@ -245,16 +246,17 @@ export function TelemetryChart({
                 ctx.fillStyle = theme.muted;
                 ctx.lineWidth = ratio * 0.5;
                 ctx.setLineDash([ratio * 3, ratio * 3]);
-                ctx.font = `${9 * ratio}px monospace`;
+                ctx.font = `${12 * ratio}px ${theme.mono}`;
+                ctx.textAlign = "left";
                 for (const marker of markers) {
-                  const x = u.valToPos(marker.t, "x", true) + u.bbox.left;
+                  const x = u.valToPos(marker.t, "x", true); // canvas pixels, axis included
                   if (x < u.bbox.left || x > u.bbox.left + u.bbox.width) continue;
                   ctx.beginPath();
                   ctx.moveTo(x, u.bbox.top);
                   ctx.lineTo(x, u.bbox.top + u.bbox.height);
                   ctx.stroke();
                   if (laneIndex === 0)
-                    ctx.fillText(marker.label, x + 3 * ratio, u.bbox.top + 10 * ratio);
+                    ctx.fillText(marker.label, x + 3 * ratio, u.bbox.top + 12 * ratio);
                 }
                 ctx.restore();
               },
@@ -396,6 +398,7 @@ export function TelemetryChart({
     const current = plots.current;
     if (!current.length) return;
     const ratio = window.devicePixelRatio || 1;
+    const { mono } = chartTheme();
     const canvas = document.createElement("canvas");
     canvas.width = Math.max(...current.map((plot) => plot.ctx.canvas.width));
     canvas.height = current.reduce(
@@ -404,17 +407,17 @@ export function TelemetryChart({
     );
     const context = canvas.getContext("2d");
     if (!context) return;
-    context.fillStyle = "#0b0b0c";
+    context.fillStyle = "#191919";
     context.fillRect(0, 0, canvas.width, canvas.height);
     context.fillStyle = "#ececee";
-    context.font = `${12 * ratio}px monospace`;
-    context.fillText("Daedalus X · predicted model telemetry", 16 * ratio, 24 * ratio);
+    context.font = `${14 * ratio}px ${mono}`;
+    context.fillText("Predicted race, not a measured run", 16 * ratio, 24 * ratio);
     let y = 40 * ratio;
     current.forEach((plot, index) => {
       context.fillStyle = "#8a8a93";
-      context.font = `${10 * ratio}px monospace`;
+      context.font = `${12 * ratio}px ${mono}`;
       context.fillText(
-        `${tracks[index].name} [${tracks[index].unit}]`,
+        `${tracks[index].name}, ${tracks[index].unit}`,
         LEFT * ratio,
         y + 12 * ratio,
       );
@@ -442,7 +445,7 @@ export function TelemetryChart({
       aria-valuenow={cursor}
       aria-valuetext={`${cursor.toFixed(3)} seconds`}
       tabIndex={0}
-      className="relative h-full w-full touch-none outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+      className="relative h-full w-full touch-none rounded-md pt-8 outline-none focus-visible:ring-2 focus-visible:ring-ring"
       onPointerMove={move}
       onPointerUp={endDrag}
       onPointerCancel={endDrag}
@@ -451,7 +454,7 @@ export function TelemetryChart({
       <div className="absolute top-0 right-2 z-10 flex gap-1">
         <Button
           size="xs"
-          variant="ghost"
+          variant="ghost-muted"
           onClick={() => {
             const min = time[0],
               max = time[time.length - 1];
@@ -463,28 +466,28 @@ export function TelemetryChart({
         </Button>
         <Button
           size="xs"
-          variant="ghost"
+          variant="ghost-muted"
           onClick={exportPng}
           disabled={time.length < 2 || tracks.length === 0}
         >
-          PNG
+          Save image
         </Button>
       </div>
       <div ref={host} className="h-full min-h-110 w-full" />
       <div className="pointer-events-none absolute inset-0 overflow-hidden">
         <div
           ref={cursorLine}
-          className="absolute top-2 bottom-10 left-0 w-px bg-brand/80"
+          className="absolute top-8 bottom-10 left-0 w-px bg-foreground/70"
           aria-hidden
         />
         <div
           ref={cursorChip}
-          className="absolute top-1 left-0 rounded-sm border border-brand/40 bg-card/90 px-1.5 py-0.5 font-mono text-[10px] whitespace-nowrap text-brand backdrop-blur"
+          className="absolute bottom-0 left-0 rounded-md bg-foreground px-1.5 py-0.5 text-xs whitespace-nowrap text-background"
           aria-hidden
         >
           {cursor.toFixed(3)} s
         </div>
-        <div ref={aLine} className="absolute top-2 bottom-10 left-0 w-px bg-risk/80" aria-hidden />
+        <div ref={aLine} className="absolute top-7 bottom-10 left-0 w-px bg-risk/80" aria-hidden />
         <div
           ref={aChip}
           role="slider"
@@ -496,11 +499,11 @@ export function TelemetryChart({
           aria-valuetext={`${delta.a.toFixed(3)} seconds`}
           onPointerDown={startDrag("a")}
           onKeyDown={keyDelta("a")}
-          className="pointer-events-auto absolute top-1 left-0 cursor-ew-resize rounded-sm border border-risk/50 bg-card/90 px-1.5 py-0.5 font-mono text-[10px] text-risk backdrop-blur outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
+          className="pointer-events-auto absolute top-1 left-0 cursor-ew-resize rounded-md bg-risk px-2 py-0.5 text-xs font-medium text-background outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           A
         </div>
-        <div ref={bLine} className="absolute top-2 bottom-10 left-0 w-px bg-ok/80" aria-hidden />
+        <div ref={bLine} className="absolute top-7 bottom-10 left-0 w-px bg-ok/80" aria-hidden />
         <div
           ref={bChip}
           role="slider"
@@ -512,7 +515,7 @@ export function TelemetryChart({
           aria-valuetext={`${delta.b.toFixed(3)} seconds`}
           onPointerDown={startDrag("b")}
           onKeyDown={keyDelta("b")}
-          className="pointer-events-auto absolute top-1 left-0 cursor-ew-resize rounded-sm border border-ok/50 bg-card/90 px-1.5 py-0.5 font-mono text-[10px] text-ok backdrop-blur outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
+          className="pointer-events-auto absolute top-1 left-0 cursor-ew-resize rounded-md bg-ok px-2 py-0.5 text-xs font-medium text-background outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           B
         </div>

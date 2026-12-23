@@ -1,16 +1,18 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { AlertTriangle, Box, FileUp, Maximize2, Minimize2 } from "lucide-react";
+import {
+  Warning as AlertTriangle,
+  Cube as Box,
+  FileArrowUp as FileUp,
+} from "@phosphor-icons/react";
 import dynamic from "next/dynamic";
-import { Group, Panel as ResizablePanel, Separator } from "react-resizable-panels";
 import { toast } from "sonner";
 import { useCallback, useMemo, useRef, useState } from "react";
 import {
   Button,
   EmptyState,
-  Panel,
-  ProvenanceBadge,
+  IconButton,
   Skeleton,
   ViewerFallback,
 } from "@/components/ui/primitives";
@@ -30,7 +32,6 @@ import { useDesignModel } from "@/components/viewer/design/useDesignModel";
 import { listDesigns } from "@/lib/api/design";
 import { type LoadedModel, loadGlb } from "@/lib/gltf";
 import { useReducedMotion } from "@/lib/motion";
-import { useMediaQuery } from "@/lib/useMediaQuery";
 import { cn } from "@/lib/utils";
 
 const DesignScene = dynamic(
@@ -55,11 +56,10 @@ export function DesignWorkspace({ designId }: { designId?: string }) {
   const [hidden, setHidden] = useState<ReadonlySet<string>>(() => new Set());
   const [preset, setPreset] = useState<CameraPreset>("iso");
   const [nonce, setNonce] = useState(0);
-  const [maximised, setMaximised] = useState(false);
   const [mode, setMode] = useState<ViewMode>("studio");
   const [explode, setExplode] = useState(0);
   const [turntable, setTurntable] = useState(false);
-  const [dimensions, setDimensions] = useState(true);
+  const [dimensions, setDimensions] = useState(false);
   const [section, setSection] = useState<number | null>(null);
   const [measureOn, setMeasureOn] = useState(false);
   const [measureState, setMeasureState] = useState<MeasureState | null>(null);
@@ -73,8 +73,6 @@ export function DesignWorkspace({ designId }: { designId?: string }) {
   const snapshot = useRef<(() => string | null) | null>(null);
   const bus = useMemo(() => cameraBus(), []);
   const reducedMotion = useReducedMotion();
-  // Below the tablet breakpoint the side panel stacks under the viewport.
-  const narrow = useMediaQuery("(max-width: 900px)");
 
   const compareOptions = useMemo(
     () => (designs.data ?? []).filter((design) => design.design_id !== activeId),
@@ -102,7 +100,6 @@ export function DesignWorkspace({ designId }: { designId?: string }) {
   const measurement = measureState?.b
     ? measureBetween(measureState.a.point, measureState.b.point)
     : null;
-  const summary = designs.data?.find((design) => design.design_id === activeId) ?? null;
   const busy = loading || loadingLocal || designs.isLoading;
 
   const open = useCallback(async (file: File) => {
@@ -188,235 +185,204 @@ export function DesignWorkspace({ designId }: { designId?: string }) {
   };
 
   return (
-    <Group orientation={narrow ? "vertical" : "horizontal"} className="h-full p-3">
-      <ResizablePanel
-        id="viewport"
-        minSize={narrow ? "40" : "45"}
-        defaultSize={narrow ? "55" : undefined}
-        className="min-h-0"
-      >
-        <Panel
-          title={local ? local.fileName : (activeId ?? "Viewport")}
-          description={summary?.source_file ?? (local ? "local GLB" : undefined)}
-          actions={
-            <>
-              <ProvenanceBadge value="estimated" title="display mesh, not canonical CAD" />
-              <Button onClick={() => input.current?.click()} disabled={busy}>
-                <FileUp size={13} /> {model ? "Replace" : "Import GLB"}
-              </Button>
-              {model && (
-                <Button
-                  variant="ghost"
-                  aria-label={maximised ? "Restore layout" : "Maximise viewport"}
-                  onClick={() => setMaximised((value) => !value)}
-                >
-                  {maximised ? <Minimize2 size={13} /> : <Maximize2 size={13} />}
-                </Button>
-              )}
-              <input
-                ref={input}
-                type="file"
-                accept=".glb,model/gltf-binary"
-                className="hidden"
-                onChange={(event) => {
-                  const file = event.target.files?.[0];
-                  if (file) void open(file);
-                  event.target.value = "";
-                }}
-              />
-            </>
-          }
-          bodyClassName="relative"
-          className="h-full min-h-0"
-        >
-          <div
-            className={cn(
-              "absolute inset-0 transition-colors",
-              dragOver && "bg-brand/5 ring-2 ring-brand ring-inset",
-            )}
-            onDragOver={(event) => {
-              event.preventDefault();
-              setDragOver(true);
-            }}
-            onDragLeave={() => setDragOver(false)}
-            onDrop={(event) => {
-              event.preventDefault();
-              setDragOver(false);
-              const file = event.dataTransfer.files[0];
-              if (file) void open(file);
-            }}
-          >
-            {model && frame ? (
-              compareActive && comparison.model ? (
-                <DesignCompare
-                  primary={model}
-                  comparison={comparison.model}
-                  primaryLabel={activeId ?? model.fileName}
-                  comparisonLabel={effectiveCompareId ?? "comparison"}
-                  frame={frame}
-                  mode={mode}
-                  selected={selected}
-                  onSelect={setSelected}
-                  preset={preset}
-                  presetNonce={nonce}
-                  explode={explode}
-                  turntable={turntable}
-                  dimensions={dimensions}
-                  deviationOn={deviationOn}
-                  measureOn={measureOn}
-                  measure={measureState}
-                  onMeasurePoint={addMeasurePoint}
-                  onSnapshot={registerSnapshot}
-                  bus={bus}
-                  reducedMotion={reducedMotion}
-                />
-              ) : (
-                <DesignScene
-                  id="primary"
-                  model={model}
-                  frame={frame}
-                  mode={mode}
-                  selected={selected}
-                  hidden={hidden}
-                  onSelect={setSelected}
-                  preset={preset}
-                  presetNonce={nonce}
-                  explode={explode}
-                  turntable={turntable}
-                  dimensions={dimensions}
-                  section={section}
-                  measureOn={measureOn}
-                  measure={measureState}
-                  onMeasurePoint={addMeasurePoint}
-                  onSnapshot={registerSnapshot}
-                  bus={bus}
-                  reducedMotion={reducedMotion}
-                />
-              )
-            ) : busy ? (
-              <Skeleton className="h-full" />
-            ) : remote.error ? (
-              <EmptyState icon={<AlertTriangle size={20} />} title="Could not load the design">
-                {remote.error}
-                <div className="mt-3">
-                  <Button onClick={() => input.current?.click()}>
-                    <FileUp size={13} /> Import GLB instead
-                  </Button>
-                </div>
-              </EmptyState>
-            ) : (
-              <EmptyState
-                icon={<Box size={20} />}
-                title="No car model loaded"
-                action={
-                  <Button variant="primary" onClick={() => input.current?.click()}>
-                    <FileUp size={13} /> Import GLB
-                  </Button>
-                }
-              >
-                {designs.isError
-                  ? "The local API is unreachable, so imported designs cannot be listed. Drop a .glb here or start daedalus-api."
-                  : "Drop a .glb here or import one. GLB is for display and part selection; CFD and rule checks need the STEP or native CAD file."}
-              </EmptyState>
-            )}
-
-            {measureOn && <MeasureHud state={measureState} onClear={() => setMeasureState(null)} />}
-
-            {compareActive && !comparison.model && (
-              <div className="glass pointer-events-none absolute top-16 right-3 z-10 rounded-lg px-2.5 py-1.5 text-[11px] text-muted-foreground">
-                {comparison.error
-                  ? `Comparison failed: ${comparison.error}`
-                  : "Loading comparison design…"}
-              </div>
-            )}
-
-            {error && (
-              <div
-                role="alert"
-                className="glass absolute top-16 left-1/2 z-20 flex max-w-lg -translate-x-1/2 items-center gap-2 rounded-lg px-3 py-2 text-xs text-danger"
-              >
-                <AlertTriangle size={13} /> {error}
-                <button
-                  type="button"
-                  onClick={() => setError(null)}
-                  className="ml-2 text-[11px] text-muted-foreground underline"
-                >
-                  dismiss
-                </button>
-              </div>
-            )}
-          </div>
-        </Panel>
-      </ResizablePanel>
-      {!maximised && (
-        <>
-          <Separator
-            className={cn(
-              "group flex items-center justify-center rounded-full outline-none data-[separator=hover]:bg-white/[0.04] data-[separator=active]:bg-brand/20",
-              narrow ? "my-1 h-1.5 w-full" : "mx-1 w-1.5",
-            )}
-          >
-            <span
-              className={cn(
-                "rounded-full bg-line-strong transition-colors group-data-[separator=active]:bg-brand group-data-[separator=hover]:bg-text-2",
-                narrow ? "h-0.5 w-10" : "h-10 w-0.5",
-              )}
+    <div
+      className={cn(
+        "relative h-full overflow-hidden rounded-b-xl",
+        dragOver && "ring-2 ring-primary ring-inset",
+      )}
+      onDragOver={(event) => {
+        event.preventDefault();
+        setDragOver(true);
+      }}
+      onDragLeave={() => setDragOver(false)}
+      onDrop={(event) => {
+        event.preventDefault();
+        setDragOver(false);
+        const file = event.dataTransfer.files[0];
+        if (file) void open(file);
+      }}
+    >
+      <div className="absolute inset-0">
+        {model && frame ? (
+          compareActive && comparison.model ? (
+            <DesignCompare
+              primary={model}
+              comparison={comparison.model}
+              primaryLabel={activeId ?? model.fileName}
+              comparisonLabel={effectiveCompareId ?? "comparison"}
+              frame={frame}
+              mode={mode}
+              selected={selected}
+              onSelect={setSelected}
+              preset={preset}
+              presetNonce={nonce}
+              explode={explode}
+              turntable={turntable}
+              dimensions={dimensions}
+              deviationOn={deviationOn}
+              measureOn={measureOn}
+              measure={measureState}
+              onMeasurePoint={addMeasurePoint}
+              onSnapshot={registerSnapshot}
+              bus={bus}
+              reducedMotion={reducedMotion}
             />
-          </Separator>
-          <ResizablePanel
-            id="sidebar"
-            defaultSize={narrow ? "45" : "360px"}
-            minSize={narrow ? "30" : "280px"}
-            maxSize={narrow ? "60" : "560px"}
-            className="min-h-0"
+          ) : (
+            <DesignScene
+              id="primary"
+              model={model}
+              frame={frame}
+              mode={mode}
+              selected={selected}
+              hidden={hidden}
+              onSelect={setSelected}
+              preset={preset}
+              presetNonce={nonce}
+              explode={explode}
+              turntable={turntable}
+              dimensions={dimensions}
+              section={section}
+              measureOn={measureOn}
+              measure={measureState}
+              onMeasurePoint={addMeasurePoint}
+              onSnapshot={registerSnapshot}
+              bus={bus}
+              reducedMotion={reducedMotion}
+            />
+          )
+        ) : busy ? (
+          <Skeleton className="h-full" />
+        ) : remote.error ? (
+          <EmptyState icon={<AlertTriangle size={20} />} title="Could not load the design">
+            {remote.error}
+            <div className="mt-3">
+              <Button onClick={() => input.current?.click()}>
+                <FileUp /> Import GLB instead
+              </Button>
+            </div>
+          </EmptyState>
+        ) : (
+          <EmptyState
+            icon={<Box size={20} />}
+            title="No car model loaded"
+            action={
+              <Button variant="primary" onClick={() => input.current?.click()}>
+                <FileUp /> Import GLB
+              </Button>
+            }
           >
+            {designs.isError
+              ? "The local API is unreachable, so imported designs cannot be listed. Drop a .glb here or start daedalus-api."
+              : "Drop a .glb here or import one. GLB is for display and part selection; CFD and rule checks need the STEP or native CAD file."}
+          </EmptyState>
+        )}
+      </div>
+      {measureOn && <MeasureHud state={measureState} onClear={() => setMeasureState(null)} />}
+
+      {compareActive && !comparison.model && (
+        <div className="pointer-events-none absolute bg-popover/95 shadow-float top-16 right-3 z-10 rounded-lg px-2.5 py-1.5 text-xs text-muted-foreground">
+          {comparison.error
+            ? `Comparison failed: ${comparison.error}`
+            : "Loading comparison design…"}
+        </div>
+      )}
+
+      {error && (
+        <div
+          role="alert"
+          className="absolute bg-popover/95 shadow-float top-16 left-1/2 z-20 flex max-w-lg -translate-x-1/2 items-center gap-2 rounded-lg px-3 py-2 text-xs text-danger"
+        >
+          <AlertTriangle size={13} /> {error}
+          <button
+            type="button"
+            onClick={() => setError(null)}
+            className="ml-2 text-xs text-muted-foreground underline"
+          >
+            dismiss
+          </button>
+        </div>
+      )}
+
+      <div className="pointer-events-none absolute top-3 left-4 flex items-center gap-1 rounded-lg bg-popover/90 py-0.5 pr-0.5 pl-3 text-sm">
+        <span className="tabular">
+          {model
+            ? [
+                geometry?.length_m ?? model.extents.x,
+                geometry?.width_m ?? model.extents.z,
+                geometry?.height_m ?? model.extents.y,
+              ]
+                .map((v) => (v * 1000).toFixed(1))
+                .join(" × ")
+            : "No car"}
+          {model && <span className="text-text-2"> mm</span>}
+        </span>
+        <IconButton
+          className="pointer-events-auto"
+          aria-label="Open a GLB file"
+          title="Open a GLB file"
+          disabled={busy}
+          onClick={() => input.current?.click()}
+        >
+          <FileUp />
+        </IconButton>
+        <input
+          ref={input}
+          type="file"
+          accept=".glb,model/gltf-binary"
+          className="hidden"
+          onChange={(event) => {
+            const file = event.target.files?.[0];
+            if (file) void open(file);
+            event.target.value = "";
+          }}
+        />
+      </div>
+      {model && frame && (
+        <>
+          <aside aria-label="Parts" className="absolute top-3 right-4 bottom-24 w-64 max-md:hidden">
             <DesignSidebar
               model={model}
               geometry={geometry}
-              summary={summary}
               selected={selected}
               onSelect={setSelected}
               hidden={hidden}
               onHiddenChange={setHidden}
-              viewControls={
-                model && frame ? (
-                  <DesignControls
-                    mode={mode}
-                    onMode={setMode}
-                    preset={preset}
-                    onPreset={choosePreset}
-                    explode={explode}
-                    onExplode={setExplode}
-                    turntable={turntable}
-                    onTurntable={() => setTurntable((value) => !value)}
-                    dimensions={dimensions}
-                    onDimensions={() => setDimensions((value) => !value)}
-                    section={section}
-                    onSection={setSection}
-                    measureOn={measureOn}
-                    onMeasure={toggleMeasure}
-                    onSnapshot={takeSnapshot}
-                    compareOn={compareActive}
-                    onCompare={toggleCompare}
-                    deviationOn={deviationOn}
-                    onDeviation={() => setDeviationOn((value) => !value)}
-                    compareId={effectiveCompareId}
-                    onCompareId={setCompareId}
-                    compareOptions={compareOptions}
-                    busy={busy}
-                  />
-                ) : undefined
-              }
             />
-          </ResizablePanel>
+          </aside>
+          <div className="pointer-events-none absolute inset-x-4 bottom-4">
+            <DesignControls
+              mode={mode}
+              onMode={setMode}
+              preset={preset}
+              onPreset={choosePreset}
+              explode={explode}
+              onExplode={setExplode}
+              turntable={turntable}
+              onTurntable={() => setTurntable((value) => !value)}
+              dimensions={dimensions}
+              onDimensions={() => setDimensions((value) => !value)}
+              section={section}
+              onSection={setSection}
+              measureOn={measureOn}
+              onMeasure={toggleMeasure}
+              onSnapshot={takeSnapshot}
+              compareOn={compareActive}
+              onCompare={toggleCompare}
+              deviationOn={deviationOn}
+              onDeviation={() => setDeviationOn((value) => !value)}
+              compareId={effectiveCompareId}
+              onCompareId={setCompareId}
+              compareOptions={compareOptions}
+              busy={busy}
+            />
+          </div>
         </>
       )}
-
       {measureOn && measurement && (
         <span className="sr-only" aria-live="polite">
           Measured {(measurement.distance * 1000).toFixed(1)} millimetres.
         </span>
       )}
-    </Group>
+    </div>
   );
 }

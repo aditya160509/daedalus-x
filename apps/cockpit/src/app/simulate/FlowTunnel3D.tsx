@@ -1,97 +1,140 @@
 "use client";
 
-// GPU particle advection for the Wind Tunnel. The technique follows mapbox/webgl-wind (ISC):
-// particle state lives in a float texture, a fragment pass advects it with RK2, and a point
-// shader reads the result. Ported from 2D to a WebGL2 3D velocity texture here.
-import { OrbitControls } from "@react-three/drei";
-import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { Gauge, Pause, Play, Wind } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
-import * as THREE from "three";
-import type { OrbitControls as Controls } from "three-stdlib";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { IconButton } from "@/components/ui/primitives";
+import { Slider } from "@/components/ui/slider";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import {
-  VelocityMeta as VelocityMetaSchema,
-  VizMeta as VizMetaSchema,
-  type VelocityMeta,
-  type VizMeta,
+  VelocityMeta,
+  VizMeta,
   velocityMetaUrl,
   velocityTextureUrl,
   vizBinUrl,
   vizMetaUrl,
 } from "@/lib/api/viz";
-import { colorize } from "@/lib/colormap";
-import { cn } from "@/lib/utils";
-import { readF32, readU32 } from "@/lib/vizBinary";
+import { designGlbUrl, listDesigns } from "@/lib/api/design";
+import { sample } from "@/lib/colormap";
+import { createPersistedStore } from "@/lib/persistedStore";
+import type {
+  RakeShape,
+  Tunnel,
+  TunnelInput,
+  TunnelSettings,
+  TunnelView,
+} from "@/scene/tunnel/createTunnel";
+import {
+  ArrowsInSimple,
+  ArrowsOutSimple,
+  Camera,
+  Cloud,
+  Drop,
+  type Icon,
+  Info,
+  Pause,
+  Play,
+  Scan,
+  SlidersHorizontal,
+  Spiral,
+  Waves,
+  WarningCircle,
+} from "@phosphor-icons/react";
+import { useEffect, useRef, useState } from "react";
 
-type Surface = { geometry: THREE.BufferGeometry; bounds: THREE.Box3 };
-type TunnelData = {
-  viz: VizMeta;
-  bin: ArrayBuffer;
-  surface: Surface;
-  velocity: VelocityMeta;
-  texture: THREE.Data3DTexture;
+const DEFAULTS: TunnelSettings = {
+  smoke: true,
+  smokeAmount: 1,
+  smokeBySpeed: false,
+  streamlines: false,
+  pressure: false,
+  vortices: false,
+  laser: false,
+  laserAt: -1,
+  rake: "rake",
+  rakeY: 0,
+  rakeZ: 0.03,
+  slowdown: 0.7,
+  paused: false,
 };
 
-type Preset = "side" | "top" | "rear" | "chase";
-const PRESETS: { id: Preset; label: string }[] = [
+const settingsStore = createPersistedStore<TunnelSettings>({
+  key: "daedalus:tunnel",
+  decode: (raw) => {
+    try {
+      return { ...DEFAULTS, ...(JSON.parse(raw) as Partial<TunnelSettings>), paused: false };
+    } catch {
+      return DEFAULTS;
+    }
+  },
+  encode: JSON.stringify,
+  fallback: DEFAULTS,
+});
+
+const SPEED_STOPS = Array.from(
+  { length: 9 },
+  (_, i) =>
+    `rgb(${sample("turbo", i / 8)
+      .map((c) => Math.round(255 * c))
+      .join(" ")})`,
+);
+const PRESSURE_STOPS = ["#5cc4ff", "#1f5fd0", "#3c3f45", "#c23b22", "#ffc04a"];
+
+const VIEWS: { id: TunnelView; label: string }[] = [
+  { id: "hero", label: "Tunnel" },
   { id: "side", label: "Side" },
+  { id: "front", label: "Front" },
   { id: "top", label: "Top" },
-  { id: "rear", label: "Wake" },
-  { id: "chase", label: "Chase" },
+  { id: "nose", label: "Nose" },
+  { id: "wake", label: "Wake" },
 ];
-const DENSITIES = [
-  { size: 128, label: "16k" },
-  { size: 256, label: "65k" },
-  { size: 512, label: "262k" },
-] as const;
+const LAYERS: {
+  id: "smoke" | "streamlines" | "pressure" | "vortices" | "laser";
+  label: string;
+  icon: Icon;
+}[] = [
+  { id: "smoke", label: "Smoke", icon: Cloud },
+  { id: "streamlines", label: "Streamlines", icon: Waves },
+  { id: "pressure", label: "Pressure", icon: Drop },
+  { id: "vortices", label: "Vortices", icon: Spiral },
+  { id: "laser", label: "Laser sheet", icon: Scan },
+];
+const RAKES: { value: RakeShape; label: string }[] = [
+  { value: "wand", label: "Wand" },
+  { value: "rake", label: "Rake" },
+  { value: "curtain", label: "Curtain" },
+  { value: "grid", label: "Grid" },
+];
 
-async function fetchJson(url: string, signal: AbortSignal): Promise<unknown> {
-  const response = await fetch(url, { cache: "no-cache", signal });
-  if (!response.ok) throw new Error(`${url}: ${response.status} ${await response.text()}`);
-  return response.json();
-}
-
-function surfaceGeometry(viz: VizMeta, bin: ArrayBuffer): Surface {
-  const layer = viz.layers.surface;
-  const geometry = new THREE.BufferGeometry();
-  const positions = readF32(bin, layer.positions);
-  geometry.setAttribute("position", new THREE.BufferAttribute(positions.slice(), 3));
-  geometry.setIndex(new THREE.BufferAttribute(readU32(bin, layer.indices).slice(), 1));
-  const cp = readF32(bin, layer.scalar);
-  const extent = Math.max(Math.abs(layer.range[0]), Math.abs(layer.range[1]), 1e-6);
-  geometry.setAttribute(
-    "color",
-    new THREE.BufferAttribute(colorize(cp, [-extent, extent], "coolwarm"), 3),
+async function loadRun(runId: string, signal: AbortSignal): Promise<TunnelInput> {
+  const get = async (url: string) => {
+    const response = await fetch(url, { cache: "no-cache", signal });
+    if (!response.ok) throw new Error(`${response.status} ${await response.text()}`);
+    return response;
+  };
+  // The metadata request builds the velocity file, so it goes before the file itself.
+  const velocity = VelocityMeta.parse(await (await get(velocityMetaUrl(runId))).json());
+  const [viz, bin, velocityData] = await Promise.all([
+    get(vizMetaUrl(runId)).then(async (r) => VizMeta.parse(await r.json())),
+    get(vizBinUrl(runId)).then((r) => r.arrayBuffer()),
+    get(velocityTextureUrl(runId)).then((r) => r.arrayBuffer()),
+  ]);
+  // Runs do not name their design, so match the car by its exact outer size.
+  const designs = await listDesigns().catch(() => []);
+  const same = designs.find(
+    (d) =>
+      Math.abs(d.length_m - viz.car.length_m) < 1e-6 &&
+      Math.abs(d.width_m - viz.car.width_m) < 1e-6 &&
+      Math.abs(d.height_m - viz.car.height_m) < 1e-6,
   );
-  geometry.computeVertexNormals();
-  geometry.computeBoundingBox();
-  return { geometry, bounds: geometry.boundingBox ?? new THREE.Box3() };
+  return {
+    viz,
+    bin,
+    velocity,
+    velocityData,
+    cadUrl: same ? designGlbUrl(same.design_id) : null,
+  };
 }
 
-function velocityTexture(meta: VelocityMeta, data: ArrayBuffer): THREE.Data3DTexture {
-  const expected = meta.dims[0] * meta.dims[1] * meta.dims[2] * 4;
-  if (data.byteLength !== expected * Float32Array.BYTES_PER_ELEMENT) {
-    throw new Error(`velocity texture is ${data.byteLength} bytes, expected ${expected * 4}`);
-  }
-  const texture = new THREE.Data3DTexture(
-    new Float32Array(data),
-    meta.dims[0],
-    meta.dims[1],
-    meta.dims[2],
-  );
-  texture.format = THREE.RGBAFormat;
-  texture.type = THREE.FloatType;
-  texture.minFilter = THREE.NearestFilter;
-  texture.magFilter = THREE.NearestFilter;
-  texture.wrapS = THREE.ClampToEdgeWrapping;
-  texture.wrapT = THREE.ClampToEdgeWrapping;
-  texture.wrapR = THREE.ClampToEdgeWrapping;
-  texture.unpackAlignment = 1;
-  texture.needsUpdate = true;
-  return texture;
-}
-
-/** Load the compact surface layer and the velocity texture for one run. */
+/** The wind tunnel: the solved air around the car, flown as smoke, lines, light and pressure. */
 export function FlowTunnel3D({
   runId,
   acceptance,
@@ -101,185 +144,308 @@ export function FlowTunnel3D({
   acceptance: string;
   speed: number;
 }) {
-  const [data, setData] = useState<TunnelData | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [paused, setPaused] = useState(false);
-  const [density, setDensity] = useState(256);
-  const [flow, setFlow] = useState(1);
-  const [preset, setPreset] = useState<Preset>("side");
-  const [surfaceOn, setSurfaceOn] = useState(true);
-  const [dropped, setDropped] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const tunnel = useRef<Tunnel | null>(null);
+  const settings = settingsStore.useValue();
+  const latest = useRef(settings);
+  const [state, setState] = useState<{ ready: boolean; error: string | null; range: number }>({
+    ready: false,
+    error: null,
+    range: 0.6,
+  });
+  const [view, setView] = useState<TunnelView>("hero");
+  const [inspector, setInspector] = useState(false);
+  const [full, setFull] = useState(false);
+  // Kept in a ref too, so two quick presses add up instead of the second undoing the first.
+  const set = (change: Partial<TunnelSettings>) => {
+    latest.current = { ...latest.current, ...change };
+    settingsStore.write(latest.current);
+  };
+
+  useEffect(() => {
+    tunnel.current?.apply(settings);
+  }, [settings]);
 
   useEffect(() => {
     const controller = new AbortController();
+    const element = canvas.current;
+    if (!element) return undefined;
+    let made: Tunnel | null = null;
     void (async () => {
       try {
-        const [vizRaw, velocityRaw, bin, texture] = await Promise.all([
-          fetchJson(vizMetaUrl(runId), controller.signal),
-          fetchJson(velocityMetaUrl(runId), controller.signal),
-          fetch(vizBinUrl(runId), { cache: "no-cache", signal: controller.signal }).then((r) => {
-            if (!r.ok) throw new Error(`viz.bin: ${r.status}`);
-            return r.arrayBuffer();
-          }),
-          fetch(velocityTextureUrl(runId), { cache: "no-cache", signal: controller.signal }).then(
-            (r) => {
-              if (!r.ok) throw new Error(`velocity.bin: ${r.status}`);
-              return r.arrayBuffer();
-            },
-          ),
+        const [input, { createTunnel }] = await Promise.all([
+          loadRun(runId, controller.signal),
+          import("@/scene/tunnel/createTunnel"),
         ]);
-        const viz = VizMetaSchema.parse(vizRaw);
-        const meta = VelocityMetaSchema.parse(velocityRaw);
-        const next: TunnelData = {
-          viz,
-          bin,
-          surface: surfaceGeometry(viz, bin),
-          velocity: meta,
-          texture: velocityTexture(meta, texture),
-        };
+        if (controller.signal.aborted) return;
+        made = await createTunnel(element, input);
         if (controller.signal.aborted) {
-          next.surface.geometry.dispose();
-          next.texture.dispose();
+          made.dispose();
           return;
         }
-        setData(next);
+        tunnel.current = made;
+        made.apply(latest.current);
+        const [low, high] = input.viz.layers.surface.range;
+        setState({ ready: true, error: null, range: Math.max(Math.abs(low), Math.abs(high)) });
       } catch (cause) {
-        if (!controller.signal.aborted) {
-          setError(cause instanceof Error ? cause.message : String(cause));
-        }
+        if (controller.signal.aborted) return;
+        const message = cause instanceof Error ? cause.message : String(cause);
+        setState((now) => ({ ...now, error: message }));
       }
     })();
-    return () => controller.abort();
+    return () => {
+      controller.abort();
+      tunnel.current = null;
+      made?.dispose();
+    };
   }, [runId]);
 
   useEffect(() => {
-    const current = data;
-    return () => {
-      current?.surface.geometry.dispose();
-      current?.texture.dispose();
-    };
-  }, [data]);
-
-  useEffect(() => {
-    const onVisibility = () => setPaused(document.hidden);
-    document.addEventListener("visibilitychange", onVisibility);
-    return () => document.removeEventListener("visibilitychange", onVisibility);
+    const on = () => setFull(document.fullscreenElement === root.current);
+    document.addEventListener("fullscreenchange", on);
+    return () => document.removeEventListener("fullscreenchange", on);
   }, []);
 
+  const save = async () => {
+    const blob = await tunnel.current?.snapshot();
+    if (!blob) return;
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = `wind-tunnel-${runId}.png`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 30_000);
+  };
+
+  const slow = (settings.slowdown * speed) / 0.2146;
+  const coloursSpeed =
+    settings.streamlines ||
+    settings.vortices ||
+    settings.laser ||
+    (settings.smoke && settings.smokeBySpeed);
+
   return (
-    <div className="relative h-full min-h-0 w-full overflow-hidden rounded-lg border border-border/60 bg-[#07080c]">
-      {data ? (
-        <Canvas
-          dpr={[1, 1.75]}
-          gl={{ antialias: true, powerPreference: "high-performance" }}
-          camera={{ fov: 32, near: 0.002, far: 20 }}
-        >
-          <TunnelScene
-            data={data}
-            density={density}
-            flow={flow}
-            paused={paused}
-            preset={preset}
-            surfaceOn={surfaceOn}
-            onSlow={() => {
-              if (density > 128 && !dropped) {
-                setDensity(128);
-                setDropped(true);
-              }
-            }}
-          />
-        </Canvas>
-      ) : error ? (
-        <div className="grid h-full place-items-center p-6 text-center text-sm text-destructive">
-          Could not load the flow particles.
-          <span className="mt-1 block text-xs text-muted-foreground">{error}</span>
-        </div>
-      ) : (
-        <div className="grid h-full place-items-center text-sm text-muted-foreground">
-          <span className="flex items-center gap-2">
-            <Wind className="size-4 animate-pulse" /> Loading moving air…
-          </span>
+    <div ref={root} className="relative h-full overflow-hidden rounded-b-xl bg-black">
+      {/* A canvas keeps its GPU context for life, so a new run gets a new element. */}
+      <canvas
+        key={runId}
+        ref={canvas}
+        aria-label="Wind tunnel with the solved air flow around the car"
+        className={`absolute inset-0 size-full touch-none transition-opacity duration-700 ${state.ready ? "opacity-100" : "opacity-0"}`}
+      />
+      {!state.ready && (
+        <div className="absolute inset-0 grid place-items-center text-sm text-muted-foreground">
+          {state.error ? (
+            <p role="alert" className="flex max-w-md items-start gap-2 text-destructive">
+              <WarningCircle className="mt-0.5 size-4 shrink-0" /> The tunnel could not start:{" "}
+              {state.error}
+            </p>
+          ) : (
+            <p className="animate-pulse">Starting the fan</p>
+          )}
         </div>
       )}
 
-      <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-wrap items-center gap-2 p-3 text-2xs text-muted-foreground">
-        <span className="rounded-full border border-border/60 bg-background/70 px-2 py-0.5 backdrop-blur">
-          {runId} · simulated · {acceptance.replaceAll("_", " ")}
-        </span>
-        <span className="rounded-full border border-border/60 bg-background/70 px-2 py-0.5 backdrop-blur">
-          U∞ {speed} m/s
-        </span>
-        {dropped && (
-          <span className="rounded-full border border-risk/40 bg-background/70 px-2 py-0.5 text-risk backdrop-blur">
-            particle count reduced to hold frame rate
-          </span>
-        )}
+      <div className="pointer-events-none absolute inset-x-4 top-3 flex items-start justify-between gap-4">
+        <div className="pointer-events-auto flex h-10 items-center gap-2 rounded-lg bg-popover/85 px-3 text-sm">
+          <span className="figure text-xl font-semibold">{speed.toFixed(0)}</span>
+          <span className="text-text-2">m/s</span>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <button
+                type="button"
+                aria-label="What this view shows"
+                className="rounded text-text-2 hover:text-foreground"
+              >
+                <Info className="size-4" />
+              </button>
+            </TooltipTrigger>
+            <TooltipContent side="bottom" className="max-w-80">
+              Paths, colours and pressure come from the CFD run {runId} (steady mean flow). Air is
+              slowed about {slow.toFixed(0)} times. The fine curl in slow air is added for looks; a
+              steady solver does not resolve it.
+            </TooltipContent>
+          </Tooltip>
+          {acceptance !== "accepted" && (
+            <span className="rounded-md bg-risk/15 px-2 py-0.5 text-xs text-risk">
+              Preview, not evidence
+            </span>
+          )}
+        </div>
+        <div className="pointer-events-auto flex rounded-lg bg-popover/85 p-0.5">
+          <IconButton
+            aria-label="Tunnel settings"
+            title="Settings"
+            aria-pressed={inspector}
+            onClick={() => setInspector((v) => !v)}
+          >
+            <SlidersHorizontal />
+          </IconButton>
+          <IconButton aria-label="Save picture" title="Save picture" onClick={() => void save()}>
+            <Camera />
+          </IconButton>
+          <IconButton
+            aria-label={full ? "Leave full screen" : "Full screen"}
+            title={full ? "Leave full screen" : "Full screen"}
+            onClick={() =>
+              void (full ? document.exitFullscreen() : root.current?.requestFullscreen())
+            }
+          >
+            {full ? <ArrowsInSimple /> : <ArrowsOutSimple />}
+          </IconButton>
+        </div>
       </div>
 
-      <div className="absolute inset-x-3 bottom-3 flex flex-wrap items-end justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-1 rounded-lg border border-border/60 bg-background/80 p-1.5 text-xs backdrop-blur">
-          <button
-            type="button"
-            onClick={() => setPaused((value) => !value)}
-            aria-pressed={paused}
-            className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-            title={paused ? "Play" : "Pause"}
-          >
-            {paused ? <Play className="size-3.5" /> : <Pause className="size-3.5" />}
-          </button>
-          <span className="mx-1 h-5 w-px bg-border" />
-          <label className="flex items-center gap-1.5 px-1">
-            <span className="text-muted-foreground">Particles</span>
-            <select
-              value={density}
-              onChange={(event) => setDensity(Number(event.target.value))}
-              className="rounded-md border border-border/60 bg-background px-1 py-0.5 text-xs focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+      {inspector && (
+        <aside
+          aria-label="Tunnel settings"
+          className="absolute top-14 right-4 w-64 space-y-4 rounded-panel bg-popover/95 p-4 text-sm shadow-float"
+        >
+          <div className="space-y-2">
+            <p className="font-medium">Smoke rake</p>
+            <ToggleGroup
+              aria-label="Smoke rake shape"
+              value={[settings.rake]}
+              onValueChange={(next) => {
+                const picked = next.find((value) => value !== settings.rake);
+                if (picked) set({ rake: picked as RakeShape });
+              }}
+              className="w-full"
             >
-              {DENSITIES.map((d) => (
-                <option key={d.size} value={d.size}>
-                  {d.label}
-                </option>
+              {RAKES.map((rake) => (
+                <ToggleGroupItem
+                  key={rake.value}
+                  value={rake.value}
+                  className="h-7 flex-1 rounded-md px-0 text-xs"
+                >
+                  {rake.label}
+                </ToggleGroupItem>
               ))}
-            </select>
-          </label>
-          <label className="flex items-center gap-1.5 px-1">
-            <Gauge className="size-3.5 text-muted-foreground" />
-            <input
-              type="range"
-              min={0.25}
-              max={3}
-              step={0.25}
-              value={flow}
-              onChange={(event) => setFlow(Number(event.target.value))}
-              className="w-20 accent-foreground"
-              aria-label="Flow display speed"
-            />
-          </label>
-          <label className="flex items-center gap-1.5 px-1">
+            </ToggleGroup>
+          </div>
+          <Field
+            label="Height"
+            value={`${(settings.rakeZ * 1000).toFixed(0)} mm`}
+            min={2}
+            max={90}
+            step={1}
+            at={settings.rakeZ * 1000}
+            onChange={(v) => set({ rakeZ: v / 1000 })}
+          />
+          <Field
+            label="Side"
+            value={`${(settings.rakeY * 1000).toFixed(0)} mm`}
+            min={-60}
+            max={60}
+            step={1}
+            at={settings.rakeY * 1000}
+            onChange={(v) => set({ rakeY: v / 1000 })}
+          />
+          <Field
+            label="Smoke density"
+            value={`${Math.round(settings.smokeAmount * 100)}%`}
+            min={0.2}
+            max={2.5}
+            step={0.05}
+            at={settings.smokeAmount}
+            onChange={(v) => set({ smokeAmount: v })}
+          />
+          <Field
+            label="Slow motion"
+            value={`${slow.toFixed(0)}×`}
+            min={0.2}
+            max={3}
+            step={0.05}
+            at={settings.slowdown}
+            onChange={(v) => set({ slowdown: v })}
+          />
+          <label className="flex items-center justify-between gap-2">
+            Colour smoke by speed
             <input
               type="checkbox"
-              checked={surfaceOn}
-              onChange={(event) => setSurfaceOn(event.target.checked)}
-              className="accent-foreground"
+              checked={settings.smokeBySpeed}
+              onChange={(e) => set({ smokeBySpeed: e.target.checked })}
             />
-            <span className="text-muted-foreground">Surface Cp</span>
           </label>
-        </div>
-        <div className="flex items-center gap-1 rounded-lg border border-border/60 bg-background/80 p-1.5 text-xs backdrop-blur">
-          {PRESETS.map((p) => (
-            <button
-              key={p.id}
-              type="button"
-              onClick={() => setPreset(p.id)}
-              aria-pressed={preset === p.id}
-              className={cn(
-                "rounded-md px-2 py-1 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-                preset === p.id
-                  ? "bg-foreground text-background"
-                  : "text-muted-foreground hover:bg-accent hover:text-foreground",
+          {settings.laser && (
+            <>
+              <label className="flex items-center justify-between gap-2">
+                Sweep the laser
+                <input
+                  type="checkbox"
+                  checked={settings.laserAt < 0}
+                  onChange={(e) => set({ laserAt: e.target.checked ? -1 : 0.9 })}
+                />
+              </label>
+              {settings.laserAt >= 0 && (
+                <Field
+                  label="Laser position"
+                  value={`${Math.round(settings.laserAt * 100)}% of car`}
+                  min={0}
+                  max={2.6}
+                  step={0.01}
+                  at={settings.laserAt}
+                  onChange={(v) => set({ laserAt: v })}
+                />
               )}
+            </>
+          )}
+        </aside>
+      )}
+
+      <div className="pointer-events-none absolute inset-x-4 bottom-4 flex flex-col items-center gap-3">
+        <div className="flex flex-wrap justify-center gap-6">
+          {coloursSpeed && (
+            <Legend
+              stops={SPEED_STOPS}
+              label="Air speed"
+              low={(0.3 * speed).toFixed(0)}
+              high={`${(1.4 * speed).toFixed(0)} m/s`}
+            />
+          )}
+          {settings.pressure && (
+            <Legend
+              stops={PRESSURE_STOPS}
+              label="Pressure"
+              low={`−${state.range.toFixed(1)}`}
+              high={`+${state.range.toFixed(1)} Cp`}
+            />
+          )}
+        </div>
+        <div className="pointer-events-auto flex max-w-full items-center gap-1 overflow-x-auto rounded-xl bg-popover/90 p-1.5 shadow-float">
+          <IconButton
+            className="size-8"
+            aria-label={settings.paused ? "Start the air" : "Stop the air"}
+            title={settings.paused ? "Start the air" : "Stop the air"}
+            onClick={() => set({ paused: !settings.paused })}
+          >
+            {settings.paused ? <Play weight="fill" /> : <Pause weight="fill" />}
+          </IconButton>
+          <span aria-hidden className="mx-1 h-5 w-px bg-border" />
+          {LAYERS.map(({ id, label, icon: Glyph }) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={settings[id]}
+              onClick={() => set({ [id]: !settings[id] })}
+              className="flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-sm text-text-2 transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-pressed:bg-primary aria-pressed:text-primary-foreground"
             >
-              {p.label}
+              <Glyph className="size-4" weight={settings[id] ? "fill" : "regular"} /> {label}
+            </button>
+          ))}
+          <span aria-hidden className="mx-1 h-5 w-px bg-border" />
+          {VIEWS.map(({ id, label }) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={view === id}
+              onClick={() => {
+                setView(id);
+                tunnel.current?.view(id);
+              }}
+              className="h-8 shrink-0 rounded-lg px-2.5 text-sm text-text-2 transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-pressed:bg-accent aria-pressed:text-foreground"
+            >
+              {label}
             </button>
           ))}
         </div>
@@ -288,460 +454,58 @@ export function FlowTunnel3D({
   );
 }
 
-function TunnelScene({
-  data,
-  density,
-  flow,
-  paused,
-  preset,
-  surfaceOn,
-  onSlow,
+function Field({
+  label,
+  value,
+  at,
+  onChange,
+  ...range
 }: {
-  data: TunnelData;
-  density: number;
-  flow: number;
-  paused: boolean;
-  preset: Preset;
-  surfaceOn: boolean;
-  onSlow: () => void;
+  label: string;
+  value: string;
+  at: number;
+  min: number;
+  max: number;
+  step: number;
+  onChange: (value: number) => void;
 }) {
   return (
-    <>
-      <color attach="background" args={["#07080c"]} />
-      <ambientLight intensity={0.75} />
-      <directionalLight position={[0.6, 1.0, 0.8]} intensity={2.4} />
-      <directionalLight position={[-0.8, 0.4, -0.6]} intensity={0.9} />
-      {/* OpenFOAM is z-up; rotate the whole engineering scene to three.js y-up. */}
-      <group rotation={[-Math.PI / 2, 0, 0]}>
-        {surfaceOn && (
-          <mesh geometry={data.surface.geometry}>
-            <meshStandardMaterial
-              vertexColors
-              roughness={0.42}
-              metalness={0.18}
-              side={THREE.DoubleSide}
-            />
-          </mesh>
-        )}
-        <TunnelFloor velocity={data.velocity} bounds={data.surface.bounds} flow={flow} />
-        <ParticleField data={data} density={density} flow={flow} paused={paused} onSlow={onSlow} />
-      </group>
-      <CameraRig bounds={data.surface.bounds} preset={preset} />
-    </>
+    <div className="space-y-2">
+      <div className="flex justify-between">
+        <span>{label}</span>
+        <span className="tabular text-text-2">{value}</span>
+      </div>
+      <Slider
+        aria-label={label}
+        {...range}
+        value={[at]}
+        onValueChange={(next: number[]) => next[0] !== undefined && onChange(next[0])}
+      />
+    </div>
   );
 }
 
-function CameraRig({ bounds, preset }: { bounds: THREE.Box3; preset: Preset }) {
-  const { camera } = useThree();
-  const controls = useRef<Controls>(null);
-  const center = useMemo(() => bounds.getCenter(new THREE.Vector3()), [bounds]);
-  const radius = useMemo(
-    () => Math.max(bounds.getSize(new THREE.Vector3()).length(), 0.02),
-    [bounds],
-  );
-  const target = useMemo(() => new THREE.Vector3(center.x, center.z, -center.y), [center]);
-  useEffect(() => {
-    const d = radius * 1.35;
-    const positions: Record<Preset, [number, number, number]> = {
-      side: [target.x, target.y + radius * 0.25, target.z + d],
-      top: [target.x, target.y + d, target.z + 0.001],
-      rear: [target.x + d * 0.95, target.y + radius * 0.35, target.z + radius * 0.3],
-      chase: [target.x + d * 0.55, target.y + radius * 0.22, target.z + radius * 0.2],
-    };
-    camera.position.set(...positions[preset]);
-    camera.lookAt(target);
-    controls.current?.target.copy(target);
-    controls.current?.update();
-  }, [camera, preset, radius, target]);
-  return (
-    <OrbitControls
-      ref={controls}
-      target={target}
-      enablePan
-      enableDamping
-      dampingFactor={0.12}
-      minDistance={radius * 0.2}
-      maxDistance={radius * 6}
-      makeDefault
-    />
-  );
-}
-
-function TunnelFloor({
-  velocity,
-  bounds,
-  flow,
+function Legend({
+  stops,
+  label,
+  low,
+  high,
 }: {
-  velocity: VelocityMeta;
-  bounds: THREE.Box3;
-  flow: number;
+  stops: readonly string[];
+  label: string;
+  low: string;
+  high: string;
 }) {
-  const texture = useMemo(() => {
-    const canvas = document.createElement("canvas");
-    canvas.width = 128;
-    canvas.height = 32;
-    const context = canvas.getContext("2d");
-    if (context) {
-      context.fillStyle = "#0b0d12";
-      context.fillRect(0, 0, canvas.width, canvas.height);
-      context.strokeStyle = "#1c2430";
-      context.lineWidth = 2;
-      for (let x = 0; x < canvas.width; x += 8) {
-        context.beginPath();
-        context.moveTo(x, 0);
-        context.lineTo(x + 18, canvas.height);
-        context.stroke();
-      }
-    }
-    const map = new THREE.CanvasTexture(canvas);
-    map.wrapS = THREE.RepeatWrapping;
-    map.wrapT = THREE.RepeatWrapping;
-    map.repeat.set(4, 1);
-    map.colorSpace = THREE.SRGBColorSpace;
-    return map;
-  }, []);
-  useEffect(() => () => texture.dispose(), [texture]);
-  useFrame((_, delta) => {
-    // oxlint-disable-next-line react/immutability -- three.js textures are imperative GPU state
-    texture.offset.x = (texture.offset.x + delta * 0.12 * flow) % 1;
-  });
-  const size = useMemo(() => {
-    const span = bounds.getSize(new THREE.Vector3());
-    return { x: Math.max(span.x * 2.4, 0.4), y: Math.max(span.y * 2.4, 0.2) };
-  }, [bounds]);
-  const centre = useMemo(() => bounds.getCenter(new THREE.Vector3()), [bounds]);
   return (
-    <mesh position={[centre.x, centre.y, velocity.origin_m[2]]}>
-      <planeGeometry args={[size.x, size.y]} />
-      <meshStandardMaterial map={texture} color="#141922" roughness={0.95} metalness={0} />
-    </mesh>
+    <div className="flex items-center gap-2 rounded-lg bg-popover/85 px-3 py-1.5 text-xs text-text-2">
+      <span className="text-foreground">{label}</span>
+      <span className="tabular">{low}</span>
+      <span
+        aria-hidden
+        className="h-1.5 w-32 rounded-full"
+        style={{ background: `linear-gradient(to right, ${stops.join(",")})` }}
+      />
+      <span className="tabular">{high}</span>
+    </div>
   );
-}
-
-/* ------------------------------------------------------------------ shaders */
-
-const QUAD_VERTEX = /* glsl */ `
-  out vec2 vUv;
-  void main() {
-    vUv = uv;
-    gl_Position = vec4(position.xy, 0.0, 1.0);
-  }
-`;
-
-const ADVECT_FRAGMENT = /* glsl */ `
-  precision highp float;
-  precision highp sampler3D;
-  uniform sampler2D uPositions;
-  uniform sampler3D uVelocity;
-  uniform vec3 uOrigin;
-  uniform vec3 uSpacing;
-  uniform vec3 uDims;
-  uniform float uDt;
-  uniform float uSpeed;
-  uniform float uTime;
-  uniform float uLife;
-  uniform float uMaxLife;
-  in vec2 vUv;
-  out vec4 fragColor;
-
-  float hash(vec2 p) {
-    p = fract(p * vec2(123.34, 456.21));
-    p += dot(p, p + 45.32);
-    return fract(p.x * p.y);
-  }
-
-  void main() {
-    vec4 p = texture(uPositions, vUv);
-    vec3 pos = p.xyz;
-    float life = p.w;
-    vec3 span = uSpacing * (uDims - 1.0);
-    vec3 uvw = (pos - uOrigin) / span;
-    bool outside = any(lessThan(uvw, vec3(0.0))) || any(greaterThan(uvw, vec3(1.0)));
-    vec4 vel = texture(uVelocity, clamp(uvw, 0.0, 1.0));
-    if (outside || vel.w < 0.5 || life > uMaxLife) {
-      float t = uTime * 1.7;
-      float r1 = hash(vUv + t);
-      float r2 = hash(vUv * 1.31 + t + 7.0);
-      float r3 = hash(vUv * 2.17 + t + 13.0);
-      // Respawning across the whole domain keeps the field even; an inlet-only spawn
-      // leaves a visible sheet and starves the wake.
-      pos = uOrigin + vec3(r1 * span.x, r2 * span.y, r3 * span.z);
-      pos.z = max(pos.z, uOrigin.z + 0.001);
-      life = 0.0;
-    } else {
-      vec3 v1 = vel.xyz * uSpeed;
-      vec3 mid = pos + 0.5 * uDt * v1;
-      vec3 uvw2 = (mid - uOrigin) / span;
-      vec3 v2 = texture(uVelocity, clamp(uvw2, 0.0, 1.0)).xyz * uSpeed;
-      pos += uDt * v2;
-      life += uLife;
-    }
-    fragColor = vec4(pos, life);
-  }
-`;
-
-const PARTICLE_VERTEX = /* glsl */ `
-  precision highp float;
-  precision highp sampler3D;
-  uniform sampler2D uPositions;
-  uniform sampler3D uVelocity;
-  uniform vec3 uOrigin;
-  uniform vec3 uSpacing;
-  uniform vec3 uDims;
-  uniform float uPixelRatio;
-  in vec2 aUv;
-  out float vSpeed;
-
-  void main() {
-    vec4 p = texture(uPositions, aUv);
-    vec3 pos = p.xyz;
-    vec3 span = uSpacing * (uDims - 1.0);
-    vec3 uvw = (pos - uOrigin) / span;
-    vec3 vel = texture(uVelocity, clamp(uvw, 0.0, 1.0)).xyz;
-    vSpeed = length(vel);
-    vec4 mv = modelViewMatrix * vec4(pos, 1.0);
-    gl_Position = projectionMatrix * mv;
-    gl_PointSize = clamp(uPixelRatio * (0.9 + 0.9 * vSpeed) * (0.42 / max(0.04, -mv.z)), 1.6, 3.6);
-  }
-`;
-
-const PARTICLE_FRAGMENT = /* glsl */ `
-  precision highp float;
-  in float vSpeed;
-  out vec4 fragColor;
-  void main() {
-    vec2 c = gl_PointCoord - 0.5;
-    float d = length(c);
-    if (d > 0.5) discard;
-    float alpha = smoothstep(0.5, 0.05, d);
-    // Turbo-style speed map: blue (slow wake) -> cyan -> green -> yellow -> red (fast).
-    float s = clamp(vSpeed / 1.3, 0.0, 1.0);
-    vec3 c0 = vec3(0.19, 0.07, 0.23);
-    vec3 c1 = vec3(0.16, 0.47, 0.98);
-    vec3 c2 = vec3(0.10, 0.90, 0.70);
-    vec3 c3 = vec3(0.95, 0.85, 0.20);
-    vec3 c4 = vec3(0.92, 0.22, 0.10);
-    vec3 colour = s < 0.25 ? mix(c0, c1, s / 0.25)
-      : s < 0.5 ? mix(c1, c2, (s - 0.25) / 0.25)
-      : s < 0.75 ? mix(c2, c3, (s - 0.5) / 0.25)
-      : mix(c3, c4, (s - 0.75) / 0.25);
-    // Undisturbed free stream stays faint so the air bent by the car stands out.
-    float disturbed = clamp(abs(vSpeed - 1.0) * 3.0, 0.0, 1.0);
-    fragColor = vec4(colour, alpha * (0.35 + 0.65 * disturbed));
-  }
-`;
-
-type Simulation = {
-  size: number;
-  targets: [THREE.WebGLRenderTarget, THREE.WebGLRenderTarget];
-  depthCamera: THREE.OrthographicCamera;
-  seedScene: THREE.Scene;
-  advectScene: THREE.Scene;
-  advect: THREE.Mesh;
-  seed: THREE.Mesh;
-  points: THREE.Points;
-  initialTexture: THREE.DataTexture;
-  advectMaterial: THREE.ShaderMaterial;
-  seedMaterial: THREE.ShaderMaterial;
-  pointMaterial: THREE.ShaderMaterial;
-};
-
-function makeTarget(size: number): THREE.WebGLRenderTarget {
-  return new THREE.WebGLRenderTarget(size, size, {
-    type: THREE.FloatType,
-    format: THREE.RGBAFormat,
-    minFilter: THREE.NearestFilter,
-    magFilter: THREE.NearestFilter,
-    depthBuffer: false,
-    stencilBuffer: false,
-  });
-}
-
-function makeSimulation(data: TunnelData, density: number): Simulation {
-  const size = density;
-  const count = size * size;
-  const meta = data.velocity;
-  const span = new THREE.Vector3(
-    meta.spacing_m[0] * (meta.dims[0] - 1),
-    meta.spacing_m[1] * (meta.dims[1] - 1),
-    meta.spacing_m[2] * (meta.dims[2] - 1),
-  );
-  const origin = new THREE.Vector3(...meta.origin_m);
-  const uniformGrid = {
-    uOrigin: { value: origin },
-    uSpacing: { value: new THREE.Vector3(...meta.spacing_m) },
-    uDims: { value: new THREE.Vector3(...meta.dims) },
-    uVelocity: { value: data.texture },
-  };
-
-  const initial = new Float32Array(count * 4);
-  for (let i = 0; i < count; i++) {
-    initial[i * 4] = origin.x + Math.random() * span.x;
-    initial[i * 4 + 1] = origin.y + Math.random() * span.y;
-    initial[i * 4 + 2] = origin.z + Math.random() * span.z;
-    initial[i * 4 + 3] = Math.random() * 3;
-  }
-  const initialTexture = new THREE.DataTexture(
-    initial,
-    size,
-    size,
-    THREE.RGBAFormat,
-    THREE.FloatType,
-  );
-  initialTexture.minFilter = THREE.NearestFilter;
-  initialTexture.magFilter = THREE.NearestFilter;
-  initialTexture.needsUpdate = true;
-
-  const seedMaterial = new THREE.ShaderMaterial({
-    glslVersion: THREE.GLSL3,
-    uniforms: { uInit: { value: initialTexture } },
-    vertexShader: QUAD_VERTEX,
-    fragmentShader: /* glsl */ `
-      precision highp float;
-      uniform sampler2D uInit;
-      in vec2 vUv;
-      out vec4 fragColor;
-      void main() { fragColor = texture(uInit, vUv); }
-    `,
-    depthTest: false,
-    depthWrite: false,
-  });
-  const seed = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), seedMaterial);
-
-  const advectMaterial = new THREE.ShaderMaterial({
-    glslVersion: THREE.GLSL3,
-    uniforms: {
-      ...uniformGrid,
-      uPositions: { value: initialTexture },
-      uDt: { value: 0 },
-      uSpeed: { value: meta.U_m_s },
-      uTime: { value: 0 },
-      uLife: { value: 0 },
-      uMaxLife: { value: 3 },
-    },
-    vertexShader: QUAD_VERTEX,
-    fragmentShader: ADVECT_FRAGMENT,
-    depthTest: false,
-    depthWrite: false,
-  });
-  const advect = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), advectMaterial);
-
-  const uvs = new Float32Array(count * 2);
-  for (let i = 0; i < count; i++) {
-    uvs[i * 2] = ((i % size) + 0.5) / size;
-    uvs[i * 2 + 1] = (Math.floor(i / size) + 0.5) / size;
-  }
-  const pointGeometry = new THREE.BufferGeometry();
-  pointGeometry.setAttribute("position", new THREE.BufferAttribute(new Float32Array(count * 3), 3));
-  pointGeometry.setAttribute("aUv", new THREE.BufferAttribute(uvs, 2));
-  const pointMaterial = new THREE.ShaderMaterial({
-    glslVersion: THREE.GLSL3,
-    uniforms: {
-      ...uniformGrid,
-      uPositions: { value: initialTexture },
-      uPixelRatio: {
-        value: Math.min(typeof window === "undefined" ? 1 : window.devicePixelRatio || 1, 2),
-      },
-    },
-    vertexShader: PARTICLE_VERTEX,
-    fragmentShader: PARTICLE_FRAGMENT,
-    transparent: true,
-    depthWrite: false,
-    depthTest: true,
-    blending: THREE.AdditiveBlending,
-  });
-  const points = new THREE.Points(pointGeometry, pointMaterial);
-  points.frustumCulled = false;
-
-  const seedScene = new THREE.Scene();
-  seedScene.add(seed);
-  const advectScene = new THREE.Scene();
-  advectScene.add(advect);
-  return {
-    size,
-    targets: [makeTarget(size), makeTarget(size)],
-    depthCamera: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1),
-    seedScene,
-    advectScene,
-    advect,
-    seed,
-    points,
-    initialTexture,
-    advectMaterial,
-    seedMaterial,
-    pointMaterial,
-  };
-}
-
-function ParticleField({
-  data,
-  density,
-  flow,
-  paused,
-  onSlow,
-}: {
-  data: TunnelData;
-  density: number;
-  flow: number;
-  paused: boolean;
-  onSlow: () => void;
-}) {
-  const { gl } = useThree();
-  const sim = useMemo(() => makeSimulation(data, density), [data, density]);
-  const read = useRef(0);
-  const seeded = useRef(false);
-  const perf = useRef({ time: 0, frames: 0, slow: 0 });
-
-  useEffect(() => {
-    const current = sim;
-    return () => {
-      current.targets.forEach((target) => target.dispose());
-      current.advect.geometry.dispose();
-      current.seed.geometry.dispose();
-      current.points.geometry.dispose();
-      current.advectMaterial.dispose();
-      current.seedMaterial.dispose();
-      current.pointMaterial.dispose();
-      current.initialTexture.dispose();
-    };
-  }, [sim]);
-
-  useFrame((_, delta) => {
-    if (!seeded.current) {
-      gl.setRenderTarget(sim.targets[0]);
-      gl.render(sim.seedScene, sim.depthCamera);
-      gl.setRenderTarget(null);
-      seeded.current = true;
-      read.current = 0;
-    }
-    if (!paused) {
-      const write = read.current === 0 ? 1 : 0;
-      const step = Math.min(delta, 0.05);
-      // oxlint-disable-next-line react/immutability -- ping-pong uniforms are the simulation state
-      sim.advectMaterial.uniforms.uPositions.value = sim.targets[read.current].texture;
-      sim.advectMaterial.uniforms.uDt.value = step * 0.02 * flow;
-      sim.advectMaterial.uniforms.uLife.value = step;
-      sim.advectMaterial.uniforms.uTime.value += step;
-      gl.setRenderTarget(sim.targets[write]);
-      gl.render(sim.advectScene, sim.depthCamera);
-      gl.setRenderTarget(null);
-      read.current = write;
-      sim.pointMaterial.uniforms.uPositions.value = sim.targets[read.current].texture;
-    }
-
-    perf.current.time += delta;
-    perf.current.frames += 1;
-    if (perf.current.time >= 1) {
-      const fps = perf.current.frames / perf.current.time;
-      perf.current.slow = fps < 50 ? perf.current.slow + 1 : 0;
-      if (perf.current.slow >= 2) {
-        perf.current.slow = 0;
-        onSlow();
-      }
-      perf.current.time = 0;
-      perf.current.frames = 0;
-    }
-  });
-
-  return <primitive object={sim.points} />;
 }

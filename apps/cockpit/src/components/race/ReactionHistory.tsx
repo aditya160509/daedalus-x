@@ -8,11 +8,12 @@ import {
   echarts,
   useECharts,
 } from "@/components/charts/useECharts";
+import { Stat, StatRow } from "@/components/ui/stat";
 import { Button } from "@/components/ui/button";
 import { reactionStats, RETAINED_ATTEMPTS, type ReactionAttempt } from "@/lib/reactionHistory";
 
 echarts.use([ToolboxComponent]);
-const display = (v: number | null) => (v === null ? "—" : v.toFixed(1));
+const display = (v: number | null) => (v === null ? "—" : v.toFixed(0));
 
 export function ReactionHistory({ attempts }: { attempts: ReactionAttempt[] }) {
   const stats = reactionStats(attempts);
@@ -21,7 +22,7 @@ export function ReactionHistory({ attempts }: { attempts: ReactionAttempt[] }) {
     const t = chartTheme();
     return {
       animation: false,
-      grid: { left: 45, right: 18, top: 30, bottom: 30 },
+      grid: { left: 40, right: 8, top: 30, bottom: 24 },
       tooltip: {
         ...chartTooltip(t),
         trigger: "axis",
@@ -35,9 +36,9 @@ export function ReactionHistory({ attempts }: { attempts: ReactionAttempt[] }) {
           (a, i) =>
             `${attempts.length - recent.length + i + 1}${a.outcome === "false_start" ? " ×" : ""}`,
         ),
-        name: "attempt",
+        name: "",
       },
-      yAxis: { type: "value", ...chartAxis(t), name: "browser latency (ms)", min: 0 },
+      yAxis: { type: "value", ...chartAxis(t), name: "Reaction, ms", min: 0 },
       series: [
         {
           type: "line",
@@ -77,52 +78,43 @@ export function ReactionHistory({ attempts }: { attempts: ReactionAttempt[] }) {
     anchor.click();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
+  if (!attempts.length) {
+    return (
+      <p className="text-xs text-muted-foreground">
+        Press the lights to try. Results collect here.
+      </p>
+    );
+  }
   return (
-    <section className="mt-4 space-y-3 border-t pt-3" aria-label="Reaction practice statistics">
-      <dl className="grid grid-cols-2 gap-2 text-xs">
-        <div>
-          <dt className="text-muted-foreground">Median</dt>
-          <dd className="font-mono">{display(stats.median)} ms</dd>
-        </div>
-        <div>
-          <dt className="text-muted-foreground">Sample SD</dt>
-          <dd className="font-mono">{display(stats.sd)} ms</dd>
-        </div>
-        <div>
-          <dt className="text-muted-foreground">p10–p90</dt>
-          <dd className="font-mono">
-            {display(stats.p10)}–{display(stats.p90)} ms
-          </dd>
-        </div>
-        <div>
-          <dt className="text-muted-foreground">False starts (recorded)</dt>
-          <dd className="font-mono">
-            {stats.falseStarts} / {stats.recordedAttempts} attempts
-          </dd>
-        </div>
-      </dl>
+    <section className="space-y-4" aria-label="Practice results">
+      <StatRow>
+        <Stat size="sm" label="Middle result" value={display(stats.median)} unit="ms" />
+        <Stat
+          size="sm"
+          label="8 in 10 between"
+          value={`${display(stats.p10)}–${display(stats.p90)}`}
+          unit="ms"
+        />
+        <Stat
+          size="sm"
+          label="False starts"
+          value={`${stats.falseStarts} of ${stats.recordedAttempts}`}
+        />
+      </StatRow>
       <div
         ref={host}
-        className="h-48 w-full"
+        className="h-40 w-full"
         role="img"
         aria-label="Last 50 practice attempts; crosses and gaps mark false starts"
       />
-      {!attempts.length && (
-        <p className="text-xs text-muted-foreground">
-          Complete a practice start to populate the statistics.
+      <div className="flex items-center justify-between gap-4">
+        <p className="text-xs text-text-3">
+          Practice only. The screen and keyboard add delay, so do not use this as a race-day time.
         </p>
-      )}
-      <p className="text-xs text-muted-foreground">
-        {stats.count} completed reactions in the last {RETAINED_ATTEMPTS} retained attempts. Chart
-        shows the latest 50; × means false start.{" "}
-        {stats.legacy > 0 &&
-          `${stats.legacy} legacy entries have no timestamp or false-start history and are excluded from the false-start denominator.`}{" "}
-        Browser scheduling, display and input latency are included. These are practice results, not
-        measured race-day reactions.
-      </p>
-      <Button size="sm" variant="outline" disabled={!attempts.length} onClick={exportHistory}>
-        Export practice JSON
-      </Button>
+        <Button size="sm" variant="secondary" onClick={exportHistory}>
+          Export
+        </Button>
+      </div>
     </section>
   );
 }

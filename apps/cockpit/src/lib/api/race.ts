@@ -33,6 +33,7 @@ export interface RaceSimulationRequest {
   rho_kg_m3: number;
   input_provenance: Provenance;
   tether_force_n?: number;
+  rotating_mass_kg?: number;
 }
 
 export const simulateRace = (req: RaceSimulationRequest) =>
@@ -81,3 +82,64 @@ export const raceMonteCarlo = (
     method: "POST",
     body: JSON.stringify({ race, uncertainty, n, seed, trajectory_band: trajectoryBand }),
   });
+
+const NominalRace = z.object({
+  race: z.object({
+    mass_kg: z.number(),
+    track_length_m: z.number(),
+    thrust: z.object({
+      t_s: z.array(z.number()),
+      force_n: z.array(z.number()),
+      source: z.string(),
+    }),
+    cda_m2: z.number(),
+    crr: z.number(),
+    tether_force_n: z.number(),
+    rotating_mass_kg: z.number(),
+    rho_kg_m3: z.number(),
+  }),
+  /** The shape behind the thrust curve, so it can be edited. */
+  thrust_estimate: z
+    .object({
+      peak_n: z.number(),
+      rise_s: z.number(),
+      decay_tau_s: z.number(),
+      burn_s: z.number(),
+    })
+    .optional(),
+  time_s: z.number().nullable(),
+  reaction_mean_s: z.number(),
+  reaction_sd_s: z.number(),
+  assumptions: z.array(z.string()),
+});
+
+export type NominalRace = z.infer<typeof NominalRace>;
+
+/** The one set of default race inputs, shared with every server-side model. */
+export const getNominalRace = () => request("/v1/race/nominal", NominalRace);
+
+export interface WhatIfInput {
+  mass_kg: number;
+  cda_m2: number;
+  crr: number;
+  rotating_mass_kg: number;
+  reaction_mean_s: number;
+}
+
+const WhatIfScore = z.object({
+  time_s: z.number().nullable(),
+  racing_points: z.number(),
+  rule_penalty_points: z.number(),
+  expected_points: z.number(),
+});
+
+const WhatIfResult = WhatIfScore.extend({
+  delta_ms: z.number().nullable(),
+  delta_points: z.number(),
+  nominal: WhatIfScore,
+  trust: z.object({ ok: z.boolean(), reasons: z.array(z.string()) }),
+  assumptions: z.array(z.string()),
+});
+
+export const raceWhatIf = (input: WhatIfInput) =>
+  request("/v1/race/what-if", WhatIfResult, { method: "POST", body: JSON.stringify(input) });

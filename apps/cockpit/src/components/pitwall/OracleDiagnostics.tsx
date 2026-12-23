@@ -10,7 +10,9 @@ import {
   echarts,
   useECharts,
 } from "@/components/charts/useECharts";
-import { Panel, Metric, ProvenanceBadge, Skeleton } from "@/components/ui/primitives";
+import { Fold, Notes } from "@/components/ui/fold";
+import { Panel, ProvenanceBadge, Skeleton } from "@/components/ui/primitives";
+import { Stat, StatRow } from "@/components/ui/stat";
 import { DataTable, type DataColumn } from "@/components/ui/data-table";
 import { getOracleDiagnostics, type OracleDiagnostics as Diagnostics } from "@/lib/api/oracle";
 
@@ -19,29 +21,29 @@ type Row = Diagnostics["rows"][number];
 const COLUMNS: DataColumn<Row>[] = [
   {
     accessorKey: "index",
-    header: "Observation",
+    header: "Result",
     meta: { numeric: true },
     cell: (c) => Number(c.getValue()) + 1,
   },
   {
     accessorKey: "target_m2",
-    header: "Stored target (cm²)",
+    header: "Hidden, cm²",
     meta: { numeric: true },
-    cell: (c) => (Number(c.getValue()) * 10000).toFixed(3),
+    cell: (c) => (Number(c.getValue()) * 10000).toFixed(2),
   },
   {
     accessorKey: "predicted_m2",
-    header: "LOO mean (cm²)",
+    header: "Guess, cm²",
     meta: { numeric: true },
-    cell: (c) => (Number(c.getValue()) * 10000).toFixed(3),
+    cell: (c) => (Number(c.getValue()) * 10000).toFixed(2),
   },
   {
     accessorKey: "error_m2",
-    header: "Error (cm²)",
+    header: "Miss, cm²",
     meta: { numeric: true },
-    cell: (c) => (Number(c.getValue()) * 10000).toFixed(3),
+    cell: (c) => (Number(c.getValue()) * 10000).toFixed(2),
   },
-  { accessorKey: "provenance", header: "Target source" },
+  { accessorKey: "provenance", header: "Source" },
 ];
 
 function PredictionPlot({ data }: { data: Diagnostics }) {
@@ -54,18 +56,24 @@ function PredictionPlot({ data }: { data: Diagnostics }) {
       hi = Math.max(...values);
     return {
       animation: false,
-      grid: { left: 65, right: 22, top: 38, bottom: 52 },
+      grid: { left: 48, right: 16, top: 38, bottom: 48 },
       tooltip: { ...chartTooltip(t), trigger: "item" },
       toolbox: { feature: { saveAsImage: { type: "png", name: "oracle-loo-predictions" } } },
       xAxis: {
         type: "value",
         ...chartAxis(t),
-        name: "stored target CdA (cm²)",
+        name: "Hidden result, cm²",
         nameLocation: "middle",
         nameGap: 30,
         scale: true,
       },
-      yAxis: { type: "value", ...chartAxis(t), name: "LOO prediction (cm²)", scale: true },
+      yAxis: {
+        type: "value",
+        ...chartAxis(t),
+        name: "Guess, cm²",
+        nameTextStyle: { color: t.muted, align: "left", padding: [0, 0, 0, -40], fontSize: 12 },
+        scale: true,
+      },
       series: [
         {
           type: "line",
@@ -98,7 +106,7 @@ function PredictionPlot({ data }: { data: Diagnostics }) {
           itemStyle: { color: t.brand },
           tooltip: {
             formatter: (p: { value: number[] }) =>
-              `Observation ${p.value[2]}<br/>Target ${p.value[0].toFixed(3)} cm²<br/>LOO mean ${p.value[1].toFixed(3)} cm²`,
+              `Result ${p.value[2]}<br/>Hidden ${p.value[0].toFixed(2)} cm²<br/>Guess ${p.value[1].toFixed(2)} cm²`,
           },
         },
       ],
@@ -119,7 +127,7 @@ function CoveragePlot({ data }: { data: Diagnostics }) {
     const t = chartTheme();
     return {
       animation: false,
-      grid: { left: 58, right: 20, top: 38, bottom: 52 },
+      grid: { left: 48, right: 16, top: 38, bottom: 48 },
       tooltip: { ...chartTooltip(t), trigger: "item" },
       toolbox: { feature: { saveAsImage: { type: "png", name: "oracle-loo-coverage" } } },
       xAxis: {
@@ -127,11 +135,18 @@ function CoveragePlot({ data }: { data: Diagnostics }) {
         ...chartAxis(t),
         min: 0,
         max: 100,
-        name: "nominal coverage (%)",
+        name: "Range should catch, %",
         nameLocation: "middle",
         nameGap: 30,
       },
-      yAxis: { type: "value", ...chartAxis(t), min: 0, max: 100, name: "held-out coverage (%)" },
+      yAxis: {
+        type: "value",
+        ...chartAxis(t),
+        min: 0,
+        max: 100,
+        name: "Range caught, %",
+        nameTextStyle: { color: t.muted, align: "left", padding: [0, 0, 0, -40], fontSize: 12 },
+      },
       series: [
         {
           type: "line",
@@ -163,7 +178,7 @@ function CoveragePlot({ data }: { data: Diagnostics }) {
           itemStyle: { color: t.brand },
           tooltip: {
             formatter: (p: { value: number[] }) =>
-              `Nominal ${p.value[0].toFixed(0)}%<br/>Covered ${p.value[1].toFixed(1)}% (${p.value[2]}/${data.observations})`,
+              `Should catch ${p.value[0].toFixed(0)}%<br/>Caught ${p.value[1].toFixed(1)}% (${p.value[2]}/${data.observations})`,
           },
         },
       ],
@@ -186,15 +201,17 @@ export function OracleDiagnostics() {
     staleTime: 60000,
   });
   const data = q.data;
+  const ninety = data?.coverage.find((row) => Math.abs(row.nominal - 0.9) < 1e-6);
   return (
     <Panel
-      title="Held-out surrogate diagnostics"
+      title="Can the drag model be trusted?"
+      description="Each result is hidden in turn and the model has to guess it. This tests the model against its own data, not against a real car."
       actions={
         data && (
           <ProvenanceBadge value={data.provenance === "synthetic" ? "synthetic" : "predicted"} />
         )
       }
-      bodyClassName="space-y-4 overflow-y-auto p-4"
+      bodyClassName="space-y-7 p-4 pt-3"
     >
       {q.isPending ? (
         <Skeleton className="h-80" />
@@ -205,41 +222,50 @@ export function OracleDiagnostics() {
       ) : (
         data && (
           <>
-            <p className="text-sm leading-relaxed text-muted-foreground">
-              Each target is omitted, the GP is refitted, then its omitted value is predicted. This
-              checks the stored {data.provenance} campaign—not independently measured aerodynamics.
-              Four to 64 observations are supported.
-            </p>
-            <div className="grid grid-cols-3 gap-3">
-              <Metric label="Targets" value={String(data.observations)} />
-              <Metric label="MAE" value={(data.mae_m2 * 10000).toFixed(3)} unit="cm²" />
-              <Metric label="RMSE" value={(data.rmse_m2 * 10000).toFixed(3)} unit="cm²" />
-            </div>
-            <div className="grid min-w-0 gap-4 xl:grid-cols-2">
-              <div className="min-w-0">
-                <h3 className="text-xs font-medium">Prediction vs target · 90% intervals</h3>
+            <StatRow>
+              <Stat
+                size="lg"
+                label="Typical miss"
+                value={(data.mae_m2 * 10000).toFixed(2)}
+                unit="cm²"
+                hint={`Over ${data.observations} hidden results`}
+              />
+              {ninety && (
+                <Stat
+                  size="lg"
+                  label="Guesses inside their 90% range"
+                  value={`${Math.round(ninety.observed * data.observations)} of ${data.observations}`}
+                  tone={ninety.upper95 < 0.9 ? "risk" : "default"}
+                  hint={
+                    ninety.upper95 < 0.9
+                      ? "The model is too sure of itself"
+                      : "About as it should be"
+                  }
+                />
+              )}
+            </StatRow>
+            <div className="grid min-w-0 gap-8 xl:grid-cols-2">
+              <section className="min-w-0">
+                <h3 className="text-xs text-muted-foreground">
+                  Guess against hidden result; on the line is perfect
+                </h3>
                 <PredictionPlot data={data} />
-              </div>
-              <div className="min-w-0">
-                <h3 className="text-xs font-medium">Interval coverage · 95% Wilson bounds</h3>
+              </section>
+              <section className="min-w-0">
+                <h3 className="text-xs text-muted-foreground">
+                  How often the range caught the result; below the line is overconfident
+                </h3>
                 <CoveragePlot data={data} />
-              </div>
+              </section>
             </div>
-            <p className="text-xs leading-relaxed text-muted-foreground">
-              Points near the diagonal agree with held-out targets; wide bounds expose limited
-              evidence. Predictive intervals include the fitted observation nugget. Fold dependence
-              and small samples limit conclusions.
-            </p>
-            <DataTable
-              data={data.rows}
-              columns={COLUMNS}
-              label="Leave-one-out campaign predictions"
-            />
-            <ul className="list-disc space-y-1 pl-4 text-xs text-muted-foreground">
-              {data.assumptions.map((note) => (
-                <li key={note}>{note}</li>
-              ))}
-            </ul>
+            <Fold title={`All ${data.observations} results`}>
+              <DataTable
+                data={data.rows}
+                columns={COLUMNS}
+                label="Each hidden result and its guess"
+              />
+            </Fold>
+            <Notes items={data.assumptions} />
           </>
         )
       )}

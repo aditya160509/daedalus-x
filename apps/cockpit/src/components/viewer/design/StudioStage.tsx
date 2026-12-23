@@ -1,25 +1,16 @@
 "use client";
 
 import {
-  AccumulativeShadows,
+  ContactShadows,
   Environment,
   Grid,
   Lightformer,
   MeshReflectorMaterial,
-  RandomizedLight,
 } from "@react-three/drei";
 import { useMemo } from "react";
 import {
   ENGINEERING_BACKGROUND,
-  FLOOR_COLOUR,
-  FLOOR_MIRROR,
-  FLOOR_MIX_STRENGTH,
   FLOOR_RESOLUTION,
-  SHADOW_FRAMES,
-  SHADOW_LIGHT_AMOUNT,
-  SHADOW_OPACITY,
-  SHADOW_RESOLUTION,
-  SHADOW_SCALE,
   STUDIO_AMBIENT,
   STUDIO_BACKGROUND,
   STUDIO_LIGHTFORMERS,
@@ -55,8 +46,8 @@ export function StudioStage({
           args={[100, 100]}
           cellSize={cell}
           sectionSize={cell * 5}
-          cellColor="#1c232c"
-          sectionColor="#2b3542"
+          cellColor="#1c1c1e"
+          sectionColor="#2c2c2f"
           fadeDistance={maxDim * 9}
           infiniteGrid
         />
@@ -82,40 +73,32 @@ export function StudioStage({
         ))}
       </Environment>
       <hemisphereLight args={["#e8eef4", "#111418", STUDIO_AMBIENT]} />
+      <fog attach="fog" args={[STUDIO_BACKGROUND, maxDim * 2.6, maxDim * 7]} />
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[cx, floorY - 0.0006, cz]}>
-        <planeGeometry args={[maxDim * 14, maxDim * 14]} />
+        <circleGeometry args={[maxDim * 12, 64]} />
         <MeshReflectorMaterial
           resolution={FLOOR_RESOLUTION}
-          blur={[300, 120]}
+          blur={[220, 90]}
           mixBlur={1}
-          mixStrength={FLOOR_MIX_STRENGTH}
-          roughness={0.95}
+          mixStrength={1.4}
+          roughness={0.8}
           depthScale={1.1}
           minDepthThreshold={0.4}
           maxDepthThreshold={1.4}
-          color={FLOOR_COLOUR}
-          metalness={0.35}
-          mirror={FLOOR_MIRROR}
+          color="#1a1b1d"
+          metalness={0.2}
+          mirror={0.4}
         />
       </mesh>
-      <AccumulativeShadows
-        temporal
-        frames={SHADOW_FRAMES}
-        alphaTest={0.75}
-        opacity={SHADOW_OPACITY}
-        scale={maxDim * SHADOW_SCALE}
+      {/* drei's accumulated shadows put the file's own materials back over the studio paint. */}
+      <ContactShadows
         position={[cx, floorY + 0.0002, cz]}
-        color="#000000"
-        resolution={SHADOW_RESOLUTION}
-      >
-        <RandomizedLight
-          amount={SHADOW_LIGHT_AMOUNT}
-          radius={maxDim * 0.9}
-          position={[maxDim, maxDim * 2.4, maxDim]}
-          bias={0.001}
-          size={maxDim * 1.6}
-        />
-      </AccumulativeShadows>
+        scale={maxDim * 2.2}
+        far={maxDim * 0.35}
+        blur={1.6}
+        opacity={0.85}
+        resolution={512}
+      />
     </>
   );
 }

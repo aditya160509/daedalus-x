@@ -1,16 +1,24 @@
 "use client";
 
-import { AlertTriangle, FileUp, RotateCcw } from "lucide-react";
-import { useRef, useState } from "react";
+import { FileArrowUp as FileUp, ArrowCounterClockwise as RotateCcw } from "@phosphor-icons/react";
+import { useRef } from "react";
 import { PresetPanel } from "@/components/race/PresetPanel";
 import { SliderField } from "@/components/race/SliderField";
 import { SweepSparkline } from "@/components/race/SweepSparkline";
 import type { RacePreset } from "@/components/race/presets";
 import { WHAT_IF_DOMAINS, type WhatIfCurves, type WhatIfParam } from "@/components/race/whatIf";
-import { Button, Panel, ProvenanceBadge } from "@/components/ui/primitives";
+import { AdvancedFields } from "@/components/ui/advanced-fields";
+import { Button } from "@/components/ui/button";
+import { NumberField, Panel, ProvenanceBadge, SegmentedControl } from "@/components/ui/primitives";
+import { Stat, StatRow } from "@/components/ui/stat";
+import { useNominalRace } from "@/lib/nominal";
 import { estimateThrust, impulse, parseThrustCsv, type ThrustTrace } from "@/lib/thrust";
 import type { CarParamsUi, ThrustSource } from "./raceInputsState";
-import { DEFAULT_ESTIMATE } from "./raceInputsState";
+
+const MODELS = [
+  { value: "M2", label: "With drag and friction" },
+  { value: "M1", label: "Thrust only" },
+] as const;
 
 const SWEEP_PARAMS = ["massG", "cdaCm2", "crr"] as const satisfies ReadonlyArray<
   Exclude<WhatIfParam, "thrustScale">
@@ -18,8 +26,8 @@ const SWEEP_PARAMS = ["massG", "cdaCm2", "crr"] as const satisfies ReadonlyArray
 
 const FIELD: Record<WhatIfParam, { label: string; unit: string; step: number }> = {
   massG: { label: "Mass", unit: "g", step: 0.5 },
-  cdaCm2: { label: "Drag area CdA", unit: "cm²", step: 0.5 },
-  crr: { label: "Rolling coefficient", unit: "—", step: 0.005 },
+  cdaCm2: { label: "Drag area", unit: "cm²", step: 0.5 },
+  crr: { label: "Rolling", unit: "", step: 0.005 },
   thrustScale: { label: "Thrust scale", unit: "×", step: 0.05 },
 };
 
@@ -65,13 +73,14 @@ export function RaceInputs({
   onApplyPreset: (preset: RacePreset) => void;
 }) {
   const fileInput = useRef<HTMLInputElement>(null);
-  const [advanced, setAdvanced] = useState(false);
+  const nominal = useNominalRace();
+  const trace = source.kind === "estimate" ? estimateThrust(source.params) : source.trace;
 
   const importFile = async (file: File) => {
     onFileError(null);
     try {
       const parsed: ThrustTrace = parseThrustCsv(await file.text());
-      onSource({ kind: "file", name: file.name, trace: parsed, provenance: "measured" });
+      onSource({ kind: "file", name: file.name, trace: parsed, provenance: "estimated" });
     } catch (cause) {
       onFileError(cause instanceof Error ? cause.message : "Could not read file");
     }
@@ -89,26 +98,19 @@ export function RaceInputs({
   };
 
   return (
-    <div className="flex min-h-0 flex-col gap-3 overflow-y-auto pr-0.5">
-      <Panel title="Model" bodyClassName="space-y-3 p-3" className="shrink-0">
-        <SegmentedModel value={model} onChange={onModel} />
-      </Panel>
-
+    <div className="flex flex-col gap-3">
       <Panel
-        title="What-if"
-        actions={
-          <button
-            type="button"
-            onClick={() => setAdvanced((a) => !a)}
-            aria-expanded={advanced}
-            className="rounded px-1.5 py-0.5 text-2xs text-muted-foreground hover:bg-accent hover:text-foreground"
-          >
-            {advanced ? "Hide advanced" : "Advanced"}
-          </button>
-        }
-        bodyClassName="space-y-3 p-3 pb-4"
+        title="The car"
+        description="Starts from the shared default car. Everything here is an assumption until you measure it."
+        bodyClassName="space-y-5 p-4 pt-2"
         className="shrink-0"
       >
+        <SegmentedControl
+          label="Forces to include"
+          value={model}
+          onChange={onModel}
+          options={MODELS}
+        />
         {SWEEP_PARAMS.map((param) => {
           const f = FIELD[param];
           const value = car[param];
@@ -125,7 +127,7 @@ export function RaceInputs({
                 onChange={(v) => onCar({ [param]: v })}
                 onCommit={() => sweep(param)}
               />
-              {advanced && (
+              {curves[param] && (
                 <SweepSparkline
                   curve={curves[param]}
                   current={value}
@@ -136,8 +138,8 @@ export function RaceInputs({
             </div>
           );
         })}
-        {advanced && (
-          <>
+        <AdvancedFields>
+          <div className="space-y-4">
             <div>
               <SliderField
                 id="race-thrustScale"
@@ -150,20 +152,19 @@ export function RaceInputs({
                 onChange={onThrustScale}
                 onCommit={() => sweep("thrustScale")}
               />
-              <SweepSparkline
-                curve={curves.thrustScale}
-                current={thrustScale}
-                running={running === "thrustScale"}
-                label={FIELD.thrustScale.label}
-              />
-              <p className="mt-0.5 text-2xs text-muted-foreground">
-                Multiplies the whole thrust curve; 1 is the untouched curve.
-              </p>
+              {curves.thrustScale && (
+                <SweepSparkline
+                  curve={curves.thrustScale}
+                  current={thrustScale}
+                  running={running === "thrustScale"}
+                  label={FIELD.thrustScale.label}
+                />
+              )}
             </div>
             {model === "M2" && (
-              <SizedField
+              <NumberField
                 id="race-tether"
-                label="Tether resistance while moving"
+                label="Tether drag"
                 unit="N"
                 value={car.tetherN ?? 0}
                 min={0}
@@ -172,77 +173,54 @@ export function RaceInputs({
                 onChange={(v) => onCar({ tetherN: v })}
               />
             )}
-            <div className="grid grid-cols-2 gap-2 border-t border-line pt-2">
-              <SizedField
-                id="race-track"
-                label="Track"
-                unit="m"
-                value={car.trackM}
-                min={1}
-                max={100}
-                step={0.5}
-                onChange={(v) => onCar({ trackM: v })}
-              />
-              <SizedField
-                id="race-rho"
-                label="Air ρ"
-                unit="kg/m³"
-                value={car.rho}
-                min={0.5}
-                max={1.5}
-                step={0.001}
-                onChange={(v) => onCar({ rho: v })}
-              />
-            </div>
-          </>
-        )}
+            <NumberField
+              id="race-track"
+              label="Track"
+              unit="m"
+              value={car.trackM}
+              min={1}
+              max={100}
+              step={0.5}
+              onChange={(v) => onCar({ trackM: v })}
+            />
+            <NumberField
+              id="race-rho"
+              label="Air density"
+              unit="kg/m³"
+              value={car.rho}
+              min={0.5}
+              max={1.5}
+              step={0.001}
+              onChange={(v) => onCar({ rho: v })}
+            />
+          </div>
+        </AdvancedFields>
       </Panel>
 
       <Panel
-        title="Thrust"
+        title="The push"
         actions={
           <ProvenanceBadge
             value={thrustProvenance}
-            title={source.kind === "file" ? source.name : "parametric assumption"}
+            title={source.kind === "file" ? source.name : "An assumed curve, not a measured one"}
           />
         }
-        bodyClassName="space-y-2 p-3"
+        bodyClassName="space-y-4 p-4 pt-2"
         className="shrink-0"
       >
-        {source.kind === "estimate" ? (
-          <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
-            <dt className="text-muted-foreground">Peak force</dt>
-            <dd className="tabular text-right font-mono">{source.params.peakN.toFixed(1)} N</dd>
-            <dt className="text-muted-foreground">Rise / decay</dt>
-            <dd className="tabular text-right font-mono">
-              {source.params.riseS.toFixed(3)} / {source.params.decayTauS.toFixed(3)} s
-            </dd>
-            <dt className="text-muted-foreground">Burn end</dt>
-            <dd className="tabular text-right font-mono">{source.params.burnS.toFixed(2)} s</dd>
-            <dt className="text-muted-foreground">Impulse</dt>
-            <dd className="tabular text-right font-mono">
-              {impulse(estimateThrust(source.params)).toFixed(3)} N·s
-            </dd>
-          </dl>
-        ) : (
-          <div className="space-y-1 text-xs">
-            <div className="truncate font-mono text-text" title={source.name}>
-              {source.name}
-            </div>
-            <div className="text-muted-foreground">
-              {source.trace.t_s.length} samples · up to {source.trace.t_s.at(-1)?.toFixed(3) ?? "?"}{" "}
-              s
-            </div>
-            <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 pt-1">
-              <dt className="text-muted-foreground">Impulse</dt>
-              <dd className="tabular text-right font-mono">
-                {impulse(source.trace).toFixed(3)} N·s
-              </dd>
-            </dl>
-            <label className="flex items-center gap-2 pt-1 text-text-2">
+        <StatRow>
+          <Stat size="sm" label="Total push" value={impulse(trace).toFixed(2)} unit="N·s" />
+          <Stat size="sm" label="Peak" value={Math.max(...trace.force_n).toFixed(0)} unit="N" />
+          <Stat size="sm" label="Lasts" value={(trace.t_s.at(-1) ?? 0).toFixed(2)} unit="s" />
+        </StatRow>
+        {source.kind === "file" && (
+          <div className="space-y-2 text-xs">
+            <p className="truncate" title={source.name}>
+              From {source.name}
+            </p>
+            <label className="flex items-center gap-2 text-text-2">
               <input
                 type="checkbox"
-                className="accent-[var(--brand)]"
                 checked={source.provenance === "measured"}
                 onChange={(event) =>
                   onSource({
@@ -251,38 +229,32 @@ export function RaceInputs({
                   })
                 }
               />
-              From a calibrated instrument
+              Measured with a calibrated load cell
             </label>
           </div>
         )}
-        <div className="flex gap-2 border-t border-line pt-2">
-          <Button onClick={() => fileInput.current?.click()}>
-            <FileUp size={13} /> {source.kind === "estimate" ? "Import CSV" : "Replace CSV"}
+        <div className="flex flex-wrap gap-2">
+          <Button
+            size="sm"
+            variant="secondary"
+            title="Two columns: time in seconds, force in newtons"
+            onClick={() => fileInput.current?.click()}
+          >
+            <FileUp /> {source.kind === "estimate" ? "Use a measured curve" : "Replace file"}
           </Button>
-          {source.kind === "file" && (
+          {source.kind === "file" && nominal.data && (
             <Button
+              size="sm"
               variant="ghost"
               onClick={() => {
-                onSource({ kind: "estimate", params: DEFAULT_ESTIMATE });
+                onSource(nominal.data.thrust);
                 onFileError(null);
               }}
             >
-              <RotateCcw size={13} /> Use estimate
+              <RotateCcw /> Back to default
             </Button>
           )}
         </div>
-        {source.kind === "estimate" && (
-          <p className="text-2xs text-muted-foreground">
-            CSV columns: time [s], force [N]. Server-side import with provenance comes with
-            calibration (T09).
-          </p>
-        )}
-        {source.kind === "file" && source.provenance === "estimated" && (
-          <p className="flex items-start gap-1.5 text-2xs text-risk">
-            <AlertTriangle size={12} className="mt-0.5 shrink-0" /> Marked as estimated: tick the
-            checkbox only for a calibrated instrument run.
-          </p>
-        )}
         <input
           ref={fileInput}
           type="file"
@@ -306,79 +278,5 @@ export function RaceInputs({
         onApply={onApplyPreset}
       />
     </div>
-  );
-}
-
-function SegmentedModel({
-  value,
-  onChange,
-}: {
-  value: "M1" | "M2";
-  onChange: (m: "M1" | "M2") => void;
-}) {
-  return (
-    <div className="grid grid-cols-2 gap-1.5" role="radiogroup" aria-label="Model level">
-      {(
-        [
-          { value: "M1", label: "M1", hint: "thrust only" },
-          { value: "M2", label: "M2", hint: "+ drag + rolling" },
-        ] as const
-      ).map((option) => (
-        <button
-          key={option.value}
-          type="button"
-          role="radio"
-          aria-checked={value === option.value}
-          onClick={() => onChange(option.value)}
-          className={`rounded-lg border px-2 py-1.5 text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring/60 ${
-            value === option.value
-              ? "border-brand/60 bg-brand/10 text-brand"
-              : "text-text-2 hover:bg-secondary/60"
-          }`}
-        >
-          <span className="font-medium">{option.label}</span>
-          <span className="block text-[10px] text-muted-foreground">{option.hint}</span>
-        </button>
-      ))}
-    </div>
-  );
-}
-
-function SizedField({
-  id,
-  label,
-  unit,
-  value,
-  min,
-  max,
-  step,
-  onChange,
-}: {
-  id: string;
-  label: string;
-  unit: string;
-  value: number;
-  min: number;
-  max: number;
-  step: number;
-  onChange: (v: number) => void;
-}) {
-  return (
-    <label htmlFor={id} className="block text-xs">
-      <span className="text-muted-foreground">
-        {label} <span className="font-mono text-[10px]">[{unit}]</span>
-      </span>
-      <input
-        id={id}
-        type="number"
-        inputMode="decimal"
-        value={Number.isFinite(value) ? value : ""}
-        min={min}
-        max={max}
-        step={step}
-        onChange={(event) => onChange(event.target.valueAsNumber)}
-        className="tabular mt-1 h-8 w-full rounded-lg border bg-background px-2 text-right font-mono text-[13px] outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
-      />
-    </label>
   );
 }

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
+import { Field, selectClass } from "@/components/ui/field";
 import { Panel, ProvenanceBadge } from "@/components/ui/primitives";
 import {
   applyRaceCalibration,
@@ -30,54 +31,54 @@ export function SavedCalibrationApplication({
       void cache.invalidateQueries({ queryKey: ["evidence"] });
     },
   });
+  const usable = (studies.data ?? []).filter((study) => study.medians);
   return (
     <Panel
-      title="Apply saved calibration to Race"
+      title="Use a calibrated car"
+      description={`Replaces drag, friction, thrust and air density with a saved result. Mass and track stay at ${massG} g and ${trackM} m, and tether drag goes to zero.`}
       actions={<ProvenanceBadge value="predicted" />}
-      bodyClassName="space-y-2 p-3"
+      bodyClassName="space-y-3 p-4 pt-3"
     >
-      <p className="text-xs text-muted-foreground">
-        Applies posterior medians, the saved thrust curve and air density in M2. Keeps the current
-        mass and track ({massG} g, {trackM} m), and resets tether resistance to zero because the
-        calibration omitted it. Joint posterior draws are not propagated by this action.
-      </p>
-      <label className="grid max-w-md gap-1 text-xs">
-        Saved study
-        <select
-          className="h-8 rounded border bg-background px-2"
-          value={id}
-          onChange={(event) => {
-            setId(event.target.value);
-            apply.reset();
-          }}
-        >
-          <option value="">Select study…</option>
-          {studies.data
-            ?.filter((study) => study.medians)
-            .map((study) => (
-              <option key={study.study_id} value={study.study_id}>
-                {study.study_id} · {study.n_runs} timing runs
-              </option>
-            ))}
-        </select>
-      </label>
-      <Button
-        type="button"
-        size="sm"
-        variant="outline"
-        disabled={!id || apply.isPending}
-        onClick={() => apply.mutate(id)}
-      >
-        {apply.isPending ? "Recording application…" : "Apply medians and record source"}
-      </Button>
+      {usable.length === 0 && studies.isSuccess ? (
+        <p className="text-sm text-muted-foreground">
+          No calibration saved yet. Make one below from your timed runs.
+        </p>
+      ) : (
+        <div className="flex flex-wrap items-end gap-3">
+          <Field label="Saved result" className="w-80">
+            <select
+              className={selectClass}
+              value={id}
+              onChange={(event) => {
+                setId(event.target.value);
+                apply.reset();
+              }}
+            >
+              <option value="">Choose…</option>
+              {usable.map((study) => (
+                <option key={study.study_id} value={study.study_id}>
+                  {new Date(study.created_at).toLocaleString("en-GB")}, {study.n_runs} runs
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Button
+            variant="secondary"
+            disabled={!id || apply.isPending}
+            onClick={() => apply.mutate(id)}
+          >
+            {apply.isPending ? "Applying…" : "Use in this race"}
+          </Button>
+        </div>
+      )}
       {(studies.error ?? apply.error) && (
         <p role="alert" className="text-xs text-destructive">
           {(studies.error ?? apply.error)?.message}
         </p>
       )}
       {apply.data && (
-        <p role="status" className="text-xs">
-          Applied study {apply.data.study_id} · record {apply.data.artifact_id}.
+        <p role="status" className="text-xs text-ok">
+          The race now uses this result.
         </p>
       )}
     </Panel>

@@ -2,7 +2,11 @@
 
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { DEFAULT_CAR, DEFAULT_ESTIMATE } from "@/app/race/raceInputsState";
+import { Field, selectClass } from "@/components/ui/field";
+import { Fold, Notes } from "@/components/ui/fold";
+import { Stat, StatRow } from "@/components/ui/stat";
+import { Table } from "@/components/ui/table";
+import { type NominalInputs, useNominalRace } from "@/lib/nominal";
 import {
   TestProtocolPicker,
   TEST_PROTOCOLS,
@@ -28,7 +32,6 @@ import { outlierRowIndices } from "@/lib/timingRows";
 import {
   CalibrationDensity,
   HeldOutPlot,
-  PosteriorIntervals,
   PredictiveDiagnostics,
   RepeatRunControl,
 } from "./CalibrationPlots";
@@ -38,12 +41,12 @@ type TimingPreview = TimingImport & {
   outliersKnown: boolean;
 };
 
-const LABELS: Record<string, { label: string; unit: string; scale: number }> = {
-  cda_m2: { label: "CdA", unit: "cm²", scale: 10000 },
-  crr: { label: "Crr", unit: "1", scale: 1 },
-  thrust_scale: { label: "Thrust scale", unit: "1", scale: 1 },
-  extra_noise_s: { label: "Extra noise SD", unit: "ms", scale: 1000 },
-  offset_s: { label: "Model offset", unit: "ms", scale: 1000 },
+const LABELS: Record<string, { label: string; unit: string; scale: number; digits: number }> = {
+  cda_m2: { label: "Drag area", unit: "cm²", scale: 10000, digits: 1 },
+  crr: { label: "Rolling resistance", unit: "", scale: 1, digits: 3 },
+  thrust_scale: { label: "Thrust scale", unit: "×", scale: 1, digits: 2 },
+  extra_noise_s: { label: "Extra run-to-run noise", unit: "ms", scale: 1000, digits: 1 },
+  offset_s: { label: "Constant offset", unit: "ms", scale: 1000, digits: 1 },
 };
 
 const MAX_COMPARE = 5;
@@ -52,24 +55,17 @@ const COMPARISON_COLUMNS: DataColumn<StudyComparisonRow>[] = [
   {
     accessorKey: "study_id",
     header: "Study",
-    cell: (cell) => (
-      <span>
-        <span className="font-mono text-muted-foreground">{String(cell.getValue())}</span>
-        <span className="block text-2xs text-muted-foreground">
-          {new Date(cell.row.original.created_at).toLocaleString()}
-        </span>
-      </span>
-    ),
+    cell: (cell) => <span>{new Date(cell.row.original.created_at).toLocaleString("en-GB")}</span>,
   },
   {
     accessorKey: "n_runs",
-    header: "Runs / held out",
+    header: "Runs, kept back",
     meta: { numeric: true },
-    cell: (cell) => `${String(cell.getValue())} / ${cell.row.original.n_held_out}`,
+    cell: (cell) => `${String(cell.getValue())}, ${cell.row.original.n_held_out}`,
   },
   {
     accessorKey: "effective_sample_size",
-    header: "ESS",
+    header: "Effective draws",
     meta: { numeric: true },
     cell: (cell) => {
       const value = cell.getValue();
@@ -78,29 +74,29 @@ const COMPARISON_COLUMNS: DataColumn<StudyComparisonRow>[] = [
   },
   {
     accessorKey: "mae_ms",
-    header: "Held-out MAE (ms)",
+    header: "Typical miss, ms",
     meta: { numeric: true },
     cell: (cell) => {
       const value = cell.getValue();
-      return typeof value === "number" ? value.toFixed(1) : "not evaluated";
+      return typeof value === "number" ? value.toFixed(0) : "not evaluated";
     },
   },
   {
     accessorKey: "rmse_ms",
-    header: "Held-out RMSE (ms)",
+    header: "RMS miss, ms",
     meta: { numeric: true },
     cell: (cell) => {
       const value = cell.getValue();
-      return typeof value === "number" ? value.toFixed(1) : "not evaluated";
+      return typeof value === "number" ? value.toFixed(0) : "not evaluated";
     },
   },
   {
     accessorKey: "comparability",
-    header: "Held-out set / comparability",
+    header: "Can it be compared?",
     cell: (cell) => (
       <span>
         <span className="block">{String(cell.getValue())}</span>
-        <span className="block text-2xs text-muted-foreground">
+        <span className="block text-xs text-muted-foreground">
           {cell.row.original.source_labels.length
             ? cell.row.original.source_labels.join(", ")
             : "no source label stored"}
@@ -150,7 +146,24 @@ function pointsToImport(
   };
 }
 
+/** Waits for the shared default inputs, which are the starting guess of every fit. */
 export function CalibrationPanel() {
+  const nominal = useNominalRace();
+  if (nominal.data) return <Calibration nominal={nominal.data} />;
+  return nominal.isError ? (
+    <Panel title="What do our timed runs tell us?">
+      <p role="alert" className="p-4 text-sm text-destructive">
+        {nominal.error.message}
+      </p>
+    </Panel>
+  ) : (
+    <Skeleton className="h-96" />
+  );
+}
+
+const MAIN_FIELDS = ["mass", "track", "sigma"];
+
+function Calibration({ nominal }: { nominal: NominalInputs }) {
   const [ledger, setLedger] = useState<ReturnType<typeof readRaceDayLedger>>([]);
   const [raceDaySession, setRaceDaySession] = useState("");
   const [raceDayLane, setRaceDayLane] = useState<"A" | "B">("A");
@@ -169,17 +182,17 @@ export function CalibrationPanel() {
   });
   const [openedStudy, setOpenedStudy] = useState<string | null>(null);
   const [values, setValues] = useState({
-    mass: DEFAULT_CAR.massG,
-    track: DEFAULT_CAR.trackM,
-    heldTrack: DEFAULT_CAR.trackM,
+    mass: nominal.car.massG,
+    track: nominal.car.trackM,
+    heldTrack: nominal.car.trackM,
     sigma: 5,
-    cda: DEFAULT_CAR.cdaCm2,
-    crr: DEFAULT_CAR.crr,
+    cda: nominal.car.cdaCm2,
+    crr: nominal.car.crr,
     scale: 1,
     logSd: 0.3,
     noise: 10,
     offset: 20,
-    rho: DEFAULT_CAR.rho,
+    rho: nominal.car.rho,
   });
   const studies = useQuery({
     queryKey: ["calibration-studies"],
@@ -247,7 +260,7 @@ export function CalibrationPanel() {
   const fields = [
     {
       key: "mass" as const,
-      label: "Mass if absent from file",
+      label: "Mass, if not in file",
       unit: "g",
       min: 1,
       max: 1000,
@@ -255,7 +268,7 @@ export function CalibrationPanel() {
     },
     {
       key: "track" as const,
-      label: "Calibration track length",
+      label: "Track length",
       unit: "m",
       min: 0.1,
       max: 100,
@@ -265,7 +278,7 @@ export function CalibrationPanel() {
       ? [
           {
             key: "heldTrack" as const,
-            label: "Held-out track length",
+            label: "Track, check runs",
             unit: "m",
             min: 0.1,
             max: 100,
@@ -275,7 +288,7 @@ export function CalibrationPanel() {
       : []),
     {
       key: "sigma" as const,
-      label: "Timing SD per run",
+      label: "Timing error, 1σ",
       unit: "ms",
       min: 0.01,
       max: 1000,
@@ -283,38 +296,45 @@ export function CalibrationPanel() {
     },
     {
       key: "cda" as const,
-      label: "Prior median CdA",
+      label: "Drag area",
       unit: "cm²",
       min: 0.001,
       max: 500,
       step: 0.1,
     },
-    { key: "crr" as const, label: "Prior median Crr", unit: "1", min: 0.0001, max: 1, step: 0.001 },
+    {
+      key: "crr" as const,
+      label: "Rolling resistance",
+      unit: "",
+      min: 0.0001,
+      max: 1,
+      step: 0.001,
+    },
     {
       key: "scale" as const,
-      label: "Prior median thrust scale",
-      unit: "1",
+      label: "Thrust scale",
+      unit: "×",
       min: 0.01,
       max: 5,
       step: 0.01,
     },
     {
       key: "logSd" as const,
-      label: "Prior log SD (all three)",
-      unit: "1",
+      label: "Doubt in those three",
+      unit: "",
       min: 0.01,
       max: 2,
       step: 0.01,
     },
     {
       key: "noise" as const,
-      label: "Extra noise prior scale",
+      label: "Extra noise",
       unit: "ms",
       min: 0.01,
       max: 1000,
       step: 1,
     },
-    { key: "offset" as const, label: "Offset prior SD", unit: "ms", min: 0.01, max: 1000, step: 1 },
+    { key: "offset" as const, label: "Offset, 1σ", unit: "ms", min: 0.01, max: 1000, step: 1 },
     {
       key: "rho" as const,
       label: "Air density",
@@ -353,39 +373,141 @@ export function CalibrationPanel() {
           .length,
       }
     : null;
-  const intervalItems = result
-    ? Object.entries(result.summaries).flatMap(([key, summary]) => {
-        const label = LABELS[key];
-        return label
-          ? [
-              {
-                key,
-                label: label.label,
-                unit: label.unit,
-                p05: summary.p05 * label.scale,
-                median: summary.median * label.scale,
-                p95: summary.p95 * label.scale,
-              },
-            ]
-          : [];
-      })
-    : [];
+  const previews = [training, held].filter((x): x is TimingPreview => !!x);
+  const wrong = (f: (typeof fields)[number]) =>
+    !Number.isFinite(values[f.key]) || values[f.key] < f.min || values[f.key] > f.max;
+  const group = (main: boolean) =>
+    fields
+      .filter((f) => MAIN_FIELDS.includes(f.key) === main)
+      .map((f) => (
+        <NumberField
+          key={f.key}
+          id={`cal-${f.key}`}
+          label={f.label}
+          unit={f.unit}
+          min={f.min}
+          max={f.max}
+          step={f.step}
+          value={values[f.key]}
+          onChange={(value) => {
+            setValues((v) => ({ ...v, [f.key]: value }));
+            setProtocol("custom");
+            fit.reset();
+          }}
+        />
+      ));
+  const drag = result?.summaries.cda_m2;
+  const tooMany =
+    (training && training.rows.length > 30 && "Use at most 30 runs at a time.") ||
+    (held && held.rows.length > 20 && "Use at most 20 check runs at a time.");
   return (
-    <Panel
-      title="Bayesian calibration"
-      actions={<ProvenanceBadge value="estimated" />}
-      bodyClassName="overflow-y-auto"
-    >
-      <div className="grid lg:grid-cols-[minmax(260px,320px)_1fr]">
-        <fieldset
-          disabled={fit.isPending || upload.isPending}
-          className="min-w-0 space-y-4 border-b p-4 lg:border-r lg:border-b-0"
-        >
-          <p className="text-xs leading-relaxed text-muted-foreground">
-            Upload car-only times: CSV/XLSX with <code>time [s]</code> and optional{" "}
-            <code>mass [g]</code>. Reaction is not subtracted. Original files, assumptions and
-            results are saved as evidence.
-          </p>
+    <div className="space-y-3">
+      <Panel
+        title="What do our timed runs tell us?"
+        description="Finds the drag, friction and thrust that best explain your measured times, and how sure that is. Files, settings and results are saved as evidence."
+        actions={<ProvenanceBadge value="estimated" />}
+        bodyClassName="grid gap-x-10 gap-y-8 p-4 pt-3 lg:grid-cols-[minmax(260px,300px)_minmax(0,1fr)]"
+      >
+        <fieldset disabled={fit.isPending || upload.isPending} className="min-w-0 space-y-5">
+          {(["training", "held"] as const).map((target) => (
+            <label
+              key={target}
+              htmlFor={`cal-${target}`}
+              className="grid gap-1.5 text-xs text-text-2"
+            >
+              {target === "training" ? "Timed runs" : "Runs kept back to check it, optional"}
+              <Input
+                id={`cal-${target}`}
+                type="file"
+                accept=".csv,.xlsx"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (target === "training") setTraining(null);
+                  else setHeld(null);
+                  setFiles((f) => ({ ...f, [target]: file ?? null }));
+                  setOpenedStudy(null);
+                  fit.reset();
+                  upload.reset();
+                  if (file) upload.mutate({ file, target });
+                }}
+              />
+              {target === "training" && !training && (
+                <span className="text-text-3">
+                  CSV or Excel with columns time [s] and, if you have it, mass [g]
+                </span>
+              )}
+            </label>
+          ))}
+          {upload.isPending && <p className="text-xs text-muted-foreground">Reading the file…</p>}
+          {upload.isError && (
+            <p role="alert" className="text-xs text-destructive">
+              {upload.error.message}
+            </p>
+          )}
+          <Fold title="Or take runs from Race day">
+            <div className="space-y-3 text-xs">
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() => {
+                  const saved = readRaceDayLedger();
+                  setLedger(saved);
+                  setRaceDaySession(saved.at(-1)?.session ?? "");
+                  setRaceDayError(saved.length ? "" : "No Race day runs in this browser yet.");
+                }}
+              >
+                Find Race day sessions
+              </Button>
+              {ledger.length > 0 && (
+                <div className="grid gap-2">
+                  <Field label="Session">
+                    <select
+                      value={raceDaySession}
+                      onChange={(e) => setRaceDaySession(e.target.value)}
+                      className={selectClass}
+                    >
+                      {[...new Set(ledger.map((r) => r.session))].map((session) => (
+                        <option key={session}>{session}</option>
+                      ))}
+                    </select>
+                  </Field>
+                  <Field label="Lane">
+                    <select
+                      value={raceDayLane}
+                      onChange={(e) => setRaceDayLane(e.target.value === "B" ? "B" : "A")}
+                      className={selectClass}
+                    >
+                      <option>A</option>
+                      <option>B</option>
+                    </select>
+                  </Field>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => {
+                      try {
+                        const file = calibrationTimingFile(ledger, raceDaySession, raceDayLane);
+                        setFiles((old) => ({ ...old, training: file }));
+                        setTraining(null);
+                        setConfirmed(false);
+                        setRaceDayError("");
+                        upload.mutate({ file, target: "training" });
+                      } catch (error) {
+                        setRaceDayError(error instanceof Error ? error.message : String(error));
+                      }
+                    }}
+                  >
+                    Use these runs
+                  </Button>
+                </div>
+              )}
+              {raceDayError && (
+                <p role="alert" className="text-destructive">
+                  {raceDayError}
+                </p>
+              )}
+            </div>
+          </Fold>
           <TestProtocolPicker
             value={protocol}
             onChange={(id) => {
@@ -404,167 +526,18 @@ export function CalibrationPanel() {
               fit.reset();
             }}
           />
-          <details className="space-y-2 rounded border p-2 text-xs">
-            <summary className="cursor-pointer">Use Race Day timing ledger</summary>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => {
-                const saved = readRaceDayLedger();
-                setLedger(saved);
-                setRaceDaySession(saved.at(-1)?.session ?? "");
-                setRaceDayError(saved.length ? "" : "No timing runs are saved in this browser.");
-              }}
-            >
-              Read saved sessions
-            </Button>
-            {ledger.length > 0 && (
-              <div className="grid gap-2">
-                <label className="grid gap-1">
-                  Session
-                  <select
-                    value={raceDaySession}
-                    onChange={(e) => setRaceDaySession(e.target.value)}
-                    className="rounded border bg-background p-1"
-                  >
-                    {[...new Set(ledger.map((r) => r.session))].map((session) => (
-                      <option key={session}>{session}</option>
-                    ))}
-                  </select>
-                </label>
-                <label className="grid gap-1">
-                  Lane / car
-                  <select
-                    value={raceDayLane}
-                    onChange={(e) => setRaceDayLane(e.target.value === "B" ? "B" : "A")}
-                    className="rounded border bg-background p-1"
-                  >
-                    <option>A</option>
-                    <option>B</option>
-                  </select>
-                </label>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => {
-                    try {
-                      const file = calibrationTimingFile(ledger, raceDaySession, raceDayLane);
-                      setFiles((old) => ({ ...old, training: file }));
-                      setTraining(null);
-                      setConfirmed(false);
-                      setRaceDayError("");
-                      upload.mutate({ file, target: "training" });
-                    } catch (error) {
-                      setRaceDayError(error instanceof Error ? error.message : String(error));
-                    }
-                  }}
-                >
-                  Prepare calibration update
-                </Button>
-                <p className="text-muted-foreground">
-                  Review the car mass, track and timing definition before fitting. Reaction stays
-                  separate.
-                </p>
-              </div>
-            )}
-            {raceDayError && (
-              <p role="alert" className="text-destructive">
-                {raceDayError}
-              </p>
-            )}
-          </details>
-          {(["training", "held"] as const).map((target) => (
-            <div key={target} className="space-y-1">
-              <label className="text-xs" htmlFor={`cal-${target}`}>
-                {target === "training"
-                  ? "Calibration timing file"
-                  : "Separate held-out timing file (optional)"}
-              </label>
-              <Input
-                id={`cal-${target}`}
-                type="file"
-                accept=".csv,.xlsx"
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (target === "training") setTraining(null);
-                  else setHeld(null);
-                  setFiles((f) => ({ ...f, [target]: file ?? null }));
-                  setOpenedStudy(null);
-                  fit.reset();
-                  upload.reset();
-                  if (file) upload.mutate({ file, target });
-                }}
-              />
-              <p className="text-xs text-muted-foreground">
-                {(target === "training" ? training : held)?.filename ?? "No file selected"}
-              </p>
-            </div>
-          ))}
-          {upload.isPending && <p className="text-xs">Reading file…</p>}
-          {upload.isError && (
-            <p role="alert" className="text-xs text-destructive">
-              {upload.error.message}
-            </p>
-          )}
-          <div className="space-y-3">
-            {fields
-              .filter((f) => ["mass", "track", "sigma"].includes(f.key))
-              .map((f) => (
-                <NumberField
-                  key={f.key}
-                  id={`cal-${f.key}`}
-                  label={f.label}
-                  unit={f.unit}
-                  min={f.min}
-                  max={f.max}
-                  step={f.step}
-                  value={values[f.key]}
-                  onChange={(value) => {
-                    setValues((v) => ({ ...v, [f.key]: value }));
-                    setProtocol("custom");
-                    fit.reset();
-                  }}
-                />
-              ))}
-          </div>
+          <div className="space-y-3">{group(true)}</div>
           <AdvancedFields
-            description="Prior distributions, density, held-out track length and thrust source. Saved studies retain every assumption, including settings hidden here."
+            title="Starting guesses"
             disabled={fit.isPending || upload.isPending}
             invalidCount={
-              fields.filter(
-                (f) =>
-                  !["mass", "track", "sigma"].includes(f.key) &&
-                  (!Number.isFinite(values[f.key]) ||
-                    values[f.key] < f.min ||
-                    values[f.key] > f.max),
-              ).length + (curveError ? 1 : 0)
+              fields.filter((f) => !MAIN_FIELDS.includes(f.key) && wrong(f)).length +
+              (curveError ? 1 : 0)
             }
           >
-            <div className="space-y-3">
-              {fields
-                .filter((f) => !["mass", "track", "sigma"].includes(f.key))
-                .map((f) => (
-                  <NumberField
-                    key={f.key}
-                    id={`cal-${f.key}`}
-                    label={f.label}
-                    unit={f.unit}
-                    min={f.min}
-                    max={f.max}
-                    step={f.step}
-                    value={values[f.key]}
-                    onChange={(value) => {
-                      setValues((v) => ({ ...v, [f.key]: value }));
-                      setProtocol("custom");
-                      fit.reset();
-                    }}
-                  />
-                ))}
-            </div>
-            <div className="space-y-1">
-              <label htmlFor="cal-thrust" className="text-xs">
-                Thrust curve CSV (time s, force N)
-              </label>
+            <div className="space-y-3">{group(false)}</div>
+            <label htmlFor="cal-thrust" className="grid gap-1.5 text-xs text-text-2">
+              Thrust curve file, time in s and force in N
               <Input
                 id="cal-thrust"
                 type="file"
@@ -584,35 +557,37 @@ export function CalibrationPanel() {
                   }
                 }}
               />
-              <p className="text-xs text-muted-foreground">
-                {curve
-                  ? `Using ${curveName}; verify its source and units.`
-                  : "Default: Race estimated curve (20 N peak, 0.02 s rise, 0.06 s decay, 0.4 s burn), not a measurement."}
+              <span className="text-text-3">
+                {curve ? `Using ${curveName}` : "Without a file, the assumed race curve is used"}
+              </span>
+            </label>
+            {curveError && (
+              <p role="alert" className="text-xs text-destructive">
+                {curveError}
               </p>
-              {curveError && (
-                <p role="alert" className="text-xs text-destructive">
-                  {curveError}
-                </p>
-              )}
-            </div>
+            )}
           </AdvancedFields>
-          <label className="flex items-start gap-2 text-xs">
+          <label className="flex items-start gap-2 text-xs text-text-2">
             <input
               type="checkbox"
+              className="mt-0.5"
               checked={confirmed}
               onChange={(e) => {
                 setConfirmed(e.target.checked);
                 fit.reset();
               }}
             />
-            I confirm these are car-only times, and any held-out file contains independent runs
-            excluded from calibration.
+            These are car times without the driver's reaction, and no run is in both files.
           </label>
           <Button
             disabled={!valid || fit.isPending}
             onClick={async () => {
               if (!training) return;
-              const thrust = curve ?? estimateThrust(DEFAULT_ESTIMATE);
+              const thrust =
+                curve ??
+                (nominal.thrust.kind === "estimate"
+                  ? estimateThrust(nominal.thrust.params)
+                  : nominal.thrust.trace);
               const chosen = [
                 { file: files.training, role: "training" as const },
                 { file: files.held, role: "held_out" as const },
@@ -643,339 +618,333 @@ export function CalibrationPanel() {
               });
             }}
           >
-            Calibrate
+            {fit.isPending ? "Working…" : "Calibrate"}
           </Button>
         </fieldset>
-        <div className="min-w-0 space-y-4 p-4">
-          <section aria-label="Saved calibrations" className="space-y-2">
-            <div className="flex items-baseline justify-between gap-2">
-              <h3 className="font-medium">Saved calibrations</h3>
-              {studies.data && (
-                <span className="text-xs tabular-nums text-muted-foreground">
-                  {studies.data.length} stored
-                </span>
-              )}
-            </div>
-            {studies.isPending ? (
-              <Skeleton className="h-16" />
-            ) : studies.isError ? (
-              <p role="alert" className="text-xs text-destructive">
-                {studies.error.message}{" "}
-                <Button size="sm" variant="link" onClick={() => void studies.refetch()}>
-                  Retry
-                </Button>
-              </p>
-            ) : !studies.data.length ? (
-              <p className="text-xs text-muted-foreground">
-                No calibration has been saved yet. Running one stores its inputs, results and source
-                files as evidence.
-              </p>
-            ) : (
-              <ul className="divide-y rounded-lg border text-xs">
-                {studies.data.map((study) => (
-                  <li key={study.study_id} className="space-y-1 p-2">
-                    <div className="flex flex-wrap items-baseline justify-between gap-2">
-                      <label className="flex items-center gap-1.5 text-2xs text-muted-foreground">
-                        <input
-                          type="checkbox"
-                          checked={compareIds.includes(study.study_id)}
-                          disabled={
-                            !compareIds.includes(study.study_id) && compareIds.length >= MAX_COMPARE
-                          }
-                          onChange={(event) =>
-                            setCompareIds((ids) =>
-                              event.target.checked
-                                ? [...ids, study.study_id].slice(0, MAX_COMPARE)
-                                : ids.filter((id) => id !== study.study_id),
-                            )
-                          }
-                          aria-label={`Compare calibration ${study.study_id}`}
-                        />
-                        Compare
-                      </label>
-                      <span className="tabular-nums text-muted-foreground">
-                        {new Date(study.created_at).toLocaleString()}
-                      </span>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        disabled={open.isPending || fit.isPending || upload.isPending}
-                        onClick={() => open.mutate(study.study_id)}
-                      >
-                        {openedStudy === study.study_id ? "Reopen" : "Open"}
-                      </Button>
-                    </div>
-                    <div className="tabular-nums">
-                      {study.n_runs} runs
-                      {study.n_held_out ? ` · ${study.n_held_out} held out` : ""}
-                      {study.medians
-                        ? ` · CdA ${(study.medians.cda_m2 * 10000).toFixed(2)} cm² · Crr ${study.medians.crr.toFixed(4)}`
-                        : " · medians unavailable"}
-                    </div>
-                    <div className="truncate text-muted-foreground">
-                      {study.source_labels.length
-                        ? study.source_labels.join(", ")
-                        : "no source file stored"}
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {open.isError && (
-              <p role="alert" className="text-xs text-destructive">
-                Could not open that calibration: {open.error.message}
-              </p>
-            )}
-            {openedStudy && (
-              <p className="text-xs text-muted-foreground">
-                Loaded inputs from {openedStudy}. Confirm the timing definition before
-                recalculating; a new run saves a new study.
-              </p>
-            )}
-          </section>
-          {compareIds.length > 0 && (
-            <section aria-label="Saved calibration comparison" className="space-y-2">
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h3 className="font-medium">Compare saved calibrations</h3>
-                <Button size="sm" variant="ghost" onClick={() => setCompareIds([])}>
-                  Clear selection
-                </Button>
-              </div>
-              <p className="text-2xs text-muted-foreground">
-                {compareIds.length} of {MAX_COMPARE} selected. Details load two at a time; no fit is
-                rerun. Errors come only from each study’s stored held-out rows.
-              </p>
-              {comparison.isPending ? (
-                <Skeleton className="h-28" />
-              ) : comparison.isError ? (
-                <p role="alert" className="text-xs text-destructive">
-                  Could not load the selected studies: {comparison.error.message}{" "}
-                  <Button size="sm" variant="link" onClick={() => void comparison.refetch()}>
-                    Retry
-                  </Button>
-                </p>
-              ) : (
-                <>
-                  <DataTable
-                    data={comparisonRows(comparison.data)}
-                    columns={COMPARISON_COLUMNS}
-                    label="Saved calibration comparison"
-                    empty="No selected study could be loaded."
-                  />
-                  {comparison.data
-                    .filter((study) => study.results.held_out.length > 0)
-                    .map((study) => (
-                      <details key={study.study.study_id} className="rounded border p-2">
-                        <summary className="cursor-pointer text-xs">
-                          {study.study.study_id} ·{" "}
-                          {
-                            study.results.held_out.filter(
-                              (row) => row.measured_s >= row.p05_s && row.measured_s <= row.p95_s,
-                            ).length
-                          }
-                          /{study.results.held_out.length} within predictive interval
-                        </summary>
-                        <PredictiveDiagnostics rows={study.results.held_out} />
-                      </details>
-                    ))}
-                  <p className="text-2xs leading-relaxed text-muted-foreground">
-                    Studies scored on a different held-out signature are marked non-comparable and
-                    are not joined into an error trend. “Not evaluated” means no held-out rows were
-                    scored, not zero error. These are held-out results on the supplied data, not
-                    independent physical validation.
-                  </p>
-                </>
-              )}
-            </section>
-          )}
-          <p className="text-sm text-muted-foreground">
-            Posterior estimates depend on the supplied runs, thrust curve and priors. Timing alone
-            may not identify drag and rolling separately. No physical validation is implied.
-          </p>
-          {[training, held]
-            .filter((x): x is TimingPreview => !!x)
-            .map((data) => {
-              const flagged = outlierRowIndices(data.rows.length, data.outlier_indices);
-              return (
-                <div
-                  key={`${data === training ? "training" : "held"}-${data.filename}`}
-                  className="rounded-lg border p-3 text-xs"
-                >
-                  <h3 className="font-medium">
-                    {data === training ? "Calibration" : "Held-out"} preview · {data.rows.length}{" "}
-                    runs
-                  </h3>
-                  <p className="mt-1 text-muted-foreground">
-                    Declared/assumed file units:{" "}
-                    {Object.entries(data.units)
-                      .map(([k, v]) => `${k}: ${v}`)
-                      .join(", ")}
-                    . Per-row mass overrides fallback; track and timing SD are shared.
-                  </p>
-                  {data.warnings.map((w) => (
-                    <p key={w} className="mt-1">
-                      {w}
-                    </p>
-                  ))}
-                  {!data.outliersKnown && (
-                    <p className="mt-1 text-muted-foreground">
-                      Outlier flags are unavailable for this reconstructed saved-study preview. The
-                      original file is not re-scored here, so no row is marked or removed.
-                    </p>
-                  )}
-                  <ul className="mt-2 space-y-1">
-                    {data.rows.map((r, index) => (
-                      <li key={`${index}-${r.run_no}`}>
-                        Run {r.run_no}
-                        {r.lane ? ` · lane ${r.lane}` : ""}: {r.time_s.toFixed(4)} s ·{" "}
-                        {r.mass_kg == null ? "fallback mass" : `${(r.mass_kg * 1000).toFixed(1)} g`}
-                        {r.reaction_s == null
-                          ? ""
-                          : ` · reaction ${r.reaction_s} s (not subtracted)`}
-                        {flagged.includes(index) && (
-                          <span
-                            className="ml-2 rounded border border-risk/40 bg-risk/10 px-1.5 py-0.5 text-[10px] font-medium text-risk"
-                            title="Flagged by the importer's median ± 5·MAD check; the row is kept and used unchanged."
-                          >
-                            time outlier · kept
-                          </span>
-                        )}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              );
-            })}
-          {training &&
-            training.rows.length >= 5 &&
-            new Set(training.rows.map((r) => r.mass_kg ?? values.mass / 1000)).size === 1 && (
-              <section className="space-y-2">
-                <h3 className="text-sm font-medium">Repeat-run control chart</h3>
-                <RepeatRunControl times={training.rows.map((r) => r.time_s)} />
-              </section>
-            )}
-          {training && training.rows.length > 30 && (
-            <p role="alert">At most 30 calibration runs per calculation.</p>
-          )}
-          {held && held.rows.length > 20 && (
-            <p role="alert">At most 20 held-out runs per calculation.</p>
+        <div className="min-w-0 space-y-7">
+          {tooMany && (
+            <p role="alert" className="text-sm text-destructive">
+              {tooMany}
+            </p>
           )}
           {fit.isPending ? (
-            <Skeleton className="h-48" />
+            <Skeleton className="h-64" />
           ) : fit.isError ? (
             <p role="alert" className="text-sm text-destructive">
               {fit.error.message}
             </p>
           ) : !result ? (
-            <p className="rounded-lg border p-4 text-sm text-muted-foreground">
-              No calibration calculated. Upload timing data, review the assumptions and confirm the
-              timing definition.
-            </p>
+            <div className="space-y-1.5">
+              <p className="text-[0.9375rem]">
+                {training
+                  ? `${training.rows.length} runs loaded. Tick the box, then calibrate.`
+                  : "Add your timed runs to begin."}
+              </p>
+              <p className="text-xs text-muted-foreground">
+                {openedStudy
+                  ? "Loaded from a saved result. Calibrating again saves a new one."
+                  : "Times alone cannot always tell drag from friction. The result says how sure each one is."}
+              </p>
+            </div>
           ) : (
             <>
-              <div>
-                <h3 className="font-medium">Posterior summaries</h3>
-                <p className="text-xs text-muted-foreground">
-                  Median and 5th–95th percentiles · effective sample size{" "}
-                  {result.effective_sample_size.toFixed(1)} · fixed seed {result.seed}
-                </p>
-              </div>
-              <div className="space-y-2">
-                {Object.entries(result.summaries).map(([key, s]) => {
-                  const label = LABELS[key];
-                  if (!label) return null;
-                  return (
-                    <div key={key} className="rounded-lg border p-3 text-sm">
-                      <div className="flex flex-wrap justify-between gap-2">
-                        <span>{label.label}</span>
-                        <span className="font-mono">
-                          {(s.median * label.scale).toFixed(3)} {label.unit}
-                        </span>
-                      </div>
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        90% interval {(s.p05 * label.scale).toFixed(3)} to{" "}
-                        {(s.p95 * label.scale).toFixed(3)} {label.unit}
-                        {s.information_gain == null
-                          ? ""
-                          : ` · variance reduction ${(s.information_gain * 100).toFixed(1)}%`}
-                      </p>
-                    </div>
-                  );
-                })}
-              </div>
-              <PosteriorIntervals items={intervalItems} />
-              <section className="space-y-2">
-                <h3 className="text-sm font-medium">Prior and posterior densities</h3>
-                <p className="text-xs text-muted-foreground">
-                  Analytic prior bin averages and posterior draw histograms on the same scale.
-                </p>
-                {Object.entries(result.density_curves).map(([key, bins]) => {
-                  const variable = LABELS[key];
-                  return variable && <CalibrationDensity key={key} {...variable} bins={bins} />;
-                })}
-              </section>
+              {drag && (
+                <Stat
+                  size="lg"
+                  label="Drag area that fits best"
+                  value={(drag.median * 1e4).toFixed(1)}
+                  unit="cm²"
+                  hint={`9 in 10 chance it is between ${(drag.p05 * 1e4).toFixed(1)} and ${(drag.p95 * 1e4).toFixed(1)}`}
+                />
+              )}
               {result.warnings.map((w) => (
-                <p key={w} className="text-xs">
+                <p key={w} className="text-xs text-risk">
                   {w}
                 </p>
               ))}
-              <p className="text-xs text-muted-foreground">
-                Log-normal priors for CdA, Crr and thrust share the entered log SD; extra noise has
-                a half-normal prior and offset a zero-centred normal prior. Variance reduction is
-                relative to the prior, not a guarantee of truth. 300 particles, 2 adaptation stages
-                and 300 draws.
-              </p>
-              <h3 className="font-medium">Held-out predictions</h3>
-              {errorScore && (
-                <dl
-                  aria-label="Held-out error scoreboard"
-                  className="grid grid-cols-2 gap-3 rounded-lg border p-3 text-xs sm:grid-cols-4"
-                >
-                  <div>
-                    <dt>Bias (predicted − measured)</dt>
-                    <dd>{errorScore.biasMs.toFixed(1)} ms</dd>
-                  </div>
-                  <div>
-                    <dt>Mean absolute error</dt>
-                    <dd>{errorScore.maeMs.toFixed(1)} ms</dd>
-                  </div>
-                  <div>
-                    <dt>Root mean square error</dt>
-                    <dd>{errorScore.rmseMs.toFixed(1)} ms</dd>
-                  </div>
-                  <div>
-                    <dt>Inside 90% interval</dt>
-                    <dd>
-                      {errorScore.covered}/{scored.length} runs
-                    </dd>
-                  </div>
-                </dl>
-              )}
-              {result.held_out.length ? (
-                <div className="space-y-2">
-                  <PredictiveDiagnostics rows={result.held_out} />
+              <Table aria-label="Fitted values" className="text-left">
+                <thead className="text-muted-foreground">
+                  <tr>
+                    <th scope="col" className="py-1.5 font-normal">
+                      Value
+                    </th>
+                    <th scope="col" className="py-1.5 pl-4 text-right font-normal">
+                      Best
+                    </th>
+                    <th scope="col" className="py-1.5 pl-4 text-right font-normal">
+                      9 in 10 range
+                    </th>
+                    <th scope="col" className="py-1.5 pl-4 text-right font-normal">
+                      Doubt removed
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {Object.entries(result.summaries).map(([key, s]) => {
+                    const label = LABELS[key];
+                    if (!label) return null;
+                    const show = (v: number) => (v * label.scale).toFixed(label.digits);
+                    return (
+                      <tr key={key} className="border-t border-border">
+                        <th scope="row" className="py-2.5 font-normal">
+                          {label.label}
+                        </th>
+                        <td className="py-2.5 pl-4 text-right">
+                          {show(s.median)} {label.unit}
+                        </td>
+                        <td className="py-2.5 pl-4 text-right text-muted-foreground">
+                          {show(s.p05)} to {show(s.p95)}
+                        </td>
+                        <td className="py-2.5 pl-4 text-right text-muted-foreground">
+                          {s.information_gain == null
+                            ? "—"
+                            : `${(s.information_gain * 100).toFixed(0)}%`}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </Table>
+              {errorScore ? (
+                <section className="space-y-5" aria-label="Check against runs kept back">
+                  <StatRow>
+                    <Stat
+                      label="Check runs inside the range"
+                      value={`${errorScore.covered} of ${scored.length}`}
+                      tone={errorScore.covered / scored.length < 0.7 ? "risk" : "ok"}
+                    />
+                    <Stat label="Typical miss" value={errorScore.maeMs.toFixed(0)} unit="ms" />
+                    <Stat
+                      label="Leans"
+                      value={Math.abs(errorScore.biasMs).toFixed(0)}
+                      unit={errorScore.biasMs > 0 ? "ms slow" : "ms fast"}
+                    />
+                  </StatRow>
                   <HeldOutPlot
                     rows={result.held_out}
-                    labels={result.held_out.map((_, index) => `held-out row ${index + 1}`)}
+                    labels={result.held_out.map((_, index) => `Run ${index + 1}`)}
                   />
-                  {result.held_out.map((r, i) => (
-                    <p key={`${i}-${r.measured_s}`} className="rounded-lg border p-3 text-xs">
-                      Held-out row {i + 1}: measured {r.measured_s.toFixed(4)} s · predicted median{" "}
-                      {r.median_s.toFixed(4)} s · 90% interval {r.p05_s.toFixed(4)}–
-                      {r.p95_s.toFixed(4)} s · error {r.error_s.toFixed(4)} s
-                    </p>
-                  ))}
-                </div>
+                  <Fold title="Closer look at the check">
+                    <PredictiveDiagnostics rows={result.held_out} />
+                  </Fold>
+                </section>
               ) : (
-                <p className="text-xs text-muted-foreground">
-                  Not performed: no held-out runs were provided, so out-of-sample validation has not
-                  been performed.
+                <p className="text-sm text-risk">
+                  Not checked yet. Add runs that were kept back to test this result.
                 </p>
               )}
+              <Fold title="Before and after the runs">
+                <div className="grid gap-6 xl:grid-cols-2">
+                  {Object.entries(result.density_curves).map(([key, bins]) => {
+                    const variable = LABELS[key];
+                    return variable && <CalibrationDensity key={key} {...variable} bins={bins} />;
+                  })}
+                </div>
+              </Fold>
+              <Notes
+                title="How this was worked out"
+                items={[
+                  `Bayesian fit with 300 draws, seed ${result.seed}. Effective sample size ${result.effective_sample_size.toFixed(0)}.`,
+                  "Drag, friction and thrust start from log-normal guesses with the spread you set.",
+                  "Doubt removed compares the range with the starting guess. It is not proof the value is right.",
+                ]}
+              />
             </>
           )}
+          {previews.map((data) => (
+            <RunsPreview
+              key={`${data === training ? "training" : "held"}-${data.filename}`}
+              data={data}
+              title={data === training ? "Loaded runs" : "Loaded check runs"}
+            />
+          ))}
+          {training &&
+            training.rows.length >= 5 &&
+            new Set(training.rows.map((r) => r.mass_kg ?? values.mass / 1000)).size === 1 && (
+              <Fold title="Are the runs steady?">
+                <RepeatRunControl times={training.rows.map((r) => r.time_s)} />
+              </Fold>
+            )}
         </div>
+      </Panel>
+      <Panel
+        title="Saved results"
+        description="Tick up to five to see them side by side. Opening one loads its inputs; nothing is run again."
+        bodyClassName="space-y-6 p-4 pt-3"
+      >
+        {studies.isPending ? (
+          <Skeleton className="h-16" />
+        ) : studies.isError ? (
+          <p role="alert" className="text-sm text-destructive">
+            {studies.error.message}{" "}
+            <Button size="sm" variant="link" onClick={() => void studies.refetch()}>
+              Retry
+            </Button>
+          </p>
+        ) : !studies.data.length ? (
+          <p className="text-sm text-muted-foreground">
+            None yet. Every calibration is saved here automatically.
+          </p>
+        ) : (
+          <ul className="text-sm">
+            {studies.data.map((study) => {
+              const picked = compareIds.includes(study.study_id);
+              const when = new Date(study.created_at).toLocaleString("en-GB");
+              return (
+                <li
+                  key={study.study_id}
+                  className="flex items-center gap-3 border-t border-border py-2.5 first:border-0"
+                >
+                  <input
+                    type="checkbox"
+                    checked={picked}
+                    disabled={!picked && compareIds.length >= MAX_COMPARE}
+                    onChange={(event) =>
+                      setCompareIds((ids) =>
+                        event.target.checked
+                          ? [...ids, study.study_id].slice(0, MAX_COMPARE)
+                          : ids.filter((id) => id !== study.study_id),
+                      )
+                    }
+                    aria-label={`Compare the result from ${when}`}
+                  />
+                  <div className="min-w-0 flex-1">
+                    <p>
+                      {study.medians
+                        ? `Drag area ${(study.medians.cda_m2 * 10000).toFixed(1)} cm², rolling ${study.medians.crr.toFixed(3)}`
+                        : "No summary stored"}
+                    </p>
+                    <p className="truncate text-xs text-text-3">
+                      {when}, {study.n_runs} runs
+                      {study.n_held_out ? `, ${study.n_held_out} kept back` : ""}
+                      {study.source_labels.length ? `, ${study.source_labels.join(", ")}` : ""}
+                    </p>
+                  </div>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    disabled={open.isPending || fit.isPending || upload.isPending}
+                    onClick={() => open.mutate(study.study_id)}
+                  >
+                    Open
+                  </Button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        {open.isError && (
+          <p role="alert" className="text-xs text-destructive">
+            {open.error.message}
+          </p>
+        )}
+        {compareIds.length > 0 && (
+          <section aria-label="Saved results side by side" className="space-y-4">
+            {comparison.isPending ? (
+              <Skeleton className="h-28" />
+            ) : comparison.isError ? (
+              <p role="alert" className="text-xs text-destructive">
+                {comparison.error.message}{" "}
+                <Button size="sm" variant="link" onClick={() => void comparison.refetch()}>
+                  Retry
+                </Button>
+              </p>
+            ) : (
+              <>
+                <DataTable
+                  data={comparisonRows(comparison.data)}
+                  columns={COMPARISON_COLUMNS}
+                  label="Saved results side by side"
+                  empty="No selected study could be loaded."
+                />
+                {comparison.data
+                  .filter((study) => study.results.held_out.length > 0)
+                  .map((study) => (
+                    <Fold
+                      key={study.study.study_id}
+                      title={`${new Date(study.study.created_at).toLocaleString("en-GB")}: ${
+                        study.results.held_out.filter(
+                          (row) => row.measured_s >= row.p05_s && row.measured_s <= row.p95_s,
+                        ).length
+                      } of ${study.results.held_out.length} check runs inside the range`}
+                    >
+                      <PredictiveDiagnostics rows={study.results.held_out} />
+                    </Fold>
+                  ))}
+                <Notes
+                  title="Reading this table"
+                  items={[
+                    "Only studies checked against the same runs can be compared with each other.",
+                    "Not evaluated means no check runs were given. It does not mean zero error.",
+                  ]}
+                />
+              </>
+            )}
+          </section>
+        )}
+      </Panel>
+    </div>
+  );
+}
+
+function RunsPreview({ data, title }: { data: TimingPreview; title: string }) {
+  const flagged = outlierRowIndices(data.rows.length, data.outlier_indices);
+  return (
+    <Fold
+      title={`${title} (${data.rows.length})`}
+      aside={
+        flagged.length > 0 ? (
+          <span className="text-risk">{flagged.length} look unusual</span>
+        ) : undefined
+      }
+    >
+      <div className="space-y-3 text-xs">
+        {data.warnings.map((w) => (
+          <p key={w} className="text-risk">
+            {w}
+          </p>
+        ))}
+        <Table aria-label={title}>
+          <thead className="text-muted-foreground">
+            <tr>
+              <th scope="col" className="py-1.5 text-left font-normal">
+                Run
+              </th>
+              <th scope="col" className="py-1.5 pl-4 text-right font-normal">
+                Time, s
+              </th>
+              <th scope="col" className="py-1.5 pl-4 text-right font-normal">
+                Mass, g
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {data.rows.map((r, index) => (
+              <tr key={`${index}-${r.run_no}`} className="border-t border-border">
+                <td className="py-2">
+                  {r.run_no}
+                  {r.lane && `, lane ${r.lane}`}
+                  {flagged.includes(index) && (
+                    <span
+                      className="ml-2 text-risk"
+                      title="Far from the middle of the other times. It is kept and used."
+                    >
+                      unusual, still used
+                    </span>
+                  )}
+                </td>
+                <td className="py-2 pl-4 text-right">{r.time_s.toFixed(3)}</td>
+                <td className="py-2 pl-4 text-right">
+                  {r.mass_kg == null ? "as entered" : (r.mass_kg * 1000).toFixed(1)}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </Table>
+        {!data.outliersKnown && (
+          <p className="text-text-3">Unusual runs are not marked for a saved result.</p>
+        )}
       </div>
-    </Panel>
+    </Fold>
   );
 }

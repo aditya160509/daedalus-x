@@ -115,7 +115,7 @@ export function DesignCompare({
 function DeviationLegend({ report }: { report: ReturnType<typeof compareParts> }) {
   if (report.status === "rejected") {
     return (
-      <div className="pointer-events-none absolute top-3 right-3 z-10 max-w-64 rounded-lg border border-risk/40 bg-card/90 p-2.5 text-[10px] text-risk backdrop-blur">
+      <div className="pointer-events-none absolute top-3 right-3 z-10 max-w-64 rounded-lg border border-risk/40 bg-card/90 p-2.5 text-xs text-risk backdrop-blur">
         <div className="font-medium">Deviation unavailable</div>
         <p className="mt-1 text-text-2">{report.reason}</p>
         <p className="mt-1 text-muted-foreground">
@@ -130,7 +130,7 @@ function DeviationLegend({ report }: { report: ReturnType<typeof compareParts> }
   });
   const unmatched = report.referenceOnly.length + report.candidateOnly.length;
   return (
-    <div className="pointer-events-none absolute top-3 right-3 z-10 w-64 rounded-lg border bg-card/90 p-2.5 text-[10px] backdrop-blur">
+    <div className="pointer-events-none absolute top-3 right-3 z-10 w-64 rounded-lg border bg-card/90 p-2.5 text-xs backdrop-blur">
       <div className="flex items-center justify-between">
         <span className="font-medium text-foreground">CAD deviation B − A</span>
         <span className="font-mono text-text-2">±{report.rangeMm} mm</span>
@@ -166,8 +166,8 @@ function DeviationLegend({ report }: { report: ReturnType<typeof compareParts> }
 
 function StageTag({ label, name }: { label: string; name: string }) {
   return (
-    <div className="pointer-events-none absolute bottom-3 left-3 flex items-center gap-2 rounded-lg border bg-card/85 px-2 py-1 text-[11px] backdrop-blur">
-      <span className="flex size-4 items-center justify-center rounded-sm bg-brand/15 font-mono text-[10px] text-brand">
+    <div className="pointer-events-none absolute bottom-3 left-3 flex items-center gap-2 rounded-lg border bg-card/85 px-2 py-1 text-xs backdrop-blur">
+      <span className="flex size-4 items-center justify-center rounded-sm bg-brand/15 font-mono text-xs text-brand">
         {label}
       </span>
       <span className="font-mono text-text-2">{name}</span>

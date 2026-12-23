@@ -101,6 +101,17 @@ class GP:
         var = np.clip(1.0 - np.sum(v * v, axis=0), 1e-12, None)
         return mean * self.sd + self.mu, np.sqrt(var) * self.sd
 
+    def sample(self, xs: FloatArray, draws: int, rng: np.random.Generator) -> FloatArray:
+        """Joint posterior draws, shape (draws, len(xs)); nearby designs move together."""
+        xs = np.atleast_2d(xs)
+        ks = self._k(xs, self.x)
+        v = np.linalg.solve(self.chol, ks.T)
+        covariance = self._k(xs, xs) - v.T @ v
+        z = rng.multivariate_normal(
+            ks @ self.alpha, covariance, draws, method="eigh", check_valid="ignore"
+        )
+        return np.asarray(z * self.sd + self.mu)
+
     def diagnostics(self) -> dict[str, object]:
         return {
             "fit_success": self.fit_success,

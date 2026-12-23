@@ -10,11 +10,14 @@ import json
 import math
 from dataclasses import dataclass
 from pathlib import Path
+from typing import TYPE_CHECKING, Any
 
-import build123d as bd
 import numpy as np
 
 from daedalus import oracle
+
+if TYPE_CHECKING:
+    import build123d as bd
 
 VERSION = "study-car-v1"
 
@@ -51,17 +54,44 @@ def feasible(unit: np.ndarray) -> np.ndarray:
     return oracle.study_feasible(unit)
 
 
+STUDY_DIMENSIONS = Dimensions(215.0, 75.0, 47.0)
+BODY_WIDTH_MM = 28.0
+
+
+def shaped_volume_mm3(units: np.ndarray, dimensions: Dimensions = STUDY_DIMENSIONS) -> np.ndarray:
+    """Volume of the parts the variables change: nose, tapered front body and rear wing.
+
+    Matches `assembly` without loading the CAD kernel; everything else is the same in every design.
+    """
+    _, taper, nose, chord = oracle.to_physical(np.atleast_2d(units)).T
+    front, shoulder = BODY_WIDTH_MM * taper, dimensions.height_mm - 3
+
+    def loft(length: float, w0: Any, h0: Any, w1: Any, h1: Any) -> Any:
+        return length / 6 * (w0 * h0 + (w0 + w1) * (h0 + h1) + w1 * h1)
+
+    volume = (
+        loft(20, 3, 2, front, nose)
+        + loft(65, front, nose, BODY_WIDTH_MM, shoulder)
+        + chord * dimensions.width_mm * 3
+    )
+    return np.asarray(volume)
+
+
 def _profile(x: float, width: float, height: float) -> bd.Sketch:
+    import build123d as bd
+
     return bd.Pos(0, 0, 3 + height / 2) * (bd.Plane.YZ.offset(x) * bd.Rectangle(width, height))
 
 
 def assembly(unit: tuple[float, ...], dimensions: Dimensions) -> bd.Compound:
+    import build123d as bd  # loads ~300 MB of CAD kernel, so only when needed
+
     dimensions.validate()
     if len(unit) != oracle.DIM or not bool(feasible(np.array(unit))[0]):
         raise ValueError("Candidate outside family/rule bounds (rear chord must be 15-25 mm)")
     angle, taper, nose_height, rear_chord = oracle.to_physical(np.array(unit)).tolist()
     length, width, height = dimensions.length_mm, dimensions.width_mm, dimensions.height_mm
-    body_width = 28.0
+    body_width = BODY_WIDTH_MM
     body = bd.loft(
         [
             _profile(20, body_width * taper, nose_height),
@@ -104,4 +134,6 @@ def assembly(unit: tuple[float, ...], dimensions: Dimensions) -> bd.Compound:
 
 
 def write_step(unit: tuple[float, ...], dimensions: Dimensions, path: Path) -> None:
+    import build123d as bd
+
     bd.export_step(assembly(unit, dimensions), path)

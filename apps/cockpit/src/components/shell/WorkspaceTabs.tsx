@@ -28,24 +28,47 @@ export function useTab<T extends string>(tabs: readonly TabDef<T>[]): [T, (t: T)
   return [tab, select];
 }
 
-/** Google/Linear-style underline tab bar: one job per tab, keyboard ←/→ between tabs. */
+/**
+ * The one bar a page has: its name, its views and its actions. It sticks while the page scrolls.
+ */
+export function PageBar({
+  title,
+  children,
+  right,
+}: {
+  title: string;
+  children?: React.ReactNode;
+  right?: React.ReactNode;
+}) {
+  return (
+    <header className="sticky top-0 z-30 flex h-(--bar) shrink-0 items-center gap-4 rounded-t-xl bg-sheet px-4">
+      <h1 className="figure shrink-0 text-[0.9375rem] font-semibold">{title}</h1>
+      {children}
+      {right && <div className="ml-auto flex shrink-0 items-center gap-2">{right}</div>}
+    </header>
+  );
+}
+
+/** Page views as quiet pills: one job per tab, keyboard left and right between tabs. */
 export function WorkspaceTabs<T extends string>({
+  title,
   tabs,
   value,
   onChange,
   right,
 }: {
+  title: string;
   tabs: readonly TabDef<T>[];
   value: T;
   onChange: (t: T) => void;
   right?: React.ReactNode;
 }) {
   return (
-    <div className="flex min-h-11 shrink-0 flex-wrap items-end gap-1 border-b px-2 sm:px-4">
+    <PageBar title={title} right={right}>
       <div
         role="tablist"
-        aria-label="Views"
-        className="mask-fade-x flex h-11 max-w-full items-end gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        aria-label={`${title} views`}
+        className="flex min-w-0 items-center gap-0.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {tabs.map((t, i) => {
           const on = t.id === value;
@@ -69,30 +92,22 @@ export function WorkspaceTabs<T extends string>({
                 )?.focus();
               }}
               className={cn(
-                "relative h-full rounded-t-md px-3 text-[13px] transition-colors duration-150 outline-none hover:bg-white/[0.025] focus-visible:bg-accent focus-visible:text-foreground",
-                on ? "font-medium text-foreground" : "text-muted-foreground hover:text-foreground",
+                "h-8 shrink-0 rounded-lg px-3 text-sm transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+                on
+                  ? "bg-accent font-medium text-foreground"
+                  : "text-muted-foreground hover:text-foreground",
               )}
             >
               {t.label}
-              <span
-                aria-hidden
-                className={cn(
-                  "absolute inset-x-2 bottom-0 h-0.5 rounded-full transition-colors duration-150",
-                  on ? "bg-brand" : "bg-transparent",
-                )}
-              />
             </button>
           );
         })}
       </div>
-      {right && (
-        <div className="ml-auto flex min-h-9 max-w-full items-center gap-2 pb-1">{right}</div>
-      )}
-    </div>
+    </PageBar>
   );
 }
 
-/** Thin bottom bar of key numbers, replacing rows of metric cards. */
+/** Key numbers of the page, pinned to the foot of the window. */
 export function StatusBar({
   items,
 }: {
@@ -107,7 +122,7 @@ export function StatusBar({
     <div
       role="group"
       aria-label="Key figures"
-      className="flex h-8 shrink-0 items-center gap-5 overflow-x-auto border-t px-4 text-[11px] whitespace-nowrap text-muted-foreground [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      className="sticky bottom-0 z-20 flex h-9 shrink-0 items-center gap-6 overflow-x-auto rounded-b-xl bg-sheet px-4 text-xs whitespace-nowrap text-muted-foreground [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
     >
       {items.map((it) => (
         <span key={it.label} className="flex shrink-0 items-baseline gap-1.5" title={it.title}>

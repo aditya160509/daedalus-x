@@ -2,7 +2,7 @@
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
-import { Save } from "lucide-react";
+import { FloppyDisk as Save } from "@phosphor-icons/react";
 import { useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { LegalPanel } from "@/components/pitwall/LegalPanel";
@@ -153,8 +153,9 @@ function Studio({
       : "/cad/index.html";
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
+    <>
       <WorkspaceTabs
+        title="Design Studio"
         tabs={TABS}
         value={tab}
         onChange={selectTab}
@@ -167,7 +168,7 @@ function Studio({
               id="design-pick"
               value={current ?? ""}
               onChange={(e) => setDesign(e.target.value)}
-              className="h-7 max-w-40 rounded-md border bg-transparent px-2 font-mono text-xs"
+              className="h-8 max-w-44 px-2.5 text-sm"
             >
               {designs.data?.map((d) => (
                 <option key={d.design_id} value={d.design_id}>
@@ -181,7 +182,7 @@ function Studio({
                 type="button"
                 onClick={save}
                 disabled={saving}
-                className="inline-flex h-7 items-center gap-1.5 rounded-md bg-foreground px-2.5 text-xs font-medium text-background disabled:opacity-50"
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-foreground px-3 text-sm font-medium text-background disabled:opacity-50"
               >
                 <Save className="size-3.5" />
                 {saving ? "Saving…" : "Save as design"}
@@ -190,9 +191,9 @@ function Studio({
           </div>
         }
       />
-      <div className="min-h-0 flex-1">
+      <div className="flex-1 px-3 pb-3">
         {current && (tab === "cad" || cadOpened) && (
-          <div className="size-full" hidden={tab !== "cad"}>
+          <div className="full-bleed -mb-3 overflow-hidden rounded-panel" hidden={tab !== "cad"}>
             <CadFrame
               key={src}
               src={src}
@@ -205,34 +206,24 @@ function Studio({
           </div>
         )}
         {(tab === "inspect" || inspectOpened) && (
-          <div className="size-full" hidden={tab !== "inspect"}>
+          <div className="full-bleed -mx-3 -mb-3" hidden={tab !== "inspect"}>
             <DesignWorkspace designId={current === BLANK ? undefined : current} />
           </div>
         )}
         {tab === "outputs" && (
-          <div className="mx-auto w-full max-w-7xl overflow-y-auto p-4">
-            <OutputsPanel
-              design={current === BLANK ? undefined : current}
-              onFocus={(c) => focus(c.parts)}
-            />
-          </div>
+          <OutputsPanel
+            design={current === BLANK ? undefined : current}
+            onFocus={(c) => focus(c.parts)}
+          />
         )}
-        {tab === "strength" && (
-          <div className="mx-auto w-full max-w-3xl overflow-y-auto p-3">
-            <StrengthPanel />
-          </div>
-        )}
+        {tab === "strength" && <StrengthPanel />}
         {tab === "frontier" && (
-          <div className="mx-auto h-full max-w-4xl p-3 [&>section]:h-full">
-            <FrontierPanel design={current === BLANK ? undefined : current} onFocus={focus} />
-          </div>
+          <FrontierPanel design={current === BLANK ? undefined : current} onFocus={focus} />
         )}
         {tab === "rules" && (
-          <div className="mx-auto h-full max-w-4xl p-3 [&>section]:h-full">
-            <LegalPanel design={current === BLANK ? undefined : current} onFocus={focus} />
-          </div>
+          <LegalPanel design={current === BLANK ? undefined : current} onFocus={focus} />
         )}
       </div>
-    </div>
+    </>
   );
 }

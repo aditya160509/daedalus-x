@@ -2,7 +2,10 @@
 
 All inputs and outputs are SI (m, s, kg, N). State is (x, v) along the track:
 
-    m * dv/dt = F_prop(t) - 0.5 * rho * CdA(v) * v**2 - F_roll
+    (m + m_rot) * dv/dt = F_prop(t) - 0.5 * rho * CdA(v) * v**2 - F_roll
+
+m_rot is the wheels' spin inertia as an equivalent mass: it resists acceleration but has no weight,
+so it does not add rolling resistance.
 
 The run ends at the official finish distance. A car that stops before the finish is a
 non-finish and never gets a travel time.
@@ -59,6 +62,21 @@ class ThrustCurve:
 
 CdAFunction = Callable[[float], float]
 
+
+def equivalent_rotating_mass(inertia_kg_m2: float, radius_m: float, wheels: int = 4) -> float:
+    """Sum of I / r^2 (kg) over identical wheels rolling without slip."""
+    if inertia_kg_m2 < 0 or radius_m <= 0 or wheels < 0:
+        raise ValueError("wheel inertia and count must be >= 0 and radius > 0")
+    return wheels * inertia_kg_m2 / radius_m**2
+
+
+def annulus_inertia(mass_kg: float, inner_radius_m: float, outer_radius_m: float) -> float:
+    """Spin inertia (kg m^2) of a uniform annular wheel about its axle."""
+    if mass_kg < 0 or not 0 <= inner_radius_m < outer_radius_m:
+        raise ValueError("wheel mass must be >= 0 and 0 <= inner radius < outer radius")
+    return 0.5 * mass_kg * (inner_radius_m**2 + outer_radius_m**2)
+
+
 # Air density at the spec case: 20 °C, sea level. One default for the whole system.
 RHO_AIR = 1.204
 
@@ -73,6 +91,7 @@ class CarParams:
     rho_kg_m3: float = RHO_AIR
     constant_accel_m_s2: float | None = None  # M0 only
     tether_force_n: float = 0.0
+    rotating_mass_kg: float = 0.0  # wheel spin inertia as sum of I / r^2
 
     def __post_init__(self) -> None:
         if self.mass_kg <= 0 or self.track_length_m <= 0:
@@ -82,6 +101,8 @@ class CarParams:
 
         if not np.isfinite(self.tether_force_n) or self.tether_force_n < 0:
             raise ValueError("tether force must be finite and non-negative")
+        if not np.isfinite(self.rotating_mass_kg) or self.rotating_mass_kg < 0:
+            raise ValueError("rotating mass must be finite and non-negative")
 
     def cda(self, v: float) -> float:
         return self.cda_m2(v) if callable(self.cda_m2) else self.cda_m2
@@ -122,6 +143,7 @@ def simulate(
         raise ValueError(f"{model} needs a thrust curve")
     thrust = car.thrust
     with_losses = model is ModelLevel.M2
+    inertia = car.mass_kg + car.rotating_mass_kg
 
     def drag(v: float) -> float:
         return 0.5 * car.rho_kg_m3 * car.cda(v) * v * v if with_losses else 0.0
@@ -132,9 +154,13 @@ def simulate(
     def tether(v: float) -> float:
         return car.tether_force_n if with_losses and v > 0 else 0.0
 
+    resistance = roll(1.0) + tether(1.0)
+
     def rhs(t: float, y: FloatArray) -> list[float]:
         v = max(float(y[1]), 0.0)
-        accel = (thrust(t) - drag(v) - roll(v) - tether(v)) / car.mass_kg
+        # Resistance also holds a car at rest: dropping it at v = 0 makes the solver chatter for
+        # minutes while thrust builds up to a tether force.
+        accel = (thrust(t) - drag(v) - resistance) / inertia
         if v <= 0 and accel < 0:  # static: losses cannot push the car backwards
             accel = 0.0
         return [v, accel]

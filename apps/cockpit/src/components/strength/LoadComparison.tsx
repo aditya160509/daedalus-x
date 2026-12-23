@@ -3,23 +3,24 @@
 import { useState } from "react";
 import { chartAxis, chartTheme, chartTooltip, useECharts } from "@/components/charts/useECharts";
 import { Input } from "@/components/ui/input";
-import { Metric, ProvenanceBadge } from "@/components/ui/primitives";
+import { Panel } from "@/components/ui/primitives";
+import { Stat } from "@/components/ui/stat";
 
 function DeflectionBars({ predicted, measured }: { predicted: number; measured: number }) {
   const host = useECharts(() => {
     const t = chartTheme();
     return {
       animation: false,
-      grid: { left: 85, right: 30, top: 30, bottom: 45 },
+      grid: { left: 72, right: 12, top: 4, bottom: 40 },
       tooltip: {
         ...chartTooltip(t),
         trigger: "axis",
-        valueFormatter: (v: number) => `${v.toFixed(3)} mm`,
+        valueFormatter: (v: number) => `${v.toFixed(2)} mm`,
       },
       xAxis: {
         ...chartAxis(t),
         type: "value",
-        name: "Tip deflection (mm)",
+        name: "Bend at the tip, mm",
         nameLocation: "middle",
         nameGap: 27,
       },
@@ -27,6 +28,7 @@ function DeflectionBars({ predicted, measured }: { predicted: number; measured: 
       series: [
         {
           type: "bar",
+          barMaxWidth: 14,
           data: [
             { value: predicted, itemStyle: { color: t.brand } },
             { value: measured, itemStyle: { color: t.ok } },
@@ -45,51 +47,50 @@ function DeflectionBars({ predicted, measured }: { predicted: number; measured: 
   );
 }
 
-export function LoadComparison({ loadN, predicted }: { loadN: number; predicted: number }) {
+export function LoadComparison({ force, predicted }: { force: string; predicted: number }) {
   const [reading, setReading] = useState("");
   const [sameSetup, setSameSetup] = useState(false);
   const measured = Number(reading);
   const ready = sameSetup && reading.trim() !== "" && Number.isFinite(measured) && measured >= 0;
   return (
-    <section className="space-y-2 border-t pt-3">
-      <h3 className="text-sm font-medium">Predicted vs measured load test</h3>
-      <p className="text-xs text-muted-foreground">
-        Enter the measured tip deflection at {loadN.toFixed(3)} N with the same part, fixture and
-        load direction. This comparison is local to the current view.
-      </p>
-      <label htmlFor="beam-measured-deflection" className="grid max-w-xs gap-1 text-xs">
-        Measured tip deflection (mm)
-        <Input
-          id="beam-measured-deflection"
-          type="number"
-          min={0}
-          step="any"
-          value={reading}
-          onChange={(e) => setReading(e.target.value)}
-        />
-      </label>
-      <label className="flex items-center gap-2 text-xs">
-        <input
-          type="checkbox"
-          checked={sameSetup}
-          onChange={(e) => setSameSetup(e.target.checked)}
-        />
-        The physical load and setup match this model case.
-      </label>
+    <Panel
+      title="What did the real test say?"
+      description={`Hang ${force} on the real part, held the same way, and measure how far the tip moves. This stays on this page.`}
+      bodyClassName="space-y-5 p-4 pt-3"
+    >
+      <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
+        <label htmlFor="beam-measured-deflection" className="grid w-40 gap-1.5 text-xs text-text-2">
+          Measured bend, mm
+          <Input
+            id="beam-measured-deflection"
+            type="number"
+            min={0}
+            step="any"
+            value={reading}
+            onChange={(e) => setReading(e.target.value)}
+          />
+        </label>
+        <label className="flex h-8 items-center gap-2 text-xs text-text-2">
+          <input
+            type="checkbox"
+            checked={sameSetup}
+            onChange={(e) => setSameSetup(e.target.checked)}
+          />
+          Same load and same grip as above
+        </label>
+      </div>
       {ready && (
         <>
-          <div className="flex gap-2">
-            <ProvenanceBadge value="predicted" />
-            <ProvenanceBadge value="measured" />
-          </div>
-          <DeflectionBars predicted={predicted} measured={measured} />
-          <Metric
-            label="Prediction minus measurement"
-            value={(predicted - measured).toFixed(3)}
+          <Stat
+            label={
+              measured > predicted ? "The real part bends more, by" : "The real part bends less, by"
+            }
+            value={Math.abs(measured - predicted).toFixed(2)}
             unit="mm"
           />
+          <DeflectionBars predicted={predicted} measured={measured} />
         </>
       )}
-    </section>
+    </Panel>
   );
 }

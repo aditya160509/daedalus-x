@@ -10,7 +10,8 @@ import { useSyncExternalStore } from "react";
  * `write` returns false when storage is blocked; the value still applies until reload.
  */
 export interface PersistedStore<T> {
-  use: () => T;
+  /** Named like a hook so React Compiler never memoises the call. */
+  useValue: () => T;
   read: () => T;
   write: (value: T) => boolean;
 }
@@ -75,5 +76,5 @@ export function createPersistedStore<T>({
     return persisted;
   }
 
-  return { use: () => useSyncExternalStore(subscribe, read, () => fallback), read, write };
+  return { useValue: () => useSyncExternalStore(subscribe, read, () => fallback), read, write };
 }

@@ -64,7 +64,7 @@ export function marginBand(
 
 export type RiskOrder = "expected" | "probability" | "rulebook";
 
-export const RISK_ORDER_LABELS: Record<RiskOrder, string> = {
+const RISK_ORDER_LABELS: Record<RiskOrder, string> = {
   expected: "Expected points at risk",
   probability: "Lowest pass probability",
   rulebook: "Rulebook order",

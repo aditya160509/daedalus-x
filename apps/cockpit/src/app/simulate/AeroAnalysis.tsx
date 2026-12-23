@@ -20,7 +20,7 @@ echarts.use([PieChart, ScatterChart, HeatmapChart, VisualMapComponent, MarkLineC
 const RHO = 1.204;
 
 function Caption({ children }: { children: React.ReactNode }) {
-  return <p className="px-4 pb-3 text-[11px] text-text-3">{children}</p>;
+  return <p className="px-4 pb-3 text-xs text-text-3">{children}</p>;
 }
 
 /** Pressure vs skin-friction share of total drag (donut). */
@@ -40,7 +40,7 @@ function DragSplit({ pressure, viscous }: { pressure: number; viscous: number })
         icon: "roundRect",
         itemWidth: 10,
         itemHeight: 6,
-        textStyle: { color: t.text2, fontSize: 11 },
+        textStyle: { color: t.text2, fontSize: 12 },
       },
       series: [
         {
@@ -98,7 +98,7 @@ function GroupForces({
         icon: "roundRect",
         itemWidth: 10,
         itemHeight: 6,
-        textStyle: { color: t.text2, fontSize: 11 },
+        textStyle: { color: t.text2, fontSize: 12 },
       },
       toolbox: { right: 8, feature: { saveAsImage: { type: "png", name: "group-forces" } } },
       tooltip: {
@@ -110,7 +110,6 @@ function GroupForces({
       xAxis: {
         type: "value",
         name: "N",
-        nameTextStyle: { color: t.muted, fontSize: 10 },
         ...chartAxis(t),
       },
       yAxis: { type: "category", data: names, ...chartAxis(t), splitLine: { show: false } },
@@ -134,7 +133,6 @@ function RunsCd({ current }: { current: string }) {
       xAxis: {
         type: "value",
         name: "Cd",
-        nameTextStyle: { color: t.muted, fontSize: 10 },
         ...chartAxis(t),
       },
       yAxis: {
@@ -183,7 +181,6 @@ function StepTimes({ steps }: { steps: { name: string; seconds: number }[] }) {
       xAxis: {
         type: "value",
         name: "s",
-        nameTextStyle: { color: t.muted, fontSize: 10 },
         ...chartAxis(t),
       },
       yAxis: {
@@ -228,7 +225,7 @@ function AreaTrade({ cd, area }: { cd: number; area: number }) {
         right: 40,
         itemWidth: 12,
         itemHeight: 6,
-        textStyle: { color: t.text2, fontSize: 11 },
+        textStyle: { color: t.text2, fontSize: 12 },
       },
       toolbox: { right: 8, feature: { saveAsImage: { type: "png", name: "area-trade" } } },
       tooltip: { ...chartTooltip(t), trigger: "item" },
@@ -236,14 +233,12 @@ function AreaTrade({ cd, area }: { cd: number; area: number }) {
         type: "value",
         name: "A cm²",
         min: "dataMin",
-        nameTextStyle: { color: t.muted, fontSize: 10 },
         ...chartAxis(t),
       },
       yAxis: {
         type: "value",
         name: "Cd",
         scale: true,
-        nameTextStyle: { color: t.muted, fontSize: 10 },
         ...chartAxis(t),
       },
       series: [
@@ -291,7 +286,7 @@ function DragByPart({
         right: 40,
         itemWidth: 10,
         itemHeight: 6,
-        textStyle: { color: t.text2, fontSize: 11 },
+        textStyle: { color: t.text2, fontSize: 12 },
       },
       toolbox: { right: 8, feature: { saveAsImage: { type: "png", name: "drag-by-part" } } },
       tooltip: {
@@ -303,7 +298,6 @@ function DragByPart({
       xAxis: {
         type: "value",
         name: "N",
-        nameTextStyle: { color: t.muted, fontSize: 10 },
         ...chartAxis(t),
       },
       yAxis: {
@@ -311,7 +305,7 @@ function DragByPart({
         data: rows.map((r) => r.n),
         ...chartAxis(t),
         splitLine: { show: false },
-        axisLabel: { color: t.text2, fontSize: 11 },
+        axisLabel: { color: t.text2, fontSize: 12 },
       },
       series: [
         bar("Pressure", "p", t.brand),
@@ -322,7 +316,7 @@ function DragByPart({
             position: "right",
             color: t.muted,
             fontFamily: t.mono,
-            fontSize: 10,
+            fontSize: 12,
             formatter: (x: { dataIndex: number }) =>
               `${(((rows[x.dataIndex].p + rows[x.dataIndex].v) / total) * 100).toFixed(0)}%`,
           },
@@ -359,7 +353,6 @@ function WakeDrag({
         type: "value",
         name: "N",
         min: 0,
-        nameTextStyle: { color: t.muted, fontSize: 10 },
         ...chartAxis(t),
       },
       series: [
@@ -417,14 +410,14 @@ function WakeLossMap({
         nameLocation: "middle",
         nameGap: 22,
         ...chartAxis(t),
-        axisLabel: { interval: 7, color: t.muted, fontSize: 10 },
+        axisLabel: { interval: 7, color: t.muted, fontSize: 12 },
       },
       yAxis: {
         type: "category",
         data: z.map((v) => v.toFixed(0)),
         name: "z mm",
         ...chartAxis(t),
-        axisLabel: { interval: 5, color: t.muted, fontSize: 10 },
+        axisLabel: { interval: 5, color: t.muted, fontSize: 12 },
       },
       visualMap: {
         min: signed ? -limit : 0,
@@ -433,7 +426,7 @@ function WakeLossMap({
         right: 0,
         top: "middle",
         itemHeight: 120,
-        textStyle: { color: t.muted, fontSize: 10 },
+        textStyle: { color: t.muted, fontSize: 12 },
         inRange: {
           color: signed
             ? ["#2166ac", "#e9eef3", "#b2182b"]
@@ -738,7 +731,7 @@ export function AeroAnalysis({ run }: { run: CfdRunDetail }) {
       )}
 
       {!accepted && r?.reasons?.length ? (
-        <div className="rounded-lg border border-risk/30 px-4 py-3 text-[12px]">
+        <div className="rounded-lg border border-risk/30 px-4 py-3 text-xs">
           <p className="mb-1 font-medium text-risk">Why this run is not accepted</p>
           <ul className="list-disc space-y-0.5 pl-4 text-muted-foreground">
             {r.reasons.map((x) => (

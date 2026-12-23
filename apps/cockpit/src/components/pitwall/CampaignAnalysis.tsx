@@ -5,7 +5,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { chartAxis, chartTheme, chartTooltip, useECharts } from "@/components/charts/useECharts";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Panel, ProvenanceBadge } from "@/components/ui/primitives";
+import { Field, selectClass } from "@/components/ui/field";
+import { Panel, ProvenanceBadge, SegmentedControl } from "@/components/ui/primitives";
+import { Stat } from "@/components/ui/stat";
 import { listCfdRuns } from "@/lib/api/cfd";
 import {
   getCandidateScore,
@@ -13,8 +15,14 @@ import {
   listOracleAcquisitions,
   recordOracleAcquisition,
 } from "@/lib/api/oracle";
+import { designName } from "@/lib/names";
 
 type Entry = Awaited<ReturnType<typeof listOracleAcquisitions>>[number];
+const ACTIONS = [
+  { value: "proceed", label: "Run it" },
+  { value: "edit", label: "Change it" },
+  { value: "veto", label: "Skip it" },
+] as const;
 type Score = Awaited<ReturnType<typeof getCandidateScore>>;
 
 function AcquisitionChart({ rows }: { rows: Entry[] }) {
@@ -32,11 +40,11 @@ function AcquisitionChart({ rows }: { rows: Entry[] }) {
         ...chartAxis(t),
         type: "category",
         data: rows.map((_, i) => i + 1),
-        name: "Recorded decision",
+        name: "Decision",
         nameLocation: "middle",
         nameGap: 26,
       },
-      yAxis: { ...chartAxis(t), type: "value", name: "Expected improvement (cm²)" },
+      yAxis: { ...chartAxis(t), type: "value", name: "Expected gain, cm²" },
       series: [
         {
           type: "line",
@@ -72,12 +80,12 @@ function ScoreChart({ data }: { data: Score }) {
       xAxis: {
         ...chartAxis(t),
         type: "value",
-        name: "CdA (cm²)",
+        name: "Drag area, cm²",
         nameLocation: "middle",
         nameGap: 26,
         scale: true,
       },
-      yAxis: { ...chartAxis(t), type: "category", data: ["Accepted CFD", "GP forecast"] },
+      yAxis: { ...chartAxis(t), type: "category", data: ["Airflow", "Forecast"] },
       series: [
         {
           name: "Forecast ±1 SD",
@@ -111,7 +119,7 @@ function ScoreChart({ data }: { data: Score }) {
       ref={host}
       className="h-40 w-full"
       role="img"
-      aria-label="Frozen ORACLE drag area forecast compared to accepted CFD"
+      aria-label="Saved drag forecast compared with the accepted airflow run"
     />
   );
 }
@@ -147,148 +155,148 @@ export function CampaignAnalysis({ unit }: { unit: number[] }) {
     edits.length === unit.length && edits.every((v) => Number.isFinite(v) && v >= 0 && v <= 1);
   const error = history.error ?? candidates.error ?? runs.error;
   const currentScore = score.data;
+  const accepted = (runs.data ?? []).filter(
+    (r) => r.acceptance === "accepted" && r.state === "succeeded",
+  );
   return (
-    <Panel
-      title="Campaign acquisition and accepted-run scoring"
-      description="Records the current candidate and engineer decision. Building CAD and queueing CFD are separate actions."
-      bodyClassName="space-y-4 overflow-y-auto p-4"
-    >
-      <form
-        className="space-y-2"
-        onSubmit={(event) => {
-          event.preventDefault();
-          decision.mutate({
-            action,
-            unit,
-            reason,
-            edited_unit: action === "edit" ? edits : undefined,
-          });
-        }}
+    <div className="grid items-start gap-3 xl:grid-cols-2">
+      <Panel
+        title="Do we agree with the optimiser?"
+        description="Write down what you decided about its next test and why. Building CAD and running airflow are separate steps."
+        bodyClassName="space-y-5 p-4 pt-3"
       >
-        <label className="grid gap-1 text-xs">
-          Decision
-          <select
-            className="h-8 max-w-xs rounded border bg-background px-2"
+        <form
+          className="space-y-4"
+          onSubmit={(event) => {
+            event.preventDefault();
+            decision.mutate({
+              action,
+              unit,
+              reason,
+              edited_unit: action === "edit" ? edits : undefined,
+            });
+          }}
+        >
+          <SegmentedControl
+            label="Decision"
             value={action}
-            onChange={(event) => {
-              const value = event.target.value;
-              if (value === "proceed" || value === "edit" || value === "veto") setAction(value);
-            }}
-          >
-            <option value="proceed">Proceed</option>
-            <option value="edit">Edit</option>
-            <option value="veto">Veto</option>
-          </select>
-        </label>
-        {action === "edit" && (
-          <label htmlFor="oracle-edit-unit" className="grid gap-1 text-xs">
-            Revised normalized coordinates (comma-separated)
+            onChange={setAction}
+            options={ACTIONS}
+          />
+          {action === "edit" && (
+            <label htmlFor="oracle-edit-unit" className="grid gap-1.5 text-xs text-text-2">
+              New position in each range, 0 to 1, separated by commas
+              <Input
+                id="oracle-edit-unit"
+                value={edited}
+                onChange={(e) => setEdited(e.target.value)}
+                placeholder={unit.map((v) => v.toFixed(2)).join(", ")}
+              />
+            </label>
+          )}
+          <label htmlFor="oracle-decision-reason" className="grid gap-1.5 text-xs text-text-2">
+            Why
             <Input
-              id="oracle-edit-unit"
-              value={edited}
-              onChange={(e) => setEdited(e.target.value)}
-              placeholder={unit.map((v) => v.toFixed(4)).join(", ")}
+              id="oracle-decision-reason"
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+              maxLength={400}
             />
           </label>
-        )}
-        <label htmlFor="oracle-decision-reason" className="grid gap-1 text-xs">
-          Reason
-          <Input
-            id="oracle-decision-reason"
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-            maxLength={400}
-          />
-        </label>
-        <Button
-          size="sm"
-          type="submit"
-          disabled={
-            unit.length === 0 ||
-            reason.trim().length < 3 ||
-            (action === "edit" && !editReady) ||
-            decision.isPending
-          }
-        >
-          Record decision
-        </Button>
-        {decision.error && (
-          <p role="alert" className="text-xs text-destructive">
-            {decision.error.message}
+          <Button
+            type="submit"
+            variant="secondary"
+            disabled={
+              unit.length === 0 ||
+              reason.trim().length < 3 ||
+              (action === "edit" && !editReady) ||
+              decision.isPending
+            }
+          >
+            Save decision
+          </Button>
+          {decision.error && (
+            <p role="alert" className="text-xs text-destructive">
+              {decision.error.message}
+            </p>
+          )}
+        </form>
+        {history.data?.length ? (
+          <>
+            <AcquisitionChart rows={history.data} />
+            <ul className="text-xs">
+              {history.data.toReversed().map((row) => (
+                <li key={row.id} className="border-t border-border py-2.5">
+                  <div className="flex flex-wrap justify-between gap-x-3 text-sm">
+                    <span>{ACTIONS.find((a) => a.value === row.action)?.label}</span>
+                    <time dateTime={row.created_at} className="text-xs text-text-3">
+                      {new Date(row.created_at).toLocaleString("en-GB")}
+                    </time>
+                  </div>
+                  <p className="text-muted-foreground">{row.reason}</p>
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : (
+          <p className="text-xs text-muted-foreground">
+            {history.isPending ? "Loading…" : "No decisions saved yet."}
           </p>
         )}
-      </form>
-      {history.data?.length ? (
-        <>
-          <AcquisitionChart rows={history.data} />
-          <ul className="space-y-2 text-xs">
-            {history.data.toReversed().map((row) => (
-              <li key={row.id} className="flex flex-wrap items-center gap-2 border-b pb-2">
-                <span className="font-medium capitalize">{row.action}</span>
-                <ProvenanceBadge value={row.provenance} />
-                <span>{row.reason}</span>
-                {row.edited_unit && (
-                  <span className="font-mono">
-                    {row.edited_unit.map((v) => v.toFixed(3)).join(", ")}
-                  </span>
-                )}
-                <time dateTime={row.created_at} className="ml-auto text-muted-foreground">
-                  {new Date(row.created_at).toLocaleString()}
-                </time>
-              </li>
-            ))}
-          </ul>
-        </>
-      ) : (
-        <p className="text-xs text-muted-foreground">
-          {history.isPending
-            ? "Loading acquisition history…"
-            : "No acquisition decisions recorded."}
-        </p>
-      )}
-      <section className="space-y-2 border-t pt-3">
-        <h3 className="text-sm font-medium">Prospective CdA score</h3>
-        <div className="grid gap-2 sm:grid-cols-2">
-          <label className="grid gap-1 text-xs">
-            Built ORACLE candidate
+        {error && (
+          <p role="alert" className="text-xs text-destructive">
+            {error.message}
+          </p>
+        )}
+      </Panel>
+      <Panel
+        title="Did airflow agree with the forecast?"
+        description="Compares a study's drag forecast, saved before the run, with an accepted airflow run of the same shape."
+        actions={currentScore && <ProvenanceBadge value={currentScore.provenance} />}
+        bodyClassName="space-y-5 p-4 pt-3"
+      >
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="Study design">
             <select
-              className="h-8 rounded border bg-background px-2"
+              className={selectClass}
               value={design}
+              disabled={!candidates.data?.length}
               onChange={(e) => setDesign(e.target.value)}
             >
-              <option value="">Select candidate…</option>
+              <option value="">Choose…</option>
               {candidates.data?.map((id) => (
                 <option key={id} value={id}>
-                  {id}
+                  {designName(id)}
                 </option>
               ))}
             </select>
-          </label>
-          <label className="grid gap-1 text-xs">
-            Accepted CFD run
+          </Field>
+          <Field label="Accepted airflow run">
             <select
-              className="h-8 rounded border bg-background px-2"
+              className={selectClass}
               value={run}
+              disabled={!accepted.length}
               onChange={(e) => setRun(e.target.value)}
             >
-              <option value="">Select run…</option>
-              {runs.data
-                ?.filter((r) => r.acceptance === "accepted" && r.state === "succeeded")
-                .map((r) => (
-                  <option key={r.run_id} value={r.run_id}>
-                    {r.run_id}
-                  </option>
-                ))}
+              <option value="">Choose…</option>
+              {accepted.map((r) => (
+                <option key={r.run_id} value={r.run_id}>
+                  {designName(r.run_id)}
+                </option>
+              ))}
             </select>
-          </label>
+          </Field>
         </div>
-        {candidates.data?.length === 0 && (
+        {!currentScore && !score.error && (
           <p className="text-xs text-muted-foreground">
-            Build an ORACLE candidate to capture a forecast before running CFD.
+            {design && run
+              ? "Matching the run to the shape…"
+              : candidates.data?.length === 0
+                ? "Build a design as a CAD study first; its forecast is saved then."
+                : accepted.length === 0
+                  ? "No accepted airflow run yet. Run one in the Wind Tunnel."
+                  : "Choose a study and its run."}
           </p>
-        )}
-        {design && run && score.isPending && (
-          <p className="text-xs text-muted-foreground">Matching run to candidate geometry…</p>
         )}
         {score.error && (
           <p role="alert" className="text-xs text-destructive">
@@ -297,24 +305,17 @@ export function CampaignAnalysis({ unit }: { unit: number[] }) {
         )}
         {currentScore && (
           <>
-            <div className="flex gap-2">
-              <ProvenanceBadge value={currentScore.provenance} />
-              <ProvenanceBadge value="simulated" />
-            </div>
+            <Stat
+              label={`Airflow minus forecast, at ${currentScore.speed_m_s} m/s`}
+              value={((currentScore.actual_cda_m2 - currentScore.predicted_cda_m2) * 10000).toFixed(
+                2,
+              )}
+              unit="cm²"
+            />
             <ScoreChart data={currentScore} />
-            <p className="text-xs text-muted-foreground">
-              CFD at {currentScore.speed_m_s} m/s. Error, CFD minus forecast:{" "}
-              {((currentScore.actual_cda_m2 - currentScore.predicted_cda_m2) * 10000).toFixed(3)}{" "}
-              cm². The forecast interval shows one GP standard deviation.
-            </p>
           </>
         )}
-      </section>
-      {error && (
-        <p role="alert" className="text-xs text-destructive">
-          {error.message}
-        </p>
-      )}
-    </Panel>
+      </Panel>
+    </div>
   );
 }

@@ -1,13 +1,12 @@
 "use client";
 
-import type { LucideIcon } from "lucide-react";
+import type { Icon as LucideIcon } from "@phosphor-icons/react";
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 
 export interface PaletteItem {
   href: string;
   label: string;
-  capability: string;
   icon: LucideIcon;
 }
 

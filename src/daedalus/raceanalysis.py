@@ -36,6 +36,7 @@ class Car:
     rho_kg_m3: float = RHO_AIR
     track_m: float = 20.0
     tether_force_n: float = 0.0
+    rotating_mass_kg: float = 0.0
 
     def __post_init__(self) -> None:
         if self.mass_kg <= 0 or self.cda_m2 < 0 or self.crr < 0 or self.rho_kg_m3 <= 0:
@@ -63,6 +64,7 @@ def _times(
         ModelLevel.M2,
         dt_s,
         tether_n=car.tether_force_n,
+        rotating_kg=car.rotating_mass_kg,
     )
     if not np.all(np.isfinite(times)):
         raise RaceAnalysisError("the car does not finish the track with these inputs")

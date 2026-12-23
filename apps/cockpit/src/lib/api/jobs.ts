@@ -21,6 +21,10 @@ export type Job = z.infer<typeof Job>;
 
 export const listJobs = () => request("/v1/jobs", z.array(Job));
 
+/** Run this one queued job now. Other queued jobs stay asleep. */
+export const startJob = (id: string) =>
+  request(`/v1/jobs/${encodeURIComponent(id)}/start`, Job, { method: "POST" });
+
 export const cancelJob = (id: string) =>
   request(`/v1/jobs/${encodeURIComponent(id)}/cancel`, Job, { method: "POST" });
 

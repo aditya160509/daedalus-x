@@ -45,7 +45,7 @@ const store = createPersistedStore<string>({
 });
 
 export function useReactionHistory() {
-  const raw = store.use();
+  const raw = store.useValue();
   return useMemo(() => parseReactionHistory(raw), [raw]);
 }
 export function recordReaction(outcome: ReactionAttempt["outcome"], ms: number | null): boolean {

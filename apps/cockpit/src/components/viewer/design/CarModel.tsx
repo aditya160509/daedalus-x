@@ -5,6 +5,7 @@ import { createPortal, type ThreeEvent, useFrame } from "@react-three/fiber";
 import { damp3 } from "maath/easing";
 import { Fragment, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
+import { partName } from "@/lib/names";
 import type { LoadedModel, PartNode } from "@/lib/gltf";
 import { explodeOffset, nearestVertex, type Vec3 } from "./designMath";
 import { createPartMaterial, partGroup, type MaterialMode } from "./studio";
@@ -67,7 +68,7 @@ export function CarModel({
     scene.traverse((o) => {
       if (!(o instanceof THREE.Mesh) || o.userData.sectionCap) return;
       for (const m of Array.isArray(o.material) ? o.material : [o.material]) replaced.push(m);
-      const material = createPartMaterial(partGroup(o.name), mode);
+      const material = createPartMaterial(partGroup(String(o.userData.name ?? o.name)), mode);
       o.material = material;
       created.push(material);
     });
@@ -133,14 +134,15 @@ export function CarModel({
       <primitive object={scene} onClick={onClick} />
       {selectedMeshes.map((mesh) => (
         <Fragment key={mesh.uuid}>
-          {createPortal(
-            <Outlines screenspace thickness={2} color="#5b8cff" renderOrder={5} />,
-            mesh,
-          )}
+          {createPortal(<Outlines thickness={2.5} color="#5b8cff" renderOrder={5} />, mesh)}
         </Fragment>
       ))}
       {mode === "engineering" && meshes.map((mesh) => <PartEdges key={mesh.uuid} mesh={mesh} />)}
-      <ExplodeLabels nodes={nodes} explode={explode} labelSize={labelSize} />
+      <ExplodeLabels
+        nodes={nodes.filter((n) => n.part.uuid === selected)}
+        explode={explode}
+        labelSize={labelSize}
+      />
     </>
   );
 }
@@ -213,7 +215,7 @@ function ExplodeLabels({
       }}
     >
       <SceneLabel size={labelSize} color="#d4d4d8">
-        {entry.part.label}
+        {partName(entry.part.label)}
       </SceneLabel>
     </group>
   ));

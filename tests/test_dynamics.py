@@ -11,6 +11,8 @@ from daedalus.dynamics import (
     ModelLevel,
     SolverSettings,
     ThrustCurve,
+    annulus_inertia,
+    equivalent_rotating_mass,
     simulate,
 )
 
@@ -102,3 +104,29 @@ def test_thrust_curve_validation(t: list[float], f: list[float]) -> None:
 def test_m1_requires_thrust() -> None:
     with pytest.raises(ValueError):
         simulate(CarParams(0.05, 20.0), ModelLevel.M1)
+
+
+def test_wheel_spin_adds_inertia_but_not_weight() -> None:
+    thrust = ThrustCurve.constant(2.0, 3.0)
+    heavy = CarParams(0.05, 20.0, thrust=thrust, crr=0.1, rotating_mass_kg=0.01)
+    accel = (2.0 - 0.1 * 0.05 * G0) / 0.06
+    assert simulate(heavy).time_s == pytest.approx((2 * 20.0 / accel) ** 0.5, abs=1e-6)
+    with pytest.raises(ValueError, match="rotating"):
+        CarParams(0.05, 20.0, thrust=thrust, rotating_mass_kg=-0.001)
+
+
+def test_equivalent_rotating_mass_of_an_annulus() -> None:
+    # A thin rim carries all its mass at r, a solid disc half of it.
+    rim = equivalent_rotating_mass(annulus_inertia(0.002, 0.01499999, 0.015), 0.015)
+    disc = equivalent_rotating_mass(annulus_inertia(0.002, 0.0, 0.015), 0.015)
+    assert rim == pytest.approx(0.008, rel=1e-5)
+    assert disc == pytest.approx(0.004)
+
+
+def test_tether_holds_the_car_until_thrust_exceeds_it() -> None:
+    # Regression: with thrust building up from zero the solver chattered here for minutes.
+    ramp = ThrustCurve(np.array([0.0, 1.0, 3.0]), np.array([0.0, 1.0, 1.0]))
+    result = simulate(CarParams(0.05, 5.0, thrust=ramp, tether_force_n=0.5))
+    moving = result.t[result.v > 1e-6]
+    assert result.finished and moving[0] == pytest.approx(0.5, abs=0.01)
+    assert result.t.size < 5000

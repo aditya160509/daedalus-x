@@ -15,12 +15,14 @@ import tempfile
 from dataclasses import asdict, dataclass, field
 from enum import StrEnum
 from pathlib import Path
-from typing import Any, TypedDict, cast
+from typing import TYPE_CHECKING, Any, TypedDict, cast
 
 import numpy as np
 import trimesh
-from build123d import Shape, Solid, export_stl, import_step
 from numpy.typing import NDArray
+
+if TYPE_CHECKING:
+    from build123d import Shape, Solid
 
 MM_TO_M = 1e-3
 
@@ -41,7 +43,7 @@ GROUP_RULES: tuple[tuple[str, ForceGroup], ...] = (
     (r"wheel|axle|bush|bearing", ForceGroup.WHEELS),
     (r"co2|cartridge|canister", ForceGroup.CARTRIDGE),
     (r"cargo|ballast|internal", ForceGroup.INTERNAL),
-    (r"body|chassis|main", ForceGroup.BODY),
+    (r"body|chassis|main|nose|halo|helmet|tether", ForceGroup.BODY),
 )
 
 
@@ -149,6 +151,8 @@ def _labelled_solids(shape: Shape[Any]) -> list[tuple[str, Solid]]:
 
 
 def _tessellate(solid: Shape[Any], tolerance_mm: float) -> trimesh.Trimesh:
+    from build123d import export_stl
+
     # BRepMesh via export_stl is robust where Shape.tessellate fails on untriangulated faces.
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp) / "part.stl"
@@ -185,6 +189,8 @@ def import_car(
         raise FileExistsError(f"{out_dir} already has a geometry revision; choose a new directory")
     if source_units != "mm":
         raise GeometryError("only millimetre STEP sources are supported")
+    from build123d import import_step  # loads ~300 MB of CAD kernel, so only when needed
+
     shape = import_step(step_path)
     if not shape.is_valid:
         raise GeometryError(f"{step_path.name}: STEP shape is not valid")

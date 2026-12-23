@@ -3,11 +3,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { chartAxis, chartTheme, chartTooltip, useECharts } from "@/components/charts/useECharts";
 import { type RaceSimulationRequest, simulateRace } from "@/lib/api/race";
-import { Panel, ProvenanceBadge } from "@/components/ui/primitives";
+import { Stat, StatRow } from "@/components/ui/stat";
+import { Panel, ProvenanceBadge, Skeleton } from "@/components/ui/primitives";
 
 /** The legal minimum car mass in grams. Heavier cars are legal but slower. */
 const RULE_MASS_G = 50.0;
-const STEP_G = 0.5;
+const STEP_G = 2;
 const SPAN_G = 30;
 
 /**
@@ -36,6 +37,12 @@ export function MassCurve({ race }: { race: RaceSimulationRequest }) {
     return acc == null || p.time < acc.time ? { g: p.g, time: p.time } : acc;
   }, null);
 
+  const last = points.findLast((p) => p.time != null);
+  const perGram =
+    best && last?.time != null && last.g > best.g
+      ? ((last.time - best.time) / (last.g - best.g)) * 1000
+      : null;
+
   const host = useECharts(() => {
     const t = chartTheme();
     return {
@@ -43,24 +50,21 @@ export function MassCurve({ race }: { race: RaceSimulationRequest }) {
       textStyle: { fontFamily: t.mono },
       grid: { left: 52, right: 16, top: 24, bottom: 40 },
       toolbox: {
-        right: 0,
-        top: 0,
-        feature: { saveAsImage: { type: "png", name: "optimal-legal-mass", pixelRatio: 2 } },
+        feature: { saveAsImage: { type: "png", name: "race-time-by-mass" } },
       },
       tooltip: {
         ...chartTooltip(t),
         trigger: "axis",
         formatter: (p: Array<{ data: [number, number | null] }>) => {
           const [g, time] = p[0].data;
-          return `${g.toFixed(2)} g<br/>${time == null ? "did not finish" : `${time.toFixed(3)} s`}`;
+          return `${g.toFixed(1)} g<br/>${time == null ? "did not finish" : `${time.toFixed(3)} s`}`;
         },
       },
       xAxis: {
         type: "value",
-        name: "car mass, g",
+        name: "Car mass, g",
         nameLocation: "middle",
         nameGap: 24,
-        nameTextStyle: { color: t.muted, fontSize: 10 },
         min: RULE_MASS_G,
         max: RULE_MASS_G + SPAN_G,
         ...chartAxis(t),
@@ -68,8 +72,7 @@ export function MassCurve({ race }: { race: RaceSimulationRequest }) {
       },
       yAxis: {
         type: "value",
-        name: "race time, s",
-        nameTextStyle: { color: t.muted, fontSize: 10 },
+        name: "Race time, s",
         scale: true,
         ...chartAxis(t),
       },
@@ -83,9 +86,9 @@ export function MassCurve({ race }: { race: RaceSimulationRequest }) {
           markLine: {
             silent: true,
             symbol: "none",
-            label: { color: t.text2, fontSize: 10, formatter: "{b}" },
+            label: { color: t.text2, fontSize: 12, formatter: "{b}" },
             lineStyle: { color: t.text2, type: "dashed", width: 1 },
-            data: [{ name: "50.0 g rule", xAxis: RULE_MASS_G }],
+            data: [{ name: "50 g rule", xAxis: RULE_MASS_G }],
           },
         },
       ],
@@ -94,26 +97,38 @@ export function MassCurve({ race }: { race: RaceSimulationRequest }) {
 
   return (
     <Panel
-      title="Optimal legal mass"
-      description="Race time from the 50.0 g minimum upward, all other inputs held."
+      title="What does extra weight cost?"
+      description="Race time from the 50 g rule minimum upwards, with everything else held at the current inputs."
       actions={<ProvenanceBadge value="predicted" />}
-      bodyClassName="p-3"
+      bodyClassName="space-y-5 p-4 pt-3"
     >
       {query.isError ? (
-        <p role="alert" className="text-xs text-danger">
-          {query.error instanceof Error ? query.error.message : "Mass curve failed"}
+        <p role="alert" className="text-sm text-destructive">
+          {query.error.message}
         </p>
       ) : query.isPending ? (
-        <div className="h-52 animate-pulse rounded-lg bg-surface-2" />
+        <Skeleton className="h-80" />
       ) : (
-        <div className="flex flex-col gap-1">
-          <div ref={host} className="h-52 w-full" />
-          <p className="text-2xs text-muted-foreground">
-            {best
-              ? `Fastest legal mass in range: ${best.g.toFixed(1)} g at ${best.time.toFixed(3)} s. Simulated, not measured.`
-              : "No mass in range finishes the track."}
-          </p>
-        </div>
+        <>
+          <StatRow>
+            {perGram != null && (
+              <Stat size="lg" label="Each extra gram" value={perGram.toFixed(0)} unit="ms" />
+            )}
+            <Stat
+              size="lg"
+              label="Best legal mass"
+              value={best ? best.g.toFixed(0) : "—"}
+              unit={best ? "g" : undefined}
+              hint={best ? `${best.time.toFixed(3)} s` : "No car in this range finishes"}
+            />
+          </StatRow>
+          <div
+            ref={host}
+            className="h-72 w-full"
+            role="img"
+            aria-label="Race time against car mass from 50 to 80 grams"
+          />
+        </>
       )}
     </Panel>
   );

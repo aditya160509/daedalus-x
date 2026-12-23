@@ -13,7 +13,11 @@ import {
 } from "@xyflow/react";
 import { graphlib, layout as dagreLayout } from "@dagrejs/dagre";
 import "@xyflow/react/dist/style.css";
-import { ShieldCheck, ShieldX, TriangleAlert } from "lucide-react";
+import {
+  ShieldCheck,
+  ShieldWarning as ShieldX,
+  Warning as TriangleAlert,
+} from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/primitives";
 import { getEvidenceLineage, type EvidenceRow } from "@/lib/api/evidence";
@@ -40,15 +44,15 @@ function EvidenceNode({ data, selected }: NodeProps<RecordNode>) {
           <ShieldX className="ml-auto size-3.5 text-destructive" />
         )}
       </div>
-      <div className="mt-1 truncate font-mono text-[10px] text-muted-foreground" title={record.id}>
+      <div className="mt-1 truncate text-xs text-muted-foreground" title={record.id}>
         {record.id}
       </div>
-      <div className="mt-1 flex gap-2 text-[10px] text-muted-foreground">
+      <div className="mt-1 flex gap-2 text-xs text-muted-foreground">
         {provenance && <span>{provenance}</span>}
         <span>{record.verified ? "Hash verified" : "Hash mismatch"}</span>
       </div>
       {record.gaps.length > 0 && (
-        <div className="mt-1 flex items-center gap-1 text-[10px] text-risk">
+        <div className="mt-1 flex items-center gap-1 text-xs text-risk">
           <TriangleAlert className="size-3" aria-hidden />
           {record.gaps.length} open action{record.gaps.length === 1 ? "" : "s"}
         </div>
@@ -102,7 +106,7 @@ export default function EvidenceLineage({
         type: "smoothstep",
         label: edge.field.replace(/_ids?$/, "").replaceAll("_", " "),
         style: { stroke: "#50505a", strokeWidth: 1 },
-        labelStyle: { fill: "#8a8a93", fontSize: 9 },
+        labelStyle: { fill: "#8a8a93", fontSize: 12 },
         labelBgStyle: { fill: "#141416" },
       })),
     };
@@ -126,7 +130,7 @@ export default function EvidenceLineage({
   const openActions = graph.data.nodes.reduce((sum, node) => sum + node.gaps.length, 0);
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b px-4 py-2 text-[10px] text-muted-foreground">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b px-4 py-2 text-xs text-muted-foreground">
         <span>
           {graph.data.nodes.length} records · {graph.data.edges.length} stored links
         </span>

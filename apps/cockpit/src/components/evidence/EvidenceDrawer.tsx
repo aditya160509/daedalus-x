@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SegmentedControl, Skeleton } from "@/components/ui/primitives";
 import { useQuery } from "@tanstack/react-query";
-import { FileStack, ShieldCheck, ShieldX } from "lucide-react";
+import { Files as FileStack, ShieldCheck, ShieldWarning as ShieldX } from "@phosphor-icons/react";
 import { useDeferredValue, useEffect, useState } from "react";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { listEvidence, getEvidenceCoverage, type EvidenceRow } from "@/lib/api/evidence";
@@ -112,7 +112,7 @@ export function EvidenceDrawer() {
             href="/api/v1/evidence/ai-log.csv"
             download
             title="AI Assistance and Verification Log (STEM Racing C2.18.3), from the git history"
-            className="rounded-md border border-border px-2 py-0.5 text-[11px] text-muted-foreground hover:bg-accent hover:text-foreground"
+            className="rounded-md border border-border px-2 py-0.5 text-xs text-muted-foreground hover:bg-accent hover:text-foreground"
           >
             AI log CSV
           </a>
@@ -140,7 +140,7 @@ export function EvidenceDrawer() {
               { value: "decisions", label: "Decisions" },
             ]}
           />
-          <span className="text-[10px] text-muted-foreground">Stored evidence records</span>
+          <span className="text-xs text-muted-foreground">Stored evidence records</span>
         </div>
         {mode !== "decisions" && (
           <Input
@@ -166,11 +166,9 @@ export function EvidenceDrawer() {
                     Close details
                   </Button>
                 </div>
-                <p className="mb-2 break-all font-mono text-[10px] text-muted-foreground">
-                  {sel.id}
-                </p>
+                <p className="mb-2 break-all text-xs text-muted-foreground">{sel.id}</p>
                 {sel.gaps.length > 0 && (
-                  <ul className="mb-3 space-y-1.5 text-[11px]">
+                  <ul className="mb-3 space-y-1.5 text-xs">
                     {sel.gaps.map((gap) => (
                       <li key={gap.gap_id} className="rounded border border-risk/40 px-2 py-1.5">
                         <p className="font-medium">{gap.action}</p>
@@ -179,7 +177,7 @@ export function EvidenceDrawer() {
                     ))}
                   </ul>
                 )}
-                <pre className="overflow-x-auto font-mono text-[10px] leading-relaxed text-text-2">
+                <pre className="overflow-x-auto text-xs leading-relaxed text-text-2">
                   {JSON.stringify(sel.body, null, 2)}
                 </pre>
               </aside>
@@ -209,7 +207,7 @@ export function EvidenceDrawer() {
             )}
             {[...gapGroups].map(([kind, items]) => (
               <section key={kind} className="mb-4">
-                <h3 className="mb-1.5 flex items-baseline gap-2 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
+                <h3 className="mb-1.5 flex items-baseline gap-2 text-xs font-medium tracking-wide text-muted-foreground uppercase">
                   {kind.replaceAll("_", " ")}
                   <span className="tabular-nums">{items.length}</span>
                 </h3>
@@ -218,7 +216,7 @@ export function EvidenceDrawer() {
                     <li key={gap.gap_id} className="space-y-1 px-3 py-2">
                       <p className="font-medium">{gap.action}</p>
                       <p className="text-muted-foreground">{gap.detail}</p>
-                      <p className="flex flex-wrap gap-x-3 gap-y-1 font-mono text-[10px] text-muted-foreground">
+                      <p className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
                         <span>
                           {gap.entity_kind} {gap.entity_id}
                         </span>
@@ -248,7 +246,7 @@ export function EvidenceDrawer() {
             )}
             {[...groups].map(([d, items]) => (
               <section key={d} className="mb-4">
-                <h3 className="mb-1.5 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
+                <h3 className="mb-1.5 text-xs font-medium tracking-wide text-muted-foreground uppercase">
                   {d}
                 </h3>
                 <ol className="relative ml-1.5 border-l">
@@ -271,14 +269,14 @@ export function EvidenceDrawer() {
                         <span className="flex items-baseline gap-2 text-xs">
                           <span className="font-medium">{r.kind}</span>
                           <span className="truncate text-muted-foreground">{summary(r)}</span>
-                          <span className="tabular ml-auto shrink-0 font-mono text-[10px] text-muted-foreground">
+                          <span className="tabular ml-auto shrink-0 text-xs text-muted-foreground">
                             {time(r.created_at)}
                           </span>
                         </span>
                       </button>
                       {sel?.id === r.id && (
                         <div className="ml-4">
-                          <pre className="mb-2 ml-4 max-h-64 overflow-auto rounded-md bg-black/30 p-2 font-mono text-[10px] leading-relaxed text-text-2">
+                          <pre className="mb-2 ml-4 max-h-64 overflow-auto rounded-md bg-black/30 p-2 text-xs leading-relaxed text-text-2">
                             {JSON.stringify(r.body, null, 2)}
                           </pre>
                         </div>

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ToolboxComponent } from "echarts/components";
 import { SegmentedControl } from "@/components/ui/primitives";
 import { forceWaterfall } from "@/lib/forceWaterfall";
+import { partName } from "@/lib/names";
 import { SERIES } from "@/lib/colormap";
 import { chartAxis, chartTheme, chartTooltip, echarts, useECharts } from "./useECharts";
 
@@ -21,20 +22,23 @@ export function ForceBars({ data, unit }: { data: ComponentForce[]; unit: string
   const host = useECharts(() => {
     const t = chartTheme();
     const rows = forceWaterfall(data);
-    const names = view === "waterfall" ? rows.map((d) => d.name) : data.map((d) => d.name);
+    const names =
+      view === "waterfall"
+        ? rows.map((d) => (d.name === "Component sum" ? "Whole car" : partName(d.name)))
+        : data.map((d) => partName(d.name));
     return {
       animation: false,
       textStyle: { fontFamily: t.mono },
-      grid: { left: 92, right: 24, top: 28, bottom: 28 },
+      grid: { left: 84, right: 16, top: view === "split" ? 28 : 4, bottom: 36 },
       toolbox: { feature: { saveAsImage: { type: "png", name: "component-drag" } } },
       legend: {
         show: view === "split",
         top: 0,
-        right: 8,
+        left: 0,
         icon: "roundRect",
         itemWidth: 10,
         itemHeight: 6,
-        textStyle: { color: t.text2, fontSize: 11 },
+        textStyle: { color: t.text2, fontSize: 12 },
       },
       tooltip: {
         ...chartTooltip(t),
@@ -46,10 +50,9 @@ export function ForceBars({ data, unit }: { data: ComponentForce[]; unit: string
       xAxis: {
         type: "value",
         ...chartAxis(t),
-        name: unit,
+        name: `Drag, ${unit}`,
         nameLocation: "middle",
-        nameGap: 20,
-        nameTextStyle: { color: t.muted, fontSize: 10 },
+        nameGap: 24,
       },
       yAxis: {
         type: "category",
@@ -57,7 +60,7 @@ export function ForceBars({ data, unit }: { data: ComponentForce[]; unit: string
         data: names,
         inverse: true,
         splitLine: { show: false },
-        axisLabel: { color: t.text2, fontSize: 11, fontFamily: "inherit" },
+        axisLabel: { color: t.text2, fontSize: 12 },
       },
       series:
         view === "waterfall"
@@ -75,7 +78,7 @@ export function ForceBars({ data, unit }: { data: ComponentForce[]; unit: string
                 data: rows.map((r) => Math.min(r.start, r.end)),
               },
               {
-                name: "signed contribution",
+                name: "Adds",
                 type: "bar",
                 stack: "waterfall",
                 stackStrategy: "all",
@@ -89,14 +92,14 @@ export function ForceBars({ data, unit }: { data: ComponentForce[]; unit: string
                 tooltip: {
                   valueFormatter: (_v: unknown, index: number) => {
                     const row = rows[index];
-                    return `${row.delta.toFixed(4)} ${unit} (pressure ${row.pressure.toFixed(4)}, friction ${row.viscous.toFixed(4)} ${unit})`;
+                    return `${row.delta.toFixed(3)} ${unit} (pressure ${row.pressure.toFixed(3)}, friction ${row.viscous.toFixed(3)} ${unit})`;
                   },
                 },
               },
             ]
           : [
               {
-                name: "pressure",
+                name: "Pressure",
                 type: "bar",
                 stack: "d",
                 barWidth: 14,
@@ -104,7 +107,7 @@ export function ForceBars({ data, unit }: { data: ComponentForce[]; unit: string
                 data: data.map((d) => d.pressure),
               },
               {
-                name: "viscous",
+                name: "Skin friction",
                 type: "bar",
                 stack: "d",
                 barWidth: 14,
@@ -115,14 +118,14 @@ export function ForceBars({ data, unit }: { data: ComponentForce[]; unit: string
     };
   }, [data, unit, view]);
   return (
-    <div className="flex h-full min-h-0 flex-col gap-2 p-2">
+    <div className="flex h-full min-h-0 flex-col gap-3 p-4 pt-2">
       <SegmentedControl
-        label="Drag presentation"
+        label="Show"
         value={view}
         onChange={setView}
         options={[
-          { value: "waterfall", label: "Waterfall" },
-          { value: "split", label: "Pressure / friction" },
+          { value: "waterfall", label: "Adding up" },
+          { value: "split", label: "Pressure and friction" },
         ]}
       />
       <div
@@ -131,15 +134,10 @@ export function ForceBars({ data, unit }: { data: ComponentForce[]; unit: string
         role="img"
         aria-label={
           view === "waterfall"
-            ? "Signed component drag waterfall and computed component sum"
-            : "Component pressure and viscous drag"
+            ? "Drag of each part, adding up to the whole car"
+            : "Pressure and skin friction drag of each part"
         }
       />
-      <p className="px-1 text-xs text-muted-foreground">
-        Simulated component forces in {unit}; negative contributions reduce the running sum. The
-        final bar sums components and does not certify agreement with the total-force acceptance
-        gate. No uncertainty estimate supplied.
-      </p>
     </div>
   );
 }

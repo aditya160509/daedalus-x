@@ -13,6 +13,7 @@ type SliderProps = Omit<
   onValueChange?: (value: number[]) => void;
   onValueCommit?: (value: number[]) => void;
   "aria-label"?: string;
+  size?: "default" | "lg";
 };
 
 const toArray = (value: number | readonly number[]) =>
@@ -25,6 +26,7 @@ export function Slider({
   defaultValue,
   onValueChange,
   onValueCommit,
+  size = "default",
   "aria-label": ariaLabel,
   ...props
 }: SliderProps) {
@@ -39,12 +41,20 @@ export function Slider({
       {...props}
     >
       <SliderPrimitive.Control className="flex w-full items-center py-2">
-        <SliderPrimitive.Track className="relative h-1 w-full grow overflow-hidden rounded-full bg-secondary">
-          <SliderPrimitive.Indicator className="absolute h-full bg-brand/80" />
+        <SliderPrimitive.Track
+          className={cn(
+            "relative w-full grow overflow-hidden rounded-full bg-white/10",
+            size === "lg" ? "h-1.5" : "h-1",
+          )}
+        >
+          <SliderPrimitive.Indicator className="absolute h-full bg-brand" />
         </SliderPrimitive.Track>
         <SliderPrimitive.Thumb
           aria-label={ariaLabel}
-          className="block size-3 rounded-full border border-brand bg-background shadow-sm transition-[box-shadow] outline-none hover:ring-2 hover:ring-brand/25 focus-visible:ring-2 focus-visible:ring-ring/60 disabled:pointer-events-none disabled:opacity-50"
+          className={cn(
+            "block cursor-grab rounded-full bg-foreground shadow-sm transition-[box-shadow] outline-none hover:ring-4 hover:ring-white/15 focus-visible:ring-4 focus-visible:ring-ring active:cursor-grabbing disabled:pointer-events-none disabled:opacity-50",
+            size === "lg" ? "size-5" : "size-3",
+          )}
         />
       </SliderPrimitive.Control>
     </SliderPrimitive.Root>

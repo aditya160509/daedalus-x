@@ -11,6 +11,10 @@ export function readF32(buffer: ArrayBuffer, ref: BinaryRef): Float32Array {
   return new Float32Array(buffer, ref.offset, ref.length);
 }
 
+export function readU8(buffer: ArrayBuffer, ref: BinaryRef): Uint8Array {
+  return new Uint8Array(buffer, ref.offset, ref.length);
+}
+
 export function readU32(buffer: ArrayBuffer, ref: BinaryRef): Uint32Array {
   return new Uint32Array(buffer, ref.offset, ref.length);
 }

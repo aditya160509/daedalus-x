@@ -10,7 +10,7 @@ from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel, ConfigDict, Field
 
 from daedalus import contracts as c
-from daedalus import coverage
+from daedalus import coverage, predictions
 from daedalus.paths import data_root
 from daedalus.store import EvidenceStore, MissingReferenceError
 
@@ -147,6 +147,26 @@ def lineage(limit: int = Query(500, ge=1, le=2000)) -> dict[str, object]:
             "outside_window": len(outside),
             "missing_references": sorted(missing),
         }
+
+
+@router.get("/league")
+def prediction_league() -> dict[str, object]:
+    """Track record of sealed predictions against the results recorded for them."""
+    with EvidenceStore(data_root()) as store:
+        table = predictions.league(store)
+    return {
+        **table,
+        "status": "scored" if table["scored"] else "no_scored_predictions",
+        "provenance": "measured" if table["scored"] else None,
+        "assumptions": [
+            "Error is measured minus predicted: a positive bias means the car was slower than "
+            "predicted.",
+            "Results are typed in by the team when a prediction is scored; only the first result "
+            "for each prediction counts.",
+            "Every prediction is re-checked against its seal; one with a broken seal is excluded.",
+            "With few scored predictions the share inside the interval is only a rough check.",
+        ],
+    }
 
 
 @router.get("/ai-log")

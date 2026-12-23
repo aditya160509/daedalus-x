@@ -260,7 +260,7 @@ Chart references consulted through TinyFish
 
 ---
 
-**Removed 2026-12-19 (low value, see `docs/FEATURES.md`):** hero flow image, race-objective benchmark, repeat-noise panel, cross-design frontier, compute page, Monte Carlo convergence, race Sobol, energy audit and Sankey, speed trap and timing export, measured-trace ghost. Chart rows R02, R07, R10, F03 and P03 in section 4, and the matching parts of R04 and R06, are history.
+**Removed 2026-12-19 (low value, see `docs/RESEARCH.md`):** hero flow image, race-objective benchmark, repeat-noise panel, cross-design frontier, compute page, Monte Carlo convergence, race Sobol, energy audit and Sankey, speed trap and timing export, measured-trace ghost. Chart rows R02, R07, R10, F03 and P03 in section 4, and the matching parts of R04 and R06, are history.
 
 ## 5b. Innovation backlog (researched 2026-11-04)
 

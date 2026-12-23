@@ -2,7 +2,15 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { Command } from "cmdk";
-import { ArrowDown, ArrowUp, Box, FileStack, Keyboard, RefreshCw, Wind } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowUp,
+  Cube as Box,
+  Files as FileStack,
+  Keyboard,
+  ArrowsClockwise as RefreshCw,
+  Wind,
+} from "@phosphor-icons/react";
 import { useRouter } from "next/navigation";
 import { Key } from "./Key";
 import type { PaletteItem } from "./CommandPalette";
@@ -12,7 +20,7 @@ import { listCfdRuns } from "@/lib/api/cfd";
 import { listDesigns } from "@/lib/api/design";
 
 const ITEM =
-  "flex h-11 cursor-pointer items-center gap-3 rounded-lg px-3 text-[13px] text-text-2 data-[selected=true]:bg-white/[0.06] data-[selected=true]:text-foreground";
+  "flex h-11 cursor-pointer items-center gap-3 rounded-lg px-3 text-sm text-text-2 data-[selected=true]:bg-white/[0.06] data-[selected=true]:text-foreground";
 const GROUP =
   "px-1.5 pb-1 [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:pt-3 [&_[cmdk-group-heading]]:pb-1.5 [&_[cmdk-group-heading]]:text-xs [&_[cmdk-group-heading]]:text-muted-foreground";
 
@@ -45,7 +53,7 @@ export function CommandDialog({
     >
       <Command.Input
         placeholder="Search workspaces, designs, runs…"
-        className="h-14 w-full border-b border-white/[0.06] bg-transparent px-5 text-[15px] text-foreground outline-none placeholder:text-muted-foreground"
+        className="h-14 w-full border-b border-white/[0.06] bg-transparent px-5 text-sm text-foreground outline-none placeholder:text-muted-foreground"
       />
       <Command.List className="max-h-[52vh] overflow-y-auto py-1">
         <Command.Empty className="px-5 py-8 text-center text-sm text-muted-foreground">
@@ -55,15 +63,12 @@ export function CommandDialog({
           {items.map((item) => (
             <Command.Item
               key={item.href}
-              value={`${item.label} ${item.capability}`}
+              value={item.label}
               onSelect={() => go(item.href)}
               className={ITEM}
             >
               <item.icon size={16} className="text-muted-foreground" />
               {item.label}
-              <span className="ml-auto font-mono text-[10px] tracking-wide text-muted-foreground">
-                {item.capability}
-              </span>
             </Command.Item>
           ))}
         </Command.Group>
@@ -111,7 +116,7 @@ export function CommandDialog({
           >
             <FileStack size={16} className="text-muted-foreground" />
             Open evidence
-            <span className="ml-auto font-mono text-[10px] text-muted-foreground">E</span>
+            <span className="ml-auto font-mono text-xs text-muted-foreground">E</span>
           </Command.Item>
           <Command.Item
             value="shortcuts keyboard help"
@@ -123,7 +128,7 @@ export function CommandDialog({
           >
             <Keyboard size={16} className="text-muted-foreground" />
             Keyboard shortcuts
-            <span className="ml-auto font-mono text-[10px] text-muted-foreground">?</span>
+            <span className="ml-auto font-mono text-xs text-muted-foreground">?</span>
           </Command.Item>
           <Command.Item
             value="reload refresh"

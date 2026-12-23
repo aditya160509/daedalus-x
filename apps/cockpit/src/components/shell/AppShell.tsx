@@ -2,30 +2,27 @@
 
 import { useQuery } from "@tanstack/react-query";
 import {
-  Box,
-  ChevronsUpDown,
-  FileStack,
+  Cube as Box,
+  Files as FileStack,
   Gauge,
+  GearSix as Settings,
+  type Icon as LucideIcon,
   Keyboard,
-  LayoutDashboard,
-  PanelLeftClose,
-  PanelLeftOpen,
-  Search,
-  Settings,
-  type LucideIcon,
-  Wind,
+  MagnifyingGlass as Search,
+  SidebarSimple,
+  SquaresFour as LayoutDashboard,
   Timer,
-} from "lucide-react";
+  Wind,
+} from "@phosphor-icons/react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Toaster } from "sonner";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { CommandPalette, OPEN_EVENT } from "./CommandPalette";
-import { RunPicker } from "./RunPicker";
 import { OPEN_SHORTCUTS, ShortcutsDialog } from "./ShortcutsDialog";
 import { EvidenceDrawer, OPEN_EVIDENCE } from "@/components/evidence/EvidenceDrawer";
-import { Key } from "./Key";
+import { IconButton } from "@/components/ui/primitives";
 import { getHealth } from "@/lib/api/client";
 import { createPersistedStore } from "@/lib/persistedStore";
 import { useMediaQuery } from "@/lib/useMediaQuery";
@@ -34,29 +31,16 @@ import { cn } from "@/lib/utils";
 interface Workspace {
   href: string;
   label: string;
-  capability: string;
   icon: LucideIcon;
 }
 
-interface Section {
-  title: string;
-  items: Workspace[];
-}
-
-const SECTIONS: Section[] = [
-  {
-    title: "Workspaces",
-    items: [
-      { href: "/", label: "Pit Wall", capability: "ATLAS", icon: LayoutDashboard },
-      { href: "/simulate", label: "Wind Tunnel", capability: "AETHER", icon: Wind },
-      { href: "/design", label: "Design Studio", capability: "AETHER", icon: Box },
-      { href: "/race", label: "Race", capability: "TITAN", icon: Gauge },
-      { href: "/race/day", label: "Race day", capability: "TV", icon: Timer },
-    ],
-  },
+const ALL: Workspace[] = [
+  { href: "/", label: "Pit Wall", icon: LayoutDashboard },
+  { href: "/simulate", label: "Wind Tunnel", icon: Wind },
+  { href: "/design", label: "Design Studio", icon: Box },
+  { href: "/race", label: "Race", icon: Gauge },
+  { href: "/race/day", label: "Race day", icon: Timer },
 ];
-
-const ALL = SECTIONS.flatMap((s) => s.items);
 
 /** Remembered sidebar state; storage can be blocked, so reads and writes never throw. */
 const collapseStore = createPersistedStore<boolean>({
@@ -80,7 +64,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const active = ALL.filter((w) =>
     w.href === "/" ? pathname === "/" : pathname === w.href || pathname.startsWith(`${w.href}/`),
   ).toSorted((a, b) => b.href.length - a.href.length)[0];
-  const storedCollapsed = collapseStore.use();
+  const storedCollapsed = collapseStore.useValue();
   const narrow = useMediaQuery("(max-width: 1023px)");
   const collapsed = narrow || storedCollapsed;
   const toggleCollapsed = () => collapseStore.write(!collapsed);
@@ -118,249 +102,100 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <TooltipProvider delayDuration={250}>
       <a
         href="#workspace"
-        className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-[60] focus:rounded-md focus:border focus:bg-card focus:px-3 focus:py-2 focus:text-[13px] focus:shadow-float"
+        className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-[60] focus:rounded-md focus:border focus:bg-card focus:px-3 focus:py-2 focus:text-sm focus:shadow-float"
       >
         Skip to workspace
       </a>
-      <div
-        className={cn(
-          "grid h-dvh min-w-0 grid-cols-[56px_minmax(0,1fr)] overflow-hidden bg-background",
-          collapsed ? "md:grid-cols-[56px_minmax(0,1fr)]" : "md:grid-cols-[232px_minmax(0,1fr)]",
-        )}
-      >
+      <div className="flex min-h-dvh bg-background">
         <aside
-          className="flex min-h-0 flex-col overflow-hidden border-r border-sidebar-border bg-sidebar"
+          className={cn(
+            "sticky top-0 flex h-dvh shrink-0 flex-col px-2 pt-3 pb-2 transition-[width] duration-200 ease-snappy",
+            collapsed ? "w-14" : "w-[13.25rem]",
+          )}
           aria-label="Sidebar"
           data-collapsed={collapsed || undefined}
         >
           <div
             className={cn(
-              "flex h-14 items-center gap-2.5",
-              collapsed ? "justify-center px-0" : "px-5",
+              "mb-3 flex h-8 items-center",
+              collapsed ? "justify-center" : "justify-between pr-1 pl-2",
             )}
           >
-            <Logo />
             {!collapsed && (
-              <span className="text-[14px] font-semibold tracking-tight">
-                Daedalus <span className="text-brand">X</span>
-              </span>
+              <Link href="/" className="flex items-center gap-2.5 rounded-md" aria-label="Pit Wall">
+                <Logo />
+                <span className="figure text-sm font-semibold">Veloira</span>
+              </Link>
+            )}
+            {!narrow && (
+              <IconButton
+                onClick={toggleCollapsed}
+                aria-expanded={!collapsed}
+                aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+                title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+              >
+                <SidebarSimple />
+              </IconButton>
             )}
           </div>
 
-          {collapsed ? (
-            <div
-              className="mx-auto mb-2 flex size-8 items-center justify-center rounded-md bg-brand/15 text-xs font-semibold text-brand"
-              title="Veloira"
-            >
-              V
-            </div>
-          ) : (
-            <div className="mx-3 mb-2 flex items-center gap-3 rounded-lg border bg-card px-3 py-2">
-              <span className="flex size-7 items-center justify-center rounded-md bg-brand/15 text-xs font-semibold text-brand">
-                V
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-[13px] font-medium">Veloira</span>
-                <span className="block truncate text-[11px] text-muted-foreground">
-                  STEM Racing · Nationals
-                </span>
-              </span>
-              <ChevronsUpDown className="size-3.5 text-muted-foreground" aria-hidden />
-            </div>
-          )}
-
-          <button
-            type="button"
+          <NavRow
+            icon={Search}
+            label="Search"
+            collapsed={collapsed}
+            hint="⌘K"
             onClick={() => window.dispatchEvent(new Event(OPEN_EVENT))}
-            aria-label="Search and command palette"
-            title="Search (⌘K)"
-            className={cn(
-              "mb-1 flex h-9 items-center rounded-lg text-[13px] text-muted-foreground transition-colors hover:bg-white/[0.04] hover:text-foreground",
-              collapsed ? "mx-auto w-9 justify-center" : "mx-3 gap-2.5 px-2.5",
-            )}
-          >
-            <Search size={15} aria-hidden />
-            {!collapsed && (
-              <>
-                Search
-                <span className="ml-auto flex gap-1">
-                  <Key>⌘</Key>
-                  <Key>K</Key>
-                </span>
-              </>
-            )}
-          </button>
-
-          <nav
-            aria-label="Workspaces"
-            className={cn("flex-1 overflow-y-auto py-2", collapsed ? "px-1.5" : "px-3")}
-          >
-            {SECTIONS.map((section) => (
-              <div key={section.title} className="mb-4">
-                {collapsed ? (
-                  <div className="mx-auto mb-1.5 h-px w-6 bg-sidebar-border" aria-hidden />
-                ) : (
-                  <div className="px-2 pb-1.5 text-[11px] font-medium text-muted-foreground">
-                    {section.title}
-                  </div>
-                )}
-                <ul className="space-y-0.5">
-                  {section.items.map((w) => {
-                    const isActive = active?.href === w.href;
-                    const Icon = w.icon;
-                    const shortcut = String(ALL.indexOf(w) + 1);
-                    const link = (
-                      <Link
-                        href={w.href}
-                        aria-current={isActive ? "page" : undefined}
-                        aria-keyshortcuts={shortcut}
-                        aria-label={collapsed ? w.label : undefined}
-                        className={cn(
-                          "group relative flex h-9 items-center rounded-lg text-[13px] text-sidebar-foreground transition-colors duration-150",
-                          "hover:bg-accent hover:text-foreground",
-                          collapsed ? "mx-auto w-9 justify-center" : "gap-3 px-2.5",
-                          isActive && "bg-accent font-medium text-foreground",
-                          !collapsed &&
-                            isActive &&
-                            "before:absolute before:top-1/2 before:left-0 before:h-4 before:w-0.5 before:-translate-y-1/2 before:rounded-full before:bg-brand",
-                        )}
-                      >
-                        <Icon
-                          className={cn(
-                            "size-4 text-muted-foreground transition-colors group-hover:text-foreground",
-                            isActive && "text-brand group-hover:text-brand",
-                          )}
-                          strokeWidth={1.75}
-                        />
-                        {!collapsed && (
-                          <>
-                            <span className="flex-1">{w.label}</span>
-                            <span className="text-[10px] font-medium tracking-wide text-muted-foreground/70">
-                              {w.capability}
-                            </span>
-                          </>
-                        )}
-                      </Link>
-                    );
-                    return (
-                      <li key={w.href}>
-                        {collapsed ? (
-                          <Tooltip>
-                            <TooltipTrigger asChild>{link}</TooltipTrigger>
-                            <TooltipContent side="right">
-                              {w.label} · {w.capability}
-                            </TooltipContent>
-                          </Tooltip>
-                        ) : (
-                          link
-                        )}
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
-            ))}
+          />
+          <nav aria-label="Workspaces" className="mt-4 flex-1 overflow-y-auto">
+            <ul className="space-y-px">
+              {ALL.map((w, index) => (
+                <li key={w.href}>
+                  <NavRow
+                    icon={w.icon}
+                    label={w.label}
+                    href={w.href}
+                    active={active?.href === w.href}
+                    collapsed={collapsed}
+                    shortcut={String(index + 1)}
+                  />
+                </li>
+              ))}
+            </ul>
           </nav>
 
-          <div className="space-y-2 border-t border-sidebar-border p-3">
-            {!collapsed && <ContextRow label="Rulebook" value="India NF 25/26" />}
-            <ApiStatus compact={collapsed} />
-            <button
-              type="button"
+          <div className="space-y-px">
+            <NavRow
+              icon={FileStack}
+              label="Evidence"
+              collapsed={collapsed}
+              hint="E"
+              onClick={() => window.dispatchEvent(new Event(OPEN_EVIDENCE))}
+            />
+            <NavRow
+              icon={Keyboard}
+              label="Shortcuts"
+              collapsed={collapsed}
+              hint="?"
               onClick={() => setShortcutsOpen(true)}
-              aria-label={collapsed ? "Keyboard shortcuts" : undefined}
-              title="Keyboard shortcuts (?)"
-              className={cn(
-                "flex h-8 items-center rounded-md text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none",
-                collapsed ? "mx-auto w-8 justify-center" : "w-full gap-2 px-2",
-              )}
-            >
-              <Keyboard className="size-4" aria-hidden />
-              {!collapsed && (
-                <>
-                  Shortcuts
-                  <span className="ml-auto">
-                    <Key>?</Key>
-                  </span>
-                </>
-              )}
-            </button>
-            <Link
+            />
+            <NavRow
+              icon={Settings}
+              label="Settings"
               href="/settings"
-              aria-current={pathname.startsWith("/settings") ? "page" : undefined}
-              aria-label={collapsed ? "Settings" : undefined}
-              title={collapsed ? "Settings" : undefined}
-              className={cn(
-                "flex h-8 items-center rounded-md text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
-                collapsed ? "mx-auto w-8 justify-center" : "w-full gap-2 px-2",
-                pathname.startsWith("/settings") && "bg-accent text-foreground",
-              )}
-            >
-              <Settings className="size-4" aria-hidden />
-              {!collapsed && "Settings"}
-            </Link>
-            <button
-              type="button"
-              onClick={toggleCollapsed}
-              aria-expanded={!collapsed}
-              aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-              title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-              className={cn(
-                "hidden h-8 items-center rounded-md text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 outline-none md:flex",
-                collapsed ? "mx-auto w-8 justify-center" : "w-full gap-2 px-2",
-              )}
-            >
-              {collapsed ? (
-                <PanelLeftOpen className="size-4" aria-hidden />
-              ) : (
-                <>
-                  <PanelLeftClose className="size-4" aria-hidden />
-                  Collapse sidebar
-                </>
-              )}
-            </button>
+              active={pathname.startsWith("/settings")}
+              collapsed={collapsed}
+            />
+            <ApiStatus compact={collapsed} />
           </div>
         </aside>
 
-        <div className="flex min-h-0 min-w-0 flex-col">
-          <header className="flex min-h-14 shrink-0 flex-wrap items-center gap-2 border-b px-2 py-2 sm:px-4 lg:flex-nowrap lg:px-6">
-            <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-2 text-[13px]">
-              <span className="hidden text-muted-foreground sm:inline">Veloira</span>
-              <span className="hidden text-muted-foreground/50 sm:inline">/</span>
-              <span className="font-medium">
-                {active?.label ?? (pathname.startsWith("/settings") ? "Settings" : "—")}
-              </span>
-            </nav>
-            {active && (
-              <span className="hidden rounded-md border bg-secondary/60 px-1.5 py-0.5 font-mono text-[10px] tracking-wider text-muted-foreground lg:inline">
-                {active.capability}
-              </span>
-            )}
-            <div className="ml-auto flex min-w-0 items-center gap-1.5 sm:gap-3">
-              <RunPicker />
-              <button
-                type="button"
-                onClick={() => window.dispatchEvent(new Event(OPEN_EVIDENCE))}
-                aria-label="Evidence"
-                aria-keyshortcuts="e"
-                className="flex h-8 items-center gap-2 rounded-md border px-2.5 text-xs text-muted-foreground transition-colors duration-150 hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
-              >
-                <FileStack className="size-3.5" aria-hidden />
-                <span className="hidden sm:inline">Evidence</span>
-                <span className="hidden lg:inline">
-                  <Key>E</Key>
-                </span>
-              </button>
-            </div>
-          </header>
-          <main
-            id="workspace"
-            tabIndex={-1}
-            className="min-h-0 flex-1 overflow-hidden outline-none"
-          >
-            {children}
-          </main>
-        </div>
+        <main
+          id="workspace"
+          tabIndex={-1}
+          className="my-2 mr-2 flex min-w-0 flex-1 flex-col rounded-xl bg-sheet outline-none"
+        >
+          {children}
+        </main>
       </div>
       <CommandPalette items={ALL} />
       <EvidenceDrawer />
@@ -376,61 +211,91 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   );
 }
 
-function ContextRow({ label, value }: { label: string; value: string }) {
+/** One sidebar row: a link or a button, 32px tall, icon only when the sidebar is folded. */
+function NavRow({
+  icon: Icon,
+  label,
+  collapsed,
+  href,
+  active = false,
+  hint,
+  shortcut,
+  onClick,
+}: {
+  icon: LucideIcon;
+  label: string;
+  collapsed: boolean;
+  href?: string;
+  active?: boolean;
+  hint?: string;
+  shortcut?: string;
+  onClick?: () => void;
+}) {
+  const className = cn(
+    "group flex h-8 w-full items-center rounded-lg text-sm transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+    collapsed ? "justify-center" : "gap-2.5 px-2",
+    active
+      ? "bg-accent text-foreground"
+      : "text-muted-foreground hover:bg-secondary hover:text-foreground",
+  );
+  const content = (
+    <>
+      <Icon className="size-[1.125rem] shrink-0" weight={active ? "fill" : "regular"} aria-hidden />
+      {!collapsed && <span className="truncate">{label}</span>}
+      {!collapsed && hint && (
+        <span className="ml-auto text-xs text-text-3 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+          {hint}
+        </span>
+      )}
+    </>
+  );
+  const row = href ? (
+    <Link
+      href={href}
+      className={className}
+      aria-current={active ? "page" : undefined}
+      aria-keyshortcuts={shortcut}
+      aria-label={collapsed ? label : undefined}
+    >
+      {content}
+    </Link>
+  ) : (
+    <button
+      type="button"
+      onClick={onClick}
+      className={className}
+      aria-label={collapsed ? label : undefined}
+    >
+      {content}
+    </button>
+  );
+  if (!collapsed) return row;
   return (
-    <div className="flex items-center justify-between px-1 text-xs">
-      <span className="text-muted-foreground">{label}</span>
-      <span className="font-medium">{value}</span>
-    </div>
+    <Tooltip>
+      <TooltipTrigger asChild>{row}</TooltipTrigger>
+      <TooltipContent side="right">{label}</TooltipContent>
+    </Tooltip>
   );
 }
 
+/** Silent while the engine answers; speaks up only when it does not. */
 function ApiStatus({ compact = false }: { compact?: boolean }) {
-  const { isSuccess, isPending } = useQuery({
+  const { isError } = useQuery({
     queryKey: ["health"],
     queryFn: getHealth,
-    refetchInterval: 10_000,
+    refetchInterval: 15_000,
   });
-  const state = isPending ? "Checking" : isSuccess ? "Online" : "Offline";
-  if (compact) {
-    return (
-      <div
-        className="flex justify-center py-1"
-        role="status"
-        aria-live="polite"
-        title={`Engine API: ${state}`}
-      >
-        <span className="sr-only">Engine API {state}</span>
-        <span
-          aria-hidden
-          className={cn(
-            "size-1.5 rounded-full",
-            state === "Online" && "bg-ok",
-            state === "Offline" && "bg-destructive",
-            state === "Checking" && "animate-pulse bg-muted-foreground",
-          )}
-        />
-      </div>
-    );
-  }
   return (
-    <div
-      className="flex items-center justify-between px-1 text-xs"
-      role="status"
-      aria-live="polite"
-    >
-      <span className="text-muted-foreground">Engine API</span>
-      <span className="flex items-center gap-1.5 font-medium">
-        <span
-          className={cn(
-            "size-1.5 rounded-full",
-            state === "Online" && "bg-ok",
-            state === "Offline" && "bg-destructive",
-            state === "Checking" && "animate-pulse bg-muted-foreground",
-          )}
-        />
-        {state}
-      </span>
+    <div role="status" aria-live="polite">
+      {isError && (
+        <p
+          className="flex items-center gap-2 px-2.5 py-2 text-xs text-destructive"
+          title="Start it with: uv run daedalus-api"
+        >
+          <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-destructive" />
+          <span className={cn(compact && "sr-only")}>Engine offline</span>
+        </p>
+      )}
     </div>
   );
 }

@@ -3,6 +3,10 @@
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
+import { Field, selectClass } from "@/components/ui/field";
+import { Fold } from "@/components/ui/fold";
+import { Stat } from "@/components/ui/stat";
+import { designName } from "@/lib/names";
 import { Input } from "@/components/ui/input";
 import { Panel, ProvenanceBadge } from "@/components/ui/primitives";
 import { Table } from "@/components/ui/table";
@@ -19,115 +23,94 @@ function Results({ value }: { value: Result }) {
   const { a, b } = value;
   const rows = [
     [
-      "Length × width × height (mm)",
+      "Size, mm",
       [a.length_mm, a.width_mm, a.height_mm].map((v) => v.toFixed(1)).join(" × "),
       [b.length_mm, b.width_mm, b.height_mm].map((v) => v.toFixed(1)).join(" × "),
     ],
-    ["Mass (g)", a.mass_g.toFixed(1), b.mass_g.toFixed(1)],
-    ["Frontal area (cm²)", a.area_cm2.toFixed(2), b.area_cm2.toFixed(2)],
-    ["CdA (cm²)", a.cda_cm2.toFixed(3), b.cda_cm2.toFixed(3)],
-    ["CFD acceptance", a.acceptance, b.acceptance],
+    ["Mass, g", a.mass_g.toFixed(1), b.mass_g.toFixed(1)],
+    ["Frontal area, cm²", a.area_cm2.toFixed(1), b.area_cm2.toFixed(1)],
+    ["Drag area, cm²", a.cda_cm2.toFixed(1), b.cda_cm2.toFixed(1)],
     [
-      "CAD failures / manual",
-      `${a.failed_rules} / ${a.manual_rules}`,
-      `${b.failed_rules} / ${b.manual_rules}`,
+      "Rules failing, to check by hand",
+      `${a.failed_rules}, ${a.manual_rules}`,
+      `${b.failed_rules}, ${b.manual_rules}`,
     ],
-    ["Predicted p50 (s)", a.p50_s.toFixed(4), b.p50_s.toFixed(4)],
+    ["Typical race, s", a.p50_s.toFixed(3), b.p50_s.toFixed(3)],
     [
-      "Predicted p5–p95 (s)",
-      `${a.p5_s.toFixed(4)}–${a.p95_s.toFixed(4)}`,
-      `${b.p5_s.toFixed(4)}–${b.p95_s.toFixed(4)}`,
+      "9 races out of 10, s",
+      `${a.p5_s.toFixed(3)}–${a.p95_s.toFixed(3)}`,
+      `${b.p5_s.toFixed(3)}–${b.p95_s.toFixed(3)}`,
     ],
   ];
   const commonRules = Object.keys(a.margins_mm).filter((id) => Object.hasOwn(b.margins_mm, id));
   const [lo, median, hi] = value.delta_ms;
+  const names = { A: designName(a.design), B: designName(b.design) };
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap gap-2">
-        <ProvenanceBadge value="estimated" />
-        <ProvenanceBadge value="simulated" />
-        <ProvenanceBadge value="predicted" />
-      </div>
-      <Table aria-label="Matched design comparison">
-        <thead>
+    <div className="space-y-6">
+      <Stat
+        size="lg"
+        label={value.winner ? `${names[value.winner]} is faster by about` : "Too close to call"}
+        value={Math.abs(median).toFixed(1)}
+        unit="ms"
+        tone={value.winner ? "ok" : "default"}
+        hint={`B minus A lands between ${lo.toFixed(1)} and ${hi.toFixed(1)} ms in 9 races out of 10`}
+      />
+      <Table aria-label="The two designs side by side">
+        <thead className="text-muted-foreground">
           <tr>
-            <th scope="col" className="p-2 text-left">
-              Metric
+            <th scope="col">
+              <span className="sr-only">Input</span>
             </th>
-            <th scope="col" className="p-2 text-left">
-              A · {a.design}
+            <th scope="col" className="py-1.5 text-right font-normal">
+              A, {names.A}
             </th>
-            <th scope="col" className="p-2 text-left">
-              B · {b.design}
+            <th scope="col" className="py-1.5 text-right font-normal">
+              B, {names.B}
             </th>
           </tr>
         </thead>
         <tbody>
           {rows.map(([label, x, y]) => (
-            <tr key={label} className="border-t">
-              <th scope="row" className="p-2 text-left font-medium">
+            <tr key={label} className="border-t border-border">
+              <th scope="row" className="py-2.5 text-left font-normal text-muted-foreground">
                 {label}
               </th>
-              <td className="p-2">{x}</td>
-              <td className="p-2">{y}</td>
+              <td className="py-2.5 pl-4 text-right">{x}</td>
+              <td className="py-2.5 pl-4 text-right">{y}</td>
             </tr>
           ))}
         </tbody>
       </Table>
-      <p className="text-xs">
-        B − A: {median.toFixed(2)} ms median · {lo.toFixed(2)} to {hi.toFixed(2)} ms across the
-        central 90% of paired samples.
-      </p>
-      <p className="text-xs text-muted-foreground">
-        {value.winner
-          ? `${value.winner} is predicted faster because the paired interval is entirely on one side of zero.`
-          : "The paired interval crosses zero. This scenario does not separate the designs."}{" "}
-        CFD inlet {value.speed_m_s} m/s. Both candidates use the same race setup and uncertainty
-        draws.
-      </p>
-      <details className="space-y-2 text-xs">
-        <summary className="cursor-pointer">Shared rule margins (mm)</summary>
-        {commonRules.length ? (
-          <Table aria-label="Shared dimensional rule margins">
-            <thead>
-              <tr>
-                <th scope="col" className="p-2 text-left">
-                  Rule
-                </th>
-                <th scope="col" className="p-2">
-                  A
-                </th>
-                <th scope="col" className="p-2">
-                  B
-                </th>
-              </tr>
-            </thead>
+      {commonRules.length > 0 && (
+        <Fold title="Room left on each rule, mm">
+          <Table aria-label="Room left on each rule both designs share">
             <tbody>
               {commonRules.map((id) => (
-                <tr key={id} className="border-t">
-                  <th scope="row" className="p-2 text-left">
+                <tr key={id} className="border-t border-border first:border-0">
+                  <th scope="row" className="py-2 text-left font-normal text-muted-foreground">
                     {id}
                   </th>
-                  <td className="p-2">{a.margins_mm[id].toFixed(2)}</td>
-                  <td className="p-2">{b.margins_mm[id].toFixed(2)}</td>
+                  <td className="py-2 pl-4 text-right">{a.margins_mm[id].toFixed(1)}</td>
+                  <td className="py-2 pl-4 text-right">{b.margins_mm[id].toFixed(1)}</td>
                 </tr>
               ))}
             </tbody>
           </Table>
-        ) : (
-          <p>No shared computed dimensions.</p>
-        )}
-      </details>
+        </Fold>
+      )}
+      <p className="text-xs text-text-3">
+        Drag from accepted airflow runs at {value.speed_m_s} m/s. Both cars race with the same
+        random changes, so only the design differs.
+      </p>
     </div>
   );
 }
 
 export function DesignComparison({ race }: { race: RaceSimulationRequest }) {
-  const [open, setOpen] = useState(false);
   const [a, setA] = useState(EMPTY);
   const [b, setB] = useState(EMPTY);
-  const designs = useQuery({ queryKey: ["designs"], queryFn: listDesigns, enabled: open });
-  const runs = useQuery({ queryKey: ["cfd-runs"], queryFn: listCfdRuns, enabled: open });
+  const designs = useQuery({ queryKey: ["designs"], queryFn: listDesigns });
+  const runs = useQuery({ queryKey: ["cfd-runs"], queryFn: listCfdRuns });
   const compare = useMutation({
     mutationFn: (input: { race: RaceSimulationRequest; a: Choice; b: Choice }) =>
       compareRaceDesigns(
@@ -140,101 +123,108 @@ export function DesignComparison({ race }: { race: RaceSimulationRequest }) {
     choice.design && choice.run && Number(choice.mass) > 0 && Number(choice.mass) <= 1000;
   const current =
     compare.variables?.race === race && compare.variables.a === a && compare.variables.b === b;
+  const accepted = (runs.data ?? []).filter(
+    (r) => r.state === "succeeded" && r.acceptance === "accepted",
+  );
+  const error = designs.error ?? runs.error ?? (current ? compare.error : null);
   return (
-    <Panel title="Matched A/B design comparison" bodyClassName="p-3">
-      <details className="space-y-3" onToggle={(event) => setOpen(event.currentTarget.open)}>
-        <summary className="cursor-pointer text-xs font-medium">
-          Compare two accepted designs
-        </summary>
-        {open && (
-          <>
-            <p className="text-xs text-muted-foreground">
-              Select accepted CFD runs with the same CFD setup. Race uses the current M2 track,
-              thrust, rolling, air density and tether with standard uncertainty inputs.
-            </p>
-            <form
-              className="space-y-2"
-              onSubmit={(event) => {
-                event.preventDefault();
-                compare.mutate({ race, a, b });
-              }}
-            >
-              <div className="grid gap-3 sm:grid-cols-2">
-                {(
-                  [
-                    { label: "A", choice: a, set: setA },
-                    { label: "B", choice: b, set: setB },
-                  ] as const
-                ).map(({ label, choice, set }) => (
-                  <fieldset key={label} className="space-y-2 rounded border p-2">
-                    <legend className="px-1 text-xs font-medium">Design {label}</legend>
-                    <label className="grid gap-1 text-xs">
-                      Design
-                      <select
-                        className="h-8 rounded border bg-background px-2"
-                        value={choice.design}
-                        onChange={(e) => set({ ...choice, design: e.target.value })}
-                      >
-                        <option value="">Select…</option>
-                        {designs.data?.map((d) => (
-                          <option key={d.design_id}>{d.design_id}</option>
-                        ))}
-                      </select>
-                    </label>
-                    <label className="grid gap-1 text-xs">
-                      Accepted CFD run
-                      <select
-                        className="h-8 rounded border bg-background px-2"
-                        value={choice.run}
-                        onChange={(e) => set({ ...choice, run: e.target.value })}
-                      >
-                        <option value="">Select…</option>
-                        {runs.data
-                          ?.filter((r) => r.state === "succeeded" && r.acceptance === "accepted")
-                          .map((r) => (
-                            <option key={r.run_id}>{r.run_id}</option>
-                          ))}
-                      </select>
-                    </label>
-                    <label htmlFor={`compare-mass-${label}`} className="grid gap-1 text-xs">
-                      Race mass (g)
-                      <Input
-                        id={`compare-mass-${label}`}
-                        type="number"
-                        min={0.001}
-                        max={1000}
-                        step="any"
-                        value={choice.mass}
-                        onChange={(e) => set({ ...choice, mass: e.target.value })}
-                      />
-                    </label>
-                  </fieldset>
-                ))}
-              </div>
-              <Button
-                type="submit"
-                size="sm"
-                variant="outline"
-                disabled={
-                  !valid(a) ||
-                  !valid(b) ||
-                  a.design === b.design ||
-                  a.run === b.run ||
-                  compare.isPending
-                }
+    <Panel
+      title="Which of two designs is faster?"
+      description="Uses each design's own accepted airflow run and the current race inputs. Both runs must share the same airflow setup."
+      actions={current && compare.data && <ProvenanceBadge value="predicted" />}
+      bodyClassName="space-y-6 p-4 pt-3"
+    >
+      {runs.isSuccess && accepted.length < 2 ? (
+        <p className="text-sm">
+          {accepted.length === 0
+            ? "No accepted airflow run yet."
+            : "Only one accepted airflow run."}{" "}
+          <span className="text-muted-foreground">
+            Two are needed, one for each design. Run them in the Wind Tunnel.
+          </span>
+        </p>
+      ) : (
+        <form
+          className="space-y-4"
+          onSubmit={(event) => {
+            event.preventDefault();
+            compare.mutate({ race, a, b });
+          }}
+        >
+          {(
+            [
+              { label: "A", choice: a, set: setA },
+              { label: "B", choice: b, set: setB },
+            ] as const
+          ).map(({ label, choice, set }) => (
+            <fieldset key={label} className="grid gap-3 sm:grid-cols-[1fr_1fr_8rem]">
+              <legend className="sr-only">Design {label}</legend>
+              <Field label={`Design ${label}`}>
+                <select
+                  className={selectClass}
+                  value={choice.design}
+                  onChange={(e) => set({ ...choice, design: e.target.value })}
+                >
+                  <option value="">Choose…</option>
+                  {designs.data?.map((d) => (
+                    <option key={d.design_id} value={d.design_id}>
+                      {designName(d.design_id)}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <Field label="Its airflow run">
+                <select
+                  className={selectClass}
+                  value={choice.run}
+                  onChange={(e) => set({ ...choice, run: e.target.value })}
+                >
+                  <option value="">Choose…</option>
+                  {accepted.map((r) => (
+                    <option key={r.run_id} value={r.run_id}>
+                      {designName(r.run_id)}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <label
+                htmlFor={`compare-mass-${label}`}
+                className="grid content-start gap-1.5 text-xs text-text-2"
               >
-                {compare.isPending ? "Checking sources and running TITAN…" : "Compare A/B"}
-              </Button>
-            </form>
-            {(designs.error ?? runs.error ?? (current ? compare.error : null)) && (
-              <p role="alert" className="text-xs text-destructive">
-                {(designs.error ?? runs.error ?? compare.error)?.message}
-              </p>
-            )}
-            {current && compare.data && <Results value={compare.data} />}
-          </>
-        )}
-      </details>
+                Mass, g
+                <Input
+                  id={`compare-mass-${label}`}
+                  type="number"
+                  min={0.001}
+                  max={1000}
+                  step="any"
+                  value={choice.mass}
+                  onChange={(e) => set({ ...choice, mass: e.target.value })}
+                />
+              </label>
+            </fieldset>
+          ))}
+          <Button
+            type="submit"
+            variant="secondary"
+            disabled={
+              !valid(a) ||
+              !valid(b) ||
+              a.design === b.design ||
+              a.run === b.run ||
+              compare.isPending
+            }
+          >
+            {compare.isPending ? "Racing them…" : "Compare"}
+          </Button>
+        </form>
+      )}
+      {error && (
+        <p role="alert" className="text-xs text-destructive">
+          {error.message}
+        </p>
+      )}
+      {current && compare.data && <Results value={compare.data} />}
     </Panel>
   );
 }

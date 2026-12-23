@@ -73,10 +73,10 @@ def test_velocity_texture_matches_its_metadata(client: TestClient) -> None:
     meta_response = client.get(f"/v1/cfd/runs/{RUN}/vtk/velocity.json")
     assert meta_response.status_code == 200, meta_response.text
     meta = meta_response.json()
-    assert meta["format"] == "float32-le"
+    assert meta["format"] == "float16-le"
     assert meta["components"] == ["u_over_uinf", "v_over_uinf", "w_over_uinf", "valid"]
     dims = meta["dims"]
-    assert len(dims) == 3 and max(dims) <= 64
+    assert len(dims) == 3 and max(dims) <= 300
     assert len(meta["origin_m"]) == 3 and len(meta["spacing_m"]) == 3
     assert meta["provenance"] == "simulated"
     assert 0.0 < meta["valid_fraction"] <= 1.0
@@ -84,7 +84,7 @@ def test_velocity_texture_matches_its_metadata(client: TestClient) -> None:
     response = client.get(f"/v1/cfd/runs/{RUN}/vtk/velocity.bin")
     assert response.status_code == 200, response.text
     assert len(response.content) == meta["bytes"]
-    texture = np.frombuffer(response.content, dtype="<f4")
+    texture = np.frombuffer(response.content, dtype="<f2")
     assert texture.size == dims[0] * dims[1] * dims[2] * 4
     texels = texture.reshape((*tuple(reversed(dims)), 4))
     assert np.isfinite(texels).all()

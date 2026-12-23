@@ -39,6 +39,8 @@ LAYERS: dict[str, str] = {
     "separation": "vtp",
 }
 EXPORT_VERSION = 6
+VELOCITY_VERSION = 7  # half floats on the fixed-spacing tunnel box
+TUNNEL_SPACING_M = 0.004
 GRID_MAX = 64
 SURFACE_TARGET_CELLS = 120_000
 VELOCITY_COMPONENTS = ("u_over_uinf", "v_over_uinf", "w_over_uinf", "valid")
@@ -140,20 +142,30 @@ def _streamlines(internal: pv.UnstructuredGrid, car: dict, u_inf: float) -> pv.P
     return _mirror(lines)
 
 
+def _tunnel_box(car: dict) -> pv.ImageData:
+    """The larger box the wind-tunnel view flies smoke through, on a fixed fine spacing."""
+    half_width = car["width_m"] / 2 + 0.09
+    lo = np.array([-0.2, -half_width, 0.0])
+    hi = np.array([car["length_m"] + 0.55, half_width, car["height_m"] + 0.115])
+    dims = np.ceil((hi - lo) / TUNNEL_SPACING_M - 1e-9).astype(int) + 1
+    return pv.ImageData(dimensions=tuple(dims), spacing=(TUNNEL_SPACING_M,) * 3, origin=tuple(lo))
+
+
 def _sample_grid(
-    internal: pv.UnstructuredGrid, car: dict
+    internal: pv.UnstructuredGrid, car: dict, grid: pv.ImageData | None = None
 ) -> tuple[pv.ImageData, np.ndarray, np.ndarray, np.ndarray]:
     """Resample the half-model fields onto a uniform grid, mirrored about y = 0.
 
     Points are ordered x fastest, then y, then z. The returned ``valid`` mask is false where the
     structured probe falls outside the OpenFOAM mesh (for example the solid car interior).
     """
-    length, width, height = car["length_m"], car["width_m"], car["height_m"]
-    lo = np.array([-0.06, -(width / 2 + 0.03), 0.0])
-    hi = np.array([length + 0.12, width / 2 + 0.03, height + 0.04])
-    spacing = float(np.max(hi - lo)) / (GRID_MAX - 1)
-    dims = np.clip(np.ceil((hi - lo) / spacing - 1e-9).astype(int) + 1, 2, GRID_MAX)
-    grid = pv.ImageData(dimensions=tuple(dims), spacing=(spacing,) * 3, origin=tuple(lo))
+    if grid is None:
+        length, width, height = car["length_m"], car["width_m"], car["height_m"]
+        lo = np.array([-0.06, -(width / 2 + 0.03), 0.0])
+        hi = np.array([length + 0.12, width / 2 + 0.03, height + 0.04])
+        spacing = float(np.max(hi - lo)) / (GRID_MAX - 1)
+        dims = np.clip(np.ceil((hi - lo) / spacing - 1e-9).astype(int) + 1, 2, GRID_MAX)
+        grid = pv.ImageData(dimensions=tuple(dims), spacing=(spacing,) * 3, origin=tuple(lo))
     pts = np.array(grid.points)
     pts[:, 1] = np.abs(pts[:, 1])
     sampled = pv.PolyData(pts).sample(internal)
@@ -224,19 +236,19 @@ def _vortices(internal: pv.UnstructuredGrid, car: dict, u_inf: float) -> pv.Poly
 def _velocity_texture(
     internal: pv.UnstructuredGrid, car: dict, u_inf: float
 ) -> tuple[np.ndarray, dict[str, object]]:
-    """RGBA Float32 texture: u/U∞, v/U∞, w/U∞ and a validity mask, x fastest."""
-    grid, valid, u, _ = _sample_grid(internal, car)
+    """RGBA half-float texture: u/U∞, v/U∞, w/U∞ and a validity mask, x fastest."""
+    grid, valid, u, _ = _sample_grid(internal, car, _tunnel_box(car))
     y = np.asarray(grid.points)[:, 1]
     # The case is a half model on y >= 0: mirror the lateral component about the symmetry plane.
     v_half = u[:, 1] / u_inf
     ux = np.where(valid, u[:, 0] / u_inf, 0.0)
     uy = np.where(valid, np.where(y >= 0, v_half, -v_half), 0.0)
     uz = np.where(valid, u[:, 2] / u_inf, 0.0)
-    texture = np.column_stack([ux, uy, uz, valid.astype(np.float32)]).astype("<f4")
+    texture = np.column_stack([ux, uy, uz, valid.astype(np.float32)]).astype("<f2")
     speed = np.linalg.norm(np.column_stack([ux, uy, uz]), axis=1)[valid]
     meta: dict[str, object] = {
-        "version": EXPORT_VERSION,
-        "format": "float32-le",
+        "version": VELOCITY_VERSION,
+        "format": "float16-le",
         "components": list(VELOCITY_COMPONENTS),
         "order": "x fastest, then y, then z; one RGBA texel per grid point",
         "dims": [int(v) for v in grid.dimensions],
@@ -264,7 +276,7 @@ def export_velocity(case: Path, cache_dir: Path | None = None) -> tuple[Path, Pa
     latest = _latest_time(case)
     if latest is None:
         raise FileNotFoundError(f"{case} has no solved time directory")
-    key = {"version": EXPORT_VERSION, "time": latest.name, "mtime": latest.stat().st_mtime}
+    key = {"version": VELOCITY_VERSION, "time": latest.name, "mtime": latest.stat().st_mtime}
     if (
         path.exists()
         and meta_path.exists()

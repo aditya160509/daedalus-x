@@ -17,7 +17,11 @@ export const DesignSummary = z.object({
 
 export type DesignSummary = z.infer<typeof DesignSummary>;
 
-export const listDesigns = () => request("/v1/designs", z.array(DesignSummary));
+/** Real cars first: the first design is every page's default, and it must not be a generated study. */
+export const listDesigns = async () =>
+  (await request("/v1/designs", z.array(DesignSummary))).toSorted(
+    (a, b) => +a.design_id.startsWith("oracle_") - +b.design_id.startsWith("oracle_"),
+  );
 
 export const designGlbUrl = (id: string) => `/api/v1/designs/${encodeURIComponent(id)}/display.glb`;
 

@@ -11,6 +11,6 @@ const store = createPersistedStore<string>({
 });
 
 export function useSelectedRun(): [string | null, (runId: string) => void] {
-  const runId = store.use();
+  const runId = store.useValue();
   return [runId || null, (next) => void store.write(next)];
 }

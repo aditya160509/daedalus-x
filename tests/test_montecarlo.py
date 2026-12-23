@@ -152,3 +152,46 @@ def test_gas_release_matches_analytic_constant_thrust_burn() -> None:
     expected_v = (0.5 / 0.008) * np.log(0.06 / 0.052)
     assert times[0] > 0.5
     assert v[0] == pytest.approx([expected_v, expected_v], rel=1e-8)
+
+
+@pytest.mark.parametrize("gas_kg", [0.0, 0.008])
+@pytest.mark.parametrize("tether_n", [0.0, 0.1])
+def test_default_step_matches_a_fine_reference(gas_kg: float, tether_n: float) -> None:
+    from daedalus.montecarlo import _integrate
+
+    kinked = ThrustCurve(
+        np.array([0.0, 0.0137, 0.05, 0.0533, 0.2111, 0.31]),
+        np.array([0.0, 22.0, 21.0, 6.0, 3.0, 0.0]),
+    )
+    rng = np.random.default_rng(0)
+    args = (
+        kinked,
+        rng.normal(1, 0.05, 30),
+        rng.uniform(0.05, 0.09, 30),
+        rng.uniform(5e-4, 4e-3, 30),
+        rng.uniform(0.005, 0.03, 30),
+        1.204,
+        20.0,
+        ModelLevel.M2,
+    )
+    fast, _ = _integrate(*args, gas_kg=gas_kg, tether_n=tether_n)
+    fine, _ = _integrate(*args, dt_s=1e-5, gas_kg=gas_kg, tether_n=tether_n)
+    np.testing.assert_allclose(fast, fine, atol=1e-5, rtol=0)
+
+
+def test_wheel_spin_matches_the_ode_solver_with_and_without_gas_loss() -> None:
+    from daedalus.montecarlo import _integrate
+
+    base = _car()
+    car = CarParams(
+        base.mass_kg, 20.0, base.thrust, base.cda_m2, base.crr, rotating_mass_kg=0.00565
+    )
+    still = Uncertainty(mass=0, cda=0, crr=0, thrust=0)
+    assert run(car, still, n=10).mean_s == pytest.approx(simulate(car).time_s, abs=5e-5)
+    # Gas so light it changes nothing must agree with the fixed-mass branch.
+    assert base.thrust is not None
+    one = np.ones(1)
+    args = (base.thrust, one, one * 0.05, one * 0.0015, one * 0.01, 1.204, 20.0, ModelLevel.M2)
+    fixed, _ = _integrate(*args, rotating_kg=0.00565)
+    gas, _ = _integrate(*args, rotating_kg=0.00565, gas_kg=1e-12)
+    assert gas[0] == pytest.approx(fixed[0], abs=1e-9)

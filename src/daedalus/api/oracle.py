@@ -11,27 +11,21 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from daedalus import contracts as c
-from daedalus import geometry, montecarlo, oracle, runs
+from daedalus import geometry, nominal, oracle, pointsplan, rivals, runs
 from daedalus.api._shared import safe_dir
 from daedalus.contracts import Provenance
-from daedalus.dynamics import ThrustCurve
 from daedalus.oracle_benchmark import BenchmarkSpec
 from daedalus.paths import data_root
 from daedalus.store import PROJECT_ID, EvidenceStore
 
 router = APIRouter(prefix="/v1/oracle", tags=["oracle"])
 
-# Nominal 8 g CO₂ cartridge curve (assumed) used only to turn CdA into a race time.
-THRUST = ThrustCurve(np.array([0.0, 0.02, 0.05, 0.3, 0.5]), np.array([0.0, 20.0, 8.0, 3.0, 0.0]))
-MASS_KG, CRR, RHO, TRACK_M = 0.050, 0.012, 1.204, 20.0
 MAP_N = 25
 
 
 def race_time(cda: np.ndarray) -> np.ndarray:
-    n = len(cda)
-    return montecarlo.race_times(
-        THRUST, np.ones(n), np.full(n, MASS_KG), cda, np.full(n, CRR), RHO, TRACK_M
-    )
+    """Race time of the nominal car at each drag area."""
+    return pointsplan.nominal_times(cda, pointsplan.no_noise(len(cda)))
 
 
 def _benchmark() -> dict[str, list[float]] | None:
@@ -138,14 +132,13 @@ def pareto_front() -> dict[str, object]:
             )
         ],
         "robust_index": best,
-        "race_spread": ROBUST_SPREAD,
+        "race_spread": nominal.RUN_SPREAD,
         "provenance": "predicted",
     }
 
 
-# Declared 1-sigma race-day spreads (assumed until calibrated): cartridge, rolling, mass.
-ROBUST_SPREAD = {"thrust_scale": 0.03, "crr": 0.002, "mass_kg": 0.0005}
 ROBUST_N = 400
+POINTS_FIELDS = 4  # sampled rival fields, so one lucky draw does not set the picks
 
 
 def robust_times(cda: np.ndarray, cda_sd: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
@@ -153,16 +146,108 @@ def robust_times(cda: np.ndarray, cda_sd: np.ndarray) -> tuple[np.ndarray, np.nd
     rng = np.random.default_rng(7)
     n, k = len(cda), ROBUST_N
     c = np.clip(np.repeat(cda, k) + rng.standard_normal(n * k) * np.repeat(cda_sd, k), 1e-5, None)
-    times = montecarlo.race_times(
-        THRUST,
-        1 + rng.standard_normal(n * k) * ROBUST_SPREAD["thrust_scale"],
-        MASS_KG + rng.standard_normal(n * k) * ROBUST_SPREAD["mass_kg"],
-        c,
-        np.clip(CRR + rng.standard_normal(n * k) * ROBUST_SPREAD["crr"], 0.0, None),
-        RHO,
-        TRACK_M,
-    ).reshape(n, k)
+    times = pointsplan.nominal_times(c, pointsplan.run_noise(n * k, rng)).reshape(n, k)
     return np.nanpercentile(times, 50, axis=1), np.nanpercentile(times, 90, axis=1)
+
+
+class PointsRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+
+    candidates: int = Field(default=200, ge=10, le=400)
+    rival_count: int = Field(default=rivals.DEFAULT_RIVALS, ge=3, le=500)
+    reaction_mean_s: float = Field(default=nominal.REACTION_MEAN_S, ge=0, le=2)
+    reaction_sd_s: float = Field(default=nominal.REACTION_SD_S, ge=0, le=1)
+    manufacturing_sigma_mm: float = Field(default=nominal.MANUFACTURING_SIGMA_MM, gt=0, le=10)
+    body_density_kg_m3: float | None = Field(
+        default=None, gt=0, le=2000, description="weighed block density; mass is fixed without it"
+    )
+    seed: int = Field(default=0, ge=0)
+
+
+def _pick(pick: pointsplan.Pick) -> dict[str, object]:
+    names = [v.name for v in oracle.VARIABLES]
+    values = oracle.to_physical(np.array(pick.unit)).tolist()
+    return {
+        "id": f"design-{pick.index + 1}",
+        "params": dict(zip(names, values, strict=True)),
+        **{key: value for key, value in vars(pick).items() if key != "index"},
+    }
+
+
+def _decision(plan: pointsplan.Plan) -> dict[str, object]:
+    gain = plan.gain
+    drag, chosen = (f"design-{p.index + 1}" for p in (plan.lowest_drag, plan.recommended))
+    if gain.same_design:
+        text = f"Lowest drag and most expected points both pick {drag}, so there is no trade-off."
+    else:
+        text = (
+            f"Lowest drag picks {drag}, we picked {chosen}, worth {gain.points:+.1f} points "
+            f"(95% interval {gain.low95:+.1f} to {gain.high95:+.1f})."
+        )
+        if not gain.distinguishable:
+            text += " The interval includes zero, so the two designs cannot be told apart yet."
+    return {
+        "lowest_drag_id": drag,
+        "picked_id": chosen,
+        **vars(gain),
+        "distinguishable": gain.distinguishable,
+        "summary": text,
+    }
+
+
+@router.post("/points")
+def points_aware(req: PointsRequest) -> dict[str, object]:
+    """Pick by expected racing points, and say what that is worth against lowest drag."""
+    obs = oracle.Campaign(data_root()).load()
+    gp = oracle.GP(np.array([o.params for o in obs]), np.array([o.cda_m2 for o in obs]))
+    # The study bounds keep half of the unit cube, so draw enough to fill the request.
+    pool = oracle.candidates(4 * req.candidates, seed=req.seed)
+    units = pool[oracle.study_feasible(pool)][: req.candidates]
+    try:
+        plan = pointsplan.plan(
+            gp,
+            units,
+            [rivals.sample_field(req.rival_count, req.seed + k) for k in range(POINTS_FIELDS)],
+            reaction_mean_s=req.reaction_mean_s,
+            reaction_sd_s=req.reaction_sd_s,
+            sigma_mm=req.manufacturing_sigma_mm,
+            density_kg_m3=req.body_density_kg_m3,
+            seed=req.seed,
+        )
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    synthetic = sum(o.provenance == Provenance.SYNTHETIC for o in obs)
+    return {
+        "fastest": _pick(plan.fastest),
+        "safest": _pick(plan.safest),
+        "recommended": _pick(plan.recommended),
+        "lowest_drag": _pick(plan.lowest_drag),
+        "decision": _decision(plan),
+        "candidates": len(units),
+        "observations": {"total": len(obs), "synthetic": synthetic},
+        "field": rivals.WORLD_FINALS_2026,
+        "provenance": "synthetic" if synthetic else "predicted",
+        "assumptions": [
+            f"{synthetic} of {len(obs)} drag-area observations are synthetic stand-ins, not CFD or "
+            "tunnel results, so the picks show the method, not a design to build."
+            if synthetic
+            else "Drag areas come from the campaign's non-synthetic observations.",
+            f"Mass uses the study shape's volume at {req.body_density_kg_m3:g} kg/m³ around the "
+            "nominal mass, never below the 50 g minimum."
+            if req.body_density_kg_m3
+            else "Mass is held at nominal for every design because the body density is not known. "
+            "The variables do change body volume, so give body_density_kg_m3 to include it.",
+            "Rule risk covers the rear-wing chord only, the one rule the variables move close to "
+            f"its limits, at an assumed manufacturing sigma of {req.manufacturing_sigma_mm:g} mm. "
+            "The other rules need the built CAD.",
+            "Expected penalties are subtracted from the points and their percentiles alike.",
+            "The points interval covers drag-area uncertainty and the sampled rival field; the "
+            "thrust, mass, friction and scoring assumptions are not part of it.",
+            "Safest means the highest average over the worst tenth of outcomes.",
+            *nominal.ASSUMPTIONS,
+            *rivals.ASSUMPTIONS,
+        ],
+    }
 
 
 @router.post("/observations")

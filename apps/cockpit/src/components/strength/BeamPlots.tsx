@@ -12,16 +12,19 @@ import { type BeamResult } from "@/lib/api/analysis";
 
 echarts.use([ToolboxComponent]);
 
-/** Solver nodal values, without visual displacement magnification or inferred CAD geometry. */
+/** Values straight from the solver; the bend is not exaggerated. */
 export function BeamPlots({ data }: { data: BeamResult }) {
   const host = useECharts(() => {
     const t = chartTheme();
+    const left = { color: t.muted, fontSize: 12, align: "left", padding: [0, 0, 0, -32] };
     const axis = {
       type: "value",
       ...chartAxis(t),
       min: 0,
       max: data.x_mm.at(-1),
-      name: "position (mm)",
+      name: "Distance from the fixed end, mm",
+      nameLocation: "middle",
+      nameGap: 26,
     };
     return {
       animation: false,
@@ -29,20 +32,27 @@ export function BeamPlots({ data }: { data: BeamResult }) {
       axisPointer: { link: [{ xAxisIndex: "all" }] },
       toolbox: { feature: { saveAsImage: { type: "png", name: "beam-deflection-stress" } } },
       grid: [
-        { left: 62, right: 26, top: 36, height: "31%" },
-        { left: 62, right: 26, top: "59%", height: "30%" },
+        { left: 40, right: 12, top: 28, height: "32%" },
+        { left: 40, right: 12, top: "57%", height: "30%" },
       ],
       xAxis: [
-        { ...axis, gridIndex: 0 },
+        { ...axis, gridIndex: 0, name: "" },
         { ...axis, gridIndex: 1 },
       ],
       yAxis: [
-        { type: "value", ...chartAxis(t), gridIndex: 0, name: "deflection (mm)" },
-        { type: "value", ...chartAxis(t), gridIndex: 1, name: "bending stress (MPa)", min: 0 },
+        { type: "value", ...chartAxis(t), gridIndex: 0, name: "Bend, mm", nameTextStyle: left },
+        {
+          type: "value",
+          ...chartAxis(t),
+          gridIndex: 1,
+          name: "Stress, MPa",
+          nameTextStyle: left,
+          min: 0,
+        },
       ],
       series: [
         {
-          name: "Deflection (mm)",
+          name: "Bend, mm",
           type: "line",
           showSymbol: false,
           data: data.x_mm.map((x, i) => [x, data.deflection_mm[i]]),
@@ -50,7 +60,7 @@ export function BeamPlots({ data }: { data: BeamResult }) {
           itemStyle: { color: t.brand },
         },
         {
-          name: "Bending stress (MPa)",
+          name: "Stress, MPa",
           type: "line",
           showSymbol: false,
           xAxisIndex: 1,
@@ -62,7 +72,7 @@ export function BeamPlots({ data }: { data: BeamResult }) {
             silent: true,
             symbol: "none",
             lineStyle: { color: t.risk, type: "dashed" },
-            label: { formatter: "estimated strength", position: "insideEndTop", color: t.muted },
+            label: { formatter: "gives way here", position: "insideEndTop", color: t.muted },
             data: [{ yAxis: data.strength_mpa }],
           },
         },
@@ -70,19 +80,11 @@ export function BeamPlots({ data }: { data: BeamResult }) {
     };
   }, [data]);
   return (
-    <figure className="min-w-0 rounded-lg border p-2">
-      <div
-        ref={host}
-        className="h-96 w-full"
-        role="img"
-        aria-label="Beam deflection and absolute bending stress along the modelled span"
-      />
-      <figcaption className="px-2 pb-1 text-xs text-muted-foreground">
-        Estimated Euler–Bernoulli beam response from the entered section and loads. Stress is the
-        outer-fibre bending magnitude; the dashed line is handbook material strength. This omits
-        joints, shear failure, print anisotropy and 3D stress concentrations. No physical load test
-        or uncertainty interval has been supplied.
-      </figcaption>
-    </figure>
+    <div
+      ref={host}
+      className="h-80 w-full"
+      role="img"
+      aria-label="How far the part bends and how hard it is stressed along its length"
+    />
   );
 }

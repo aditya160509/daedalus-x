@@ -3,13 +3,18 @@ import type { NextConfig } from "next";
 
 const API_ORIGIN = process.env.DAEDALUS_API_ORIGIN ?? "http://127.0.0.1:8000";
 
+// `next build` writes plain files to out/, which the Python API serves without Node.
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   reactCompiler: true,
   outputFileTracingRoot: path.join(__dirname),
-  async rewrites() {
-    return [{ source: "/api/:path*", destination: `${API_ORIGIN}/:path*` }];
-  },
+  ...(process.env.NODE_ENV === "production"
+    ? { output: "export", trailingSlash: true }
+    : {
+        async rewrites() {
+          return [{ source: "/api/:path*", destination: `${API_ORIGIN}/:path*` }];
+        },
+      }),
 };
 
 export default nextConfig;

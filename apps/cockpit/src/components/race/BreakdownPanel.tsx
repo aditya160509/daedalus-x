@@ -1,15 +1,14 @@
 "use client";
 
-import { EmptyState, Metric, Panel, ProvenanceBadge, Skeleton } from "@/components/ui/primitives";
-import { chartAxis, chartTheme, chartTooltip, useECharts } from "@/components/charts/useECharts";
+import { Panel, ProvenanceBadge, Skeleton } from "@/components/ui/primitives";
+import { Stat, StatRow } from "@/components/ui/stat";
 import { Input } from "@/components/ui/input";
 import { type RaceBreakdown } from "@/lib/api/analysis";
 import { cn } from "@/lib/utils";
-import { Timer } from "lucide-react";
 
 const INPUT_LABEL: Record<string, string> = {
   mass: "Mass",
-  cda: "Drag area (CdA)",
+  cda: "Drag area",
   crr: "Rolling resistance",
   thrust: "Thrust",
   rho: "Air density",
@@ -17,52 +16,27 @@ const INPUT_LABEL: Record<string, string> = {
 
 const ms = (v: number) => `${v > 0 ? "+" : ""}${v.toFixed(1)}`;
 
-function TimeBudgetChart({ carMs, reactionMs }: { carMs: number; reactionMs: number | null }) {
-  const host = useECharts(() => {
-    const t = chartTheme();
-    return {
-      animation: false,
-      grid: { left: 50, right: 18, top: 25, bottom: 30 },
-      tooltip: {
-        ...chartTooltip(t),
-        trigger: "axis",
-        valueFormatter: (v: number) => `${v.toFixed(1)} ms`,
-      },
-      xAxis: { ...chartAxis(t), type: "value", name: "ms" },
-      yAxis: { ...chartAxis(t), type: "category", data: ["Time"] },
-      series: [
-        {
-          type: "bar",
-          name: "Predicted car time",
-          stack: "time",
-          data: [carMs],
-          itemStyle: { color: t.brand },
-        },
-        ...(reactionMs == null
-          ? []
-          : [
-              {
-                type: "bar",
-                name: "Measured reaction",
-                stack: "time",
-                data: [reactionMs],
-                itemStyle: { color: t.risk },
-              },
-            ]),
-      ],
-    };
-  }, [carMs, reactionMs]);
+/** Horizontal share bar with its number, for a short ranked list. */
+function Loss({ label, value, max }: { label: string; value: number; max: number }) {
   return (
-    <div
-      ref={host}
-      className="h-24 w-full"
-      role="img"
-      aria-label="Predicted car time stacked with entered measured reaction"
-    />
+    <div className="grid grid-cols-[8rem_1fr_4.5rem] items-center gap-3 text-sm">
+      <dt>{label}</dt>
+      <dd className="contents">
+        <span className="h-1.5 rounded-full bg-secondary" aria-hidden>
+          <span
+            className="block h-full rounded-full bg-brand"
+            style={{ width: `${(Math.max(0, value) / max) * 100}%` }}
+          />
+        </span>
+        <span className="text-right">
+          {value.toFixed(0)} <span className="text-xs text-muted-foreground">ms</span>
+        </span>
+      </dd>
+    </div>
   );
 }
 
-/** ORDER 4 (C19-C21): where the race time goes, what moves it, and what each unit is worth. */
+/** Where the race time goes, what moves it, and what each unit of change is worth. */
 export function BreakdownPanel({
   data,
   error,
@@ -78,16 +52,16 @@ export function BreakdownPanel({
 }) {
   if (error) {
     return (
-      <Panel title="Race-time breakdown">
-        <EmptyState icon={<Timer className="size-5" />} title="Breakdown unavailable">
+      <Panel title="Where does the time go?">
+        <p role="alert" className="p-4 text-sm text-destructive">
           {error.message}
-        </EmptyState>
+        </p>
       </Panel>
     );
   }
   if (!data) {
     return (
-      <Panel title="Race-time breakdown">
+      <Panel title="Where does the time go?">
         <Skeleton className="m-4 h-48" />
       </Panel>
     );
@@ -98,103 +72,122 @@ export function BreakdownPanel({
     1e-9,
   );
   const x = data.exchange_rates;
-  const combinedMs = b.car_time_ms + (reactionMs ?? 0);
+  const losses = [
+    { label: "Air drag", value: b.drag_ms },
+    { label: "Mass over 50 g", value: b.mass_above_minimum_ms },
+    { label: "Rolling", value: b.rolling_ms },
+  ].toSorted((p, q) => q.value - p.value);
   return (
-    <div className="flex flex-col gap-3">
+    <div className="grid gap-3 xl:grid-cols-2">
       <Panel
-        title="Race-time budget"
-        description="Predicted car time plus the reaction measured at the start gate."
-        bodyClassName="space-y-3 p-4"
+        title="Where does the time go?"
+        description="Each loss is switched off on its own and the race is run again. They overlap, so they do not add up."
+        actions={<ProvenanceBadge value="predicted" />}
+        bodyClassName="space-y-7 p-4 pt-3"
       >
-        <label htmlFor="budget-reaction" className="flex max-w-64 flex-col gap-1 text-xs">
-          Measured gate reaction (ms)
-          <Input
-            id="budget-reaction"
-            type="number"
-            min={0}
-            step="any"
-            value={reactionInput}
-            onChange={(event) => onReactionInput(event.target.value)}
-          />
-        </label>
-        <TimeBudgetChart carMs={b.car_time_ms} reactionMs={reactionMs} />
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-          <Metric
-            label="Car time"
-            value={b.car_time_ms.toFixed(1)}
-            unit="ms"
-            provenance="predicted"
-          />
-          <Metric
-            label="Gate reaction"
-            value={reactionMs?.toFixed(1) ?? "—"}
-            provenance={reactionMs == null ? undefined : "measured"}
-            unit="ms"
+        <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
+          <Stat
+            size="lg"
+            label={reactionMs == null ? "Car time" : "Car and driver"}
+            value={((b.car_time_ms + (reactionMs ?? 0)) / 1000).toFixed(3)}
+            unit="s"
             hint={
               reactionMs == null
-                ? "Enter a measured reaction to include it"
-                : "Entered gate measurement"
+                ? "Without the driver's reaction"
+                : `${(b.car_time_ms / 1000).toFixed(3)} s car, ${(reactionMs / 1000).toFixed(3)} s reaction`
             }
           />
-          <Metric
-            label="Combined time"
-            value={reactionMs == null ? "—" : combinedMs.toFixed(1)}
-            unit="ms"
-          />
+          <label htmlFor="budget-reaction" className="grid w-40 gap-1.5 text-xs text-text-2">
+            Measured reaction, ms
+            <Input
+              id="budget-reaction"
+              type="number"
+              min={0}
+              step="any"
+              placeholder="Optional"
+              value={reactionInput}
+              onChange={(event) => onReactionInput(event.target.value)}
+            />
+          </label>
         </div>
+        <dl className="space-y-3">
+          {losses.map((loss) => (
+            <Loss key={loss.label} {...loss} max={Math.max(losses[0].value, 1e-9)} />
+          ))}
+        </dl>
       </Panel>
       <Panel
-        title="Where the time goes"
-        description="Each loss is switched off independently. These effects are not additive."
+        title="What moves the time most?"
+        description="Race time when each input is 10% lower or 10% higher."
         actions={<ProvenanceBadge value="predicted" />}
-        bodyClassName="grid grid-cols-2 gap-3 p-4 md:grid-cols-4"
+        bodyClassName="p-4 pt-3"
       >
-        <Metric label="Car time" value={b.car_time_ms.toFixed(0)} unit="ms" />
-        <Metric label="Drag" value={b.drag_ms.toFixed(1)} unit="ms" />
-        <Metric label="Rolling" value={b.rolling_ms.toFixed(1)} unit="ms" />
-        <Metric
-          label="Mass above 50 g"
-          value={b.mass_above_minimum_ms.toFixed(1)}
-          unit="ms"
-          hint="India NF T3.6 minimum 50.0 g"
-        />
+        <table className="w-full text-sm">
+          <thead className="text-xs text-muted-foreground">
+            <tr>
+              <th scope="col" className="w-32 pb-2 text-left font-normal">
+                Input
+              </th>
+              <th scope="col" className="pb-2 font-normal">
+                <span className="sr-only">Effect on race time, </span>
+                <span className="flex justify-between">
+                  <span>faster</span>
+                  <span>slower</span>
+                </span>
+              </th>
+              <th scope="col" className="w-20 pb-2 text-right font-normal">
+                10% less
+              </th>
+              <th scope="col" className="w-20 pb-2 text-right font-normal">
+                10% more
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {data.tornado.map((r) => (
+              <tr key={r.input} className="border-t border-border">
+                <th scope="row" className="py-2.5 text-left font-normal">
+                  {INPUT_LABEL[r.input] ?? r.input}
+                </th>
+                <td className="py-2.5" aria-hidden>
+                  <span className="relative block h-2 rounded-full bg-secondary">
+                    {[r.low_ms, r.high_ms].map((v, side) => (
+                      <span
+                        key={side === 0 ? "low" : "high"}
+                        className={cn(
+                          "absolute top-0 h-full",
+                          v > 0 ? "rounded-r-full bg-risk" : "rounded-l-full bg-ok",
+                        )}
+                        style={{
+                          left: v < 0 ? `${50 - (Math.abs(v) / widest) * 50}%` : "50%",
+                          width: `${(Math.abs(v) / widest) * 50}%`,
+                        }}
+                      />
+                    ))}
+                  </span>
+                </td>
+                <td className="py-2.5 text-right">{ms(r.low_ms)}</td>
+                <td className="py-2.5 text-right">
+                  {ms(r.high_ms)} <span className="text-xs text-muted-foreground">ms</span>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </Panel>
       <Panel
-        title="What moves the time (±10%)"
-        description="Change in race time when each input moves 10% down (left) or up (right)."
-        bodyClassName="flex flex-col gap-2 p-4"
+        title="What is each change worth?"
+        description="For small changes around this car. Handy for the verbal presentation."
+        actions={<ProvenanceBadge value="predicted" />}
+        className="xl:col-span-2"
+        bodyClassName="p-4 pt-3"
       >
-        {data.tornado.map((r) => (
-          <div key={r.input} className="grid grid-cols-[9rem_1fr_7rem] items-center gap-2 text-xs">
-            <span>{INPUT_LABEL[r.input] ?? r.input}</span>
-            <span className="relative h-3 rounded-sm bg-muted" aria-hidden>
-              {[r.low_ms, r.high_ms].map((v, side) => (
-                <span
-                  key={side === 0 ? "low" : "high"}
-                  className={cn("absolute top-0 h-full", v > 0 ? "bg-risk" : "bg-ok")}
-                  style={{
-                    left: v < 0 ? `${50 - (Math.abs(v) / widest) * 50}%` : "50%",
-                    width: `${(Math.abs(v) / widest) * 50}%`,
-                  }}
-                />
-              ))}
-              <span className="absolute top-0 left-1/2 h-full w-px bg-line-strong" />
-            </span>
-            <span className="tabular text-right font-mono text-muted-foreground">
-              {ms(r.low_ms)} / {ms(r.high_ms)} ms
-            </span>
-          </div>
-        ))}
-      </Panel>
-      <Panel
-        title="What each change is worth"
-        description="For the verbal presentation: milliseconds per unit of design change."
-        bodyClassName="grid grid-cols-2 gap-3 p-4 md:grid-cols-4"
-      >
-        <Metric label="Per gram" value={ms(x.ms_per_gram)} unit="ms" />
-        <Metric label="Per cm² of CdA" value={ms(x.ms_per_cm2_cda)} unit="ms" />
-        <Metric label="Per 0.001 Crr" value={ms(x.ms_per_0p001_crr)} unit="ms" />
-        <Metric label="Per 1% thrust" value={ms(x.ms_per_percent_thrust)} unit="ms" />
+        <StatRow>
+          <Stat label="1 g more" value={ms(x.ms_per_gram)} unit="ms" />
+          <Stat label="1 cm² more drag area" value={ms(x.ms_per_cm2_cda)} unit="ms" />
+          <Stat label="0.001 more rolling" value={ms(x.ms_per_0p001_crr)} unit="ms" />
+          <Stat label="1% more thrust" value={ms(x.ms_per_percent_thrust)} unit="ms" />
+        </StatRow>
       </Panel>
     </div>
   );

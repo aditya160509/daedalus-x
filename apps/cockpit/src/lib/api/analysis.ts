@@ -67,6 +67,7 @@ export const compareRaceDesigns = (
         thrust: { t_s: race.thrust.t_s, force_n: race.thrust.force_n },
         crr: race.crr,
         tether_force_n: race.tether_force_n,
+        rotating_mass_kg: race.rotating_mass_kg,
         rho_kg_m3: race.rho_kg_m3,
       }),
     },
@@ -82,6 +83,7 @@ export const getRaceBreakdown = (race: RaceSimulationRequest, reactionS: number)
       cda_m2: race.cda_m2,
       crr: race.crr,
       tether_force_n: race.tether_force_n,
+      rotating_mass_kg: race.rotating_mass_kg,
       rho_kg_m3: race.rho_kg_m3,
       reaction_s: reactionS,
     }),
@@ -159,10 +161,12 @@ export interface RacingPointsRequest {
   car_time_s: number[];
   reaction_mean_s: number;
   reaction_sd_s: number;
-  other_best_total_s: number[];
-  other_best_car_s: number[];
-  round_opponents_s: number[][];
-  field_source: "measured" | "estimated" | "synthetic";
+  /** Either the published field or all four explicit rival inputs, never both. */
+  field?: "world_finals_2026";
+  other_best_total_s?: number[];
+  other_best_car_s?: number[];
+  round_opponents_s?: number[][];
+  field_source?: "measured" | "estimated" | "synthetic";
   reaction_races: number;
   dnf_probability: number;
   performance_compliant: boolean;
@@ -174,6 +178,18 @@ export const racingPoints = (req: RacingPointsRequest) =>
     method: "POST",
     body: JSON.stringify(req),
   });
+
+const PublishedField = z.object({
+  event: z.string(),
+  teams: z.number(),
+  best_total_s: z.array(z.object({ rank: z.number(), time_s: z.number() })),
+  best_car_s: z.array(z.object({ quantile: z.number(), time_s: z.number() })),
+  source_url: z.url({ protocol: /^https$/ }),
+  date_read: z.string(),
+  caveat: z.string(),
+});
+
+export const getPublishedField = () => request("/v1/analysis/field", PublishedField);
 
 const BeamMaterial = z.object({
   name: z.string(),

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Panel } from "@/components/ui/primitives";
+import { Stat, StatRow } from "@/components/ui/stat";
 import { reactionStats, recordReaction, useReactionHistory } from "@/lib/reactionHistory";
 import { ReactionHistory } from "./ReactionHistory";
 import { cn } from "@/lib/utils";
@@ -93,46 +93,40 @@ export function ReactionTrainer() {
   const avg = stats.mean === null ? null : Math.round(stats.mean);
 
   return (
-    <Panel
-      title="Reaction start"
-      actions={<span className="text-[11px] text-muted-foreground">R</span>}
-      bodyClassName="p-4"
-    >
+    <div className="space-y-5">
       <button
         type="button"
         onClick={react}
         aria-label="Reaction start: press to start, press again when the lights go out"
-        className="flex w-full items-center justify-center gap-2 rounded-lg bg-black/40 py-3 outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+        className="flex w-full items-center justify-center gap-3 rounded-xl bg-black/50 py-7 outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         {[1, 2, 3, 4, 5].map((i) => (
           <span
             key={i}
             className={cn(
-              "size-6 rounded-full border border-white/10 transition-colors duration-75",
-              lit >= i ? "bg-red-600" : "bg-white/5",
+              "size-10 rounded-full transition-colors duration-75",
+              lit >= i ? "bg-red-600" : "bg-white/8",
             )}
           />
         ))}
       </button>
-      <div className="mt-3 flex items-baseline justify-between font-mono">
-        <span
-          className={cn("tabular text-[28px] leading-none", phase === "jump" && "text-destructive")}
-        >
-          {phase === "jump" ? "JUMP" : phase === "go" ? "GO" : last != null ? last : "—"}
-          {phase === "done" && <span className="ml-1 text-sm text-muted-foreground">ms</span>}
-        </span>
-        <span className="text-right text-[11px] text-muted-foreground">
-          best <span className="text-foreground">{best ?? "—"}</span> · avg{" "}
-          <span className="text-foreground">{avg ?? "—"}</span>
-        </span>
-      </div>
+      <StatRow>
+        <Stat
+          size="lg"
+          label={phase === "lights" ? "Wait for the lights to go out" : "Your reaction"}
+          value={phase === "jump" ? "Too soon" : phase === "go" ? "Go" : (last ?? "—")}
+          unit={phase === "done" ? "ms" : undefined}
+          tone={phase === "jump" ? "danger" : phase === "go" ? "ok" : "default"}
+        />
+        <Stat label="Best" value={best ?? "—"} unit={best == null ? undefined : "ms"} />
+        <Stat label="Average" value={avg ?? "—"} unit={avg == null ? undefined : "ms"} />
+      </StatRow>
       {storageError && (
-        <p role="status" className="mt-3 text-xs text-risk">
-          Browser storage is unavailable; results remain in this session. Export them before
-          leaving.
+        <p role="status" className="text-xs text-risk">
+          This browser cannot save results. Export them before you leave.
         </p>
       )}
       <ReactionHistory attempts={attempts} />
-    </Panel>
+    </div>
   );
 }

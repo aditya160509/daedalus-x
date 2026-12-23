@@ -24,7 +24,10 @@ from daedalus.race_models import (
     TrajectoryBand as TrajectoryBandResponse,
 )
 
-BURN_DT_S = 5e-5  # RK4 step during the thrust phase; error < 1e-6 s on race time
+# RK4 step during the thrust phase. Against a 1e-5 s reference the race-time error stays below
+# 0.01 ms for curves whose knots are at least one step apart; a near-vertical jump in thrust can
+# reach 0.4 ms. Both are far below the run-to-run spread.
+BURN_DT_S = 5e-4
 BAND_POINTS = 200  # common time grid for the v(t) percentile fan
 HISTOGRAM_BINS = 40
 FloatArray = NDArray[np.float64]
@@ -121,6 +124,7 @@ def run(
         model,
         gas_kg=gas,
         tether_n=tether_force,
+        rotating_kg=car.rotating_mass_kg,
     )
 
     ok = np.isfinite(times)
@@ -160,6 +164,7 @@ def run(
             t,
             gas_kg=gas,
             tether_n=tether_force,
+            rotating_kg=car.rotating_mass_kg,
         )
         if trajectory_band
         else None
@@ -190,6 +195,7 @@ def _velocity_band(
     *,
     gas_kg: float,
     tether_n: FloatArray,
+    rotating_kg: float,
 ) -> TrajectoryBand:
     """v(t) percentiles across samples on a common grid from 0 to the slowest finish.
 
@@ -211,6 +217,7 @@ def _velocity_band(
         grid,
         gas_kg=gas_kg,
         tether_n=tether_n,
+        rotating_kg=rotating_kg,
     )
     p5, p50, p95 = np.percentile(velocities, [5, 50, 95], axis=0)
     return TrajectoryBand(time_s=grid, p5=p5, p50=p50, p95=p95)
@@ -227,7 +234,8 @@ def race_times(
     model: ModelLevel = ModelLevel.M2,
     dt_s: float = BURN_DT_S,
     *,
-    tether_n: float = 0.0,
+    tether_n: float | FloatArray = 0.0,
+    rotating_kg: float | FloatArray = 0.0,
 ) -> FloatArray:
     """Race time for every sample at once; NaN for a non-finish.
 
@@ -239,7 +247,17 @@ def race_times(
     are measured in milliseconds) to make thousands of bootstrap refits affordable.
     """
     times, _ = _integrate(
-        thrust, thrust_scale, mass, cda, crr, rho, track_m, model, dt_s=dt_s, tether_n=tether_n
+        thrust,
+        thrust_scale,
+        mass,
+        cda,
+        crr,
+        rho,
+        track_m,
+        model,
+        dt_s=dt_s,
+        tether_n=tether_n,
+        rotating_kg=rotating_kg,
     )
     return times
 
@@ -258,6 +276,7 @@ def _integrate(
     *,
     gas_kg: float = 0.0,
     tether_n: float | FloatArray = 0.0,
+    rotating_kg: float | FloatArray = 0.0,
 ) -> tuple[FloatArray, FloatArray]:
     losses = model is ModelLevel.M2
     drag = 0.5 * rho * cda if losses else np.zeros_like(mass)
@@ -279,12 +298,15 @@ def _integrate(
         if impulse[-1] > 0:
             released[1:] = gas_kg * (impulse / impulse[-1])
     dry_mass = mass - released[-1]
-    coast_a = drag / dry_mass
-    coast_b = b + tether / dry_mass
+    # Forces act on total inertia; weight, and so rolling resistance, only on the real mass.
+    dry_inertia = dry_mass + rotating_kg
+    coast_a = drag / dry_inertia
+    coast_b = b * (dry_mass / dry_inertia) + tether / dry_inertia
     fixed_mass = not gas_kg
-    per_mass = thrust_scale / mass
-    fixed_drag = drag / mass
-    fixed_resistance = b + tether / mass
+    inertia = mass + rotating_kg
+    per_mass = thrust_scale / inertia
+    fixed_drag = drag / inertia
+    fixed_resistance = b * (mass / inertia) + tether / inertia
 
     if record_times is None:
         record_times = np.zeros(0)
@@ -295,17 +317,13 @@ def _integrate(
     in_burn = record_times <= t_end
 
     def accel(k: int, v_: FloatArray) -> FloatArray:
-        rolling = v_ > 0
         if fixed_mass:
-            acc = (
-                thrust_grid[k] * per_mass
-                - fixed_drag * v_ * v_
-                - np.where(rolling, fixed_resistance, 0.0)
-            )
+            acc = thrust_grid[k] * per_mass - fixed_drag * v_ * v_ - fixed_resistance
         else:
             acc = (
-                thrust_grid[k] * thrust_scale - drag * v_ * v_ - np.where(rolling, tether, 0.0)
-            ) / (mass - released[k]) - np.where(rolling, b, 0.0)
+                thrust_grid[k] * thrust_scale - drag * v_ * v_ - tether - b * (mass - released[k])
+            ) / (inertia - released[k])
+        # Resistance holds a car at rest but never pushes it backwards.
         return np.where((v_ <= 0) & (acc < 0), 0.0, acc)
 
     track = np.broadcast_to(np.asarray(track_m, dtype=np.float64), x.shape)  # per sample
@@ -323,7 +341,7 @@ def _integrate(
         v_new = np.maximum(v + h / 6 * (k1v + 2 * k2v + 2 * k3v + k4v), 0.0)
         crossed = np.isnan(t_fin) & (x_new >= track)
         if crossed.any():
-            # Cubic Hermite would be marginally better; linear is < 1e-9 s at this step.
+            # Cubic Hermite would be marginally better; linear is < 1e-7 s at this step.
             frac_finish = (track[crossed] - x[crossed]) / (x_new[crossed] - x[crossed])
             t_fin[crossed] = t + frac_finish * h
         if record_times.size:

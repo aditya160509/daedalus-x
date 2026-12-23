@@ -119,6 +119,13 @@ export function timeAtDistance(
   return times[lo] + f * (times[hi] - times[lo]);
 }
 
+/** When a run crosses the line. The solver's last sample can sit a rounding error short of it. */
+export function finishTime(trace: DistanceTrace, trackM: number): number | null {
+  const last = trace.position.at(-1);
+  if (last === undefined || last < trackM - 1e-3) return null;
+  return timeAtDistance(Math.min(trackM, last), trace.time, trace.position);
+}
+
 /** Ghost time minus primary time at evenly spaced distances up to the shorter run. */
 export function deltaTimeCurve(
   primary: DistanceTrace,

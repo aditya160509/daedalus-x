@@ -38,5 +38,5 @@ export function updateSettings(patch: Partial<Settings>) {
 }
 
 export function useSettings(): Settings {
-  return store.use();
+  return store.useValue();
 }

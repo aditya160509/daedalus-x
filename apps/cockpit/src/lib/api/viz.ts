@@ -90,7 +90,7 @@ export const vizBinUrl = (runId: string) => `/api/v1/cfd/runs/${encodeURICompone
 
 export const VelocityMeta = z.object({
   version: z.number(),
-  format: z.literal("float32-le"),
+  format: z.literal("float16-le"),
   components: z.tuple([
     z.literal("u_over_uinf"),
     z.literal("v_over_uinf"),

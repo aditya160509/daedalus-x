@@ -191,6 +191,9 @@ def test_seal_then_score_prediction(client: TestClient, tmp_path: Path) -> None:
     )
     assert scored.status_code == 200
     assert scored.json()["inside_interval"] is True
+    assert scored.json()["recorded"] is True
+    league = client.get("/v1/evidence/league").json()
+    assert league["status"] == "scored" and league["inside_share"] == 1.0
 
     listing = client.get("/v1/predictions").json()
     assert {p["prediction_id"] for p in listing} == {pred["prediction_id"]}

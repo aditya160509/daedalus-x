@@ -1,6 +1,10 @@
 "use client";
 
-import { ChevronDown, ChevronUp, GripVertical } from "lucide-react";
+import {
+  CaretDown as ChevronDown,
+  CaretUp as ChevronUp,
+  DotsSixVertical as GripVertical,
+} from "@phosphor-icons/react";
 import { useState } from "react";
 import type { TelemetryTrack } from "@/components/charts/TelemetryChart";
 import { cn } from "@/lib/utils";
@@ -54,8 +58,7 @@ export function ChannelPicker({
   };
 
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t px-3 py-2">
-      <span className="text-[10px] tracking-wide text-muted-foreground uppercase">Channels</span>
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-2 py-2">
       <ul className="flex flex-wrap items-center gap-1.5" aria-label="Telemetry channels">
         {ordered.map((track, index) => {
           const on = visible[track.id] ?? true;
@@ -77,18 +80,18 @@ export function ChannelPicker({
               }}
               onDrop={() => drop(track.id)}
               className={cn(
-                "flex items-center gap-1 rounded-md border bg-secondary/40 py-0.5 pr-1 pl-1.5",
-                overId === track.id && dragId !== track.id && "border-brand/60",
+                "flex h-8 items-center gap-1.5 rounded-lg bg-secondary pr-1 pl-2",
+                overId === track.id && dragId !== track.id && "ring-2 ring-ring",
                 dragId === track.id && "opacity-50",
               )}
             >
               <GripVertical size={11} className="cursor-grab text-muted-foreground" aria-hidden />
-              <label className="flex cursor-pointer items-center gap-1.5 text-[11px] text-text-2">
+              <label className="flex cursor-pointer items-center gap-1.5 text-xs text-text-2">
                 <input
                   type="checkbox"
                   checked={on}
                   onChange={() => onToggle(track.id)}
-                  className="size-3 accent-[var(--brand)]"
+                  className="size-3.5"
                   aria-label={`Show ${track.name}`}
                 />
                 <span
@@ -98,12 +101,12 @@ export function ChannelPicker({
                 />
                 {track.name}
               </label>
-              <span className="font-mono text-[9px] text-muted-foreground">{track.unit}</span>
+              <span className="text-xs text-muted-foreground">{track.unit}</span>
               <select
-                aria-label={`${track.name} y-zoom`}
+                aria-label={`${track.name} vertical zoom`}
                 value={yZoom[track.id] ?? 1}
                 onChange={(event) => onZoom(track.id, Number(event.target.value))}
-                className="h-5 rounded-sm border bg-background px-0.5 font-mono text-[9px] text-muted-foreground outline-none focus-visible:ring-1 focus-visible:ring-ring/60"
+                className="h-6 px-1.5 text-xs text-muted-foreground"
               >
                 {ZOOMS.map((zoom) => (
                   <option key={zoom} value={zoom}>
@@ -135,9 +138,6 @@ export function ChannelPicker({
           );
         })}
       </ul>
-      <span className="ml-auto hidden text-[10px] text-muted-foreground lg:inline">
-        Drag to reorder · y-zoom clips around the channel mid
-      </span>
     </div>
   );
 }

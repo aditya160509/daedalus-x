@@ -5,9 +5,35 @@ import { Input } from "@/components/ui/input";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { type Provenance } from "@/lib/api/client";
+import { useBoardItem } from "@/components/board/context";
 import { cn } from "@/lib/utils";
+import {
+  ArrowsHorizontal,
+  ArrowsInSimple,
+  ArrowsOutSimple,
+  DotsSixVertical,
+  EyeSlash,
+  Info,
+} from "@phosphor-icons/react";
 
-/** Card-style panel with a sentence-case header (spec §7.2: calm hierarchy, data first). */
+/** Quiet square button for panel and viewport chrome. */
+export function IconButton({ className, ...props }: React.ComponentProps<"button">) {
+  return (
+    <button
+      type="button"
+      className={cn(
+        "inline-flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40 aria-pressed:bg-accent aria-pressed:text-foreground [&_svg]:size-4",
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
+/**
+ * A filled panel. The description waits behind an info mark, so the page shows data, not prose.
+ * On a Board the header is also the drag handle and carries the expand and hide controls.
+ */
 export function Panel({
   title,
   description,
@@ -23,27 +49,83 @@ export function Panel({
   className?: string;
   bodyClassName?: string;
 }) {
+  const item = useBoardItem();
   return (
     <section
       className={cn(
-        "group/panel flex min-h-0 flex-col overflow-hidden rounded-lg border border-border bg-card",
+        "group/panel flex min-h-0 min-w-0 flex-col overflow-hidden rounded-panel bg-card",
         className,
       )}
     >
-      <header className="flex min-h-11 shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-border px-4 py-2">
-        <div className="min-w-0">
-          <h2 className="truncate text-[13px] font-medium tracking-[-0.01em] text-foreground">
+      <header className="flex min-h-11 shrink-0 flex-wrap items-center gap-x-2 gap-y-1 py-1.5 pr-2 pl-4">
+        <div
+          className={cn(
+            "flex min-w-0 flex-1 items-center gap-1.5 self-stretch",
+            item && !item.expanded && "cursor-grab touch-none active:cursor-grabbing",
+          )}
+          {...(item && !item.expanded ? { ...item.handle.listeners } : {})}
+        >
+          <h2 className="truncate text-sm font-medium tracking-[-0.01em] text-foreground">
             {title}
           </h2>
           {description && (
-            <p className="truncate text-[11.5px] leading-4 text-muted-foreground">{description}</p>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  type="button"
+                  aria-label={typeof title === "string" ? `About ${title}` : "About this panel"}
+                  onPointerDown={(event) => event.stopPropagation()}
+                  className="shrink-0 rounded text-text-3 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <Info className="size-3.5" />
+                </button>
+              </TooltipTrigger>
+              <TooltipContent side="bottom" className="max-w-72">
+                {description}
+              </TooltipContent>
+            </Tooltip>
           )}
         </div>
-        <div className="ml-auto flex shrink-0 flex-wrap items-center justify-end gap-1.5">
+        <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
           {actions}
+          {item && (
+            <div className="flex w-0 items-center overflow-hidden opacity-0 transition-opacity group-focus-within/panel:w-auto group-focus-within/panel:opacity-100 group-hover/panel:w-auto group-hover/panel:opacity-100">
+              {!item.expanded && (
+                <>
+                  <IconButton
+                    aria-label={`Move ${item.title}`}
+                    className="cursor-grab touch-none"
+                    {...item.handle.attributes}
+                    {...item.handle.listeners}
+                  >
+                    <DotsSixVertical />
+                  </IconButton>
+                  <IconButton
+                    aria-label={`Change width of ${item.title}`}
+                    title="Width: half, full"
+                    onClick={() => item.onSpan(item.span >= 12 ? 6 : 12)}
+                  >
+                    <ArrowsHorizontal />
+                  </IconButton>
+                  <IconButton aria-label={`Hide ${item.title}`} title="Hide" onClick={item.onHide}>
+                    <EyeSlash />
+                  </IconButton>
+                </>
+              )}
+              <IconButton
+                aria-label={item.expanded ? "Close full view" : `Expand ${item.title}`}
+                title={item.expanded ? "Close (Esc)" : "Expand"}
+                onClick={item.onExpand}
+              >
+                {item.expanded ? <ArrowsInSimple /> : <ArrowsOutSimple />}
+              </IconButton>
+            </div>
+          )}
         </div>
       </header>
-      <div className={cn("min-h-0 flex-1", bodyClassName)}>{children}</div>
+      <div className={cn("min-h-0 flex-1", item?.expanded && "overflow-y-auto", bodyClassName)}>
+        {children}
+      </div>
     </section>
   );
 }
@@ -71,7 +153,7 @@ export function ProvenanceBadge({ value, title }: { value: Provenance; title?: s
       <TooltipTrigger asChild>
         <span
           tabIndex={0}
-          className="inline-flex h-6 items-center gap-1.5 rounded-full border bg-secondary/60 px-2 text-[11px] font-medium text-secondary-foreground capitalize outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+          className="inline-flex h-6 items-center gap-1.5 rounded-md px-1.5 text-xs text-muted-foreground capitalize outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
         >
           <span className={cn("size-1.5 rounded-full", PROV_DOT[value])} aria-hidden />
           {/* Narrow metric cards keep the dot and move the word to screen readers. */}
@@ -101,9 +183,9 @@ export function Metric({
   icon?: React.ReactNode;
 }) {
   return (
-    <div className="@container flex min-w-0 flex-col gap-2.5 rounded-lg border border-border bg-card p-4 transition-colors duration-150 hover:border-line-strong">
+    <div className="@container flex min-w-0 flex-col gap-2 rounded-panel bg-card p-4">
       <div className="flex items-center justify-between gap-2">
-        <span className="flex min-w-0 items-center gap-2 text-[11px] text-muted-foreground">
+        <span className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
           {icon && <span className="text-muted-foreground [&_svg]:size-3.5">{icon}</span>}
           <span className="truncate">{label}</span>
         </span>
@@ -112,7 +194,7 @@ export function Metric({
       <div className="flex items-baseline gap-1.5">
         <span
           className={cn(
-            "tabular font-mono text-2xl leading-none font-medium tracking-[-0.03em] @max-[230px]:text-xl",
+            "figure text-[1.75rem] leading-none font-semibold @max-[190px]:text-2xl",
             tone === "ok" && "text-ok",
             tone === "risk" && "text-risk",
             tone === "danger" && "text-destructive",
@@ -122,7 +204,9 @@ export function Metric({
         </span>
         {unit && <span className="font-mono text-xs text-muted-foreground">{unit}</span>}
       </div>
-      <span className="truncate font-mono text-[11px] text-text-3">{hint ?? "\u00a0"}</span>
+      <span className="truncate text-xs text-text-3" title={hint}>
+        {hint ?? "\u00a0"}
+      </span>
     </div>
   );
 }
@@ -152,7 +236,7 @@ export function NumberField({
   const invalid = !Number.isFinite(value) || value < min || value > max;
   return (
     <div className="grid grid-cols-[1fr_120px] items-center gap-3">
-      <label htmlFor={id} className="text-[13px] text-text-2">
+      <label htmlFor={id} className="text-sm text-text-2">
         {label}
       </label>
       <div className="relative">
@@ -168,14 +252,14 @@ export function NumberField({
           aria-describedby={invalid ? `${id}-err` : undefined}
           onChange={(e) => onChange(e.target.valueAsNumber)}
           onBlur={onCommit}
-          className="tabular h-8 pr-11 text-right font-mono text-[13px]"
+          className="tabular h-8 pr-11 text-right font-mono text-sm"
         />
-        <span className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 font-mono text-[11px] text-muted-foreground">
+        <span className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 font-mono text-xs text-muted-foreground">
           {unit}
         </span>
       </div>
       {invalid && (
-        <p id={`${id}-err`} className="col-span-2 -mt-1 text-right text-[11px] text-destructive">
+        <p id={`${id}-err`} className="col-span-2 -mt-1 text-right text-xs text-destructive">
           Must be between {min} and {max} {unit}
         </p>
       )}
@@ -196,7 +280,7 @@ export function Button({
       type="button"
       size="sm"
       variant={VARIANT_MAP[variant]}
-      className={cn("h-8 text-[13px]", className)}
+      className={cn("h-8 text-sm", className)}
       {...props}
     />
   );
@@ -222,7 +306,7 @@ export function SegmentedControl<T extends string>({
         const picked = next.find((v) => v !== value);
         if (picked) onChange(picked as T);
       }}
-      className="rounded-lg border bg-secondary/50 p-0.5"
+      className="rounded-lg bg-secondary p-0.5"
     >
       {options.map((o) => (
         <ToggleGroupItem
@@ -252,7 +336,7 @@ export function EmptyState({
     <div className="flex h-full flex-col items-center justify-center gap-3 p-10 text-center">
       <div className="text-text-3 [&_svg]:size-5">{icon}</div>
       <div className="space-y-1.5">
-        <h3 className="text-[13px] font-medium tracking-[-0.01em]">{title}</h3>
+        <h3 className="text-sm font-medium tracking-[-0.01em]">{title}</h3>
         <div className="max-w-sm text-xs leading-relaxed text-muted-foreground">{children}</div>
       </div>
       {action}
@@ -263,7 +347,7 @@ export function EmptyState({
 /** Keyboard hint: a small key cap, shown next to the control it triggers. */
 export function Kbd({ children }: { children: React.ReactNode }) {
   return (
-    <kbd className="inline-flex h-5 min-w-5 items-center justify-center rounded border bg-secondary px-1 font-mono text-[11px] text-text-2">
+    <kbd className="inline-flex h-5 min-w-5 items-center justify-center rounded border bg-secondary px-1 font-mono text-xs text-text-2">
       {children}
     </kbd>
   );

@@ -1,5 +1,7 @@
 # Third-party code
 
+> 2026-12-23: the f1-dash timing components and the racing-game gauge and results panel were removed from the app. Their entries below are kept as history.
+
 Daedalus X is AGPL-3.0-or-later. Bundled third-party code keeps its own licence and copyright.
 
 | Component | Source | Licence | Where |

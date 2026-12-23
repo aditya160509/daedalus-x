@@ -23,6 +23,7 @@ def car(request: RaceSimulationRequest) -> CarParams:
         cda_m2=request.cda_m2,
         crr=request.crr,
         tether_force_n=request.tether_force_n,
+        rotating_mass_kg=request.rotating_mass_kg,
         rho_kg_m3=request.rho_kg_m3,
     )
 
@@ -56,6 +57,9 @@ class RaceSimulationRequest(BaseModel):
     cda_m2: float = Field(ge=0, le=0.05)
     crr: float = Field(ge=0, le=1)
     tether_force_n: float = Field(default=0.0, ge=0, le=2)
+    rotating_mass_kg: float = Field(
+        default=0.0, ge=0, le=0.1, description="wheel spin inertia, sum of I/r^2 over the wheels"
+    )
     rho_kg_m3: float = Field(default=RHO_AIR, gt=0.5, lt=1.5)
     input_provenance: Provenance = Field(
         description="weakest provenance among mass, CdA and friction inputs"

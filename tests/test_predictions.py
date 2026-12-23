@@ -99,3 +99,27 @@ def test_input_validation(store: EvidenceStore) -> None:
         )
     with pytest.raises(ValueError, match=r"allowed|NaN|Out of range"):
         predictions.canonical({"x": float("nan")})
+
+
+def test_league_is_empty_until_scored_then_counts_the_first_result(store: EvidenceStore) -> None:
+    empty = predictions.league(store)
+    assert empty["scored"] == 0 and empty["inside_share"] is None and empty["bias_ms"] is None
+    first = _seal(store)
+    assert predictions.league(store)["awaiting_result"] == 1
+
+    def s(v: float) -> c.Quantity:
+        return c.Quantity(value=v, unit="s")
+
+    assert predictions.record_result(store, first.prediction_id, s(1.12))
+    assert not predictions.record_result(store, first.prediction_id, s(1.10))
+    second = _seal(store)
+    predictions.record_result(store, second.prediction_id, s(1.00))
+    table = predictions.league(store)
+    assert table["scored"] == 2 and table["inside_share"] == 0.5
+    assert table["nominal_level"] == pytest.approx(0.9)
+    assert table["mean_absolute_error_ms"] == pytest.approx(60)
+    assert table["bias_ms"] == pytest.approx(-40)
+    assert [r["prediction_id"] for r in table["predictions"]] == [
+        second.prediction_id,
+        first.prediction_id,
+    ]

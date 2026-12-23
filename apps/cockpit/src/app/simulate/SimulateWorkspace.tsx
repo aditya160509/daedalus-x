@@ -1,9 +1,15 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { AlertTriangle, CheckCircle2, CircleDashed, Wind, XCircle } from "lucide-react";
+import {
+  Warning as AlertTriangle,
+  CheckCircle as CheckCircle2,
+  CircleDashed,
+  Wind,
+  XCircle,
+} from "@phosphor-icons/react";
 import dynamic from "next/dynamic";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { JobsDrawer } from "@/components/jobs/JobsDrawer";
 import { NewRunDialog } from "@/components/jobs/NewRunDialog";
 import { DragBuildupChart } from "@/components/charts/DragBuildupChart";
@@ -20,14 +26,17 @@ import { cn } from "@/lib/utils";
 import { AeroAnalysis } from "./AeroAnalysis";
 import { MeshDiagnostics } from "./MeshDiagnostics";
 import { GridStudyPanel } from "./GridStudyPanel";
-import { StatusBar, useTab, WorkspaceTabs } from "@/components/shell/WorkspaceTabs";
+import { Board, type BoardItem } from "@/components/board/Board";
+import { RunPicker } from "@/components/shell/RunPicker";
+import { PageBar, StatusBar, useTab, WorkspaceTabs } from "@/components/shell/WorkspaceTabs";
 import { fmtPrecise } from "@/lib/format";
 
 /** The Forces tab has no 3D view, so the chart's linked marker plane has nothing to move. */
 const ignoreMarker = () => undefined;
 
 const TUNNEL_TABS = [
-  { id: "flow", label: "Flow" },
+  { id: "flow", label: "Tunnel" },
+  { id: "layers", label: "Field layers" },
   { id: "analysis", label: "Analysis" },
   { id: "forces", label: "Forces" },
   { id: "convergence", label: "Convergence" },
@@ -64,16 +73,8 @@ export function SimulateWorkspace() {
   const hydrated = useHydrated();
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <header className="flex h-12 shrink-0 items-center gap-2 border-b px-3 sm:px-4">
-        <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
-          simpleFoam · k-ω SST <span className="hidden sm:inline">· moving ground</span>
-        </span>
-        <div className="flex shrink-0 items-center gap-2">
-          <NewRunDialog />
-          <JobsDrawer />
-        </div>
-      </header>
+    <>
+      {!detail.data && <PageBar title="Wind Tunnel" right={<RunActions />} />}
       {!hydrated ? (
         <div className="flex-1 animate-pulse rounded-lg bg-surface-2" />
       ) : runs.isError ? (
@@ -102,7 +103,17 @@ export function SimulateWorkspace() {
       ) : (
         <div className="flex-1 animate-pulse rounded-lg bg-surface-2" />
       )}
-    </div>
+    </>
+  );
+}
+
+function RunActions() {
+  return (
+    <>
+      <RunPicker />
+      <JobsDrawer />
+      <NewRunDialog />
+    </>
   );
 }
 
@@ -116,7 +127,6 @@ function RunView({
   runs: { run_id: string; state: string }[];
 }) {
   const [tab, setTab] = useTab(TUNNEL_TABS);
-  const [flowView, setFlowView] = useState<"particles" | "layers">("particles");
   const buildup = useQuery({
     queryKey: ["drag-buildup", run.run_id],
     queryFn: () => getDragBuildup(run.run_id),
@@ -214,128 +224,228 @@ function RunView({
             : undefined,
     },
   ];
-  return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <WorkspaceTabs tabs={TUNNEL_TABS} value={tab} onChange={setTab} />
-      {!accepted && (
-        <div
-          role="status"
-          className="flex items-center gap-2 border-b border-risk/30 px-4 py-1.5 text-2xs text-risk"
+  const forceItems: BoardItem[] = [
+    {
+      id: "component",
+      title: "Drag by component",
+      span: 7,
+      height: 380,
+      node: (
+        <Panel
+          title="Drag by component"
+          actions={<ProvenanceBadge value="simulated" />}
+          description="Full-car drag split into pressure and skin friction."
         >
-          <span>Not accepted — preview only, not evidence</span>
-          {previewReason && (
-            <span className="truncate text-muted-foreground">· {previewReason}</span>
+          {forces.length ? <ForceBars data={forces} unit="N" /> : <Waiting />}
+        </Panel>
+      ),
+    },
+    {
+      id: "acceptance",
+      title: "Acceptance",
+      span: 5,
+      node: (
+        <Panel title="Acceptance" bodyClassName="p-4">
+          <Acceptance run={run} />
+        </Panel>
+      ),
+    },
+    {
+      id: "buildup",
+      title: "Drag build-up",
+      span: 12,
+      height: 400,
+      node: (
+        <Panel
+          title="Drag build-up along the car"
+          actions={<ProvenanceBadge value="simulated" />}
+          description="Cumulative drag from nose to tail, per part."
+        >
+          {buildup.data?.wall_shear === "available" ? (
+            <DragBuildupChart data={buildup.data} onMarker={ignoreMarker} />
+          ) : buildup.data ? (
+            <p className="p-4 text-xs text-muted-foreground">{buildup.data.instruction}</p>
+          ) : buildup.error ? (
+            <p className="p-4 text-xs text-destructive">{buildup.error.message}</p>
+          ) : (
+            <Waiting />
           )}
-        </div>
-      )}
-      <div className="flex min-h-0 flex-1 gap-3 p-3">
+        </Panel>
+      ),
+    },
+  ];
+  const convergenceItems: BoardItem[] = [
+    {
+      id: "cd",
+      title: "Drag convergence",
+      span: 12,
+      height: 380,
+      node: (
+        <Panel
+          title="Drag convergence"
+          description="Cd per iteration, axis fitted to the settled half (pinch to zoom). The shaded window identifies the final steady acceptance interval."
+          actions={<ProvenanceBadge value="simulated" />}
+        >
+          {cdSeries.length > 1 && coefficients ? (
+            <HistoryChart
+              iteration={coefficients.iteration}
+              series={cdHistory}
+              yLabel="Cd"
+              band={band}
+              yRange={cdRange}
+              ariaLabel="Drag coefficient against iteration"
+              cursorGroup={`solver-${run.run_id}`}
+            />
+          ) : (
+            <Waiting />
+          )}
+        </Panel>
+      ),
+    },
+    {
+      id: "residuals",
+      title: "Residuals",
+      span: 12,
+      height: 380,
+      node: (
+        <Panel
+          title="Residuals"
+          actions={<ProvenanceBadge value="simulated" />}
+          description="Initial residual per field, log scale."
+        >
+          {residuals && residuals.iteration.length > 1 ? (
+            <HistoryChart
+              iteration={residuals.iteration}
+              series={residualHistory}
+              yLabel="initial residual"
+              log
+              ariaLabel="Solver residuals against iteration"
+              cursorGroup={`solver-${run.run_id}`}
+            />
+          ) : (
+            <Waiting />
+          )}
+        </Panel>
+      ),
+    },
+  ];
+  const meshItems: BoardItem[] = [
+    { id: "study", title: "Grid study", span: 12, node: <GridStudyPanel /> },
+    ...(run.state === "succeeded"
+      ? [
+          {
+            id: "diagnostics",
+            title: "Mesh diagnostics",
+            span: 12,
+            node: <MeshDiagnostics key={run.run_id} runId={run.run_id} />,
+          },
+        ]
+      : []),
+    {
+      id: "assumptions",
+      title: "Case assumptions",
+      span: 7,
+      node: (
+        <Panel
+          title="Case assumptions"
+          actions={<ProvenanceBadge value="estimated" />}
+          bodyClassName="p-4"
+        >
+          <ul className="space-y-1.5 text-sm text-text-2">
+            {manifest.assumptions.map((a) => (
+              <li key={a} className="flex gap-2">
+                <span className="mt-2 size-1 shrink-0 rounded-full bg-muted-foreground" />
+                {a}
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      ),
+    },
+    {
+      id: "pipeline",
+      title: "Pipeline",
+      span: 5,
+      node: (
+        <Panel
+          title="Pipeline"
+          actions={
+            <ProvenanceBadge
+              value="measured"
+              title="Wall-clock timings recorded by the job runner"
+            />
+          }
+          bodyClassName="p-0"
+        >
+          <ol className="divide-y text-sm">
+            {(result?.steps ?? []).map((s) => (
+              <li key={s.name} className="flex items-center gap-3 px-4 py-2">
+                {s.returncode === 0 ? (
+                  <CheckCircle2 className="size-4 text-ok" />
+                ) : (
+                  <XCircle className="size-4 text-danger" />
+                )}
+                <span className="font-mono text-xs">{s.name}</span>
+                <span className="tabular ml-auto text-xs text-muted-foreground">
+                  {s.seconds.toFixed(1)} s
+                </span>
+              </li>
+            ))}
+            {!result && (
+              <li className="px-4 py-3 text-sm text-muted-foreground">Solver still running.</li>
+            )}
+          </ol>
+        </Panel>
+      ),
+    },
+  ];
+  return (
+    <>
+      <WorkspaceTabs
+        title="Wind Tunnel"
+        tabs={TUNNEL_TABS}
+        value={tab}
+        onChange={setTab}
+        right={<RunActions />}
+      />
+      <div className="flex-1 space-y-3 px-3 pb-3">
+        {!accepted && tab !== "flow" && (
+          <p role="status" className="px-1 text-xs text-risk">
+            Preview only, not evidence
+            {previewReason && <span className="text-muted-foreground"> ({previewReason})</span>}
+          </p>
+        )}
         {tab === "flow" &&
           (hasViz ? (
-            <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
-              <div className="flex shrink-0 items-center gap-1 self-start rounded-md border border-border/60 p-0.5 text-2xs">
-                {(
-                  [
-                    ["particles", "Moving air"],
-                    ["layers", "Field layers"],
-                  ] as const
-                ).map(([id, label]) => (
-                  <button
-                    key={id}
-                    type="button"
-                    onClick={() => setFlowView(id)}
-                    aria-pressed={flowView === id}
-                    className={cn(
-                      "rounded px-2 py-1 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-                      flowView === id
-                        ? "bg-foreground text-background"
-                        : "text-muted-foreground hover:bg-accent hover:text-foreground",
-                    )}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-              <div className="min-h-0 min-w-0 flex-1">
-                {flowView === "particles" ? (
-                  <FlowTunnel3D
-                    key={`${run.run_id}-particles`}
-                    runId={run.run_id}
-                    acceptance={run.result?.acceptance ?? "not evaluated"}
-                    speed={manifest.reference.U_m_s}
-                  />
-                ) : (
-                  <FlowViewer3D
-                    key={run.run_id}
-                    runId={run.run_id}
-                    acceptance={run.result?.acceptance ?? "not evaluated"}
-                    speed={manifest.reference.U_m_s}
-                    length={manifest.car.length_m}
-                    runs={runs}
-                  />
-                )}
-              </div>
+            <div className="full-bleed -mx-3 -mb-3 min-h-[480px]">
+              <FlowTunnel3D
+                key={run.run_id}
+                runId={run.run_id}
+                acceptance={run.result?.acceptance ?? "not evaluated"}
+                speed={manifest.reference.U_m_s}
+              />
             </div>
           ) : (
             <EmptyState icon={<Wind className="size-5" />} title="No flow field for this run">
               Pick a solved run with flow data.
             </EmptyState>
           ))}
-        {tab === "analysis" && <AeroAnalysis run={run} />}
-        {tab === "forces" && (
-          <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-0 xl:flex-row xl:overflow-hidden">
-            <div className="flex min-h-[520px] min-w-0 flex-1 flex-col gap-3 xl:min-h-0">
-              <Panel
-                title="Drag by component"
-                actions={<ProvenanceBadge value="simulated" />}
-                description="Full-car drag split into pressure and skin friction."
-                className="min-h-0 flex-1"
-              >
-                {forces.length ? <ForceBars data={forces} unit="N" /> : <Waiting />}
-              </Panel>
-              <Panel
-                title="Drag build-up along the car"
-                actions={<ProvenanceBadge value="simulated" />}
-                description="Cumulative drag from nose to tail, per part."
-                className="min-h-0 flex-1"
-              >
-                {buildup.data?.wall_shear === "available" ? (
-                  <DragBuildupChart data={buildup.data} onMarker={ignoreMarker} />
-                ) : buildup.data ? (
-                  <p className="p-4 text-xs text-muted-foreground">{buildup.data.instruction}</p>
-                ) : buildup.error ? (
-                  <p className="p-4 text-xs text-destructive">{buildup.error.message}</p>
-                ) : (
-                  <Waiting />
-                )}
-              </Panel>
-            </div>
-            <Panel title="Acceptance" className="w-full shrink-0 xl:w-[360px]" bodyClassName="p-4">
-              <Acceptance run={run} />
-            </Panel>
+        {tab === "layers" && hasViz && (
+          <div className="full-bleed -mb-3 min-h-[480px]">
+            <FlowViewer3D
+              key={run.run_id}
+              runId={run.run_id}
+              acceptance={run.result?.acceptance ?? "not evaluated"}
+              speed={manifest.reference.U_m_s}
+              length={manifest.car.length_m}
+              runs={runs}
+            />
           </div>
         )}
+        {tab === "analysis" && <AeroAnalysis run={run} />}
+        {tab === "forces" && <Board id="cfd-forces" items={forceItems} />}
         {tab === "convergence" && (
-          <div className="flex min-h-0 flex-1 flex-col gap-3">
-            <Panel
-              title="Drag convergence"
-              description="Cd per iteration, axis fitted to the settled half (scroll to zoom). The shaded window identifies the final steady acceptance interval."
-              className="min-h-0 flex-1"
-              actions={<ProvenanceBadge value="simulated" />}
-            >
-              {cdSeries.length > 1 && coefficients ? (
-                <HistoryChart
-                  iteration={coefficients.iteration}
-                  series={cdHistory}
-                  yLabel="Cd"
-                  band={band}
-                  yRange={cdRange}
-                  ariaLabel="Drag coefficient against iteration"
-                  cursorGroup={`solver-${run.run_id}`}
-                />
-              ) : (
-                <Waiting />
-              )}
-            </Panel>
+          <>
             {result?.acceptance_mode !== "averaged" && result?.cd_window_spread != null && (
               <div className="rounded-md border px-3 py-2 text-xs">
                 <span className="font-medium">Steady Cd gate</span>
@@ -352,83 +462,14 @@ function RunView({
                 </span>
               </div>
             )}
-            <Panel
-              title="Residuals"
-              actions={<ProvenanceBadge value="simulated" />}
-              description="Initial residual per field, log scale."
-              className="min-h-0 flex-1"
-            >
-              {residuals && residuals.iteration.length > 1 ? (
-                <HistoryChart
-                  iteration={residuals.iteration}
-                  series={residualHistory}
-                  yLabel="initial residual"
-                  log
-                  ariaLabel="Solver residuals against iteration"
-                  cursorGroup={`solver-${run.run_id}`}
-                />
-              ) : (
-                <Waiting />
-              )}
-            </Panel>
-          </div>
+
+            <Board id="cfd-convergence" items={convergenceItems} />
+          </>
         )}
-        {tab === "mesh" && (
-          <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-0 xl:flex-row xl:overflow-hidden">
-            <div className="flex min-h-[520px] min-w-0 flex-1 flex-col gap-3 xl:min-h-0 xl:overflow-y-auto [&>section]:shrink-0">
-              <GridStudyPanel />
-              {run.state === "succeeded" && <MeshDiagnostics key={run.run_id} runId={run.run_id} />}
-              <Panel
-                title="Case assumptions"
-                actions={<ProvenanceBadge value="estimated" />}
-                className="min-h-0 flex-1 overflow-y-auto"
-                bodyClassName="p-4"
-              >
-                <ul className="space-y-1.5 text-sm text-text-2">
-                  {manifest.assumptions.map((a) => (
-                    <li key={a} className="flex gap-2">
-                      <span className="mt-2 size-1 shrink-0 rounded-full bg-muted-foreground" />
-                      {a}
-                    </li>
-                  ))}
-                </ul>
-              </Panel>
-            </div>
-            <Panel
-              title="Pipeline"
-              actions={
-                <ProvenanceBadge
-                  value="measured"
-                  title="Wall-clock timings recorded by the job runner"
-                />
-              }
-              className="w-full shrink-0 xl:w-[360px]"
-              bodyClassName="p-0"
-            >
-              <ol className="divide-y text-sm">
-                {(result?.steps ?? []).map((s) => (
-                  <li key={s.name} className="flex items-center gap-3 px-4 py-2">
-                    {s.returncode === 0 ? (
-                      <CheckCircle2 className="size-4 text-ok" />
-                    ) : (
-                      <XCircle className="size-4 text-danger" />
-                    )}
-                    <span className="font-mono text-xs">{s.name}</span>
-                    <span className="tabular ml-auto text-xs text-muted-foreground">
-                      {s.seconds.toFixed(1)} s
-                    </span>
-                  </li>
-                ))}
-                {!result && (
-                  <li className="px-4 py-3 text-sm text-muted-foreground">Solver still running.</li>
-                )}
-              </ol>
-            </Panel>
-          </div>
-        )}
+        {tab === "mesh" && <Board id="cfd-mesh" items={meshItems} />}
       </div>
-      <StatusBar items={status} />
-    </div>
+      {tab !== "flow" && <StatusBar items={status} />}
+    </>
   );
 }
 
@@ -464,7 +505,11 @@ function Acceptance({ run }: { run: CfdRunDetail }) {
       <div
         className={cn(
           "inline-flex items-center gap-2 rounded-full border px-2.5 py-1 text-xs font-medium",
-          rejected ? "border-danger/40 text-danger" : "border-ok/40 text-ok",
+          rejected
+            ? "border-danger/40 text-danger"
+            : r.acceptance === "accepted"
+              ? "border-ok/40 text-ok"
+              : "border-risk/40 text-risk",
         )}
       >
         {rejected ? <XCircle className="size-3.5" /> : <CheckCircle2 className="size-3.5" />}

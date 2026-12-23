@@ -26,7 +26,7 @@ export function SceneLabel({
   const { texture, aspect } = useMemo(() => {
     const canvas = document.createElement("canvas");
     const ctx = canvas.getContext("2d");
-    const font = `500 ${PX}px ui-monospace, "JetBrains Mono", monospace`;
+    const font = `500 ${PX}px ${getComputedStyle(document.body).fontFamily}`;
     let width = PX * 4;
     if (ctx) {
       ctx.font = font;

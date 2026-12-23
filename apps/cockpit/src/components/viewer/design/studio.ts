@@ -1,10 +1,10 @@
 import * as THREE from "three";
 
 /** Team paint. Change here, not in components. */
-const TEAM_COLOUR = "#18b8c9";
+const TEAM_COLOUR = "#0a7f8c";
 const BODY_CLEARCOAT = 1;
 const BODY_CLEARCOAT_ROUGHNESS = 0.08;
-const BODY_METALNESS = 0.1;
+const BODY_METALNESS = 0.45;
 const BODY_ROUGHNESS = 0.28;
 const WING_ROUGHNESS = 0.55;
 const WING_METALNESS = 0.15;
@@ -15,18 +15,10 @@ const CARTRIDGE_ROUGHNESS = 0.32;
 export const TURNTABLE_DEG_PER_S = 6;
 export const SNAPSHOT_SCALE = 2;
 
-export const STUDIO_BACKGROUND = "#0b0b0c";
-export const ENGINEERING_BACKGROUND = "#0b0e12";
-export const STUDIO_AMBIENT = 0.35;
-export const SHADOW_FRAMES = 60;
-export const SHADOW_OPACITY = 0.72;
-export const SHADOW_RESOLUTION = 512;
-export const SHADOW_SCALE = 7;
-export const SHADOW_LIGHT_AMOUNT = 8;
-export const FLOOR_MIRROR = 0.3;
-export const FLOOR_MIX_STRENGTH = 5;
+export const STUDIO_BACKGROUND = "#111111";
+export const ENGINEERING_BACKGROUND = "#101011";
+export const STUDIO_AMBIENT = 0.8;
 export const FLOOR_RESOLUTION = 512;
-export const FLOOR_COLOUR = "#0f1216";
 
 export interface LightformerSpec {
   form: "rect" | "circle" | "ring";
@@ -41,7 +33,7 @@ export interface LightformerSpec {
 export const STUDIO_LIGHTFORMERS: readonly LightformerSpec[] = [
   {
     form: "rect",
-    intensity: 3.2,
+    intensity: 5,
     position: [0, 3, 0],
     rotation: [Math.PI / 2, 0, 0],
     scale: [5, 2.2, 1],
@@ -49,7 +41,7 @@ export const STUDIO_LIGHTFORMERS: readonly LightformerSpec[] = [
   },
   {
     form: "rect",
-    intensity: 1.3,
+    intensity: 2.4,
     position: [-3, 1.1, 1.4],
     rotation: [0, Math.PI / 2, 0],
     scale: [2.6, 1.8, 1],
@@ -57,7 +49,7 @@ export const STUDIO_LIGHTFORMERS: readonly LightformerSpec[] = [
   },
   {
     form: "rect",
-    intensity: 1.6,
+    intensity: 3,
     position: [0, 1.2, -3.4],
     rotation: [0, 0, 0],
     scale: [3.4, 1.2, 1],
@@ -65,7 +57,7 @@ export const STUDIO_LIGHTFORMERS: readonly LightformerSpec[] = [
   },
   {
     form: "rect",
-    intensity: 0.8,
+    intensity: 1.8,
     position: [3, 0.8, 0.8],
     rotation: [0, -Math.PI / 2, 0],
     scale: [2, 1.2, 1],

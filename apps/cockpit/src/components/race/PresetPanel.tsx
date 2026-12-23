@@ -1,11 +1,17 @@
 "use client";
 
-import { Check, Pencil, Save, Trash2 } from "lucide-react";
+import {
+  Check,
+  PencilSimple as Pencil,
+  FloppyDisk as Save,
+  Trash as Trash2,
+} from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
+import { Input } from "@/components/ui/input";
 import { Button, Panel } from "@/components/ui/primitives";
 import { newPresetId, sanitizePreset, type RacePreset } from "./presets";
 
-/** Save / rename / delete what-if presets in localStorage (spec T08: stopgap until ATLAS). */
+/** Save / rename / delete what-if presets in localStorage . */
 export function PresetPanel({
   presets,
   note,
@@ -48,39 +54,37 @@ export function PresetPanel({
 
   return (
     <Panel
-      title="What-if presets"
-      description="Stored in this browser until the evidence store owns them."
-      bodyClassName="space-y-2 p-3"
+      title="Saved setups"
+      description="Kept in this browser only. A saved setup can race against the current one."
+      bodyClassName="space-y-3 p-4 pt-2"
       className="shrink-0"
     >
       <div className="flex gap-1.5">
-        <input
+        <Input
           value={name}
           onChange={(event) => setName(event.target.value)}
           onKeyDown={(event) => {
             if (event.key === "Enter") save();
           }}
-          placeholder="Name, e.g. heavy nose"
-          aria-label="Preset name"
+          placeholder="Name, like heavy nose"
+          aria-label="Name for this setup"
           maxLength={60}
-          className="h-8 min-w-0 flex-1 rounded-lg border bg-background px-2 text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
         />
-        <Button variant="primary" onClick={save} disabled={!name.trim()}>
+        <Button onClick={save} disabled={!name.trim()}>
           <Save size={13} /> Save
         </Button>
       </div>
       {note && (
-        <p role="alert" className="text-2xs text-risk">
+        <p role="alert" className="text-xs text-risk">
           {note}
         </p>
       )}
       {presets.length === 0 ? (
-        <p className="text-2xs leading-relaxed text-muted-foreground">
-          Saves mass, CdA, rolling resistance, thrust scale, track length and model level. Saved
-          presets can then race as ghosts.
+        <p className="text-xs leading-relaxed text-muted-foreground">
+          None yet. Name the current inputs to keep them.
         </p>
       ) : (
-        <ul className="space-y-1" aria-label="Saved presets">
+        <ul className="space-y-1" aria-label="Saved setups">
           {presets.map((preset) => (
             <li key={preset.id} className="group flex items-center gap-1.5 text-xs">
               {editingId === preset.id ? (
@@ -94,9 +98,9 @@ export function PresetPanel({
                       if (event.key === "Escape") setEditingId(null);
                     }}
                     onBlur={() => commitRename(preset.id)}
-                    aria-label="Rename preset"
+                    aria-label="New name"
                     maxLength={60}
-                    className="h-7 min-w-0 flex-1 rounded-md border bg-background px-2 outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
+                    className="h-7 min-w-0 flex-1 rounded-md bg-input px-2 outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   />
                   <button
                     type="button"
@@ -112,13 +116,13 @@ export function PresetPanel({
                   <button
                     type="button"
                     onClick={() => onApply(preset)}
-                    className="min-w-0 flex-1 truncate text-left text-text-2 hover:text-brand"
-                    title={`Apply ${preset.name}: ${preset.massG} g, CdA ${preset.cdaCm2} cm²`}
+                    className="min-w-0 flex-1 truncate text-left text-text-2 hover:underline"
+                    title={`Apply ${preset.name}: ${preset.massG} g, ${preset.cdaCm2} cm²`}
                   >
                     {preset.name}
                   </button>
-                  <span className="shrink-0 font-mono text-[10px] text-muted-foreground">
-                    {preset.cdaCm2}cm² · {preset.massG}g
+                  <span className="shrink-0 text-xs text-muted-foreground">
+                    {preset.cdaCm2} cm², {preset.massG} g
                   </span>
                   <button
                     type="button"
@@ -127,7 +131,7 @@ export function PresetPanel({
                       setEditingId(preset.id);
                       setDraft(preset.name);
                     }}
-                    className="text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 hover:text-foreground"
+                    className="text-muted-foreground rounded opacity-0 outline-none transition-opacity group-hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring hover:text-foreground"
                   >
                     <Pencil size={12} />
                   </button>
@@ -135,7 +139,7 @@ export function PresetPanel({
                     type="button"
                     aria-label={`Delete ${preset.name}`}
                     onClick={() => onDelete(preset.id)}
-                    className="text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 hover:text-danger"
+                    className="text-muted-foreground rounded opacity-0 outline-none transition-opacity group-hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring hover:text-danger"
                   >
                     <Trash2 size={12} />
                   </button>

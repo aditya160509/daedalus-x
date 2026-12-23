@@ -19,7 +19,7 @@ export function HistoryChart({
   ariaLabel,
   exportName = "iteration-history",
   cursorGroup,
-  caption = "Simulated solver iteration history from this run. It shows numerical convergence only: it is not an experimental measurement and carries no GCI or uncertainty interval.",
+  caption,
 }: {
   iteration: number[];
   series: HistorySeries[];
@@ -40,13 +40,18 @@ export function HistoryChart({
       return {
         animation: false,
         textStyle: { fontFamily: t.mono },
-        grid: { left: 56, right: 16, top: 34, bottom: 32 },
-        axisPointer: { show: true },
-        dataZoom: [{ type: "inside", filterMode: "none" }],
+        grid: { left: 60, right: 12, top: 32, bottom: 40 },
+        axisPointer: { show: true, label: { show: false } },
+        dataZoom: [
+          {
+            type: "inside",
+            filterMode: "none",
+            zoomOnMouseWheel: "ctrl",
+            preventDefaultMouseMove: false,
+          },
+        ],
         toolbox: {
-          right: 0,
-          top: 0,
-          feature: { saveAsImage: { type: "png", name: exportName, pixelRatio: 2 } },
+          feature: { saveAsImage: { type: "png", name: exportName } },
         },
         legend: {
           top: 0,
@@ -54,7 +59,7 @@ export function HistoryChart({
           icon: "roundRect",
           itemWidth: 10,
           itemHeight: 3,
-          textStyle: { color: t.text2, fontSize: 11 },
+          textStyle: { color: t.text2, fontSize: 12 },
         },
         tooltip: {
           ...chartTooltip(t),
@@ -66,10 +71,9 @@ export function HistoryChart({
           ...chartAxis(t),
           min: iteration[0],
           max: iteration[iteration.length - 1],
-          name: "iteration",
+          name: "Solver step",
           nameLocation: "middle",
-          nameGap: 22,
-          nameTextStyle: { color: t.muted, fontSize: 10 },
+          nameGap: 26,
           splitLine: { show: false },
         },
         yAxis: {
@@ -81,11 +85,10 @@ export function HistoryChart({
           name: yLabel,
           nameLocation: "middle",
           nameGap: 42,
-          nameTextStyle: { color: t.muted, fontSize: 10 },
           splitNumber: 4,
           axisLabel: {
             color: t.muted,
-            fontSize: 10,
+            fontSize: 12,
             formatter: (v: number) => (log ? v.toExponential(0) : v.toPrecision(3)),
           },
         },
@@ -101,8 +104,8 @@ export function HistoryChart({
             i === 0 && band
               ? {
                   silent: true,
-                  itemStyle: { color: "rgba(61,214,240,0.06)" },
-                  label: { show: true, color: t.muted, fontSize: 10, position: "insideTop" },
+                  itemStyle: { color: "rgba(255,255,255,0.05)" },
+                  label: { show: true, color: t.muted, fontSize: 12, position: "insideTop" },
                   data: [[{ xAxis: band.from, name: band.label }, { xAxis: iteration.at(-1) }]],
                 }
               : undefined,
@@ -114,11 +117,13 @@ export function HistoryChart({
     cursorGroup,
   );
   return (
-    <figure className="flex h-full min-h-0 min-w-0 flex-col">
+    <figure className="flex h-full min-h-0 min-w-0 flex-col p-4 pt-2">
       <div ref={host} className="min-h-0 w-full flex-1" role="img" aria-label={ariaLabel} />
-      <figcaption className="px-1 pt-1 text-2xs leading-relaxed text-muted-foreground">
-        {caption}
-      </figcaption>
+      {caption && (
+        <figcaption className="pt-2 text-xs leading-relaxed text-muted-foreground">
+          {caption}
+        </figcaption>
+      )}
     </figure>
   );
 }

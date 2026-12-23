@@ -53,15 +53,12 @@ export function ShortcutsDialog({
         <div className="grid gap-6 p-5 sm:grid-cols-2">
           {GROUPS.map((group) => (
             <section key={group.title} aria-label={group.title}>
-              <h3 className="mb-2 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
+              <h3 className="mb-2 text-xs font-medium tracking-wide text-muted-foreground uppercase">
                 {group.title}
               </h3>
               <dl className="space-y-2">
                 {group.items.map((item) => (
-                  <div
-                    key={item.label}
-                    className="flex items-center justify-between gap-4 text-[13px]"
-                  >
+                  <div key={item.label} className="flex items-center justify-between gap-4 text-sm">
                     <dt className="text-text-2">{item.label}</dt>
                     <dd className="flex shrink-0 gap-1">
                       {item.keys.map((key) => (

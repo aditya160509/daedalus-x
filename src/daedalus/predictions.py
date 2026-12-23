@@ -16,6 +16,7 @@ from daedalus import contracts as c
 from daedalus.store import EvidenceStore, IntegrityError, sha256_of
 
 MANIFEST_KIND = "prediction_manifest"
+RESULT_QUANTITY = "race_time"
 
 
 def canonical(obj: Any) -> bytes:
@@ -117,6 +118,80 @@ def score(store: EvidenceStore, prediction_id: str, measured: c.Quantity) -> Sco
         relative_error=err / measured.value,
         inside_interval=pred.interval_low.value <= measured.value <= pred.interval_high.value,
     )
+
+
+def record_result(store: EvidenceStore, prediction_id: str, measured: c.Quantity) -> bool:
+    """Store the first measured result of a prediction; later ones never replace it."""
+    if _results(store).get(prediction_id) is not None:
+        return False
+    store.add(
+        c.Observation(
+            subject_id=prediction_id,
+            quantity=RESULT_QUANTITY,
+            value=measured,
+            provenance=c.Provenance.MEASURED,
+            source="measured time entered when the prediction was scored",
+        )
+    )
+    return True
+
+
+def _results(store: EvidenceStore) -> dict[str, c.Observation]:
+    results: dict[str, c.Observation] = {}
+    for obs in store.records(c.Observation):
+        if obs.quantity == RESULT_QUANTITY:
+            results.setdefault(obs.subject_id, obs)
+    return results
+
+
+def league(store: EvidenceStore) -> dict[str, Any]:
+    """How often sealed race-time predictions were right; figures are None until one is scored."""
+    results = _results(store)
+    rows: list[dict[str, Any]] = []
+    awaiting = broken = 0
+    for pred in store.records(c.Prediction):
+        if pred.sealed_at is None or pred.predicted.unit != "s":
+            continue
+        result = results.get(pred.prediction_id)
+        if result is None:
+            awaiting += 1
+            continue
+        try:
+            s = score(store, pred.prediction_id, result.value)
+        except (IntegrityError, ValueError):
+            broken += 1
+            continue
+        rows.append(
+            {
+                "prediction_id": pred.prediction_id,
+                "design_id": pred.design_id,
+                "sealed_at": pred.sealed_at.isoformat(),
+                "measured_at": result.created_at.isoformat(),
+                "predicted_s": s.predicted,
+                "interval_low_s": pred.interval_low.value,
+                "interval_high_s": pred.interval_high.value,
+                "interval_level": pred.interval_level,
+                "measured_s": s.measured,
+                "error_ms": s.error * 1000,
+                "inside_interval": s.inside_interval,
+            }
+        )
+    rows.sort(key=lambda row: row["measured_at"], reverse=True)
+
+    def mean(values: list[float]) -> float | None:
+        return sum(values) / len(values) if values else None
+
+    errors = [row["error_ms"] for row in rows]
+    return {
+        "scored": len(rows),
+        "awaiting_result": awaiting,
+        "excluded_broken_seal": broken,
+        "inside_share": mean([float(row["inside_interval"]) for row in rows]),
+        "nominal_level": mean([row["interval_level"] for row in rows]),
+        "mean_absolute_error_ms": mean([abs(e) for e in errors]),
+        "bias_ms": mean(errors),
+        "predictions": rows,
+    }
 
 
 def _core(p: c.Prediction) -> dict[str, Any]:

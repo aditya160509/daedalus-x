@@ -711,6 +711,7 @@ class SealRequest(ThrustColumns):
     cda_m2: float = Field(ge=0, le=0.05)
     crr: float = Field(ge=0, le=1)
     rho_kg_m3: float = Field(default=RHO_AIR, gt=0.5, lt=1.5)
+    rotating_mass_kg: float = Field(default=0.0, ge=0, le=0.1)
     model_level: Literal["M1", "M2"] = "M2"
     uncertainty: montecarlo.Uncertainty = montecarlo.Uncertainty()
     n: int = Field(default=2000, ge=10, le=5000)
@@ -787,6 +788,7 @@ def _car_params(req: SealRequest) -> montecarlo.CarParams:
         cda_m2=req.cda_m2,
         crr=req.crr,
         rho_kg_m3=req.rho_kg_m3,
+        rotating_mass_kg=req.rotating_mass_kg,
     )
 
 
@@ -811,15 +813,16 @@ class ScoreResponse(BaseModel):
     error: float
     relative_error: float
     inside_interval: bool
+    recorded: bool  # False when an earlier result already counts for this prediction
 
 
 @router.post("/predictions/{prediction_id}/score")
 def score_prediction(prediction_id: str, req: ScoreRequest) -> ScoreResponse:
     with _store() as store:
         try:
-            s = predictions.score(
-                store, prediction_id, c.Quantity(value=req.measured_value, unit=req.unit)
-            )
+            measured = c.Quantity(value=req.measured_value, unit=req.unit)
+            s = predictions.score(store, prediction_id, measured)
+            recorded = predictions.record_result(store, prediction_id, measured)
         except KeyError as exc:
             raise HTTPException(404, f"prediction {prediction_id!r} not found") from exc
         except (ValueError, IntegrityError) as exc:
@@ -832,4 +835,5 @@ def score_prediction(prediction_id: str, req: ScoreRequest) -> ScoreResponse:
             error=s.error,
             relative_error=s.relative_error,
             inside_interval=s.inside_interval,
+            recorded=recorded,
         )

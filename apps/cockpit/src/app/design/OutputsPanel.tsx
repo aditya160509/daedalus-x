@@ -1,9 +1,12 @@
 "use client";
 
-import { Table } from "@/components/ui/table";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight } from "@phosphor-icons/react";
+import { Board, type BoardItem } from "@/components/board/Board";
+import { Input } from "@/components/ui/input";
+import { Stat, StatRow } from "@/components/ui/stat";
+import { groupParts, massBalance } from "@/lib/partGroups";
 import { Metric, Panel, ProvenanceBadge, Skeleton } from "@/components/ui/primitives";
 import { type Provenance } from "@/lib/api/client";
 import { getDesignGeometry, type DesignGeometry } from "@/lib/api/design";
@@ -24,82 +27,123 @@ type Tile = {
   source?: Provenance;
 };
 
-const STATE_ORDER: Record<RuleCheck["state"], number> = {
-  fail_cad: 0,
-  at_risk: 1,
-  manual_review: 2,
-  pass_cad_only: 3,
-};
-const STATE_LABEL: Record<RuleCheck["state"], string> = {
-  fail_cad: "Fail",
-  at_risk: "At risk",
-  manual_review: "Manual",
-  pass_cad_only: "Pass",
-};
-const STATE_TEXT: Record<RuleCheck["state"], string> = {
-  fail_cad: "text-destructive",
-  at_risk: "text-risk",
-  manual_review: "text-muted-foreground",
-  pass_cad_only: "text-text-3",
-};
-
-function MassEstimate({ parts }: { parts: DesignGeometry["parts"] }) {
-  const [densities, setDensities] = useState<Record<number, string>>({});
-  const masses = parts.map((part, index) => part.volume_m3 * Number(densities[index]) * 1000);
-  const ready = masses.length > 0 && masses.every((mass) => Number.isFinite(mass) && mass > 0);
-  const mass = ready ? masses.reduce((sum, value) => sum + value, 0) : null;
-  const center =
-    mass && parts.every((part) => part.centroid_m != null)
-      ? [0, 1, 2].map(
-          (axis) =>
-            (parts.reduce((sum, part, i) => sum + part.centroid_m![axis] * masses[i], 0) / mass) *
-            1000,
-        )
-      : null;
-
+/** Weight from the density of each kind of part, so thirteen solids need four numbers, not thirteen. */
+function MassEstimate({
+  parts,
+  sourceFile,
+}: {
+  parts: DesignGeometry["parts"];
+  sourceFile: string;
+}) {
+  const [densities, setDensities] = useState<Record<string, string>>({});
+  const kinds = groupParts(parts, sourceFile);
+  const balance = massBalance(parts, sourceFile, densities);
+  const missing = kinds.filter((kind) => !(Number(densities[kind.name]) > 0));
   return (
     <Panel
-      title="Mass and centre of gravity"
-      description="Assign an effective material density to each solid. Account for infill and cavities absent from CAD."
+      title="How heavy is it, and where?"
+      description="Give each kind of part the density of the finished piece. Print infill and hollow spaces the CAD does not show make it lower than the raw material."
       actions={<ProvenanceBadge value="estimated" />}
-      bodyClassName="space-y-3 p-4"
+      bodyClassName="grid gap-x-12 gap-y-8 p-4 pt-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]"
     >
-      <div className="grid gap-2 sm:grid-cols-2">
-        {parts.map((part, i) => (
-          <label key={i} className="flex items-center justify-between gap-2 text-xs">
-            <span>
-              {part.label} ({fmt(part.volume_m3 * 1e6)} cm³)
-            </span>
-            <input
-              type="number"
-              min="0"
-              step="any"
-              className="w-28 rounded border bg-background px-2 py-1"
-              placeholder="kg/m³"
-              aria-label={`Effective density of ${part.label}, solid ${i + 1}, in kg/m³`}
-              value={densities[i] ?? ""}
-              onChange={(event) => setDensities({ ...densities, [i]: event.target.value })}
-            />
-          </label>
-        ))}
-      </div>
-      {mass == null ? (
-        <p className="text-xs text-muted-foreground">
-          Enter a positive density for every solid to estimate the assembly mass.
-        </p>
-      ) : (
-        <div className="grid gap-2 sm:grid-cols-2">
-          <Metric label="Estimated CAD mass" value={fmt(mass)} unit="g" />
-          <Metric
-            label="Centre of gravity (x, y, z)"
-            value={center?.map((v) => fmt(v)).join(", ") ?? "—"}
-            unit="mm"
+      <table className="w-full self-start text-sm">
+        <thead className="text-xs text-muted-foreground">
+          <tr>
+            <th scope="col" className="py-1.5 text-left font-normal">
+              Part
+            </th>
+            <th scope="col" className="py-1.5 pl-4 text-right font-normal">
+              Volume
+            </th>
+            <th scope="col" className="py-1.5 pl-4 text-right font-normal">
+              Density, kg/m³
+            </th>
+            <th scope="col" className="w-20 py-1.5 pl-4 text-right font-normal">
+              Mass
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {kinds.map((kind) => {
+            const grams = kind.volumeM3 * Number(densities[kind.name] ?? Number.NaN) * 1000;
+            return (
+              <tr key={kind.name} className="border-t border-border">
+                <th scope="row" className="py-2 text-left font-normal">
+                  {kind.name}
+                  {kind.count > 1 && <span className="ml-1.5 text-text-3">× {kind.count}</span>}
+                </th>
+                <td className="py-2 pl-4 text-right whitespace-nowrap text-muted-foreground">
+                  {fmt(kind.volumeM3 * 1e6, 1)} cm³
+                </td>
+                <td className="py-1.5 pl-4">
+                  <Input
+                    type="number"
+                    min={0}
+                    step="any"
+                    size="compact"
+                    className="ml-auto flex w-24"
+                    aria-label={`Density of ${kind.name.toLowerCase()} in kg/m³`}
+                    value={densities[kind.name] ?? ""}
+                    onChange={(event) =>
+                      setDensities({ ...densities, [kind.name]: event.target.value })
+                    }
+                  />
+                </td>
+                <td className="py-2 pl-4 text-right whitespace-nowrap">
+                  {grams > 0 ? `${fmt(grams, 1)} g` : <span className="text-text-3">—</span>}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      {balance ? (
+        <div className="space-y-6">
+          <Stat
+            size="lg"
+            label="Estimated mass"
+            value={fmt(balance.massG, 1)}
+            unit="g"
+            tone={balance.massG < MIN_MASS_G ? "danger" : "default"}
             hint={
-              center
-                ? "Engineering frame · nose, centreline and ground plane"
-                : "Reimport the STEP to calculate missing solid centroids."
+              balance.massG < MIN_MASS_G
+                ? `Below the ${MIN_MASS_G} g minimum`
+                : `${fmt(balance.massG - MIN_MASS_G, 1)} g over the ${MIN_MASS_G} g minimum, which does not count the cartridge`
             }
           />
+          {balance.centreMm ? (
+            <StatRow>
+              <Stat
+                size="sm"
+                label="Balance point from nose"
+                value={fmt(balance.centreMm[0], 1)}
+                unit="mm"
+              />
+              <Stat
+                size="sm"
+                label="Off the centre line"
+                value={fmt(balance.centreMm[1], 1)}
+                unit="mm"
+              />
+              <Stat
+                size="sm"
+                label="Above the track"
+                value={fmt(balance.centreMm[2], 1)}
+                unit="mm"
+              />
+            </StatRow>
+          ) : (
+            <p className="text-xs text-muted-foreground">
+              Import the STEP file again to see the balance point.
+            </p>
+          )}
+        </div>
+      ) : (
+        <div className="space-y-1.5">
+          <p className="text-[0.9375rem]">Not known yet.</p>
+          <p className="text-xs text-muted-foreground">
+            Still needs a density for {missing.map((kind) => kind.name.toLowerCase()).join(", ")}.
+          </p>
         </div>
       )}
     </Panel>
@@ -155,30 +199,32 @@ export function OutputsPanel({
       source: "estimated",
     },
     {
-      label: "Best CdA (ORACLE)",
-      value: oracle.data ? fmt(oracle.data.best.cda_m2 * 1e4, 2) : "—",
+      label: "Optimiser's best drag area",
+      value: oracle.data ? fmt(oracle.data.best.cda_m2 * 1e4, 1) : "—",
       unit: "cm²",
-      sub: oracle.data ? `${oracle.data.observations.length} observations` : undefined,
+      sub: "The optimiser's study car, not this design",
       source: oracle.data?.provenance === "synthetic" ? "synthetic" : "simulated",
     },
+    latest
+      ? {
+          label: "Locked race prediction",
+          value: fmt(latest.predicted.value, 3),
+          unit: "s",
+          sub: `${fmt(latest.interval_low.value, 3)} to ${fmt(latest.interval_high.value, 3)} s`,
+          source: "predicted",
+        }
+      : {
+          label: "Optimiser's best time",
+          value: oracle.data ? fmt(oracle.data.best.race_time_s, 3) : "—",
+          unit: "s",
+          sub: "Same study car, not this design",
+          source: oracle.data?.provenance === "synthetic" ? "synthetic" : "predicted",
+        },
     {
-      label: "Predicted race time",
-      value: latest
-        ? fmt(latest.predicted.value, 3)
-        : oracle.data
-          ? fmt(oracle.data.best.race_time_s, 3)
-          : "—",
-      unit: "s",
-      sub: latest
-        ? `${fmt(latest.interval_low.value, 3)} – ${fmt(latest.interval_high.value, 3)} s`
-        : "no saved prediction",
-      source: "predicted",
-    },
-    {
-      label: "Mass vs minimum",
+      label: "Mass",
       value: massCheck?.value != null ? fmt(massCheck.value, 1) : "—",
       unit: "g",
-      sub: `minimum ${MIN_MASS_G.toFixed(1)} g · weigh the car`,
+      sub: `At least ${MIN_MASS_G} g. Weigh the car`,
       tone: massCheck?.value != null && massCheck.value < MIN_MASS_G ? "danger" : undefined,
       source: massCheck?.value != null ? "estimated" : undefined,
     },
@@ -186,36 +232,132 @@ export function OutputsPanel({
       label: "Rules",
       value: `${fails ? fails : risks}`,
       unit: fails ? "failing" : "at risk",
-      sub: `${fails} fail · ${risks} at risk · ${count("pass_cad_only")} pass · ${count("manual_review")} manual`,
+      sub: `${count("manual_review")} more to check by hand`,
       tone: fails ? "danger" : risks ? "risk" : undefined,
     },
     {
-      label: "Points at risk",
+      label: "Points at stake",
       value: par ? fmt(par.failing_points + par.at_risk_points, 0) : "—",
       unit: "pts",
-      sub: par
-        ? `${fmt(par.failing_points, 0)} failing · ${fmt(par.at_risk_points, 0)} at risk`
-        : undefined,
+      sub: par ? `${fmt(par.failing_points, 0)} of them already failing` : undefined,
       tone: par && par.failing_points > 0 ? "danger" : undefined,
     },
   ];
 
   const ranked = checks
-    .filter((c) => c.state !== "pass_cad_only")
-    .toSorted(
-      (a, b) => STATE_ORDER[a.state] - STATE_ORDER[b.state] || (a.margin ?? 0) - (b.margin ?? 0),
-    )
+    .filter((c) => c.state === "fail_cad" || c.state === "at_risk")
+    .toSorted((a, b) => (a.margin ?? 0) - (b.margin ?? 0))
     .slice(0, 8);
 
-  const parts = (g?.parts ?? [])
-    .map((p) => ({ label: p.label, group: p.group, cm3: p.volume_m3 * 1e6 }))
-    .toSorted((a, b) => b.cm3 - a.cm3);
-  const maxCm3 = parts[0]?.cm3 ?? 1;
+  const kinds = groupParts(g?.parts ?? [], g?.source_file);
+  const largest = kinds[0]?.volumeM3 ?? 1;
 
   const loading = geom.isPending || forge.isPending;
 
+  const items: BoardItem[] = [
+    {
+      id: "rules",
+      title: "Rules to fix first",
+      span: 7,
+      node: (
+        <Panel
+          title="Rules to fix first"
+          description="Worst first. Click one to see the part in CAD."
+          actions={
+            <a
+              href="#rules"
+              className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
+            >
+              All rules <ArrowUpRight className="size-3.5" />
+            </a>
+          }
+        >
+          {ranked.length === 0 ? (
+            <p className="p-4 text-sm text-muted-foreground">
+              Nothing to fix. The rest are checked by hand.
+            </p>
+          ) : (
+            <ul className="p-4 pt-2 text-sm">
+              {ranked.map((c) => (
+                <li key={c.rule_id} className="border-t border-border first:border-0">
+                  <button
+                    type="button"
+                    disabled={!onFocus}
+                    title={onFocus ? "Show in CAD" : undefined}
+                    onClick={() => onFocus?.(c)}
+                    className="flex w-full items-baseline justify-between gap-6 rounded py-2.5 text-left outline-none enabled:hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <span className="min-w-0 truncate">{c.name}</span>
+                    <span
+                      className={cn(
+                        "shrink-0 text-xs",
+                        c.state === "fail_cad" ? "text-destructive" : "text-risk",
+                      )}
+                    >
+                      {c.margin == null
+                        ? "At risk"
+                        : `${fmt(Math.abs(c.margin), 1)} ${c.unit} ${c.margin >= 0 ? "to spare" : c.state === "fail_cad" ? "outside" : "outside, check by hand"}`}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Panel>
+      ),
+    },
+    {
+      id: "volume",
+      title: "What takes up the volume?",
+      span: 5,
+      node: (
+        <Panel
+          title="What takes up the volume?"
+          actions={
+            <ProvenanceBadge value="estimated" title="Calculated from nominal CAD geometry" />
+          }
+          description="CAD volume of each kind of part, biggest first."
+        >
+          <ul className="flex flex-col gap-3 p-4 pt-3">
+            {kinds.map((kind) => (
+              <li
+                key={kind.name}
+                className="grid grid-cols-[minmax(0,9rem)_1fr_4.5rem] items-center gap-3 text-sm"
+              >
+                <span className="truncate" title={kind.name}>
+                  {kind.name}
+                  {kind.count > 1 && <span className="ml-1.5 text-text-3">× {kind.count}</span>}
+                </span>
+                <span className="h-1.5 rounded-full bg-secondary" aria-hidden>
+                  <span
+                    className="block h-full rounded-full bg-brand"
+                    style={{ width: `${(kind.volumeM3 / largest) * 100}%` }}
+                  />
+                </span>
+                <span className="text-right">
+                  {fmt(kind.volumeM3 * 1e6, 1)}{" "}
+                  <span className="text-xs text-muted-foreground">cm³</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      ),
+    },
+    ...(g
+      ? [
+          {
+            id: "mass",
+            title: "How heavy is it, and where?",
+            span: 12,
+            node: <MassEstimate key={g.source_sha256} parts={g.parts} sourceFile={g.source_file} />,
+          },
+        ]
+      : []),
+  ];
+
   return (
-    <div className="flex flex-col gap-4">
+    <div className="space-y-3">
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
         {loading
           ? tiles.map((t) => <Skeleton key={t.label} className="h-[92px] rounded-lg" />)
@@ -231,102 +373,7 @@ export function OutputsPanel({
               />
             ))}
       </div>
-
-      {g && <MassEstimate key={g.source_sha256} parts={g.parts} />}
-
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Panel
-          title="Rules to fix first"
-          description="Failing and at-risk India NF rules, worst first. Click to open the part in CAD."
-          actions={
-            <a
-              href="#rules"
-              className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
-            >
-              All rules <ArrowUpRight className="size-3.5" />
-            </a>
-          }
-        >
-          {ranked.length === 0 ? (
-            <p className="p-4 text-sm text-muted-foreground">No failing or at-risk rules.</p>
-          ) : (
-            <Table aria-label="Rule risks" className="w-full table-fixed text-[13px]">
-              <thead className="text-[11px] text-muted-foreground">
-                <tr className="border-b border-border">
-                  <th scope="col" className="px-4 py-2 text-left font-normal">
-                    Rule
-                  </th>
-                  <th scope="col" className="w-28 px-2 py-2 text-right font-normal">
-                    Value
-                  </th>
-                  <th scope="col" className="w-20 px-2 py-2 text-right font-normal">
-                    Margin
-                  </th>
-                  <th scope="col" className="w-24 px-4 py-2 text-right font-normal">
-                    State
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {ranked.map((c) => (
-                  <tr key={c.rule_id} className="border-b border-border/60 last:border-0">
-                    <td className="max-w-0 px-4 py-2">
-                      {onFocus ? (
-                        <button
-                          type="button"
-                          onClick={() => onFocus(c)}
-                          className="block w-full truncate rounded text-left hover:underline focus-visible:outline-2 focus-visible:outline-ring"
-                        >
-                          <span className="font-mono text-text-3">{c.rule_id}</span> {c.name}
-                        </button>
-                      ) : (
-                        <span className="block truncate">
-                          {c.rule_id} {c.name}
-                        </span>
-                      )}
-                    </td>
-                    <td className="tabular px-2 py-2 text-right font-mono">
-                      {fmt(c.value)} <span className="text-text-3">{c.unit}</span>
-                    </td>
-                    <td className="tabular px-2 py-2 text-right font-mono">{fmt(c.margin)}</td>
-                    <td className={cn("px-4 py-2 text-right text-xs", STATE_TEXT[c.state])}>
-                      {STATE_LABEL[c.state]}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </Table>
-          )}
-        </Panel>
-
-        <Panel
-          title="Volume by part"
-          actions={
-            <ProvenanceBadge value="estimated" title="Calculated from nominal CAD geometry" />
-          }
-          description="CAD volume per part; multiply by density for mass. Biggest first."
-        >
-          <ul className="flex flex-col gap-2 p-4">
-            {parts.slice(0, 10).map((p) => (
-              <li
-                key={p.label}
-                className="grid grid-cols-[minmax(0,9rem)_1fr_4.5rem] items-center gap-3 text-[13px]"
-              >
-                <span className="truncate">{p.label}</span>
-                <span className="h-1.5 overflow-hidden rounded-full bg-secondary">
-                  <span
-                    className="block h-full rounded-full bg-brand/70"
-                    style={{ width: `${(p.cm3 / maxCm3) * 100}%` }}
-                  />
-                </span>
-                <span className="tabular text-right font-mono text-xs">
-                  {fmt(p.cm3, 2)} <span className="text-text-3">cm³</span>
-                </span>
-              </li>
-            ))}
-          </ul>
-        </Panel>
-      </div>
+      <Board id="outputs" items={items} />
     </div>
   );
 }

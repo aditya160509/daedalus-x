@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { smoothNormals } from "@/scene/smoothNormals";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 
 export interface PartNode {
@@ -41,10 +42,36 @@ function splitName(name: string): [string | null, string] {
   return slash > 0 ? [name.slice(0, slash), name.slice(slash + 1)] : [null, name];
 }
 
-export async function loadGlb(file: File): Promise<LoadedModel> {
+/** three drops "/" from node names; the exporter's own "group/part" name survives in userData. */
+const fullName = (o: THREE.Object3D) => String(o.userData.name ?? o.name);
+
+const Z_UP_TO_Y_UP = new THREE.Matrix4().makeRotationX(-Math.PI / 2);
+
+/** Our exporter writes engineering axes (z up). Stand the car on its wheels and smooth its skin. */
+function standUp(scene: THREE.Object3D) {
+  scene.updateMatrixWorld(true);
+  const world = new THREE.Matrix4();
+  scene.traverse((o) => {
+    if (!(o instanceof THREE.Mesh)) return;
+    const old: THREE.BufferGeometry = o.geometry;
+    o.geometry = smoothNormals(
+      old.clone().applyMatrix4(world.multiplyMatrices(Z_UP_TO_Y_UP, o.matrixWorld)),
+      0.55,
+    );
+    old.dispose();
+  });
+  scene.traverse((o) => {
+    o.position.set(0, 0, 0);
+    o.quaternion.identity();
+    o.scale.set(1, 1, 1);
+  });
+}
+
+export async function loadGlb(file: File, { zUp = false } = {}): Promise<LoadedModel> {
   const buf = await file.arrayBuffer();
   const [hash, gltf] = await Promise.all([sha256Hex(buf), new GLTFLoader().parseAsync(buf, "")]);
   const scene = gltf.scene;
+  if (zUp) standUp(scene);
   scene.updateMatrixWorld(true);
   const parts: PartNode[] = [];
   let total = 0;
@@ -58,14 +85,14 @@ export async function loadGlb(file: File): Promise<LoadedModel> {
         tris += (g.index ? g.index.count : g.attributes.position.count) / 3;
       }
     });
-    const [prefix, label] = splitName(o.name);
+    const [prefix, label] = splitName(fullName(o));
     const group = prefix ?? inheritedGroup ?? "ungrouped";
     if (depth > 0 && meshes > 0) {
       const box = new THREE.Box3().setFromObject(o);
       const centre = box.getCenter(new THREE.Vector3());
       parts.push({
         uuid: o.uuid,
-        name: o.name || (o instanceof THREE.Mesh ? "Unnamed mesh" : "Unnamed group"),
+        name: fullName(o) || (o instanceof THREE.Mesh ? "Unnamed mesh" : "Unnamed group"),
         label: label || "Unnamed part",
         group,
         depth: depth - 1,
@@ -99,5 +126,5 @@ export async function loadGlbUrl(url: string, name: string): Promise<LoadedModel
   const res = await fetch(url);
   if (!res.ok) throw new Error(`GLB request failed: ${res.status} ${res.statusText}`);
   const blob = await res.blob();
-  return loadGlb(new File([blob], name, { type: "model/gltf-binary" }));
+  return loadGlb(new File([blob], name, { type: "model/gltf-binary" }), { zUp: true });
 }

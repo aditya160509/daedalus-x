@@ -11,107 +11,9 @@ import {
 
 echarts.use([ScatterChart]);
 
-export interface IntervalItem {
-  key: string;
-  label: string;
-  unit: string;
-  p05: number;
-  median: number;
-  p95: number;
-}
-
 function padding(low: number, high: number): number {
   const span = Math.abs(high - low);
   return span > 0 ? span * 0.08 : Math.max(Math.abs(low) * 0.05, 1e-6);
-}
-
-/** One posterior summary: a p05–p95 line with the returned median, never a fitted density. */
-function IntervalRow({ item }: { item: IntervalItem }) {
-  const host = useECharts(() => {
-    const t = chartTheme();
-    const pad = padding(item.p05, item.p95);
-    return {
-      animation: false,
-      grid: { left: 10, right: 10, top: 8, bottom: 24, containLabel: true },
-      tooltip: {
-        ...chartTooltip(t),
-        formatter: () =>
-          `${item.label}<br/>p05 ${item.p05.toFixed(3)} ${item.unit}<br/>median ${item.median.toFixed(3)} ${item.unit}<br/>p95 ${item.p95.toFixed(3)} ${item.unit}`,
-      },
-      xAxis: {
-        type: "value",
-        ...chartAxis(t),
-        min: item.p05 - pad,
-        max: item.p95 + pad,
-        name: item.unit,
-        nameLocation: "middle",
-        nameGap: 18,
-        nameTextStyle: { color: t.muted, fontSize: 10 },
-        splitLine: { show: false },
-        axisLabel: { color: t.muted, fontSize: 9 },
-      },
-      yAxis: { type: "category", data: [""], show: false },
-      series: [
-        {
-          type: "line",
-          data: [
-            [item.p05, 0],
-            [item.p95, 0],
-          ],
-          symbol: "none",
-          lineStyle: { width: 6, color: t.brand, opacity: 0.55 },
-          silent: true,
-        },
-        {
-          type: "scatter",
-          data: [[item.median, 0]],
-          symbolSize: 10,
-          itemStyle: { color: t.text, borderColor: t.popover, borderWidth: 1 },
-        },
-      ],
-    };
-  }, [item]);
-  return (
-    <div className="rounded-lg border p-2">
-      <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs">
-        <span>{item.label}</span>
-        <span className="tabular font-mono text-muted-foreground">
-          {item.p05.toFixed(3)} → {item.p95.toFixed(3)} {item.unit}
-        </span>
-      </div>
-      <div className="h-16">
-        <div
-          ref={host}
-          className="h-full w-full"
-          role="img"
-          aria-label={`${item.label} 90 percent posterior interval from ${item.p05.toFixed(3)} to ${item.p95.toFixed(3)} ${item.unit}, median ${item.median.toFixed(3)}`}
-        />
-      </div>
-    </div>
-  );
-}
-
-/**
- * Actual returned posterior quantiles. Each parameter keeps its own axis because the units and
- * magnitudes differ; no density curve is inferred from three quantiles.
- */
-export function PosteriorIntervals({ items }: { items: IntervalItem[] }) {
-  if (!items.length) {
-    return <p className="text-xs text-muted-foreground">No posterior summaries were returned.</p>;
-  }
-  return (
-    <section aria-label="Posterior 90% intervals" className="space-y-2">
-      <div className="grid gap-2 md:grid-cols-2">
-        {items.map((item) => (
-          <IntervalRow key={item.key} item={item} />
-        ))}
-      </div>
-      <p className="text-2xs leading-relaxed text-muted-foreground">
-        Returned 5th–95th posterior quantiles with their medians. Each panel has its own unit; these
-        are not densities, fitted Normal curves or independent physical validation.
-      </p>
-    </section>
-  );
 }
 
 export interface HeldOutRow {
@@ -120,11 +22,6 @@ export interface HeldOutRow {
   p05_s: number;
   p95_s: number;
   error_s: number;
-}
-
-function heldCaption(rows: HeldOutRow[]): string {
-  const covered = rows.filter((row) => row.p05_s <= row.measured_s && row.measured_s <= row.p95_s);
-  return `${rows.length} supplied held-out run(s); ${covered.length} measured time(s) fall inside the returned 90% interval. These are held-out results on the supplied data, not independent physical verification.`;
 }
 
 /** Measured versus predicted median with the returned prediction interval and a y = x reference. */
@@ -139,10 +36,8 @@ export function HeldOutPlot({ rows, labels }: { rows: HeldOutRow[]; labels: stri
       animation: false,
       grid: { left: 56, right: 16, top: 16, bottom: 42 },
       toolbox: {
-        right: 0,
-        top: 0,
         feature: {
-          saveAsImage: { type: "png", name: "held-out-measured-vs-predicted", pixelRatio: 2 },
+          saveAsImage: { type: "png", name: "held-out-measured-vs-predicted" },
         },
       },
       tooltip: {
@@ -150,7 +45,7 @@ export function HeldOutPlot({ rows, labels }: { rows: HeldOutRow[]; labels: stri
         formatter: (params: { dataIndex: number }) => {
           const row = rows[params.dataIndex];
           if (!row) return "";
-          return `${labels[params.dataIndex] ?? `row ${params.dataIndex}`}<br/>measured ${row.measured_s.toFixed(4)} s<br/>predicted ${row.median_s.toFixed(4)} s<br/>90% ${row.p05_s.toFixed(4)}–${row.p95_s.toFixed(4)} s<br/>residual ${(row.error_s * 1000).toFixed(1)} ms`;
+          return `${labels[params.dataIndex] ?? `row ${params.dataIndex}`}<br/>Measured ${row.measured_s.toFixed(3)} s<br/>Predicted ${row.median_s.toFixed(3)} s<br/>Range ${row.p05_s.toFixed(3)}–${row.p95_s.toFixed(3)} s<br/>Miss ${(row.error_s * 1000).toFixed(1)} ms`;
         },
       },
       xAxis: {
@@ -158,22 +53,20 @@ export function HeldOutPlot({ rows, labels }: { rows: HeldOutRow[]; labels: stri
         ...chartAxis(t),
         min: low,
         max: high,
-        name: "measured time (s)",
+        name: "Measured, s",
         nameLocation: "middle",
         nameGap: 26,
-        nameTextStyle: { color: t.muted, fontSize: 10 },
-        axisLabel: { color: t.muted, fontSize: 9, formatter: (v: number) => v.toFixed(3) },
+        axisLabel: { color: t.muted, fontSize: 12, formatter: (v: number) => v.toFixed(3) },
       },
       yAxis: {
         type: "value",
         ...chartAxis(t),
         min: low,
         max: high,
-        name: "predicted time (s)",
+        name: "Predicted, s",
         nameLocation: "middle",
         nameGap: 42,
-        nameTextStyle: { color: t.muted, fontSize: 10 },
-        axisLabel: { color: t.muted, fontSize: 9, formatter: (v: number) => v.toFixed(3) },
+        axisLabel: { color: t.muted, fontSize: 12, formatter: (v: number) => v.toFixed(3) },
       },
       series: [
         {
@@ -211,9 +104,7 @@ export function HeldOutPlot({ rows, labels }: { rows: HeldOutRow[]; labels: stri
       animation: false,
       grid: { left: 52, right: 12, top: 12, bottom: 48 },
       toolbox: {
-        right: 0,
-        top: 0,
-        feature: { saveAsImage: { type: "png", name: "held-out-residuals", pixelRatio: 2 } },
+        feature: { saveAsImage: { type: "png", name: "held-out-residuals" } },
       },
       tooltip: {
         ...chartTooltip(t),
@@ -224,16 +115,14 @@ export function HeldOutPlot({ rows, labels }: { rows: HeldOutRow[]; labels: stri
         type: "category",
         ...chartAxis(t),
         data: labels,
-        axisLabel: { color: t.muted, fontSize: 9, rotate: labels.length > 6 ? 35 : 0 },
+        axisLabel: { color: t.muted, fontSize: 12, rotate: labels.length > 6 ? 35 : 0 },
         splitLine: { show: false },
       },
       yAxis: {
         type: "value",
         ...chartAxis(t),
-        name: "residual (ms)",
-        nameTextStyle: { color: t.muted, fontSize: 10 },
-        axisLabel: { color: t.muted, fontSize: 9 },
-        splitLine: { lineStyle: { color: t.line, opacity: 0.5 } },
+        name: "Predicted minus measured, ms",
+        axisLabel: { color: t.muted, fontSize: 12 },
       },
       series: [
         {
@@ -271,10 +160,6 @@ export function HeldOutPlot({ rows, labels }: { rows: HeldOutRow[]; labels: stri
           role="img"
           aria-label="Held-out residual per run: predicted median minus measured time"
         />
-        <p className="text-2xs leading-relaxed text-muted-foreground">
-          Residual = predicted median − measured. Positive means the prediction was slower than the
-          measurement. {heldCaption(rows)}
-        </p>
       </div>
     </div>
   );
@@ -296,33 +181,39 @@ export function CalibrationDensity({
     return {
       animation: false,
       toolbox: { feature: { saveAsImage: { type: "png", name: `calibration-${label}` } } },
-      legend: { textStyle: { color: t.text } },
-      grid: { left: 65, right: 20, top: 45, bottom: 45 },
+      legend: {
+        left: 0,
+        top: 0,
+        itemWidth: 14,
+        itemHeight: 8,
+        textStyle: { color: t.text2, fontSize: 12 },
+      },
+      grid: { left: 56, right: 12, top: 52, bottom: 42 },
       tooltip: { ...chartTooltip(t), trigger: "axis" },
       xAxis: {
         ...chartAxis(t),
         type: "value",
         scale: true,
-        name: `${label} (${unit || "1"})`,
+        name: unit ? `${label}, ${unit}` : label,
         nameLocation: "middle",
         nameGap: 28,
       },
       yAxis: {
         ...chartAxis(t),
         type: "value",
-        name: unit && unit !== "1" ? `Density (1/${unit})` : "Density",
+        name: "How likely",
       },
       series: [
         {
           type: "line",
-          name: "Prior",
+          name: "Starting guess",
           showSymbol: false,
           color: t.muted,
           data: bins.map(([x, prior]) => [x * scale, prior / scale]),
         },
         {
           type: "line",
-          name: "Posterior",
+          name: "After the runs",
           showSymbol: false,
           step: "middle",
           color: t.brand,
@@ -363,7 +254,7 @@ export function PredictiveDiagnostics({
           ...chartAxis(t),
           type: "category",
           data: rows.map((_, i) => i + 1),
-          name: "Held-out row",
+          name: "Run",
         },
         {
           ...chartAxis(t),
@@ -371,14 +262,14 @@ export function PredictiveDiagnostics({
           min: 0,
           max: 1,
           gridIndex: 1,
-          name: "Predictive rank [1]",
+          name: "Where each time fell in its range, 0 to 1",
           nameLocation: "middle",
           nameGap: 25,
         },
       ],
       yAxis: [
-        { ...chartAxis(t), type: "value", name: "Error (ms)" },
-        { ...chartAxis(t), type: "value", min: 0, max: 1, gridIndex: 1, name: "Empirical CDF [1]" },
+        { ...chartAxis(t), type: "value", name: "Miss, ms" },
+        { ...chartAxis(t), type: "value", min: 0, max: 1, gridIndex: 1, name: "Share of runs" },
       ],
       series: [
         {
@@ -426,8 +317,7 @@ export function PredictiveDiagnostics({
         aria-label="Held-out residual trend and posterior predictive rank distribution"
       />
       <figcaption className="text-xs text-muted-foreground">
-        Residuals follow upload order. Predictive ranks should be roughly uniform for a calibrated
-        model, but a small held-out set can vary substantially.
+        Below: a well-judged range keeps the solid line near the dashed one. A few runs can wander.
       </figcaption>
     </figure>
   );
@@ -448,12 +338,12 @@ export function RepeatRunControl({ times }: { times: number[] }) {
       tooltip: {
         ...chartTooltip(t),
         trigger: "axis",
-        valueFormatter: (v: number) => `${v.toFixed(4)} s`,
+        valueFormatter: (v: number) => `${v.toFixed(3)} s`,
       },
       xAxis: {
         ...chartAxis(t),
         type: "category",
-        name: "Upload order",
+        name: "Run, in file order",
         nameLocation: "middle",
         nameGap: 25,
         data: times.map((_, i) => i + 1),
@@ -461,7 +351,7 @@ export function RepeatRunControl({ times }: { times: number[] }) {
       yAxis: {
         ...chartAxis(t),
         type: "value",
-        name: "Car time (s)",
+        name: "Car time, s",
         scale: true,
         min: Math.min(lower, ...times) - Math.max(range, 0.001),
         max: Math.max(upper, ...times) + Math.max(range, 0.001),
@@ -494,8 +384,7 @@ export function RepeatRunControl({ times }: { times: number[] }) {
         aria-label="Individuals control chart for ordered repeat-run timings"
       />
       <figcaption className="text-xs text-muted-foreground">
-        Measured upload · mean ± 3σ, with σ estimated from successive moving ranges. Limits are
-        exploratory. Use one stable car and setup in acquisition order.
+        A run outside the outer dashed lines is worth a second look: something may have changed.
       </figcaption>
     </figure>
   );

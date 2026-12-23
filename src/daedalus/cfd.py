@@ -416,7 +416,10 @@ def _snappy(car: CarGeometry, d: Domain, cfg: CaseConfig) -> str:
         lv = cfg.wing_level if "wing" in g else cfg.surface_level
         surf += f"        {g} {{ level ({lv[0]} {lv[1]}); patchInfo {{ type wall; }} }}\n"
     layers = "".join(f"        {g} {{ nSurfaceLayers {cfg.n_layers}; }}\n" for g in car.groups)
-    inside = f"({_v(d.xmax - 2 * cfg.base_cell_m)} {_v(d.ymax / 2)} {_v(d.zmax / 2)})"
+    # Odd fractions: a round one can land on a cell face, and snappyHexMesh then refuses to start.
+    inside = (
+        f"({_v(d.xmax - 2.3719 * cfg.base_cell_m)} {_v(d.ymax * 0.4973)} {_v(d.zmax * 0.5137)})"
+    )
     return (
         _dict("snappyHexMeshDict")
         + f"""castellatedMesh true;

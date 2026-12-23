@@ -4,6 +4,7 @@ import { Bvh, GizmoHelper, GizmoViewcube } from "@react-three/drei";
 import { Canvas } from "@react-three/fiber";
 import { useState } from "react";
 import * as THREE from "three";
+import { Settle } from "@/components/scene/Settle";
 import { CarModel } from "./CarModel";
 import { DeviationPoints } from "./DeviationPoints";
 import { DesignCamera } from "./DesignCamera";
@@ -22,6 +23,7 @@ export function DesignScene(props: DesignSceneProps) {
   return (
     <Canvas
       key={generation}
+      frameloop="demand"
       dpr={[1, 2]}
       camera={{
         fov: 35,
@@ -67,6 +69,7 @@ function SceneContents(props: DesignSceneProps) {
   const floorY = props.model.bounds.min[1];
   return (
     <>
+      <Settle watch={props} active={props.turntable && !props.reducedMotion} />
       <StudioStage mode={props.mode} frame={props.frame} floorY={floorY} maxDim={maxDim} />
       {/* BVH-accelerated raycasting keeps picking fast on dense CAD meshes. */}
       <Bvh firstHitOnly>
@@ -105,7 +108,7 @@ function SceneContents(props: DesignSceneProps) {
       />
       <SnapshotBridge register={props.onSnapshot} />
       {/* Clickable faces, edges and corners snap the camera, as in Fusion or Onshape. */}
-      <GizmoHelper alignment="bottom-left" margin={[72, 72]}>
+      <GizmoHelper alignment="bottom-left" margin={[72, 130]}>
         <GizmoViewcube
           color="#1c1c1f"
           hoverColor="#5b8cff"

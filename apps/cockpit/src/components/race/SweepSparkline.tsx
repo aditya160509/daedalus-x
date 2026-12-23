@@ -117,7 +117,7 @@ export function SweepSparkline({
           />
         )}
       </svg>
-      <span className="shrink-0 text-right font-mono text-[9px] leading-tight text-muted-foreground">
+      <span className="shrink-0 text-right text-xs leading-tight text-muted-foreground">
         {times.length === 0
           ? running
             ? "sweeping…"

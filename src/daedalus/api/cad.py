@@ -14,7 +14,6 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import Annotated
 
-import build123d as bd
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse
@@ -68,6 +67,8 @@ def _assemble(parts: list[tuple[str, bytes]], out: Path) -> None:
     if len(parts) == 1:
         out.write_bytes(parts[0][1])
         return
+    import build123d as bd  # loads ~300 MB of CAD kernel, so only when needed
+
     children = []
     with tempfile.TemporaryDirectory() as tmp:
         for i, (label, data) in enumerate(parts):

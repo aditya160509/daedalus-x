@@ -23,15 +23,16 @@ export function TestProtocolPicker({
 }) {
   return (
     <div className="space-y-2">
-      <SegmentedControl options={OPTIONS} value={value} onChange={onChange} label="Test protocol" />
-      <p className="text-xs leading-relaxed text-muted-foreground">
+      <SegmentedControl
+        options={OPTIONS}
+        value={value}
+        onChange={onChange}
+        label="Kind of test day"
+      />
+      <p className="text-xs text-text-3">
         {value === "custom"
-          ? "Custom settings. "
-          : value === "lab"
-            ? "10 m track · assumed timing SD 1 ms. "
-            : "20 m track · assumed timing SD 5 ms. "}
-        Editable assumptions; verify your timing precision. Car priors and uploaded data stay as
-        entered.
+          ? "Your own settings"
+          : `${TEST_PROTOCOLS[value].trackM} m track, timing good to ${TEST_PROTOCOLS[value].timingSdMs} ms (assumed)`}
       </p>
     </div>
   );

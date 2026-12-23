@@ -172,6 +172,32 @@ class JobQueue:
             )
         return self.get(job.id)
 
+    def start(self, job_id: str) -> Job:
+        """Run one chosen queued job now, without a worker and without waking older jobs."""
+        self.recover()
+        with self.connection() as db:
+            db.execute("BEGIN IMMEDIATE")
+            row = db.execute("SELECT * FROM jobs WHERE id=?", (job_id,)).fetchone()
+            if row is None:
+                raise KeyError(job_id)
+            job = Job(**dict(row))
+            if job.state != JobState.QUEUED:
+                raise ValueError(f"this job is already {job.state}")
+            running = [str(r[0]) for r in db.execute("SELECT kind FROM jobs WHERE state='running'")]
+            if jobspecs.JOB_KINDS[job.kind].exclusive and any(
+                jobspecs.JOB_KINDS[kind].exclusive for kind in running
+            ):
+                raise ValueError("another solver run is using the computer; wait or cancel it")
+            db.execute(
+                "UPDATE jobs SET state='running', started_at=?, pid=? WHERE id=?",
+                (now(), os.getpid(), job.id),
+            )
+        try:
+            start_process(self, self.get(job_id), execute_command(self, job_id))
+        except OSError as exc:
+            self.finish(job_id, JobState.FAILED, f"cannot start job: {exc}")
+        return self.get(job_id)
+
     def finish(self, job_id: str, state: JobState, error: str | None = None) -> None:
         if state not in (JobState.SUCCEEDED, JobState.FAILED, JobState.CANCELLED):
             raise ValueError("finish requires a terminal state")
@@ -281,6 +307,10 @@ class JobQueue:
         }
 
 
+def execute_command(queue: JobQueue, job_id: str) -> list[str]:
+    return [sys.executable, "-m", "daedalus.jobs", "execute", str(queue.root), job_id]
+
+
 def start_process(queue: JobQueue, job: Job, command: list[str]) -> subprocess.Popen[bytes] | None:
     """Persist the subprocess group before a concurrent cancel can select it."""
     with queue.connection() as db:
@@ -342,18 +372,7 @@ def worker(queue: JobQueue, poll_seconds: float = 0.25) -> None:
                     job = queue.claim()
                     if job:
                         try:
-                            proc = start_process(
-                                queue,
-                                job,
-                                [
-                                    sys.executable,
-                                    "-m",
-                                    "daedalus.jobs",
-                                    "execute",
-                                    str(queue.root),
-                                    job.id,
-                                ],
-                            )
+                            proc = start_process(queue, job, execute_command(queue, job.id))
                             if proc:
                                 processes[job.id] = proc
                         except OSError as exc:

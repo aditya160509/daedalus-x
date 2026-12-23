@@ -3,7 +3,8 @@
 import { useQuery } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
 import { Button } from "@/components/ui/button";
-import { AlertTriangle } from "lucide-react";
+import { SlidersHorizontal, Warning as AlertTriangle } from "@phosphor-icons/react";
+import { Board, type BoardItem } from "@/components/board/Board";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { TelemetryChart, type TelemetryTrack } from "@/components/charts/TelemetryChart";
 import { ChannelPicker } from "@/components/race/ChannelPicker";
@@ -31,14 +32,13 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { getRaceBreakdown } from "@/lib/api/analysis";
-import { designGlbUrl, listDesigns } from "@/lib/api/design";
+import { listDesigns } from "@/lib/api/design";
 import {
   raceMonteCarlo,
   simulateRace,
   type RaceSimulationRequest,
   type UncertaintyInput,
 } from "@/lib/api/race";
-import { loadGlbUrl } from "@/lib/gltf";
 import { estimateThrust } from "@/lib/thrust";
 import { useDebouncedValue } from "@/lib/useDebouncedValue";
 import { SavedCalibrationApplication } from "@/components/race/SavedCalibrationApplication";
@@ -50,6 +50,7 @@ const RACE_TABS = [
   { id: "analysis", label: "Analysis" },
   { id: "points", label: "Points" },
   { id: "calibration", label: "Calibration" },
+  { id: "break", label: "Try to break it" },
 ] as const;
 const ANALYSIS_VIEWS = [
   { value: "telemetry", label: "Telemetry" },
@@ -100,6 +101,7 @@ function useRaceNavigation() {
   return { tab, analysis, trainerOpen, selectTab, selectAnalysis, selectTrainer };
 }
 import { SpreadPanel } from "./SpreadPanel";
+import { TryToBreakIt } from "@/components/race/TryToBreakIt";
 import { MassCurve } from "@/components/race/MassCurve";
 import { PointsPanel } from "@/components/race/PointsPanel";
 import { VarianceBudget } from "@/components/race/VarianceBudget";
@@ -274,21 +276,6 @@ export function RaceWorkspace() {
   const [pickedDesign, setPickedDesign] = useState("");
   const [ghostGeometry, setGhostGeometry] = useState("");
   const designId = pickedDesign || designs.data?.[0]?.design_id;
-  const primaryModel = useQuery({
-    queryKey: ["replay-model", designId],
-    enabled: !!designId,
-    queryFn: () => loadGlbUrl(designGlbUrl(designId!), `${designId}.glb`),
-    staleTime: Infinity,
-  });
-  const comparisonModel = useQuery({
-    queryKey: ["replay-model", ghostGeometry],
-    enabled: !!ghostGeometry,
-    queryFn: () => loadGlbUrl(designGlbUrl(ghostGeometry), `${ghostGeometry}.glb`),
-    staleTime: Infinity,
-  });
-  const design = primaryModel.data ? { id: designId!, model: primaryModel.data } : null;
-  const designError = primaryModel.error?.message ?? designs.error?.message;
-
   const time = sim.data?.time_axis.values ?? EMPTY_TIME;
   const tEnd = time.length ? time[time.length - 1] : 0;
   const cursorT = tEnd > 0 ? Math.min(cursor, tEnd) : cursor;
@@ -397,293 +384,271 @@ export function RaceWorkspace() {
       value:
         sim.data?.finished && sim.data.time_s != null ? `${sim.data.time_s.toFixed(3)} s` : "DNF",
     },
-    { label: "p5–p95", value: p?.p50 != null ? `${p.p5.toFixed(3)}–${p.p95.toFixed(3)} s` : "—" },
+    {
+      label: "9 in 10 runs",
+      value: p?.p50 != null ? `${p.p5.toFixed(3)}–${p.p95.toFixed(3)} s` : "—",
+    },
     { label: "Peak", value: `${(sim.data?.peak_speed_m_s ?? 0).toFixed(2)} m/s` },
     {
-      label: "Ghost gap",
+      label: "Gap to comparison",
       value: gapMs != null ? `${gapMs > 0 ? "+" : ""}${gapMs.toFixed(0)} ms` : "—",
     },
     { label: "Evidence", value: "unvalidated", tone: "risk" as const },
   ];
 
-  return (
-    <div className="flex h-full min-h-0 flex-col md:flex-row">
-      {inputsOpen && (
-        <div className="max-h-[35vh] w-full shrink-0 overflow-y-auto border-b p-3 md:max-h-none md:w-[300px] md:border-r md:border-b-0">
-          <RaceInputs
-            model={model}
-            onModel={(value) => {
-              setModel(value);
-              setAppliedStudy(null);
-            }}
-            car={car}
-            onCar={(patch) => {
-              setCar((c) => ({ ...c, ...patch }));
-              setAppliedStudy(null);
-            }}
-            thrustScale={thrustScale}
-            onThrustScale={(value) => {
-              setThrustScale(value);
-              setAppliedStudy(null);
-            }}
-            source={source}
-            onSource={(value) => {
-              setSource(value);
-              setAppliedStudy(null);
-            }}
-            onFileError={setFileError}
-            curves={curves}
-            running={running}
-            sweep={sweep}
-            thrustProvenance={thrustProvenance}
-            presets={presets}
-            presetNote={fileError ? `${presetNote ?? ""} ${fileError}`.trim() || null : presetNote}
-            onAddPreset={addPreset}
-            onRenamePreset={(id, name) =>
-              persistPresets(presets.map((item) => (item.id === id ? { ...item, name } : item)))
-            }
-            onDeletePreset={deletePreset}
-            onApplyPreset={applyPreset}
-          />
-        </div>
-      )}
-      <div className="flex min-w-0 flex-1 flex-col">
-        <WorkspaceTabs
-          tabs={RACE_TABS}
-          value={tab}
-          onChange={selectTab}
-          right={
-            <>
-              {dragging && <span className="text-2xs text-muted-foreground">updating…</span>}
-              <select
-                aria-label="Replay car design"
-                value={designId ?? ""}
-                onChange={(event) => setPickedDesign(event.target.value)}
-                className="h-7 max-w-36 min-w-0 rounded-md border bg-background px-1.5 text-xs"
-              >
-                {designs.data?.map((item) => (
-                  <option key={item.design_id} value={item.design_id}>
-                    {item.design_id}
-                  </option>
-                ))}
-              </select>
-              <Button size="xs" variant="ghost" onClick={() => setInputsOpen((value) => !value)}>
-                {inputsOpen ? "Hide inputs" : "Show inputs"}
-              </Button>
-            </>
+  const replayItems: BoardItem[] = [
+    ...(primaryTrace
+      ? [
+          {
+            id: "timing",
+            title: "Timing",
+            span: 5,
+            node: (
+              <TimingTower
+                primary={primaryTrace}
+                ghost={ghostTrace}
+                lengthM={car.trackM}
+                primaryTime={primaryTime}
+                cursor={cursor}
+                primaryName={designId}
+                ghostName={activePreset?.name ?? "Comparison car"}
+                ghostTime={ghost.data?.finished === true ? (ghost.data.time_s ?? null) : null}
+              />
+            ),
+          },
+        ]
+      : []),
+    {
+      id: "ghost",
+      title: "Ghost race",
+      span: 7,
+      height: 420,
+      node: (
+        <GhostPanel
+          presets={presets}
+          selectedId={ghostId}
+          onSelect={setGhostId}
+          manualCdaCm2={ghostCdaCm2}
+          onManualCda={setGhostCdaCm2}
+          gapMs={gapMs}
+          gapNote={gapNote}
+          curve={deltaPoints}
+          busy={ghost.isFetching}
+          geometry={
+            <select
+              value={ghostGeometry}
+              onChange={(event) => setGhostGeometry(event.target.value)}
+              aria-label="Comparison car"
+              className="h-8 min-w-0 px-2.5 text-xs"
+            >
+              <option value="">Same design</option>
+              {designs.data?.map((item) => (
+                <option key={item.design_id} value={item.design_id}>
+                  {item.design_id}
+                </option>
+              ))}
+            </select>
           }
         />
-        {tab === "analysis" && (
-          <div className="shrink-0 overflow-x-auto px-3 py-2">
+      ),
+    },
+  ];
+  const telemetryItems: BoardItem[] = [
+    {
+      id: "telemetry",
+      title: "Telemetry",
+      span: 9,
+      height: 620,
+      node: (
+        <Panel
+          title="Telemetry"
+          actions={
+            <>
+              {dragging && <span className="text-xs text-muted-foreground">updating…</span>}
+              <ProvenanceBadge value="predicted" />
+            </>
+          }
+          bodyClassName="flex min-h-0 flex-1 flex-col gap-2 p-2"
+        >
+          {sim.data ? (
+            <>
+              <div className="min-h-0 flex-1">
+                <TelemetryChart
+                  time={time}
+                  tracks={shownTracks}
+                  markers={eventMarkers}
+                  band={trajectoryBand}
+                  bandTrackId="velocity"
+                  yZoom={yZoom}
+                  cursor={cursor}
+                  delta={delta}
+                  onCursor={(next) => setCursor(Math.min(next, tEnd || next))}
+                  onDelta={(which, t) => setDelta((d) => ({ ...d, [which]: t }))}
+                />
+              </div>
+              <ChannelPicker
+                tracks={tracks}
+                order={order}
+                visible={visible}
+                yZoom={yZoom}
+                onToggle={(id) => setVisible((v) => ({ ...v, [id]: !(v[id] ?? true) }))}
+                onReorder={setOrder}
+                onZoom={(id, zoom) => setYZoom((z) => ({ ...z, [id]: zoom }))}
+              />
+            </>
+          ) : (
+            <div className="min-h-0 flex-1 animate-pulse rounded-lg bg-surface-2" />
+          )}
+        </Panel>
+      ),
+    },
+    ...(sim.data
+      ? [
+          {
+            id: "cursor",
+            title: "Cursor",
+            span: 3,
+            node: (
+              <Panel title="Cursor" bodyClassName="overflow-x-auto p-0">
+                <CursorTable time={time} tracks={shownTracks} cursor={cursorT} delta={delta} />
+              </Panel>
+            ),
+          },
+        ]
+      : []),
+  ];
+
+  return (
+    <>
+      <WorkspaceTabs
+        title="Race"
+        tabs={RACE_TABS}
+        value={tab}
+        onChange={selectTab}
+        right={
+          <>
+            {dragging && <span className="text-xs text-muted-foreground">updating…</span>}
+            <select
+              aria-label="Replay car design"
+              value={designId ?? ""}
+              onChange={(event) => setPickedDesign(event.target.value)}
+              className="h-8 max-w-40 px-2.5 text-sm"
+            >
+              {designs.data?.map((item) => (
+                <option key={item.design_id} value={item.design_id}>
+                  {item.design_id}
+                </option>
+              ))}
+            </select>
+            <Button
+              size="sm"
+              variant="secondary"
+              aria-pressed={inputsOpen}
+              onClick={() => setInputsOpen((value) => !value)}
+            >
+              <SlidersHorizontal /> Inputs
+            </Button>
+          </>
+        }
+      />
+      <div className="flex flex-1 items-start gap-3 px-3 pb-3">
+        <div className="min-w-0 flex-1 space-y-3">
+          {tab === "analysis" && (
             <SegmentedControl
               label="Analysis view"
               value={analysis}
               onChange={selectAnalysis}
               options={ANALYSIS_VIEWS}
             />
-          </div>
-        )}
-        {(!valid || sim.error || mc.error) && (
-          <div className="p-3">
+          )}
+          {(!valid || sim.error || mc.error) && (
             <MetricsRow sim={sim.data} mc={mc.data} error={sim.error ?? mc.error} valid={valid} />
-          </div>
-        )}
-        <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3 xl:flex-row">
+          )}
           {tab === "replay" && (
             <>
-              <div className="min-h-[600px] min-w-0 flex-1 md:min-h-[440px] xl:min-h-0 [&>section]:h-full">
-                <Panel
-                  title="Race replay"
-                  description="Source CAD at true scale · race-model trajectories"
-                  actions={<ProvenanceBadge value="predicted" />}
-                  bodyClassName="p-0"
-                  className="min-h-0"
-                >
-                  {sim.data && design && primaryTrace ? (
-                    <RaceReplay
-                      key={design.id + requestKey}
-                      trackM={car.trackM}
-                      model={design.model}
-                      ghostModel={ghostGeometry ? (comparisonModel.data ?? null) : design.model}
-                      primary={primaryTrace}
-                      ghost={ghostTrace}
-                      // Unclamped so a slower ghost is shown crossing the line; the telemetry
-                      // readouts clamp to the primary trace themselves.
-                      cursor={cursor}
-                      onCursor={setCursor}
-                      hasGhost={ghostTrace !== null}
-                      primaryName={design.id}
-                      comparisonName={activePreset?.name ?? "Manual CdA"}
-                    />
-                  ) : (
-                    <EmptyState
-                      icon={<AlertTriangle size={18} />}
-                      title={
-                        !design
-                          ? "Replay needs a design display mesh"
-                          : "Replay needs a finished model run"
-                      }
-                    >
-                      {designError
-                        ? `Could not load the display mesh: ${designError}`
-                        : design
-                          ? "The race model is still integrating. The replay appears with the finished telemetry."
-                          : "Run the race model with a design imported in Design first; the chart and metrics still work without it."}
-                    </EmptyState>
-                  )}
-                </Panel>
-              </div>
-              <div className="flex w-full shrink-0 flex-col gap-3 xl:w-72 xl:overflow-y-auto">
-                <Dialog open={trainerOpen} onOpenChange={selectTrainer}>
-                  <DialogTrigger asChild>
-                    <Button variant="outline">Start-light trainer</Button>
-                  </DialogTrigger>
-                  <DialogContent>
-                    <DialogHeader>
-                      <DialogTitle>Start-light trainer</DialogTitle>
-                      <DialogDescription>
-                        Press R or tap the lights to start and react.
-                      </DialogDescription>
-                    </DialogHeader>
-                    {trainerOpen && <ReactionTrainer />}
-                  </DialogContent>
-                </Dialog>
-                {primaryTrace && (
-                  <TimingTower
+              <div className="h-[calc(100dvh-7.5rem)] min-h-[480px]">
+                {designId && primaryTrace ? (
+                  <RaceReplay
+                    trackM={car.trackM}
+                    designId={designId}
+                    ghostDesignId={ghostTrace ? ghostGeometry || designId : null}
                     primary={primaryTrace}
                     ghost={ghostTrace}
-                    lengthM={car.trackM}
-                    primaryTime={primaryTime}
                     cursor={cursor}
+                    onCursor={setCursor}
                     primaryName={designId}
-                    ghostName={activePreset?.name ?? "Manual CdA"}
-                    ghostTime={ghost.data?.finished === true ? (ghost.data.time_s ?? null) : null}
+                    comparisonName={activePreset?.name ?? "Comparison car"}
                   />
+                ) : (
+                  <EmptyState
+                    icon={<AlertTriangle size={18} />}
+                    title={designs.data?.length === 0 ? "No car yet" : "Working out the race"}
+                  >
+                    {designs.error?.message ??
+                      (designs.data?.length === 0
+                        ? "Import a car in Design Studio, then race it here."
+                        : "The race model is still running.")}
+                  </EmptyState>
                 )}
-                <details className="rounded-lg border bg-card p-3" open>
-                  <summary className="cursor-pointer text-xs font-medium">
-                    Compare configurations
-                  </summary>
-                  <label className="mt-3 grid gap-1 text-xs text-muted-foreground">
-                    Comparison geometry
-                    <select
-                      value={ghostGeometry}
-                      onChange={(event) => setGhostGeometry(event.target.value)}
-                      className="h-8 w-full min-w-0 rounded-md border bg-background px-2 text-xs"
-                    >
-                      <option value="">Same design</option>
-                      {designs.data?.map((item) => (
-                        <option key={item.design_id} value={item.design_id}>
-                          {item.design_id}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <p className="my-2 text-[10px] text-muted-foreground">
-                    Geometry selection changes the display. Motion uses the configuration below.
-                  </p>
-                  {comparisonModel.error && (
-                    <p role="alert" className="text-xs text-destructive">
-                      {comparisonModel.error.message}
-                    </p>
-                  )}
-                  <div className="min-h-64 [&>section]:h-full">
-                    <GhostPanel
-                      presets={presets}
-                      selectedId={ghostId}
-                      onSelect={setGhostId}
-                      manualCdaCm2={ghostCdaCm2}
-                      onManualCda={setGhostCdaCm2}
-                      gapMs={gapMs}
-                      gapNote={gapNote}
-                      curve={deltaPoints}
-                      busy={ghost.isFetching}
-                    />
-                  </div>
-                </details>
               </div>
+              <Dialog open={trainerOpen} onOpenChange={selectTrainer}>
+                <DialogTrigger asChild>
+                  <Button variant="outline">Start-light trainer</Button>
+                </DialogTrigger>
+                <DialogContent>
+                  <DialogHeader>
+                    <DialogTitle>Start-light trainer</DialogTitle>
+                    <DialogDescription>
+                      Press R or tap the lights to start and react.
+                    </DialogDescription>
+                  </DialogHeader>
+                  {trainerOpen && <ReactionTrainer />}
+                </DialogContent>
+              </Dialog>
+              <Board id="race-replay" items={replayItems} />
             </>
           )}
           {tab === "analysis" && analysis === "telemetry" && (
+            <Board id="race-telemetry" items={telemetryItems} />
+          )}
+          {tab === "analysis" && analysis === "spread" && (
+            <SpreadPanel
+              data={mc.data}
+              error={mc.error}
+              fetching={mc.isFetching}
+              uncertainty={unc}
+              onUncertainty={setUnc}
+            />
+          )}
+          {tab === "analysis" && analysis === "mass" && <MassCurve race={request} />}
+          {tab === "analysis" && analysis === "breakdown" && (
             <>
-              <Panel
-                title="Telemetry · time domain"
-                actions={
-                  <>
-                    {dragging && <span className="text-2xs text-muted-foreground">updating…</span>}
-                    <ProvenanceBadge value="predicted" />
-                  </>
+              <BreakdownPanel
+                data={breakdown.data}
+                error={breakdown.error}
+                reactionMs={
+                  reactionMs != null && Number.isFinite(reactionMs) && reactionMs >= 0
+                    ? reactionMs
+                    : null
                 }
-                bodyClassName="flex min-h-0 flex-1 flex-col gap-2 p-2"
-                className="min-h-[580px] min-w-0 flex-1 xl:min-h-0"
-              >
-                {sim.data ? (
-                  <>
-                    <div className="min-h-0 flex-1">
-                      <TelemetryChart
-                        time={time}
-                        tracks={shownTracks}
-                        markers={eventMarkers}
-                        band={trajectoryBand}
-                        bandTrackId="velocity"
-                        yZoom={yZoom}
-                        cursor={cursor}
-                        delta={delta}
-                        onCursor={(next) => setCursor(Math.min(next, tEnd || next))}
-                        onDelta={(which, t) => setDelta((d) => ({ ...d, [which]: t }))}
-                      />
-                    </div>
-                    <ChannelPicker
-                      tracks={tracks}
-                      order={order}
-                      visible={visible}
-                      yZoom={yZoom}
-                      onToggle={(id) => setVisible((v) => ({ ...v, [id]: !(v[id] ?? true) }))}
-                      onReorder={setOrder}
-                      onZoom={(id, zoom) => setYZoom((z) => ({ ...z, [id]: zoom }))}
-                    />
-                  </>
-                ) : (
-                  <div className="min-h-0 flex-1 animate-pulse rounded-lg bg-surface-2" />
-                )}
-              </Panel>
-              {sim.data && (
-                <Panel
-                  title="Cursor"
-                  className="w-full shrink-0 xl:w-80"
-                  bodyClassName="overflow-x-auto p-0"
-                >
-                  <CursorTable time={time} tracks={shownTracks} cursor={cursorT} delta={delta} />
-                </Panel>
+                reactionInput={measuredReactionMs}
+                onReactionInput={setMeasuredReactionMs}
+              />
+              {valid && <DesignComparison race={request} />}
+              {breakdown.data && (
+                <VarianceBudget msPerCm2={breakdown.data.exchange_rates.ms_per_cm2_cda} />
               )}
             </>
           )}
-          {tab === "analysis" && analysis === "spread" && (
-            <div className="mx-auto flex w-full max-w-4xl flex-col gap-3">
-              <SpreadPanel
-                data={mc.data}
-                error={mc.error}
-                fetching={mc.isFetching}
-                uncertainty={unc}
-                onUncertainty={setUnc}
-              />
-            </div>
-          )}
-          {tab === "analysis" && analysis === "mass" && (
-            <div className="mx-auto w-full max-w-4xl">
-              <MassCurve race={request} />
-            </div>
-          )}
           {tab === "points" && (
-            <div className="mx-auto w-full max-w-6xl">
-              <PointsPanel
-                baselineTime={sim.data?.time_s ?? null}
-                baselineSpread={p ? Math.max((p.p95 - p.p5) / 3.29, 0.001) : null}
-              />
-            </div>
+            <PointsPanel
+              baselineTime={sim.data?.time_s ?? null}
+              baselineSpread={p ? Math.max((p.p95 - p.p5) / 3.29, 0.001) : null}
+            />
           )}
+          {tab === "break" && <TryToBreakIt />}
           {tab === "calibration" && (
-            <div className="mx-auto flex min-h-full max-w-5xl flex-col gap-3 p-3">
+            <>
               <SavedCalibrationApplication
                 massG={car.massG}
                 trackM={car.trackM}
@@ -707,30 +672,55 @@ export function RaceWorkspace() {
                 }}
               />
               <CalibrationWorkbench />
-            </div>
-          )}
-          {tab === "analysis" && analysis === "breakdown" && (
-            <div className="mx-auto w-full max-w-4xl space-y-3">
-              <BreakdownPanel
-                data={breakdown.data}
-                error={breakdown.error}
-                reactionMs={
-                  reactionMs != null && Number.isFinite(reactionMs) && reactionMs >= 0
-                    ? reactionMs
-                    : null
-                }
-                reactionInput={measuredReactionMs}
-                onReactionInput={setMeasuredReactionMs}
-              />
-              {valid && <DesignComparison race={request} />}
-              {breakdown.data && (
-                <VarianceBudget msPerCm2={breakdown.data.exchange_rates.ms_per_cm2_cda} />
-              )}
-            </div>
+            </>
           )}
         </div>
-        <StatusBar items={status} />
+        {inputsOpen && (
+          <aside
+            aria-label="Race inputs"
+            className="sticky top-(--bar) max-h-[calc(100dvh-var(--bar)-1rem)] w-80 shrink-0 overflow-y-auto overscroll-contain"
+          >
+            <RaceInputs
+              model={model}
+              onModel={(value) => {
+                setModel(value);
+                setAppliedStudy(null);
+              }}
+              car={car}
+              onCar={(patch) => {
+                setCar((c) => ({ ...c, ...patch }));
+                setAppliedStudy(null);
+              }}
+              thrustScale={thrustScale}
+              onThrustScale={(value) => {
+                setThrustScale(value);
+                setAppliedStudy(null);
+              }}
+              source={source}
+              onSource={(value) => {
+                setSource(value);
+                setAppliedStudy(null);
+              }}
+              onFileError={setFileError}
+              curves={curves}
+              running={running}
+              sweep={sweep}
+              thrustProvenance={thrustProvenance}
+              presets={presets}
+              presetNote={
+                fileError ? `${presetNote ?? ""} ${fileError}`.trim() || null : presetNote
+              }
+              onAddPreset={addPreset}
+              onRenamePreset={(id, name) =>
+                persistPresets(presets.map((item) => (item.id === id ? { ...item, name } : item)))
+              }
+              onDeletePreset={deletePreset}
+              onApplyPreset={applyPreset}
+            />
+          </aside>
+        )}
       </div>
-    </div>
+      <StatusBar items={status} />
+    </>
   );
 }

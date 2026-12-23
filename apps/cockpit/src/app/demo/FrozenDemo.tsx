@@ -2,6 +2,7 @@
 
 import { useMutation } from "@tanstack/react-query";
 import { z } from "zod";
+import { PageBar } from "@/components/shell/WorkspaceTabs";
 import { Button } from "@/components/ui/button";
 import { Panel, ProvenanceBadge } from "@/components/ui/primitives";
 import { listCfdRuns } from "@/lib/api/cfd";
@@ -25,7 +26,7 @@ const store = createPersistedStore<string>({
 });
 
 export function FrozenDemo() {
-  const stored = store.use();
+  const stored = store.useValue();
   const capture = useMutation({
     mutationFn: async () => {
       const [designs, runs, studies] = await Promise.all([
@@ -61,31 +62,34 @@ export function FrozenDemo() {
     }
   })();
   return (
-    <div className="h-full overflow-y-auto p-4">
-      <div className="mx-auto max-w-5xl space-y-4">
-        <header className="flex flex-wrap items-end justify-between gap-3 border-b pb-3">
-          <div>
-            <h1 className="text-lg font-semibold">Frozen engineering demo</h1>
-            <p className="text-xs text-muted-foreground">
-              {snapshot
-                ? `Saved snapshot · ${new Date(snapshot.at).toLocaleString()}`
-                : "Capture stored results once to use this view without a solver or WebGL."}
-            </p>
-          </div>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={capture.isPending}
-            onClick={() => capture.mutate()}
-          >
-            {capture.isPending
-              ? "Reading stored results…"
-              : snapshot
-                ? "Refresh snapshot"
-                : "Capture stored results"}
-          </Button>
-        </header>
+    <>
+      <PageBar
+        title="Saved demo"
+        right={
+          <>
+            {" "}
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={capture.isPending}
+              onClick={() => capture.mutate()}
+            >
+              {capture.isPending
+                ? "Reading stored results…"
+                : snapshot
+                  ? "Refresh snapshot"
+                  : "Capture stored results"}
+            </Button>
+          </>
+        }
+      />
+      <div className="space-y-3 px-3 pb-3">
+        <p className="px-1 text-sm text-muted-foreground">
+          {snapshot
+            ? `Saved ${new Date(snapshot.at).toLocaleString()}`
+            : "Capture the stored results once, then show them here without a solver or 3D."}
+        </p>
         {capture.error && (
           <p role="alert" className="text-xs text-destructive">
             {capture.error.message}
@@ -103,7 +107,7 @@ export function FrozenDemo() {
                   {snapshot.designs.map((item) => (
                     <li key={item.id} className="flex flex-wrap justify-between gap-2 py-2">
                       <span>{item.id}</span>
-                      <span className="font-mono">{item.areaCm2.toFixed(2)} cm²</span>
+                      <span>{item.areaCm2.toFixed(2)} cm²</span>
                     </li>
                   ))}
                 </ul>
@@ -121,7 +125,7 @@ export function FrozenDemo() {
                   {snapshot.runs.map((item) => (
                     <li key={item.id} className="flex flex-wrap justify-between gap-2 py-2">
                       <span>{item.id}</span>
-                      <span className="font-mono">
+                      <span>
                         Cd {item.cd.toFixed(4)} · {item.speed} m/s
                       </span>
                     </li>
@@ -141,7 +145,7 @@ export function FrozenDemo() {
                   {snapshot.studies.map((item) => (
                     <li key={item.id} className="flex flex-wrap justify-between gap-2 py-2">
                       <span>{item.id}</span>
-                      <span className="font-mono">
+                      <span>
                         {item.observations} fit · {item.heldOut} held out
                       </span>
                     </li>
@@ -154,6 +158,6 @@ export function FrozenDemo() {
           </div>
         )}
       </div>
-    </div>
+    </>
   );
 }

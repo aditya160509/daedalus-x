@@ -14,7 +14,9 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { AdvancedFields } from "@/components/ui/advanced-fields";
-import { Metric, NumberField, Panel } from "@/components/ui/primitives";
+import { Fold, Notes } from "@/components/ui/fold";
+import { NumberField, Panel } from "@/components/ui/primitives";
+import { Stat, StatRow } from "@/components/ui/stat";
 import { DataTable, type DataColumn } from "@/components/ui/data-table";
 import { analyzePairedTimings, type PairedTimingResult } from "@/lib/api/analysis";
 
@@ -22,13 +24,13 @@ echarts.use([ScatterChart, ToolboxComponent]);
 type Row = PairedTimingResult["rows"][number];
 const columns: DataColumn<Row>[] = [
   { accessorKey: "pair_id", header: "Pair" },
-  { accessorKey: "baseline_s", header: "Baseline (s)", meta: { numeric: true } },
-  { accessorKey: "candidate_s", header: "Candidate (s)", meta: { numeric: true } },
+  { accessorKey: "baseline_s", header: "Old, s", meta: { numeric: true } },
+  { accessorKey: "candidate_s", header: "New, s", meta: { numeric: true } },
   {
     accessorKey: "difference_ms",
-    header: "Candidate − baseline (ms)",
+    header: "New minus old, ms",
     meta: { numeric: true },
-    cell: (c) => Number(c.getValue()).toFixed(3),
+    cell: (c) => Number(c.getValue()).toFixed(1),
   },
 ];
 
@@ -37,15 +39,22 @@ function DifferencePlot({ data }: { data: PairedTimingResult }) {
     const t = chartTheme();
     return {
       animation: false,
-      grid: { left: 62, right: 22, top: 38, bottom: 45 },
+      grid: { left: 44, right: 12, top: 34, bottom: 40 },
       toolbox: { feature: { saveAsImage: { type: "png", name: "paired-timing-differences" } } },
       tooltip: {
         ...chartTooltip(t),
         trigger: "item",
-        valueFormatter: (v: unknown) => `${Number(v).toFixed(3)} ms`,
+        valueFormatter: (v: unknown) => `${Number(v).toFixed(1)} ms`,
       },
-      xAxis: { type: "value", ...chartAxis(t), name: "pair row", minInterval: 1 },
-      yAxis: { type: "value", ...chartAxis(t), name: "candidate − baseline (ms)", scale: true },
+      xAxis: {
+        type: "value",
+        ...chartAxis(t),
+        name: "Pair",
+        nameLocation: "middle",
+        nameGap: 26,
+        minInterval: 1,
+      },
+      yAxis: { type: "value", ...chartAxis(t), name: "New minus old, ms", scale: true },
       series: [
         {
           type: "scatter",
@@ -59,7 +68,7 @@ function DifferencePlot({ data }: { data: PairedTimingResult }) {
             symbol: "none",
             data: [
               { yAxis: 0, name: "No change" },
-              { yAxis: data.mean_difference_ms, name: "Mean difference" },
+              { yAxis: data.mean_difference_ms, name: "Average" },
             ],
             label: { position: "insideEndTop", formatter: "{b}", color: t.muted },
           },
@@ -73,19 +82,12 @@ function DifferencePlot({ data }: { data: PairedTimingResult }) {
     };
   }, [data]);
   return (
-    <figure>
-      <div
-        ref={host}
-        className="h-64 w-full"
-        role="img"
-        aria-label="Paired timing differences and confidence interval of their mean"
-      />
-      <figcaption className="text-xs text-muted-foreground">
-        Dots are individual pairs. The shaded {(100 * (1 - data.alpha)).toFixed(1)}% interval
-        describes the mean difference, not the spread of future runs. Negative means faster
-        candidate.
-      </figcaption>
-    </figure>
+    <div
+      ref={host}
+      className="h-64 w-full"
+      role="img"
+      aria-label="Difference of each pair, with the range of the average shaded"
+    />
   );
 }
 
@@ -125,14 +127,10 @@ export function PairedTimingPanel() {
     effect > 10_000;
   return (
     <Panel
-      title="Paired timing comparison"
-      description="Matched baseline and candidate runs; every source row is retained."
-      bodyClassName="space-y-4 p-4"
+      title="Is the new car really faster?"
+      description="Compares the old and new car run by run. Every row counts; none is thrown away."
+      bodyClassName="grid gap-x-10 gap-y-8 p-4 pt-3 lg:grid-cols-[minmax(260px,340px)_minmax(0,1fr)]"
     >
-      <p className="text-xs text-muted-foreground">
-        Declare pairs before comparing. Match conditions and randomise or counterbalance order.
-        Source times are user-entered and have not been independently verified.
-      </p>
       <form
         onSubmit={(event) => {
           event.preventDefault();
@@ -149,8 +147,8 @@ export function PairedTimingPanel() {
         }}
       >
         <fieldset disabled={comparison.isPending} className="space-y-3 disabled:opacity-60">
-          <label htmlFor="paired-source" className="block space-y-1 text-xs">
-            Source / session reference
+          <label htmlFor="paired-source" className="grid gap-1.5 text-xs text-text-2">
+            Session or file name
             <Input
               id="paired-source"
               value={source}
@@ -162,8 +160,8 @@ export function PairedTimingPanel() {
               required
             />
           </label>
-          <label htmlFor="paired-basis" className="block space-y-1 text-xs">
-            How the runs were paired
+          <label htmlFor="paired-basis" className="grid gap-1.5 text-xs text-text-2">
+            How you paired the runs
             <Input
               id="paired-basis"
               value={basis}
@@ -176,8 +174,8 @@ export function PairedTimingPanel() {
               required
             />
           </label>
-          <label className="block space-y-1 text-xs">
-            Paired CSV (seconds)
+          <label className="grid gap-1.5 text-xs text-text-2">
+            The runs, in seconds
             <textarea
               value={csv}
               maxLength={64000}
@@ -186,19 +184,19 @@ export function PairedTimingPanel() {
                 comparison.reset();
               }}
               rows={7}
-              className="w-full rounded-md border bg-background p-2 font-mono text-xs focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+              placeholder={"pair_id,baseline_s,candidate_s\n1,1.082,1.074"}
+              className="w-full rounded-lg bg-input p-3 text-sm text-foreground placeholder:text-text-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
               aria-describedby="paired-csv-help"
               required
             />
           </label>
-          <p id="paired-csv-help" className="text-xs text-muted-foreground">
-            Exact header: <code>pair_id,baseline_s,candidate_s</code>. One unique pair per row,
-            3–500 complete pairs; no automatic exclusions.
+          <p id="paired-csv-help" className="text-xs text-text-3">
+            First line exactly pair_id,baseline_s,candidate_s. Old car is the baseline.
           </p>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="space-y-3">
             <NumberField
               id="paired-planned"
-              label="Planned future pairs"
+              label="Pairs you could run"
               unit="pairs"
               value={pairs}
               min={3}
@@ -211,7 +209,7 @@ export function PairedTimingPanel() {
             />
             <NumberField
               id="paired-effect"
-              label="Meaningful difference (0 = skip)"
+              label="Gap that matters"
               unit="ms"
               value={effect}
               min={0}
@@ -224,7 +222,6 @@ export function PairedTimingPanel() {
             />
           </div>
           <AdvancedFields
-            description="Prospective two-sided power uses the pilot difference spread as an assumption."
             invalidCount={
               [
                 alpha < 0.001 || alpha > 0.1 || !Number.isFinite(alpha),
@@ -232,11 +229,11 @@ export function PairedTimingPanel() {
               ].filter(Boolean).length
             }
           >
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="space-y-3">
               <NumberField
                 id="paired-alpha"
-                label="Two-sided significance level"
-                unit="1"
+                label="False alarm rate"
+                unit=""
                 value={alpha}
                 min={0.001}
                 max={0.1}
@@ -248,8 +245,8 @@ export function PairedTimingPanel() {
               />
               <NumberField
                 id="paired-power"
-                label="Target planning power"
-                unit="1"
+                label="Chance to spot it"
+                unit=""
                 value={power}
                 min={0.5}
                 max={0.99}
@@ -262,74 +259,77 @@ export function PairedTimingPanel() {
             </div>
           </AdvancedFields>
           <Button type="submit" disabled={invalid}>
-            {comparison.isPending ? "Analysing and saving evidence…" : "Analyse and save evidence"}
+            {comparison.isPending ? "Working…" : "Compare and save"}
           </Button>
         </fieldset>
       </form>
-      {comparison.isError && (
-        <p role="alert" className="text-sm text-destructive">
-          {comparison.error.message}
-        </p>
-      )}
-      {comparison.data && <PairedResult data={comparison.data} />}
+      <div className="min-w-0">
+        {comparison.isError ? (
+          <p role="alert" className="text-sm text-destructive">
+            {comparison.error.message}
+          </p>
+        ) : comparison.data ? (
+          <PairedResult data={comparison.data} />
+        ) : (
+          <div className="space-y-1.5">
+            <p className="text-[0.9375rem]">Paste at least three pairs of runs.</p>
+            <p className="text-xs text-muted-foreground">
+              Decide the pairs before you race, keep conditions the same, and swap which car goes
+              first.
+            </p>
+          </div>
+        )}
+      </div>
     </Panel>
   );
 }
 
 function PairedResult({ data }: { data: PairedTimingResult }) {
+  const [low, high] = data.ci_ms;
+  const clear = low > 0 || high < 0;
+  const faster = data.mean_difference_ms < 0;
   return (
-    <section className="space-y-4" aria-label="Paired analysis result">
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Metric label="Mean difference" value={data.mean_difference_ms.toFixed(3)} unit="ms" />
-        <Metric
-          label="Mean CI"
-          value={`${data.ci_ms[0].toFixed(3)} to ${data.ci_ms[1].toFixed(3)}`}
+    <section className="space-y-7" aria-label="Result">
+      <Stat
+        size="lg"
+        label={
+          clear
+            ? `The new car is ${faster ? "faster" : "slower"} by about`
+            : "Cannot tell them apart yet"
+        }
+        value={Math.abs(data.mean_difference_ms).toFixed(1)}
+        unit="ms"
+        tone={clear ? (faster ? "ok" : "danger") : "risk"}
+        hint={`New minus old is between ${low.toFixed(1)} and ${high.toFixed(1)} ms, with ${(100 * (1 - data.alpha)).toFixed(0)}% confidence, from ${data.pairs} pairs`}
+      />
+      <DifferencePlot data={data} />
+      <StatRow>
+        <Stat
+          label={`Smallest gap ${data.planned_pairs} pairs could show`}
+          value={data.minimum_detectable_ms.toFixed(1)}
           unit="ms"
         />
-        <Metric label="Two-sided p" value={data.p_two_sided.toPrecision(3)} unit="1" />
-        <Metric
-          label="Detectable effect"
-          value={data.minimum_detectable_ms.toFixed(3)}
-          unit="ms"
-          hint={`${data.planned_pairs} future pairs, ${(data.target_power * 100).toFixed(0)}% power; pilot SD assumed`}
-        />
-        <Metric
-          label="Required pairs"
-          value={data.required_pairs == null ? "—" : String(data.required_pairs)}
-          unit={data.required_pairs == null ? "" : "pairs"}
+        <Stat
+          label="Pairs needed"
+          value={data.required_pairs ?? "—"}
           hint={
-            data.required_pairs == null
-              ? data.required_pairs_status === "not_requested"
-                ? "Enter a meaningful difference to solve for N"
+            data.required_pairs != null
+              ? `To show a ${data.meaningful_effect_ms} ms gap`
+              : data.required_pairs_status === "not_requested"
+                ? "Enter the gap that matters to you"
                 : data.required_pairs_status
-              : `For ${data.meaningful_effect_ms} ms; N−1 reports ${(
-                  (data.power_below_required ?? 0) * 100
-                ).toFixed(0)}% power`
           }
         />
-      </div>
-      {data.required_pairs != null && data.power_below_required != null && (
-        <p className="text-xs text-muted-foreground">
-          {data.required_pairs} pairs reach {(100 * (data.power_at_required ?? 0)).toFixed(1)}%
-          power; {data.required_pairs - 1} pairs reach only{" "}
-          {(100 * data.power_below_required).toFixed(1)}%, so the solver returns the smallest N that
-          meets the target.
-        </p>
-      )}
-      <DifferencePlot data={data} />
-      <DataTable data={data.rows} columns={columns} label="Source timing pairs" />
-      <ul className="list-inside list-disc space-y-1 text-xs text-muted-foreground">
-        {data.assumptions.map((a) => (
-          <li key={a}>{a}</li>
-        ))}
-      </ul>
-      <p className="break-all font-mono text-xs text-muted-foreground">
-        Source: {data.source_artifact_id}
-        <br />
-        Result: {data.result_artifact_id}
-      </p>
-      <Button variant="outline" onClick={() => download(data)}>
-        Download analysis JSON
+      </StatRow>
+      <Fold title={`All ${data.pairs} pairs`}>
+        <DataTable data={data.rows} columns={columns} label="Every pair" />
+      </Fold>
+      <Notes
+        title="How this was worked out"
+        items={[`Paired t-test, p = ${data.p_two_sided.toPrecision(2)}.`, ...data.assumptions]}
+      />
+      <Button variant="secondary" size="sm" onClick={() => download(data)}>
+        Download the record
       </Button>
     </section>
   );

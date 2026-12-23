@@ -4,8 +4,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ToolboxComponent } from "echarts/components";
 import { DataTable, type DataColumn } from "@/components/ui/data-table";
-import { JobsDrawer } from "@/components/jobs/JobsDrawer";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Panel,
   ProvenanceBadge,
@@ -13,6 +12,10 @@ import {
   SegmentedControl,
   Skeleton,
 } from "@/components/ui/primitives";
+import { Field, selectClass } from "@/components/ui/field";
+import { Fold, Notes } from "@/components/ui/fold";
+import { Stat } from "@/components/ui/stat";
+import { fmtCm2 } from "@/lib/format";
 import { AdvancedFields } from "@/components/ui/advanced-fields";
 import {
   chartAxis,
@@ -32,8 +35,8 @@ import {
 
 echarts.use([ToolboxComponent]);
 const METRICS = [
-  { value: "regret", label: "Reference gap" },
-  { value: "best", label: "Best CdA" },
+  { value: "regret", label: "Gap to the best answer" },
+  { value: "best", label: "Best drag area" },
 ] as const;
 type Metric = (typeof METRICS)[number]["value"];
 const live = (state: string) => state === "queued" || state === "running";
@@ -44,27 +47,27 @@ const METHOD_COLUMNS: DataColumn<Method>[] = [
   {
     id: "mean",
     accessorFn: (row) => row.mean_cda_m2.at(-1)! * 10000,
-    header: "Final mean CdA (cm²)",
+    header: "Final average, cm²",
     meta: { numeric: true },
-    cell: (context) => Number(context.getValue()).toFixed(4),
+    cell: (context) => Number(context.getValue()).toFixed(3),
   },
   {
     id: "interval",
-    header: "95% CI (cm²)",
+    header: "95% range, cm²",
     meta: { numeric: true },
     cell: ({ row }) =>
-      `${(row.original.lower_cda_m2.at(-1)! * 10000).toFixed(4)}–${(row.original.upper_cda_m2.at(-1)! * 10000).toFixed(4)}`,
+      `${(row.original.lower_cda_m2.at(-1)! * 10000).toFixed(3)}–${(row.original.upper_cda_m2.at(-1)! * 10000).toFixed(3)}`,
   },
 ];
 const EVALUATION_COLUMNS: DataColumn<Evaluation>[] = [
   { accessorKey: "method", header: "Method" },
-  { accessorKey: "seed", header: "Seed", meta: { numeric: true } },
-  { accessorKey: "index", header: "Evaluation", meta: { numeric: true } },
+  { accessorKey: "seed", header: "Repeat", meta: { numeric: true } },
+  { accessorKey: "index", header: "Try", meta: { numeric: true } },
   {
     accessorKey: "cda_m2",
-    header: "CdA (cm²)",
+    header: "Drag area, cm²",
     meta: { numeric: true },
-    cell: (context) => (Number(context.getValue()) * 10000).toFixed(4),
+    cell: (context) => (Number(context.getValue()) * 10000).toFixed(3),
   },
   { accessorKey: "reason", header: "Why chosen" },
 ];
@@ -75,31 +78,28 @@ function BenchmarkPlot({ result, metric }: { result: OracleBenchmarkResult; metr
     return {
       animation: false,
       textStyle: { fontFamily: t.mono, color: t.muted },
-      grid: { left: 65, right: 20, top: 72, bottom: 45 },
+      grid: { left: 52, right: 16, top: 72, bottom: 40 },
       tooltip: {
         ...chartTooltip(t),
         trigger: "axis",
         valueFormatter: (value: unknown) =>
-          typeof value === "number" ? `${value.toFixed(4)} cm²` : "—",
+          typeof value === "number" ? `${value.toFixed(3)} cm²` : "—",
       },
       legend: {
         top: 4,
         left: 12,
         right: 45,
         data: result.methods.map((m) => m.label),
-        textStyle: { color: t.text2, fontSize: 10 },
+        textStyle: { color: t.text2, fontSize: 12 },
       },
       toolbox: {
-        top: 2,
-        right: 8,
-        iconStyle: { borderColor: t.muted },
         feature: { saveAsImage: { type: "png", name: `oracle-${result.job_id}-${metric}` } },
       },
       xAxis: {
         type: "category",
         ...chartAxis(t),
         data: Array.from({ length: result.spec.budget }, (_, i) => i + 1),
-        name: "evaluations / method",
+        name: "Tries",
         nameLocation: "middle",
         nameGap: 28,
       },
@@ -107,7 +107,7 @@ function BenchmarkPlot({ result, metric }: { result: OracleBenchmarkResult; metr
         type: "value",
         ...chartAxis(t),
         scale: true,
-        name: metric === "regret" ? "reference gap (cm²)" : "best CdA (cm²)",
+        name: metric === "regret" ? "Gap, cm²" : "Best drag area, cm²",
       },
       series: result.methods.flatMap((method, index) => {
         const color = SERIES_CYCLE[index % SERIES_CYCLE.length];
@@ -161,7 +161,7 @@ function BenchmarkPlot({ result, metric }: { result: OracleBenchmarkResult; metr
       ref={host}
       className="h-80 w-full min-w-0 sm:h-96"
       role="img"
-      aria-label="Equal-budget synthetic optimizer comparison with 95 percent confidence bands"
+      aria-label="Search methods compared at equal tries, with 95 percent bands"
     />
   );
 }
@@ -171,7 +171,6 @@ export function OptimizerBenchmark() {
   const [selected, setSelected] = useState("");
   const [metric, setMetric] = useState<Metric>("regret");
   const [spec, setSpec] = useState({ budget: 20, n_init: 8, seeds: 10, seed: 7 });
-  const [history, setHistory] = useState(false);
   const studies = useQuery({
     queryKey: ["oracle-benchmarks"],
     queryFn: listOracleBenchmarks,
@@ -215,216 +214,192 @@ export function OptimizerBenchmark() {
     spec.seed >= 0 &&
     spec.seed <= 2147483647;
   const result = detail.data?.result;
+  const best = result?.methods.toSorted(
+    (a, b) => a.mean_regret_m2.at(-1)! - b.mean_regret_m2.at(-1)!,
+  )[0];
+  const errors = [studies.error, detail.error, create.error, cancel.error].flatMap((error) =>
+    error ? [error.message] : [],
+  );
   return (
     <Panel
-      title="Optimiser benchmark"
+      title="Is our optimiser any good?"
+      description="Six search methods get the same number of tries on a made-up drag function whose best answer is known. It says nothing about the real car."
       actions={<ProvenanceBadge value="synthetic" />}
-      bodyClassName="overflow-y-auto p-4"
+      bodyClassName="space-y-6 p-4 pt-3"
     >
-      <div className="space-y-4">
-        <p className="text-sm leading-relaxed text-muted-foreground">
-          Compare ORACLE GP/EI, actual Optuna TPE/CMA-ES and SciPy Sobol/LHS/random at identical
-          evaluation budgets. This tests a synthetic function, not the car or accepted CFD. The
-          protocol is stored before the job is queued.
-        </p>
-        <div className="flex flex-wrap items-end gap-3">
-          <label className="grid min-w-0 gap-1 text-xs text-muted-foreground">
-            Saved study
+      <div className="flex flex-wrap items-end gap-3">
+        {!!studies.data?.length && (
+          <Field label="Comparison" className="w-64">
             <select
-              aria-label="Benchmark study"
               value={id}
               onChange={(e) => setSelected(e.target.value)}
-              className="h-8 max-w-full rounded-md border bg-background px-2 font-mono text-xs"
+              className={selectClass}
             >
-              {!studies.data?.length && <option value="">No benchmark studies</option>}
-              {studies.data?.map((job) => (
+              {studies.data.map((job) => (
                 <option value={job.id} key={job.id}>
-                  {job.created_at.slice(0, 16).replace("T", " ")} · {job.state}
+                  {new Date(job.created_at).toLocaleDateString("en-GB")}, {job.state}
                 </option>
               ))}
             </select>
-          </label>
-          <Button
-            size="sm"
-            disabled={!valid || create.isPending || active || studies.isPending || studies.isError}
-            onClick={() => create.mutate(spec)}
-          >
-            {create.isPending ? "Registering…" : "Register and queue"}
-          </Button>
-          {detail.data && live(detail.data.job.state) && (
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={cancel.isPending}
-              onClick={() => cancel.mutate(id)}
-            >
-              Cancel job
-            </Button>
-          )}
-          <JobsDrawer />
-        </div>
-        <AdvancedFields
-          description="Every startup evaluation counts toward the total. Each seed is an independent campaign; all six methods receive the same total budget."
-          invalidCount={valid ? 0 : 1}
-          disabled={create.isPending}
+          </Field>
+        )}
+        <Button
+          variant="secondary"
+          disabled={!valid || create.isPending || active || studies.isPending || studies.isError}
+          onClick={() => create.mutate(spec)}
         >
-          <div className="grid gap-3 md:grid-cols-2">
-            <NumberField
-              id="bench-budget"
-              label="Budget / method"
-              unit="evaluations"
-              min={8}
-              max={32}
-              step={1}
-              value={spec.budget}
-              onChange={(budget) => setSpec((s) => ({ ...s, budget }))}
-            />
-            <NumberField
-              id="bench-init"
-              label="Adaptive startup"
-              unit="evaluations"
-              min={4}
-              max={12}
-              step={1}
-              value={spec.n_init}
-              onChange={(n_init) => setSpec((s) => ({ ...s, n_init }))}
-            />
-            <NumberField
-              id="bench-seeds"
-              label="Independent seeds"
-              unit="seeds"
-              min={10}
-              max={20}
-              step={1}
-              value={spec.seeds}
-              onChange={(seeds) => setSpec((s) => ({ ...s, seeds }))}
-            />
-            <NumberField
-              id="bench-seed"
-              label="First seed"
-              unit="1"
-              min={0}
-              max={2147483647}
-              step={1}
-              value={spec.seed}
-              onChange={(seed) => setSpec((s) => ({ ...s, seed }))}
-            />
-          </div>
-          {!valid && (
-            <p role="alert" className="text-xs text-destructive">
-              Use integer settings within the bounds, with startup less than total budget.
-            </p>
-          )}
-        </AdvancedFields>
-        {Object.entries({
-          list: studies.error,
-          detail: detail.error,
-          create: create.error,
-          cancel: cancel.error,
-        })
-          .filter(([, error]) => Boolean(error))
-          .map(([source, error]) => (
-            <p role="alert" className="text-sm text-destructive" key={source}>
-              {error?.message}
-            </p>
-          ))}
-        {studies.isPending || (detail.isFetching && !detail.data) ? (
-          <Skeleton className="h-80" />
-        ) : !id ? (
-          <p className="rounded-lg border p-4 text-sm text-muted-foreground">
-            No preregistered study yet. Register a protocol, then run the existing jobs worker when
-            the machine is available. Nothing launches merely by opening this page.
-          </p>
-        ) : (
-          detail.data && (
-            <>
-              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-                <span>
-                  {detail.data.job.state} · protocol{" "}
-                  <span className="break-all font-mono">{detail.data.protocol_id}</span>
-                </span>
-                <a
-                  href={`/api/v1/oracle/benchmarks/${encodeURIComponent(id)}`}
-                  download={`oracle-${id}.json`}
-                  className="underline underline-offset-4"
-                >
-                  Export evidence JSON
-                </a>
-              </div>
-              {live(detail.data.job.state) && (
-                <p role="status" className="rounded-lg border p-3 text-sm text-muted-foreground">
+          {create.isPending ? "Queueing…" : "New comparison"}
+        </Button>
+        {detail.data && live(detail.data.job.state) && (
+          <Button variant="ghost" disabled={cancel.isPending} onClick={() => cancel.mutate(id)}>
+            Cancel
+          </Button>
+        )}
+      </div>
+      {errors.map((message) => (
+        <p role="alert" className="text-sm text-destructive" key={message}>
+          {message}
+        </p>
+      ))}
+      {studies.isPending || (detail.isFetching && !detail.data) ? (
+        <Skeleton className="h-64" />
+      ) : !id ? (
+        <p className="text-sm text-muted-foreground">
+          No comparison yet. Start one; it runs in the job queue.
+        </p>
+      ) : (
+        detail.data && (
+          <>
+            {live(detail.data.job.state) && (
+              <p role="status" className="text-sm">
+                {detail.data.job.state === "queued" ? "Waiting in the job queue." : "Running now."}{" "}
+                <span className="text-muted-foreground">
                   {detail.data.job.state === "queued"
-                    ? "Waiting for the existing worker. Benchmark and CFD work are serialized; no solver is launched by this benchmark."
-                    : "Evaluating synthetic objectives in the worker; logs and cancellation are available in Jobs."}
-                </p>
-              )}
-              {detail.data.job.error && (
-                <p role="alert" className="text-sm text-destructive">
-                  {detail.data.job.error}
-                </p>
-              )}
-              {result && (
-                <>
+                    ? "Start the worker to run it. The result appears here."
+                    : "The result appears here when it finishes."}
+                </span>
+              </p>
+            )}
+            {detail.data.job.error && (
+              <p role="alert" className="text-sm text-destructive">
+                {detail.data.job.error}
+              </p>
+            )}
+            {result && best && (
+              <>
+                <Stat
+                  label={`Closest to the best answer after ${result.spec.budget} tries`}
+                  value={best.label}
+                  hint={`${fmtCm2(best.mean_regret_m2.at(-1), 3)} cm² away on average, over ${result.spec.seeds} repeats`}
+                />
+                <div className="space-y-3">
                   <SegmentedControl
                     options={METRICS}
                     value={metric}
                     onChange={setMetric}
-                    label="Benchmark metric"
+                    label="Show"
                   />
                   <BenchmarkPlot result={result} metric={metric} />
-                  <p className="text-xs leading-relaxed text-muted-foreground">
-                    Lower is better. Shading is the 95% confidence interval of the mean over{" "}
-                    {result.spec.seeds} seeds; it is not a prediction interval. Reference gap uses a
-                    numerical, uncertified minimum. {result.spec.budget} evaluations per method,
-                    including startup; zero CFD runs.
-                  </p>
+                </div>
+                <Fold title="Final values">
                   <DataTable
                     data={result.methods}
                     columns={METHOD_COLUMNS}
-                    label="Benchmark final means and confidence intervals"
+                    label="Final average and 95% range of each method"
                   />
-                  <ul className="list-disc space-y-1 pl-4 text-xs text-muted-foreground">
-                    {result.assumptions.map((note) => (
-                      <li key={note}>{note}</li>
-                    ))}
-                  </ul>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    aria-expanded={history}
-                    onClick={() => setHistory((x) => !x)}
-                  >
-                    {history ? "Hide" : "Show"} acquisition history
-                  </Button>
-                  {history && (
-                    <div className="space-y-2">
-                      <DataTable
-                        data={result.evaluations.slice(-200)}
-                        columns={EVALUATION_COLUMNS}
-                        label="Benchmark acquisition history"
-                      />
-                      <p className="text-xs text-muted-foreground">
-                        Latest 200 evaluations shown; complete points and reasons are in the
-                        evidence JSON.
-                      </p>
-                    </div>
-                  )}
-                </>
-              )}
-              <AdvancedFields description="Exact code/dependency identities stored before execution.">
-                <dl className="space-y-2 text-xs">
+                </Fold>
+                <Fold title="Every try, latest 200">
+                  <DataTable
+                    data={result.evaluations.slice(-200)}
+                    columns={EVALUATION_COLUMNS}
+                    label="Latest 200 tries"
+                  />
+                </Fold>
+                <Notes
+                  items={[
+                    "Lower is better. Shading is the 95% range of the average, not of single runs.",
+                    ...result.assumptions,
+                  ]}
+                />
+              </>
+            )}
+            <Fold title="Record">
+              <div className="space-y-3 text-xs">
+                <a
+                  href={`/api/v1/oracle/benchmarks/${encodeURIComponent(id)}`}
+                  download={`optimiser-comparison-${id}.json`}
+                  className={buttonVariants({ variant: "secondary", size: "sm" })}
+                >
+                  Download the full record
+                </a>
+                <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-[auto_minmax(0,1fr)]">
+                  <dt className="text-muted-foreground">Plan saved before running</dt>
+                  <dd className="break-all">{detail.data.protocol_id}</dd>
                   {Object.entries(detail.data.protocol.implementation).map(([key, value]) => (
-                    <div key={key}>
-                      <dt className="text-muted-foreground">{key}</dt>
-                      <dd className="break-all font-mono">{value}</dd>
+                    <div key={key} className="contents">
+                      <dt className="text-muted-foreground">{key.replaceAll("_", " ")}</dt>
+                      <dd className="break-all">{value}</dd>
                     </div>
                   ))}
                 </dl>
-              </AdvancedFields>
-            </>
-          )
+              </div>
+            </Fold>
+          </>
+        )
+      )}
+      <AdvancedFields
+        title="Settings for a new comparison"
+        invalidCount={valid ? 0 : 1}
+        disabled={create.isPending}
+      >
+        <div className="grid gap-3 md:grid-cols-2">
+          <NumberField
+            id="bench-budget"
+            label="Tries per method"
+            unit="tries"
+            min={8}
+            max={32}
+            step={1}
+            value={spec.budget}
+            onChange={(budget) => setSpec((s) => ({ ...s, budget }))}
+          />
+          <NumberField
+            id="bench-init"
+            label="First tries, spread out"
+            unit="tries"
+            min={4}
+            max={12}
+            step={1}
+            value={spec.n_init}
+            onChange={(n_init) => setSpec((s) => ({ ...s, n_init }))}
+          />
+          <NumberField
+            id="bench-seeds"
+            label="Repeats"
+            unit="runs"
+            min={10}
+            max={20}
+            step={1}
+            value={spec.seeds}
+            onChange={(seeds) => setSpec((s) => ({ ...s, seeds }))}
+          />
+          <NumberField
+            id="bench-seed"
+            label="First seed"
+            unit=""
+            min={0}
+            max={2147483647}
+            step={1}
+            value={spec.seed}
+            onChange={(seed) => setSpec((s) => ({ ...s, seed }))}
+          />
+        </div>
+        {!valid && (
+          <p role="alert" className="text-xs text-destructive">
+            Use whole numbers in range, with fewer first tries than total tries.
+          </p>
         )}
-      </div>
+      </AdvancedFields>
     </Panel>
   );
 }

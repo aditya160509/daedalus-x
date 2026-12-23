@@ -8,6 +8,8 @@ import {
   echarts,
   useECharts,
 } from "@/components/charts/useECharts";
+import { Notes } from "@/components/ui/fold";
+import { variableName } from "@/lib/names";
 import { DataTable, type DataColumn } from "@/components/ui/data-table";
 import { type OracleSensitivity } from "@/lib/api/oracle";
 
@@ -15,23 +17,23 @@ echarts.use([ToolboxComponent]);
 type Diagnostics = OracleSensitivity["gp"];
 type Row = Diagnostics["length_scales"][number];
 const columns: DataColumn<Row>[] = [
-  { accessorKey: "name", header: "Parameter" },
+  { accessorKey: "name", header: "Size", cell: (c) => variableName(String(c.getValue())) },
   {
     accessorKey: "normalised",
-    header: "Length / parameter range (1)",
+    header: "Share of range",
     meta: { numeric: true },
-    cell: (c) => Number(c.getValue()).toFixed(3),
+    cell: (c) => Number(c.getValue()).toFixed(2),
   },
   {
     accessorKey: "physical",
-    header: "Length in input units",
+    header: "Distance",
     meta: { numeric: true },
-    cell: (c) => `${Number(c.getValue()).toFixed(3)} ${c.row.original.unit}`,
+    cell: (c) => `${Number(c.getValue()).toFixed(1)} ${c.row.original.unit}`,
   },
   {
     accessorKey: "at_bound",
-    header: "Fit bound",
-    cell: (c) => (c.getValue() ? "At bound — review fit" : "Within fit bounds"),
+    header: "Fit",
+    cell: (c) => (c.getValue() ? "At its limit, treat with care" : "Fine"),
   },
 ];
 
@@ -40,17 +42,17 @@ export function GpParameters({ data }: { data: Diagnostics }) {
     const t = chartTheme();
     return {
       animation: false,
-      grid: { left: 24, right: 24, top: 38, bottom: 45, containLabel: true },
+      grid: { left: 0, right: 24, top: 8, bottom: 32, containLabel: true },
       tooltip: {
         ...chartTooltip(t),
         trigger: "axis",
-        valueFormatter: (v: unknown) => `${Number(v).toFixed(3)} range units`,
+        valueFormatter: (v: unknown) => `${Number(v).toFixed(2)} of its range`,
       },
       toolbox: { feature: { saveAsImage: { type: "png", name: "oracle-gp-length-scales" } } },
       xAxis: {
         type: "value",
         ...chartAxis(t),
-        name: "length / input range (1)",
+        name: "Distance before drag changes, share of range",
         nameLocation: "middle",
         nameGap: 28,
         min: 0,
@@ -59,12 +61,12 @@ export function GpParameters({ data }: { data: Diagnostics }) {
         type: "category",
         ...chartAxis(t),
         inverse: true,
-        data: data.length_scales.map((r) => r.name.replaceAll("_", " ")),
+        data: data.length_scales.map((r) => variableName(r.name)),
       },
       series: [
         {
           type: "bar",
-          name: "RBF length scale",
+          name: "Distance",
           barMaxWidth: 14,
           itemStyle: { color: t.brand },
           data: data.length_scales.map((r) => r.normalised),
@@ -73,30 +75,27 @@ export function GpParameters({ data }: { data: Diagnostics }) {
     };
   }, [data]);
   return (
-    <section className="space-y-3 border-t p-4" aria-label="Fitted GP parameters">
-      <h3 className="text-sm font-medium">Fitted GP length scales and noise</h3>
+    <div className="space-y-4">
       {!data.fit_success && (
         <p role="alert" className="text-xs text-risk">
-          Hyperparameter optimiser did not report convergence: {data.fit_message}
+          The model fit did not settle: {data.fit_message}
         </p>
       )}
       <div
         ref={host}
-        className="h-64 w-full"
+        className="h-52 w-full"
         role="img"
-        aria-label="Fitted GP correlation length per normalised parameter"
+        aria-label="How far each size must change before drag changes, as a share of its range"
       />
-      <DataTable data={data.length_scales} columns={columns} label="GP kernel length scales" />
-      <p className="text-xs text-muted-foreground">
-        Fitted noise SD: {(data.noise_sd_m2 * 10000).toFixed(4)} cm² CdA. Duplicate input
-        observations: {data.repeat_inputs}. This nugget comes from marginal likelihood, not measured
-        repeat-run variability.
-      </p>
-      <p className="text-xs text-muted-foreground">
-        Shorter RBF lengths allow the fitted surrogate to vary faster along that parameter. They are
-        correlation scales, not causal importance scores or confidence intervals. Bound hits can
-        indicate weakly identified fits; compare with SALib and accepted observations.
-      </p>
-    </section>
+      <DataTable data={data.length_scales} columns={columns} label="Distance before drag changes" />
+      <Notes
+        title="Reading this"
+        items={[
+          "A short bar means drag can change quickly with that size. It does not say the size is important.",
+          `The fit assumes ${(data.noise_sd_m2 * 10000).toFixed(3)} cm² of noise. That number is fitted, not measured by repeating runs.`,
+          `Repeated inputs in the data: ${data.repeat_inputs}.`,
+        ]}
+      />
+    </div>
   );
 }

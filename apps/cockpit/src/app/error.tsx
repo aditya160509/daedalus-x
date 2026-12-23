@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { AlertTriangle, Copy } from "lucide-react";
+import { Warning as AlertTriangle, Copy } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/primitives";
 
 /** Route-level failure: say what to do, keep the error id copyable, offer retry. */

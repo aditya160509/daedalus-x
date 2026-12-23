@@ -29,7 +29,9 @@ def submit(req: JobRequest) -> dict[str, object]:
 
 @router.get("")
 def list_jobs(state: JobState | None = None) -> list[dict[str, object]]:
-    return [job.public() for job in queue().list(state)]
+    store = queue()
+    store.recover()  # a solver that was killed must not look busy for ever
+    return [job.public() for job in store.list(state)]
 
 
 @router.get("/{job_id}")
@@ -38,6 +40,16 @@ def get_job(job_id: str) -> dict[str, object]:
         return queue().get(job_id).public()
     except KeyError as exc:
         raise HTTPException(404, "job not found") from exc
+
+
+@router.post("/{job_id}/start", status_code=202)
+def start_job(job_id: str) -> dict[str, object]:
+    try:
+        return queue().start(job_id).public()
+    except KeyError as exc:
+        raise HTTPException(404, "job not found") from exc
+    except ValueError as exc:
+        raise HTTPException(409, str(exc)) from exc
 
 
 @router.post("/{job_id}/cancel")

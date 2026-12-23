@@ -221,3 +221,23 @@ def test_stop_settings_forwarded_without_solver(queue: JobQueue, monkeypatch) ->
     other = queue.submit("cfd_run", {"design": "car_one", "run": "no_stop", "no_early_stop": True})
     execute(queue, other)
     assert "--no-early-stop" in captured[-1]
+
+
+def test_start_runs_only_the_chosen_job(queue: JobQueue, monkeypatch: pytest.MonkeyPatch) -> None:
+    from daedalus import jobs
+
+    old, chosen = cfd(queue, "run_old"), cfd(queue, "run_new")
+    sleeper = [sys.executable, "-c", "import time; time.sleep(30)"]
+    monkeypatch.setattr(jobs, "execute_command", lambda *_: sleeper)
+    started = queue.start(chosen)
+    try:
+        assert started.state == JobState.RUNNING and started.pid not in (None, os.getpid())
+        assert queue.get(old).state == JobState.QUEUED
+        with pytest.raises(ValueError, match="already running"):
+            queue.start(chosen)
+        with pytest.raises(ValueError, match="another solver run"):
+            queue.start(old)
+        with pytest.raises(KeyError):
+            queue.start("job_missing")
+    finally:
+        assert queue.cancel(chosen, 1).state == JobState.CANCELLED

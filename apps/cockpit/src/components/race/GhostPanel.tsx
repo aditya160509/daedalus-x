@@ -1,15 +1,15 @@
 "use client";
 
-import { GitCompareArrows } from "lucide-react";
-import { chartTheme, useECharts } from "@/components/charts/useECharts";
+import { GitDiff as GitCompareArrows } from "@phosphor-icons/react";
+import { chartTheme, chartTooltip, useECharts } from "@/components/charts/useECharts";
 import { EmptyState, Panel } from "@/components/ui/primitives";
+import { Field } from "@/components/ui/field";
+import { Stat } from "@/components/ui/stat";
 import { Slider } from "@/components/ui/slider";
 import type { DeltaPoint } from "./raceMath";
 import type { RacePreset } from "./presets";
 
 const MANUAL = "manual";
-
-const fmtGap = (ms: number) => `${ms >= 0 ? "+" : "−"}${Math.abs(ms).toFixed(0)} ms`;
 
 /**
  * Ghost race: a second configuration on the far lane. Either a saved what-if preset or just
@@ -25,6 +25,7 @@ export function GhostPanel({
   gapNote,
   curve,
   busy,
+  geometry,
 }: {
   presets: RacePreset[];
   selectedId: string | null;
@@ -35,6 +36,8 @@ export function GhostPanel({
   gapNote: string;
   curve: DeltaPoint[];
   busy: boolean;
+  /** Picker for the car shape shown beside yours; it does not change the motion. */
+  geometry?: React.ReactNode;
 }) {
   const value = selectedId ?? MANUAL;
 
@@ -46,10 +49,8 @@ export function GhostPanel({
       textStyle: { fontFamily: t.mono },
       grid: { left: 46, right: 14, top: 16, bottom: 28 },
       tooltip: {
+        ...chartTooltip(t),
         trigger: "axis",
-        backgroundColor: t.popover,
-        borderColor: t.lineStrong,
-        textStyle: { color: t.text, fontSize: 11 },
         valueFormatter: (v: unknown) =>
           typeof v === "number" ? `${v >= 0 ? "+" : "−"}${Math.abs(v).toFixed(0)} ms` : "DNF",
       },
@@ -57,24 +58,24 @@ export function GhostPanel({
         type: "value",
         min: xs[0] ?? 0,
         max: xs.at(-1) ?? 1,
-        name: "distance, m",
+        name: "Distance, m",
         nameLocation: "middle",
         nameGap: 20,
-        nameTextStyle: { color: t.muted, fontSize: 10 },
+        nameTextStyle: { color: t.muted, fontSize: 12 },
         axisLine: { lineStyle: { color: t.line } },
         splitLine: { show: false },
-        axisLabel: { color: t.muted, fontSize: 10 },
+        axisLabel: { color: t.muted, fontSize: 12 },
       },
       yAxis: {
         type: "value",
-        name: "Δt, ms",
+        name: "Gap, ms",
         nameLocation: "middle",
         nameGap: 34,
-        nameTextStyle: { color: t.muted, fontSize: 10 },
+        nameTextStyle: { color: t.muted, fontSize: 12 },
         splitNumber: 3,
         axisLine: { show: false },
         splitLine: { lineStyle: { color: t.line, opacity: 0.6 } },
-        axisLabel: { color: t.muted, fontSize: 10, formatter: (v: number) => v.toFixed(0) },
+        axisLabel: { color: t.muted, fontSize: 12, formatter: (v: number) => v.toFixed(0) },
       },
       series: [
         {
@@ -92,7 +93,7 @@ export function GhostPanel({
                   silent: true,
                   symbol: "none",
                   lineStyle: { color: t.text2, type: "dashed", width: 1 },
-                  label: { color: t.text2, fontSize: 10, formatter: `gap ${fmtGap(gapMs)}` },
+                  label: { color: t.text2, fontSize: 12, show: false, formatter: "" },
                   data: [{ xAxis: xs.at(-1) ?? 0 }],
                 },
         },
@@ -102,55 +103,49 @@ export function GhostPanel({
 
   return (
     <Panel
-      title="Ghost race"
-      description="ghost − primary at the finish; the Δt(x) curve shows where the time goes."
-      actions={busy ? <span className="text-2xs text-muted-foreground">running…</span> : undefined}
-      bodyClassName="flex min-h-0 flex-col gap-2.5 p-3"
-      className="min-h-0 flex-1"
+      title="Race against another setup"
+      description="A second car in the next lane with the same thrust and track. The curve shows where along the track the gap opens."
+      actions={geometry}
+      bodyClassName="flex min-h-0 flex-col gap-5 p-4 pt-3"
     >
-      <div className="grid grid-cols-[1fr_auto] items-center gap-2">
-        <label className="grid grid-cols-[auto_1fr] items-center gap-2 text-xs text-text-2">
-          <span>Against</span>
+      <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
+        <Stat
+          size="lg"
+          label={
+            gapMs === null ? "Finish gap" : gapMs < 0 ? "The other car wins by" : "Our car wins by"
+          }
+          value={gapMs === null ? "—" : Math.abs(gapMs).toFixed(0)}
+          unit={gapMs === null ? undefined : "ms"}
+          hint={gapMs === null ? gapNote : undefined}
+        />
+        <Field label="Against" className="w-52">
           <select
-            aria-label="Ghost configuration"
+            aria-label="Setup to race against"
             value={value}
             onChange={(event) =>
               onSelect(event.target.value === MANUAL ? null : event.target.value)
             }
-            className="h-8 min-w-0 rounded-lg border bg-background px-2 font-mono text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
+            className="h-8 min-w-0 px-2.5 text-sm"
           >
-            <option value={MANUAL}>Manual CdA</option>
+            <option value={MANUAL}>Same car, other drag</option>
             {presets.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.name}
               </option>
             ))}
           </select>
-        </label>
-        <div className="text-right">
-          <div
-            aria-label="Finish gap"
-            className={
-              gapMs === null
-                ? "tabular font-mono text-lg text-muted-foreground"
-                : gapMs < 0
-                  ? "tabular font-mono text-lg text-ok"
-                  : "tabular font-mono text-lg text-risk"
-            }
-          >
-            {gapMs === null ? gapNote : fmtGap(gapMs)}
-          </div>
-          <div className="text-[10px] text-muted-foreground">
-            {gapMs === null ? gapNote : "ghost − primary"}
-          </div>
-        </div>
+        </Field>
       </div>
       {selectedId === null && (
         <div>
+          <div className="flex justify-between text-xs text-text-2">
+            <span>Its drag area</span>
+            <span className="text-foreground">{manualCdaCm2.toFixed(1)} cm²</span>
+          </div>
           <Slider
-            aria-label="Ghost CdA"
+            aria-label="Drag area of the other car, cm²"
             min={0}
-            max={500}
+            max={60}
             step={0.5}
             value={[manualCdaCm2]}
             onValueChange={(next: number[]) => {
@@ -159,27 +154,22 @@ export function GhostPanel({
             }}
             className="px-0.5"
           />
-          <p className="mt-1 text-[10px] text-muted-foreground">
-            Ghost uses the same mass, thrust and track as the primary run, with CdA{" "}
-            {manualCdaCm2.toFixed(1)} cm².
-          </p>
         </div>
       )}
-      <div className="relative h-36 min-h-36 w-full shrink-0">
+      <div className="relative min-h-36 w-full flex-1">
         <div
           ref={host}
           className="h-full w-full"
           role="img"
-          aria-label="Ghost time gap by distance"
+          aria-label="Time gap between the two cars along the track"
         />
         {curve.length === 0 && (
           <div className="absolute inset-0">
             <EmptyState
               icon={<GitCompareArrows size={18} />}
-              title={busy ? "Waiting for both runs…" : "No ghost trace yet"}
+              title={busy ? "Racing both cars…" : "Nothing to compare yet"}
             >
-              The gap appears once the primary race and the ghost configuration both finish. Pick a
-              preset above or set a different CdA.
+              Both cars have to finish. Try a lower drag area.
             </EmptyState>
           </div>
         )}

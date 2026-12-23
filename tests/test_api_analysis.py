@@ -194,3 +194,20 @@ def test_design_comparison_checks_surfaces_and_uses_paired_race_samples(
     assert result.json()["delta_ms"][0] > 0
     (tmp_path / "runs/b/constant/triSurface/body.stl").write_text("wrong design")
     assert client.post(route, json=payload).status_code == 422
+
+
+def test_racing_points_accepts_the_published_field_instead_of_samples() -> None:
+    field = client.get("/v1/analysis/field").json()
+    assert field["teams"] == 91 and field["source_url"].startswith("https://offthetrack.net/")
+    base = {
+        "car_time_s": np.random.default_rng(1).normal(1.05, 0.02, 200).tolist(),
+        "reaction_mean_s": 0.2,
+        "reaction_sd_s": 0.02,
+    }
+    r = client.post("/v1/analysis/racing-points", json={**base, "field": "world_finals_2026"})
+    assert r.status_code == 200, r.text
+    assert r.json()["field_source"] == "estimated"
+    assert any("stronger field" in a for a in r.json()["assumptions"])
+    assert client.post("/v1/analysis/racing-points", json=base).status_code == 422
+    both = {**base, "field": "world_finals_2026", "other_best_total_s": [1.2]}
+    assert client.post("/v1/analysis/racing-points", json=both).status_code == 422

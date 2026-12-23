@@ -1,13 +1,48 @@
 "use client";
 
-import DriverTag from "./timing/DriverTag";
-import DriverGap from "./timing/DriverGap";
-import DriverLapTime from "./timing/DriverLapTime";
 import { Panel } from "@/components/ui/primitives";
+import { designName } from "@/lib/names";
+import { cn } from "@/lib/utils";
 import { clampedSampleAt, miniSectorTimes, type DistanceTrace } from "./raceMath";
-import { MiniSectors, SectorLegend } from "./timing/MiniSectors";
 
-/** Eight equal-distance sectors; incomplete sectors are never displayed as completed. */
+const PARTS = 8;
+
+interface Car {
+  lane: "A" | "B";
+  name: string;
+  time: number | null;
+  parts: (number | null)[];
+  rival: (number | null)[] | null;
+  distance: number;
+}
+
+/** Eight equal parts of the track. A part stays empty until the car has really finished it. */
+function Parts({ car, done }: { car: Car; done: number }) {
+  return (
+    <ol className="grid grid-cols-8 gap-1">
+      {car.parts.map((time, i) => {
+        const finished = time !== null && i < done;
+        const rival = car.rival?.[i] ?? null;
+        const quicker = finished && rival !== null && time < rival;
+        return (
+          <li key={i} className="min-w-0 space-y-1.5" aria-label={`Part ${i + 1} of ${PARTS}`}>
+            <span
+              className={cn(
+                "block h-1.5 rounded-full",
+                !finished ? "bg-secondary" : quicker ? "bg-ok" : "bg-text-3",
+              )}
+            />
+            <span className={cn("block text-xs", quicker ? "text-ok" : "text-muted-foreground")}>
+              {finished ? (time * 1000).toFixed(0) : "\u00a0"}
+            </span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+/** Live order of the two cars, with the time each part of the track took in milliseconds. */
 export function TimingTower({
   primary,
   ghost,
@@ -15,8 +50,8 @@ export function TimingTower({
   primaryTime,
   ghostTime,
   cursor,
-  primaryName = "Car",
-  ghostName = "Comparison",
+  primaryName = "Our car",
+  ghostName = "Other car",
 }: {
   primary: DistanceTrace;
   ghost: DistanceTrace | null;
@@ -27,30 +62,30 @@ export function TimingTower({
   primaryName?: string;
   ghostName?: string;
 }) {
-  const a = miniSectorTimes(primary, lengthM, 8);
-  const b = ghost ? miniSectorTimes(ghost, lengthM, 8) : null;
+  const a = miniSectorTimes(primary, lengthM, PARTS);
+  const b = ghost ? miniSectorTimes(ghost, lengthM, PARTS) : null;
   const distance = (trace: DistanceTrace) =>
     cursor === undefined
       ? (trace.position.at(-1) ?? 0)
       : (clampedSampleAt(cursor, trace.time, trace.position) ?? 0);
-  const rows = [
+  const cars: Car[] = [
     {
-      name: primaryName,
+      lane: "A" as const,
+      name: designName(primaryName),
       time: primaryTime,
-      sectors: a,
-      other: b,
+      parts: a,
+      rival: b,
       distance: distance(primary),
-      lane: "A",
     },
     ...(ghost && b
       ? [
           {
+            lane: "B" as const,
             name: ghostName,
             time: ghostTime,
-            sectors: b,
-            other: a,
+            parts: b,
+            rival: a,
             distance: distance(ghost),
-            lane: "B",
           },
         ]
       : []),
@@ -60,73 +95,52 @@ export function TimingTower({
       ? difference
       : (x.time ?? Infinity) - (y.time ?? Infinity);
   });
-  const lead = Math.min(...rows.map((row) => row.time ?? Infinity));
+  const lead = Math.min(...cars.map((car) => car.time ?? Infinity));
+  const waiting = cursor !== undefined && cars.every((car) => car.distance < 1e-6);
   return (
-    <Panel title="Timing · 8 mini-sectors" bodyClassName="p-0">
-      <div className="divide-y divide-border/50">
-        {rows.map((row, index) => {
-          const completed = Math.min(8, Math.floor((row.distance / lengthM) * 8 + 1e-7));
-          const crossed = cursor === undefined || (row.time !== null && cursor >= row.time);
-          return (
-            <div key={row.lane} className="space-y-2 p-3">
-              <div className="flex items-center gap-2">
-                <DriverTag
-                  position={index + 1}
-                  short={row.lane}
-                  teamColor={row.lane === "A" ? "257985" : "596675"}
-                />
-                <span className="min-w-0 flex-1 truncate text-xs font-medium" title={row.name}>
-                  {row.name}
+    <Panel
+      title="Who is ahead?"
+      description="The track is split into eight equal parts. Each shows its time in milliseconds once the car has finished it, green where that car was quicker."
+      bodyClassName="space-y-7 p-4 pt-3"
+    >
+      {cars.map((car, index) => {
+        const crossed = cursor === undefined || (car.time !== null && cursor >= car.time);
+        const done = crossed
+          ? PARTS
+          : Math.min(PARTS, Math.floor((car.distance / lengthM) * PARTS + 1e-7));
+        const behind = crossed
+          ? car.time === null || car.time === lead
+            ? null
+            : `${((car.time - lead) * 1000).toFixed(0)} ms behind`
+          : index === 0
+            ? null
+            : `${(cars[0].distance - car.distance).toFixed(2)} m behind`;
+        return (
+          <div key={car.lane} className="space-y-3">
+            <div className="flex items-baseline justify-between gap-4">
+              <span className="min-w-0 truncate text-sm" title={car.name}>
+                {!waiting && <span className="mr-2 text-text-3">{index + 1}</span>}
+                {car.name}
+                {behind && !waiting && (
+                  <span className="ml-2 text-xs text-muted-foreground">{behind}</span>
+                )}
+              </span>
+              <span className="figure shrink-0 text-xl font-semibold">
+                {crossed
+                  ? car.time === null
+                    ? "Did not finish"
+                    : car.time.toFixed(3)
+                  : car.distance.toFixed(1)}
+                <span className="ml-1 font-sans text-xs font-normal text-muted-foreground">
+                  {crossed ? (car.time === null ? "" : "s") : "m"}
                 </span>
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <DriverLapTime
-                  last={{
-                    Value: crossed
-                      ? row.time === null
-                        ? "DNF"
-                        : `${row.time.toFixed(4)} s`
-                      : `${row.distance.toFixed(2)} m`,
-                    OverallFastest: crossed && row.time === lead,
-                  }}
-                  best={{
-                    Value:
-                      crossed && Number.isFinite(lead)
-                        ? `${lead.toFixed(4)} s best`
-                        : `${completed}/8 completed`,
-                  }}
-                  hasFastest={crossed && row.time === lead}
-                />
-                <DriverGap
-                  sessionPart={undefined}
-                  timingDriver={{
-                    GapToLeader:
-                      crossed && row.time !== null && Number.isFinite(lead)
-                        ? row.time === lead
-                          ? "Leader"
-                          : `+${((row.time - lead) * 1000).toFixed(2)} ms to leader`
-                        : index === 0
-                          ? "Leader"
-                          : `${Math.max(0, rows[0].distance - row.distance).toFixed(2)} m behind`,
-                    IntervalToPositionAhead: {
-                      Value:
-                        index === 0
-                          ? "—"
-                          : crossed && rows[index - 1].time !== null && row.time !== null
-                            ? `+${((row.time - rows[index - 1].time!) * 1000).toFixed(2)} ms`
-                            : `${Math.max(0, rows[index - 1].distance - row.distance).toFixed(2)} m`,
-                    },
-                  }}
-                />
-              </div>
-              <MiniSectors times={row.sectors} other={row.other} completed={completed} />
+              </span>
             </div>
-          );
-        })}
-      </div>
-      <div className="border-t px-3 py-2">
-        <SectorLegend />
-      </div>
+            <Parts car={car} done={done} />
+          </div>
+        );
+      })}
+      {waiting && <p className="text-xs text-muted-foreground">Press play to start the race.</p>}
     </Panel>
   );
 }

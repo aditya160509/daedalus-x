@@ -5,6 +5,7 @@ import {
   deltaReading,
   deltaTimeCurve,
   finishGap,
+  finishTime,
   ghostCdaFromArea,
   nearestIndex,
   sampleAt,
@@ -104,4 +105,10 @@ describe("miniSectorTimes", () => {
   it("is null past the end of a short run", () => {
     expect(miniSectorTimes({ time: [0, 1], position: [0, 10] }, 20, 2)).toEqual([1, null]);
   });
+});
+
+it("a run that ends a rounding error before the line still finishes", () => {
+  const trace = { time: [0, 0.5, 1], position: [0, 8, 19.9999999] };
+  expect(finishTime(trace, 20)).toBeCloseTo(1, 6);
+  expect(finishTime({ ...trace, position: [0, 8, 19] }, 20)).toBeNull();
 });

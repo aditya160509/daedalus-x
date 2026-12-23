@@ -235,7 +235,7 @@ export function GridStudyPanel() {
               <tbody>
                 {study.cases.map((r) => (
                   <tr key={r.run_id} className="border-b">
-                    <td className="py-2 font-mono">{r.run_id}</td>
+                    <td className="py-2">{r.run_id}</td>
                     <td
                       className={
                         r.acceptance === "rejected" ? "text-danger" : "text-muted-foreground"
@@ -244,7 +244,7 @@ export function GridStudyPanel() {
                       {r.acceptance ?? "not assessed"}
                     </td>
                     <td className="text-right tabular-nums">{r.cells?.toLocaleString() ?? "—"}</td>
-                    <td className="text-right font-mono tabular-nums">
+                    <td className="text-right tabular-nums">
                       {r.cd?.toPrecision(5) ?? "—"}{" "}
                       {r.ci95 ? `[${r.ci95.map((v) => v.toPrecision(4)).join(", ")}]` : ""}
                     </td>

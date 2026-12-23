@@ -16,7 +16,7 @@ import vtkImageMapper from "@kitware/vtk.js/Rendering/Core/ImageMapper";
 import vtkImageSlice from "@kitware/vtk.js/Rendering/Core/ImageSlice";
 import vtkMapper from "@kitware/vtk.js/Rendering/Core/Mapper";
 import type vtkImageData from "@kitware/vtk.js/Common/DataModel/ImageData";
-import { Eye, EyeOff, RotateCcw } from "lucide-react";
+import { Eye, EyeSlash as EyeOff, ArrowCounterClockwise as RotateCcw } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
 import { z } from "zod";
 import { cn } from "@/lib/utils";
@@ -553,7 +553,7 @@ export function FlowViewer3D({
         <button
           type="button"
           onClick={() => scene.current?.reset()}
-          className="absolute top-2 right-2 inline-flex items-center gap-1 rounded-md bg-background/70 px-2 py-1 text-[11px] text-muted-foreground hover:text-foreground"
+          className="absolute top-2 right-2 inline-flex items-center gap-1 rounded-md bg-background/70 px-2 py-1 text-xs text-muted-foreground hover:text-foreground"
         >
           <RotateCcw className="size-3" /> Reset view
         </button>
@@ -564,7 +564,7 @@ export function FlowViewer3D({
           Run {runId} · simulated · acceptance: {acceptance.replaceAll("_", " ")} · U∞ {speed} m/s ·
           L {length} m
         </p>
-        <p className="font-medium text-muted-foreground uppercase tracking-wide text-[10px]">
+        <p className="font-medium text-muted-foreground uppercase tracking-wide text-xs">
           Pipeline
         </p>
         <section className="space-y-2 rounded-lg border p-2.5">
@@ -841,7 +841,7 @@ function LayerCard({
         ))}
       </select>
       <div className="h-2 rounded-sm" style={{ background: gradient(style.preset) }} />
-      <div className="flex justify-between font-mono text-[10px] text-muted-foreground">
+      <div className="flex justify-between font-mono text-xs text-muted-foreground">
         <span>{range[0]}</span>
         <span>{range[1]}</span>
       </div>

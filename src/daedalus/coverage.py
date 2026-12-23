@@ -187,7 +187,7 @@ def _prediction_gaps(prediction: c.Prediction, index: _Index) -> list[MissingAct
     gaps: list[MissingAction] = []
     design_builds = index.builds_by_design.get(prediction.design_id, [])
     measured = [run for build in design_builds for run in index.race_by_build.get(build, [])]
-    if not measured:
+    if not measured and not index.observations_by_subject.get(prediction.prediction_id):
         gaps.append(
             _gap(
                 "race_run",

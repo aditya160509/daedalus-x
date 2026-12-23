@@ -3,12 +3,19 @@
 import { type MonteCarlo, type UncertaintyInput } from "@/lib/api/race";
 import { SpreadChart } from "@/components/charts/SpreadChart";
 import { chartAxis, chartTheme, chartTooltip, useECharts } from "@/components/charts/useECharts";
-import { NumberField, Panel, ProvenanceBadge } from "@/components/ui/primitives";
+import { Notes } from "@/components/ui/fold";
+import { NumberField, Panel, ProvenanceBadge, Skeleton } from "@/components/ui/primitives";
+import { Stat } from "@/components/ui/stat";
+
+const INPUTS: Record<string, string> = {
+  cartridge_mass: "Cartridge mass",
+  tether_force: "Tether drag",
+};
 
 type RelativeKey = "thrust" | "cda" | "mass" | "crr";
 const LABELS: Record<RelativeKey, string> = {
   thrust: "Thrust",
-  cda: "CdA",
+  cda: "Drag area",
   mass: "Mass",
   crr: "Rolling",
 };
@@ -40,29 +47,70 @@ export function SpreadPanel({
   onUncertainty: (u: UncertaintyInput) => void;
 }) {
   const p = data?.percentiles_s ?? {};
-  const ranked = Object.entries(data?.sensitivity ?? {}).toSorted(
-    (a, b) => Math.abs(b[1]) - Math.abs(a[1]),
-  );
+  // The sign only says which way an input pushes; here the question is how hard.
+  const ranked = Object.entries(data?.sensitivity ?? {})
+    .map(([name, rho]): [string, number] => [name, Math.abs(rho)])
+    .toSorted((a, b) => b[1] - a[1]);
 
   return (
     <Panel
-      title="Race-time spread"
-      description={`${data?.n ?? 1000} seeded samples from the uncertainty inputs below.`}
+      title="How much will race times vary?"
+      description={`Races the car ${(data?.n ?? 1000).toLocaleString("en-GB")} times with small random changes to the inputs. These are simulated races, not measured ones.`}
       actions={
         <>
-          {fetching && <span className="text-2xs text-muted-foreground">sampling…</span>}
+          {fetching && <span className="text-xs text-muted-foreground">Updating…</span>}
           <ProvenanceBadge value="predicted" />
         </>
       }
-      bodyClassName="space-y-3 p-3"
-      className="min-h-0"
+      bodyClassName="grid gap-x-12 gap-y-8 p-4 pt-3 lg:grid-cols-[minmax(0,1fr)_minmax(260px,300px)]"
     >
-      <div className="grid grid-cols-2 gap-2">
+      <div className="min-w-0 space-y-7">
+        {error ? (
+          <p role="alert" className="text-sm text-destructive">
+            {error.message}
+          </p>
+        ) : !data ? (
+          <Skeleton className="h-96" />
+        ) : (
+          <>
+            <Stat
+              size="lg"
+              label="9 races out of 10 land between"
+              value={p.p5 == null ? "No finish" : `${p.p5.toFixed(3)} and ${p.p95.toFixed(3)}`}
+              unit={p.p5 == null ? undefined : "s"}
+              hint={`${p.p50 == null ? "" : `Typical race ${p.p50.toFixed(3)} s. `}${(data.finish_fraction * 100).toFixed(0)}% of races finish.`}
+              tone={data.finish_fraction < 1 ? "risk" : "default"}
+            />
+            {data.histogram.counts.length > 0 ? (
+              <div className="h-60">
+                <SpreadChart
+                  edges={data.histogram.edges_s}
+                  counts={data.histogram.counts}
+                  percentiles={data.percentiles_s}
+                  caption=""
+                />
+              </div>
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                Every car stopped before the line. Lower the friction or raise the thrust.
+              </p>
+            )}
+            <section>
+              <h3 className="mb-2 text-xs text-muted-foreground">
+                What causes the spread, from 0 (nothing) to 1 (all of it)
+              </h3>
+              <Tornado ranked={ranked} />
+            </section>
+          </>
+        )}
+      </div>
+      <div className="min-w-0 space-y-3">
+        <p className="text-xs text-muted-foreground">How much each input can change, 1σ</p>
         {UNCERTAINTY_KEYS.map((k) => (
           <NumberField
             key={k}
             id={`mc-${k}`}
-            label={`${LABELS[k]} 1σ`}
+            label={LABELS[k]}
             unit="%"
             value={+(uncertainty[k] * 100).toFixed(2)}
             min={0}
@@ -73,7 +121,7 @@ export function SpreadPanel({
         ))}
         <NumberField
           id="mc-cartridge"
-          label="Cartridge mass ± range"
+          label="Cartridge mass, ±"
           unit="g"
           value={uncertainty.cartridge_mass_half_range_g ?? 0}
           min={0}
@@ -83,7 +131,7 @@ export function SpreadPanel({
         />
         <NumberField
           id="mc-tether"
-          label="Tether force prior scale"
+          label="Tether drag"
           unit="N"
           value={uncertainty.tether_force_scale_n ?? 0}
           min={0}
@@ -93,7 +141,7 @@ export function SpreadPanel({
         />
         <NumberField
           id="mc-gas"
-          label="Expelled gas during burn"
+          label="Gas leaving the car"
           unit="g"
           value={uncertainty.expelled_gas_g ?? 0}
           min={0}
@@ -101,70 +149,20 @@ export function SpreadPanel({
           step={0.1}
           onChange={(v) => onUncertainty({ ...uncertainty, expelled_gas_g: v })}
         />
+        <Notes
+          title="What these mean"
+          items={[
+            "Cartridge mass is equally likely anywhere in its range.",
+            "Tether drag only ever slows the car down.",
+            "Gas leaves the car in step with thrust. Its mass is part of the starting mass.",
+          ]}
+        />
       </div>
-      <p className="text-2xs text-muted-foreground">
-        Cartridge mass varies uniformly across the entered range. The tether prior is half-normal
-        and adds constant resistance in M2 only. Starting mass includes the gas. The entered gas
-        mass is released in proportion to cumulative thrust impulse, an estimate for Monte Carlo
-        only.
-      </p>
-      {!data && !error ? (
-        <div className="flex h-full flex-col gap-2">
-          <div className="grid h-8 grid-cols-4 gap-2">
-            {["p5", "median", "p95", "finish"].map((k) => (
-              <div key={k} className="animate-pulse rounded-md bg-surface-2" />
-            ))}
-          </div>
-          <div className="min-h-24 flex-1 animate-pulse rounded-lg bg-surface-2" />
-          <div className="h-12 animate-pulse rounded-md bg-surface-2" />
-        </div>
-      ) : error ? (
-        <p role="alert" className="text-xs text-danger">
-          {error instanceof Error ? error.message : String(error)}
-        </p>
-      ) : (
-        <div className="flex h-full flex-col gap-3">
-          <dl className="grid grid-cols-4 gap-2 text-sm">
-            {(
-              [
-                ["p5", p.p5],
-                ["median", p.p50],
-                ["p95", p.p95],
-                ["finish", data ? data.finish_fraction * 100 : undefined],
-              ] as const
-            ).map(([k, v]) => (
-              <div key={k}>
-                <dt className="text-xs text-muted-foreground">{k}</dt>
-                <dd className="tabular font-medium">
-                  {v == null ? "—" : k === "finish" ? `${v.toFixed(1)}%` : `${v.toFixed(3)} s`}
-                </dd>
-              </div>
-            ))}
-          </dl>
-          <div className="h-36">
-            {data && data.histogram.counts.length > 0 ? (
-              <SpreadChart
-                edges={data.histogram.edges_s}
-                counts={data.histogram.counts}
-                percentiles={data.percentiles_s}
-              />
-            ) : (
-              <div className="flex h-full items-center justify-center text-xs text-muted-foreground">
-                No finishing samples — every car stopped before the line.
-              </div>
-            )}
-          </div>
-          <div>
-            <p className="mb-1 text-xs text-muted-foreground">What drives the spread</p>
-            <Tornado ranked={ranked} />
-          </div>
-        </div>
-      )}
     </Panel>
   );
 }
 
-/** Tornado chart: rank-correlation of each input with race time, sorted by strength. */
+/** Strength of the rank correlation between each input and race time, strongest first. */
 function Tornado({ ranked }: { ranked: Array<[string, number]> }) {
   const host = useECharts(() => {
     const t = chartTheme();
@@ -172,20 +170,20 @@ function Tornado({ ranked }: { ranked: Array<[string, number]> }) {
     return {
       animation: false,
       textStyle: { fontFamily: t.mono },
-      grid: { left: 64, right: 40, top: 4, bottom: 4 },
+      grid: { left: 100, right: 40, top: 0, bottom: 0 },
       tooltip: {
         ...chartTooltip(t),
         trigger: "axis",
         axisPointer: { type: "shadow" },
         valueFormatter: (v: unknown) => (typeof v === "number" ? v.toFixed(2) : "—"),
       },
-      xAxis: { type: "value", min: -1, max: 1, show: false },
+      xAxis: { type: "value", min: 0, max: 1, show: false },
       yAxis: {
         type: "category",
-        data: rows.map(([k]) => (isUncertaintyKey(k) ? LABELS[k] : k.replaceAll("_", " "))),
+        data: rows.map(([k]) => (isUncertaintyKey(k) ? LABELS[k] : (INPUTS[k] ?? k))),
         ...chartAxis(t),
         splitLine: { show: false },
-        axisLabel: { color: t.text2, fontSize: 11, fontFamily: "inherit" },
+        axisLabel: { color: t.text2, fontSize: 12 },
       },
       series: [
         {
@@ -193,13 +191,13 @@ function Tornado({ ranked }: { ranked: Array<[string, number]> }) {
           barWidth: 8,
           data: rows.map(([, rho]) => ({
             value: rho,
-            itemStyle: { color: rho < 0 ? t.ok : t.risk, borderRadius: 3 },
+            itemStyle: { color: t.brand, borderRadius: 3 },
           })),
           label: {
             show: true,
             position: "right",
             color: t.muted,
-            fontSize: 10,
+            fontSize: 12,
             formatter: (p: { value: number }) => p.value.toFixed(2),
           },
         },
@@ -209,9 +207,9 @@ function Tornado({ ranked }: { ranked: Array<[string, number]> }) {
   return (
     <div
       ref={host}
-      className="h-32 w-full"
+      className="h-36 w-full"
       role="img"
-      aria-label="Input sensitivity, tornado chart"
+      aria-label="How strongly each input causes the spread"
     />
   );
 }
