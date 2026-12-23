@@ -22,7 +22,9 @@ vendor/
 
 # Local engineering data and agent checkouts never belong in commits.
 data/
-.claude/
+.claude/*
+!.claude/settings.json
+/runs_*.zip
 
 # Local browser sessions may contain application state.
 .playwright-cli/
