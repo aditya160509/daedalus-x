@@ -1,0 +1,38 @@
+name: lab
+on:
+  push:
+    branches: [pinnacle]
+    paths: [.github/workflows/lab.yml]
+permissions:
+  contents: read
+  actions: read
+env:
+  DESIGN: garuda_nf26_v2
+  OMPI_MCA_hwloc_base_use_hwthread_cpus: "true"
+  OMPI_MCA_rmaps_base_oversubscribe: "true"
+jobs:
+  lab:
+    name: ${{ matrix.v }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        v: [slow, simple, smooth, extra, uagradu, slow_smooth_extra]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/openfoam
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download 51531965846 -n adjoint-base
+          mkdir -p runs && tar -C runs -xzf base.tar.gz && rm -rf runs/base/3315
+          uv run python scripts/adjoint_lab.py runs/base ${{ matrix.v }}
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lab-${{ matrix.v }}
+          path: |
+            runs/base/adjoint.json
+            runs/base/log.adjoint*
+            runs/base/*/faceSens*
