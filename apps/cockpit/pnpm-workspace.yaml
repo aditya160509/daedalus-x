@@ -1,0 +1,4 @@
+# vtk.js pins old releases with published vulnerabilities. Drop these once it updates.
+overrides:
+  "xmlbuilder2>js-yaml": 3.15.2
+  "@kitware/vtk.js>fflate": 0.7.5

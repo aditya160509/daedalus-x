@@ -238,8 +238,14 @@ def fit(
     rng = np.random.default_rng(seed)
     samples: list[NDArray[np.float64]] = []
     failed = 0
+    # Few runs give few distinct resamples (6 runs: 462), so fit each one once.
+    fits: dict[tuple[int, ...], NDArray[np.float64]] = {}
     for _ in range(bootstrap_samples):
-        idx = rng.integers(0, len(points), len(points))
+        idx = np.sort(rng.integers(0, len(points), len(points)))
+        key = tuple(idx.tolist())
+        if key in fits:
+            samples.append(fits[key])
+            continue
         try:
             res = least_squares(
                 partial(residual, tt=times[idx], ss=sigmas[idx], ff=idx),
@@ -256,6 +262,7 @@ def fit(
         if not res.success or not np.all(np.isfinite(res.x)):
             failed += 1
             continue
+        fits[key] = res.x
         samples.append(res.x)
     if len(samples) < max(30, bootstrap_samples // 10):
         raise CalibrationInputError(

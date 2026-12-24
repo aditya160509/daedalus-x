@@ -1,5 +1,7 @@
 name: ci
-on: [push]
+on:
+  push:
+    branches: ["**"]
 permissions:
   contents: read
 concurrency:
@@ -17,7 +19,6 @@ jobs:
       - run: uv run deptry .
       - run: uv run vulture src --min-confidence 80 --ignore-names stamps,kw
   # Every test runs once: split across machines, then across each machine's cores.
-  # Refresh .test_durations with `pytest --store-durations` when the split drifts.
   tests:
     name: tests ${{ matrix.part }}
     runs-on: ubuntu-latest
@@ -61,7 +62,9 @@ jobs:
           - name: build
             run: pnpm build && pnpm size
           - name: types
-            run: pnpm typecheck:ref && pnpm compiler:check && pnpm audit --prod
+            run: pnpm typecheck:ref && pnpm compiler:check
+          - name: audit
+            run: pnpm audit --prod
     defaults:
       run:
         working-directory: apps/cockpit
