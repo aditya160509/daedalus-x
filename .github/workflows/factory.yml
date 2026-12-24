@@ -1,0 +1,117 @@
+# Overnight design factory (item 175): reshape a car, solve every legal variant at once, and report.
+# Get a batch with `uv run daedalus factory plan --baseline garuda_nf26_v2`, then start it with
+#   gh workflow run factory.yml -f units="$(uv run daedalus factory plan --baseline garuda_nf26_v2)"
+# In the morning: gh run download <id> -D batch && uv run daedalus factory install batch
+# Runs stay pending_review. Only a person accepts one, with `daedalus cfd accept`.
+name: factory
+on:
+  workflow_dispatch:
+    inputs:
+      design:
+        description: Design ID to reshape; its surfaces come from the release named design-<id>
+        default: garuda_nf26_v2
+        required: true
+      units:
+        description: JSON list of knob lists from `daedalus factory plan`, at most 18
+        required: true
+      speed:
+        description: Air speed in m/s
+        default: "20"
+  push: # temporary: a workflow must be on main before it can be started by hand
+    branches: [pinnacle]
+    paths: [.github/workflows/factory.yml]
+permissions:
+  contents: read
+env:
+  DESIGN: ${{ inputs.design || 'garuda_nf26_v2' }}
+  SPEED: ${{ inputs.speed || '20' }}
+  # A runner has 4 hardware threads on 2 cores; Open MPI counts cores unless told otherwise.
+  OMPI_MCA_hwloc_base_use_hwthread_cpus: "true"
+  OMPI_MCA_rmaps_base_oversubscribe: "true"
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    outputs:
+      designs: ${{ steps.build.outputs.designs }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/python
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p baseline
+          gh release download "design-$DESIGN" --pattern "$DESIGN.tar.gz" --output - | tar -xz -C baseline
+      - id: build
+        env:
+          UNITS: ${{ inputs.units }}
+          PREFIX: ${{ inputs.design || 'garuda_nf26_v2' }}_f${{ github.run_number }}
+        run: |
+          UNITS="${UNITS:-$(uv run daedalus factory plan --baseline "$DESIGN" --count 5)}"
+          uv run daedalus factory build "baseline/$DESIGN" designs --units "$UNITS" --prefix "$PREFIX" | tee legal.json
+          echo "designs=$(jq -c '[.[].design]' legal.json)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: factory-designs
+          path: designs
+          retention-days: 90
+  solve:
+    name: ${{ matrix.design }}
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        design: ${{ fromJSON(needs.build.outputs.designs) }}
+    env:
+      CASE: ${{ matrix.design }}
+      CELL: ${{ endsWith(matrix.design, '_remeshed') && '0.0194' || '0.02' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/openfoam
+      - uses: actions/download-artifact@v4
+        with:
+          name: factory-designs
+          path: batch
+      - run: >-
+          uv run daedalus cfd run "batch/$CASE" "runs/$CASE" --procs 4
+          --base-cell "$CELL" --domain-cell 0.02 --speed "$SPEED" --acceptance-mode averaged
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: factory-run-${{ matrix.design }}
+          path: |
+            runs/*
+            !runs/*/processor*
+            !runs/*/processor*/**
+          retention-days: 90
+  report:
+    needs: [build, solve]
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/python
+      - uses: actions/download-artifact@v4
+        with:
+          name: factory-designs
+          path: batch
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: factory-run-*
+          path: runs
+          merge-multiple: true
+      - run: |
+          status=0
+          uv run daedalus factory report batch/batch.json runs --out morning || status=$?
+          cat morning/morning.md >> "$GITHUB_STEP_SUMMARY"
+          cat morning/morning.md
+          exit $status
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: factory-report
+          path: morning
+          retention-days: 90

@@ -1,9 +1,10 @@
-"""Free-form deformation of a real car's surfaces (item 175), with legality checks before any solve.
+"""Free-form deformation of a real car's surfaces (item 175), with legality checks before a solve.
 
-One smooth displacement field moves every surface at once, so parts that touch stay touching. It fades
-to nothing at everything the rules or the hardware fix: the official halo and helmet, tether guides,
-ballast, axle carriers and the cartridge chamber. Wheels are never moved. The knobs below are tuned to
-the layout of Garuda (`garuda_nf26_v2`): metres, x downstream from the nose, z up from the track.
+One smooth displacement field moves every surface at once, so parts that touch stay touching. It
+fades to nothing at everything the rules or the hardware fix: the official halo and helmet, tether
+guides, ballast, axle carriers and the cartridge chamber with its 3.5 mm wall. Wheels are never
+moved. The knobs below are tuned to the layout of Garuda (`garuda_nf26_v2`): metres, x downstream
+from the nose, z up from the track.
 
 A reshaped car is a mesh, not CAD: a design that wins must be redrawn before it can be machined.
 """
@@ -33,19 +34,18 @@ VERSION = "garuda-ffd-v1"
 KNOBS: tuple[Variable, ...] = (
     Variable("nose_height", "mm", -2.0, 3.0),
     Variable("front_wing_angle", "deg", -4.0, 4.0),
-    Variable("side_width", "mm", -0.5, 3.0),
+    Variable("side_width", "mm", 0.0, 3.0),
     Variable("cover_height", "mm", -3.0, 2.0),
-    Variable("floor_height", "mm", -1.0, 3.0),
+    Variable("floor_height", "mm", -1.0, 1.0),
     Variable("rear_wing_angle", "deg", -4.0, 4.0),
 )
 LOW = np.array([k.low for k in KNOBS])
 HIGH = np.array([k.high for k in KNOBS])
 UNCHANGED = tuple(((0 - LOW) / (HIGH - LOW)).tolist())  # the original car on the unit cube
 
-HOLD_M, BLEND_M = (
-    6e-4,
-    8e-3,
-)  # nothing moves within HOLD of a fixed surface; full movement past both
+HOLD_M = 6e-4  # nothing moves this close to a fixed surface
+BLEND_M = 8e-3  # distance over which movement then grows to its full size
+MIN_STRETCH = 0.3  # smallest local volume change; at zero the shape folds over itself
 MAX_EDGE_M = 2e-3  # flat CAD facets are split to this so they can bend
 WING_CLEARANCE_M = 5e-3  # T8.7, T9.6
 CARGO_MM = (60, 55, 10, 10)  # T4.2: length, wide end, narrow end, height
@@ -124,12 +124,13 @@ class Car:
         out = side * _window(x, 64, 84, 130, 152) * np.sign(y) * _step(width / 24)
         folded = points * [1, 0, 1] + np.abs(points) * [0, 1, 0]
         gap = cKDTree(self.frozen).query(folded)[0]
+        gap = np.minimum(gap, self.chamber.wall(points) - regions.CHAMBER_WALL_M)
         free = _step((gap - HOLD_M) / BLEND_M)
         return np.column_stack([np.zeros(len(x)), out * free, up * free]) / 1000
 
 
-def _bend(car: Car, mesh: trimesh.Trimesh, unit: tuple[float, ...]) -> tuple[trimesh.Trimesh, bool]:
-    """Split long facets without opening cracks, then move the vertices: (mesh, folds over)."""
+def _bend(car: Car, mesh: trimesh.Trimesh, unit: tuple[float, ...]) -> trimesh.Trimesh:
+    """Split long facets without opening cracks, then move the vertices."""
     import pyvista as pv
     import trimesh
 
@@ -137,18 +138,20 @@ def _bend(car: Car, mesh: trimesh.Trimesh, unit: tuple[float, ...]) -> tuple[tri
     fine = source.subdivide_adaptive(max_edge_len=MAX_EDGE_M, max_n_passes=12)
     points = np.asarray(fine.points, float)
     faces = np.asarray(fine.faces).reshape(-1, 4)[:, 1:]
-    moved = points + car.displacement(points, unit)
+    return trimesh.Trimesh(points + car.displacement(points, unit), faces, process=False)
 
-    def cross(at: FloatArray) -> FloatArray:
-        a, b, c = (at[faces[:, i]] for i in range(3))
-        return np.asarray(np.cross(b - a, c - a))
 
-    before, after = cross(points), cross(moved)
-    size = np.linalg.norm(before, axis=1)
-    turned = np.sum(before * after, axis=1) < 0.3 * size * np.linalg.norm(after, axis=1)
-    # Slivers of the CAD tessellation have no meaningful direction.
-    folds = bool(np.any(turned & (size > 1e-9)))
-    return trimesh.Trimesh(moved, faces, process=False), folds
+def smallest_stretch(car: Car, points: FloatArray, unit: tuple[float, ...]) -> float:
+    """Smallest local volume ratio of the deformation; at or below zero, space folds over."""
+    step = 5e-5
+    gradient = np.stack(
+        [
+            (car.displacement(points + d, unit) - car.displacement(points - d, unit)) / (2 * step)
+            for d in step * np.eye(3)
+        ],
+        axis=2,
+    )
+    return float(np.linalg.det(np.eye(3) + gradient).min())
 
 
 def cargo_share(
@@ -290,9 +293,10 @@ def reshape(car: Car, unit: tuple[float, ...], out: Path) -> list[str]:
     moved: dict[str, trimesh.Trimesh] = {}
     problems = []
     for label in car.original.wheel_gap_m:
-        moved[label], folds = _bend(car, car.parts[label], unit)
-        if folds:
-            problems.append(f"{label} folds over itself")
+        moved[label] = _bend(car, car.parts[label], unit)
+        stretch = smallest_stretch(car, regions._samples(car.parts[label])[::7], unit)
+        if stretch < MIN_STRETCH:
+            problems.append(f"{label} is bent too sharply (local volume x{stretch:.2f})")
     after = _geometry(car, moved)
     problems += _rule_problems(car.geometry, after) + _shape_problems(car, moved)
 
@@ -302,7 +306,7 @@ def reshape(car: Car, unit: tuple[float, ...], out: Path) -> list[str]:
             shutil.copyfile(source, out / "cfd" / source.name)
             continue
         surface = trimesh.load_mesh(source, file_type="stl")
-        _bend(car, surface, unit)[0].export(out / "cfd" / source.name, file_type="stl_ascii")
+        _bend(car, surface, unit).export(out / "cfd" / source.name, file_type="stl_ascii")
     scene = trimesh.load(car.design / "display.glb")
     if isinstance(scene, trimesh.Scene):
         for name in list(scene.geometry):

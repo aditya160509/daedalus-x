@@ -64,18 +64,22 @@ def synthetic_cda(u: FloatArray) -> FloatArray:
 class GP:
     """Zero-mean GP on standardised targets with an anisotropic RBF kernel."""
 
-    def __init__(self, x: FloatArray, y: FloatArray) -> None:
+    def __init__(
+        self, x: FloatArray, y: FloatArray, variables: tuple[Variable, ...] = VARIABLES
+    ) -> None:
+        self.variables = variables
+        dim = len(variables)
         self.x = np.asarray(x, float)
         self.mu, self.sd = float(np.mean(y)), float(np.std(y) or 1.0)
         self.y = (np.asarray(y, float) - self.mu) / self.sd
         res = minimize(
             self._nll,
-            np.zeros(DIM + 1) - 1.0,
+            np.zeros(dim + 1) - 1.0,
             method="L-BFGS-B",
-            bounds=[(-3.0, 1.5)] * DIM + [(-8.0, -1.0)],
+            bounds=[(-3.0, 1.5)] * dim + [(-8.0, -1.0)],
         )
         self.fit_success, self.fit_message = bool(res.success), str(res.message)
-        self.log_ls, self.log_noise = res.x[:DIM], res.x[DIM]
+        self.log_ls, self.log_noise = res.x[:dim], res.x[dim]
         k = self._k(self.x, self.x) + np.exp(self.log_noise) * np.eye(len(self.x))
         self.chol = np.linalg.cholesky(k + 1e-9 * np.eye(len(self.x)))
         self.alpha = np.linalg.solve(self.chol.T, np.linalg.solve(self.chol, self.y))
@@ -86,7 +90,7 @@ class GP:
         return np.exp(-0.5 * np.sum(d * d, axis=-1))
 
     def _nll(self, p: FloatArray) -> float:
-        k = self._k(self.x, self.x, p[:DIM]) + (np.exp(p[DIM]) + 1e-9) * np.eye(len(self.x))
+        k = self._k(self.x, self.x, p[:-1]) + (np.exp(p[-1]) + 1e-9) * np.eye(len(self.x))
         try:
             c = np.linalg.cholesky(k)
         except np.linalg.LinAlgError:
@@ -127,7 +131,7 @@ class GP:
                     "physical": float(np.exp(log_scale) * (variable.high - variable.low)),
                     "at_bound": bool(np.isclose(log_scale, -3.0) or np.isclose(log_scale, 1.5)),
                 }
-                for variable, log_scale in zip(VARIABLES, self.log_ls, strict=True)
+                for variable, log_scale in zip(self.variables, self.log_ls, strict=True)
             ],
         }
 
