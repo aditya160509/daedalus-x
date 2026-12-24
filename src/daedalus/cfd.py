@@ -74,10 +74,33 @@ class CaseConfig:
     early_stop_tolerance: float | None = 0.001
     early_stop_window: int = 200
     acceptance_mode: AcceptanceMode | None = None
+    # Study variants (items 150, 153, 154). A run with any of these set is never baseline evidence.
+    yaw_deg: float = 0.0  # crooked car: the flow is turned and the whole car is meshed
+    roughness_m: float = 0.0  # sand-grain height of the paint on the car
+    turbulence_model: Literal["kOmegaSST", "kOmegaSSTLM"] = "kOmegaSST"
+    jet: tuple[float, float, float] | None = None  # thrust N, then nozzle x and z in metres
+
+    @property
+    def full_car(self) -> bool:
+        return self.yaw_deg != 0
+
+    @property
+    def travel(self) -> tuple[float, float]:
+        """Unit vector of the oncoming air in the car's x-y axes."""
+        angle = math.radians(self.yaw_deg)
+        return math.cos(angle), math.sin(angle)
 
     def __post_init__(self) -> None:
         if not (0 < self.speed_m_s < 100):
             raise ValueError("speed must be in (0, 100) m/s")
+        if not abs(self.yaw_deg) <= 15:
+            raise ValueError("yaw must be within 15 degrees")
+        if not 0 <= self.roughness_m <= 0.001:
+            raise ValueError("roughness must be between 0 and 1000 micrometres")
+        if self.turbulence_model not in ("kOmegaSST", "kOmegaSSTLM"):
+            raise ValueError("turbulence_model must be kOmegaSST or kOmegaSSTLM")
+        if self.jet and not (0 < self.jet[0] <= 50):
+            raise ValueError("jet thrust must be in (0, 50] N")
         if self.base_cell_m <= 0 or not math.isfinite(self.base_cell_m):
             raise ValueError("base_cell_m must be finite and positive")
         if self.domain_cell_m is not None and (
@@ -211,11 +234,14 @@ def write_case(case_dir: Path, design_dir: Path, cfg: CaseConfig) -> dict[str, o
 
     # +y crossed with -z is -x: negative omega matches downstream moving ground.
     U = cfg.speed_m_s
+    cos, sin = cfg.travel
+    wind = f"({_v(U * cos)} {_v(U * sin)} 0)"
     k = 1.5 * (U * cfg.turbulence_intensity) ** 2
     omega = math.sqrt(k) / (0.09**0.25 * cfg.turbulence_length_m)
     aref_half = car.frontal_area_m2 / 2.0
+    aref = car.frontal_area_m2 if cfg.full_car else aref_half
     files = {
-        "system/controlDict": _control_dict(cfg, car, aref_half),
+        "system/controlDict": _control_dict(cfg, car, aref),
         "system/fvSchemes": _FV_SCHEMES,
         "system/fvSolution": (
             _FV_SOLUTION.replace('    residualControl { p 1e-4; U 1e-5; "(k|omega)" 1e-5; }', "")
@@ -236,18 +262,18 @@ def write_case(case_dir: Path, design_dir: Path, cfg: CaseConfig) -> dict[str, o
             "volVectorField",
             "U",
             "[0 1 -1 0 0 0 0]",
-            f"uniform ({_v(U)} 0 0)",
+            f"uniform {wind}",
             car,
             {
-                "inlet": f"type fixedValue; value uniform ({_v(U)} 0 0);",
+                "inlet": f"type fixedValue; value uniform {wind};",
                 "outlet": "type inletOutlet; inletValue uniform (0 0 0); value $internalField;",
-                "ground": f"type fixedValue; value uniform ({_v(U)} 0 0);",
+                "ground": f"type fixedValue; value uniform {wind};",
                 "_car": "type noSlip;",
                 **{
                     group: (
                         "type rotatingWallVelocity; origin ("
                         + " ".join(_v(v) for v in axle["origin"])
-                        + f"); axis (0 1 0); omega {_v(-U / axle['radius_m'])}; "
+                        + f"); axis (0 1 0); omega {_v(-U * cos / axle['radius_m'])}; "
                         "value $internalField;"
                     )
                     for group, axle in car.axles.items()
@@ -303,10 +329,22 @@ def write_case(case_dir: Path, design_dir: Path, cfg: CaseConfig) -> dict[str, o
                 "inlet": "type calculated; value uniform 0;",
                 "outlet": "type calculated; value uniform 0;",
                 "ground": "type nutUSpaldingWallFunction; value uniform 0;",
-                "_car": "type nutUSpaldingWallFunction; value uniform 0;",
+                "_car": (
+                    f"type nutkRoughWallFunction; Ks uniform {_v(cfg.roughness_m)}; "
+                    "Cs uniform 0.5; value uniform 0;"
+                    if cfg.roughness_m
+                    else "type nutUSpaldingWallFunction; value uniform 0;"
+                ),
             },
         ),
     }
+    if cfg.full_car:
+        for name in ("U", "p", "k", "omega", "nut"):
+            files[f"0/{name}"] = _open_sides(files[f"0/{name}"], name, wind)
+    if cfg.turbulence_model == "kOmegaSSTLM":
+        _add_transition(files, car, cfg)
+    if cfg.jet:
+        files["system/fvOptions"] = _jet(cfg)
     for rel, text in files.items():
         (case_dir / rel).write_text(text)
 
@@ -322,9 +360,11 @@ def write_case(case_dir: Path, design_dir: Path, cfg: CaseConfig) -> dict[str, o
             "Aref_full_m2": car.frontal_area_m2,
             "Aref_half_m2": aref_half,
         },
+        # Forces from a half model are doubled; a full model already has both sides.
+        "force_factor": 1 if cfg.full_car else 2,
         "inlet_turbulence": {"k_m2_s2": k, "omega_1_s": omega},
         "assumptions": [
-            *ASSUMPTIONS,
+            *_assumptions(cfg),
             *(
                 [
                     "wheels rotate with ω = U/r (no slip at contact); "
@@ -350,6 +390,103 @@ def write_case(case_dir: Path, design_dir: Path, cfg: CaseConfig) -> dict[str, o
     }
     (case_dir / "daedalus_manifest.json").write_text(json.dumps(manifest, indent=2))
     return manifest
+
+
+def variants(config: dict[str, Any]) -> list[str]:
+    """What makes a saved case a study variant rather than a baseline run."""
+    found = []
+    if config.get("yaw_deg"):
+        found.append(f"yawed {config['yaw_deg']} degrees")
+    if config.get("roughness_m"):
+        found.append("rough paint")
+    if config.get("turbulence_model", "kOmegaSST") != "kOmegaSST":
+        found.append("transition model")
+    if config.get("jet"):
+        found.append("gas jet")
+    return found
+
+
+def _assumptions(cfg: CaseConfig) -> list[str]:
+    out = list(ASSUMPTIONS)
+    if cfg.full_car:
+        out[0] = f"whole car, air turned {cfg.yaw_deg:g} degrees; drag taken along the travel line"
+    if cfg.turbulence_model == "kOmegaSSTLM":
+        out[1] = (
+            "steady incompressible RANS, k-omega SST with the gamma-ReTheta transition model; "
+            "trust it only if the reported y+ is near 1"
+        )
+    if cfg.roughness_m:
+        out.append(f"paint roughness {cfg.roughness_m * 1e6:g} micrometres (sand-grain)")
+    if cfg.jet:
+        out.append(
+            "gas jet is a push added to the flow behind the nozzle: no added mass, no "
+            "compressibility; compare trends only"
+        )
+    return out
+
+
+def _open_sides(text: str, name: str, wind: str) -> str:
+    """Replace the symmetry plane with a second side, and let air cross both when it is turned."""
+    start = text.index("    symmetry\n")
+    end = text.index("}\n", start) + 2
+    side = text.index("    side\n")
+    first = text.index("{", side)
+    last = text.index("}", first) + 1
+    rule = text[first:last]
+    if name == "U":
+        rule = f"{{\n        type freestreamVelocity; freestreamValue uniform {wind};\n    }}"
+    if name == "p":
+        rule = "{\n        type freestreamPressure; freestreamValue uniform 0;\n    }"
+    text = text[:start] + text[end:]
+    side = text.index("    side\n")
+    first = text.index("{", side)
+    last = text.index("}", first) + 1
+    return text[:side] + f"    side\n    {rule}\n    side_left\n    {rule}" + text[last:]
+
+
+def _add_transition(files: dict[str, str], car: CarGeometry, cfg: CaseConfig) -> None:
+    tu = 100 * cfg.turbulence_intensity
+    re_theta = 1173.51 - 589.428 * tu + 0.2196 / tu**2  # Langtry-Menter, Tu up to 1.3 %
+    for name, value in (("gammaInt", 1.0), ("ReThetat", re_theta)):
+        text = _field(
+            "volScalarField",
+            name,
+            "[0 0 0 0 0 0 0]",
+            f"uniform {_v(value)}",
+            car,
+            {
+                "inlet": "type fixedValue; value $internalField;",
+                "outlet": "type inletOutlet; inletValue $internalField; value $internalField;",
+                "ground": "type zeroGradient;",
+                "_car": "type zeroGradient;",
+            },
+        )
+        files[f"0/{name}"] = _open_sides(text, name, "") if cfg.full_car else text
+    for path, old, new in (
+        ("constant/turbulenceProperties", "RASModel kOmegaSST;", "RASModel kOmegaSSTLM;"),
+        (
+            "system/fvSchemes",
+            "    div(phi,k) bounded Gauss upwind;",
+            "    div(phi,k) bounded Gauss upwind;\n    div(phi,gammaInt) bounded Gauss upwind;"
+            "\n    div(phi,ReThetat) bounded Gauss upwind;",
+        ),
+        ("system/fvSolution", '"(U|k|omega)"', '"(U|k|omega|gammaInt|ReThetat)"'),
+        ("system/fvSolution", "omega 0.7;", "omega 0.7; gammaInt 0.7; ReThetat 0.7;"),
+    ):
+        if old not in files[path]:
+            raise CfdError(f"{path}: transition model template no longer matches")
+        files[path] = files[path].replace(old, new)
+
+
+def _jet(cfg: CaseConfig) -> str:
+    thrust, x, z = cfg.jet or (0.0, 0.0, 0.0)
+    share = thrust / cfg.rho_kg_m3 / (1 if cfg.full_car else 2)
+    points = " ".join(f"({_v(x + 0.002 * i)} 0.0011 {_v(z)})" for i in range(5))
+    return _dict("fvOptions") + (
+        "jet\n{\n    type vectorSemiImplicitSource;\n    selectionMode points;\n"
+        f"    points ({points});\n    volumeMode absolute;\n"
+        f"    sources {{ U (({_v(share)} 0 0) 0); }}\n}}\n"
+    )
 
 
 def _dict(obj: str, cls: str = "dictionary") -> str:
@@ -381,13 +518,18 @@ def _field(
 def _block_mesh(d: Domain, cfg: CaseConfig) -> str:
     nx, ny, nz = d.cells(cfg.base_cell_m)
     x0, x1, y1, z0, z1 = map(_v, (d.xmin, d.xmax, d.ymax, d.zmin, d.zmax))
+    y0 = "0"
+    mirror = "symmetry { type symmetryPlane; faces ((0 1 5 4)); }"
+    if cfg.full_car:
+        y0, ny = _v(-d.ymax), 2 * ny
+        mirror = "side_left { type patch;         faces ((0 1 5 4)); }"
     return (
         _dict("blockMeshDict")
         + f"""scale 1;
 vertices
 (
-    ({x0} 0 {z0}) ({x1} 0 {z0}) ({x1} {y1} {z0}) ({x0} {y1} {z0})
-    ({x0} 0 {z1}) ({x1} 0 {z1}) ({x1} {y1} {z1}) ({x0} {y1} {z1})
+    ({x0} {y0} {z0}) ({x1} {y0} {z0}) ({x1} {y1} {z0}) ({x0} {y1} {z0})
+    ({x0} {y0} {z1}) ({x1} {y0} {z1}) ({x1} {y1} {z1}) ({x0} {y1} {z1})
 );
 blocks ( hex (0 1 2 3 4 5 6 7) ({nx} {ny} {nz}) simpleGrading (1 1 1) );
 boundary
@@ -397,7 +539,7 @@ boundary
     ground   {{ type wall;          faces ((0 3 2 1)); }}
     top      {{ type patch;         faces ((4 5 6 7)); }}
     side     {{ type patch;         faces ((3 7 6 2)); }}
-    symmetry {{ type symmetryPlane; faces ((0 1 5 4)); }}
+    {mirror}
 );
 """
     )
@@ -406,8 +548,9 @@ boundary
 def _snappy(car: CarGeometry, d: Domain, cfg: CaseConfig) -> str:
     L, W, H = car.length_m, car.width_m, car.height_m
     geom = "".join(f'    {g} {{ type triSurfaceMesh; file "{g}.stl"; }}\n' for g in car.groups)
-    near = f"min ({_v(-0.15 * L)} 0 0); max ({_v(1.5 * L)} {_v(0.8 * W)} {_v(1.6 * H)});"
-    wake = f"min ({_v(-0.4 * L)} 0 0); max ({_v(4.0 * L)} {_v(1.4 * W)} {_v(2.6 * H)});"
+    side, wide = (-0.8 * W, -1.4 * W) if cfg.full_car else (0.0, 0.0)
+    near = f"min ({_v(-0.15 * L)} {_v(side)} 0); max ({_v(1.5 * L)} {_v(0.8 * W)} {_v(1.6 * H)});"
+    wake = f"min ({_v(-0.4 * L)} {_v(wide)} 0); max ({_v(4.0 * L)} {_v(1.4 * W)} {_v(2.6 * H)});"
     features = "".join(
         f'        {{ file "{g}.eMesh"; level {cfg.surface_level[1]}; }}\n' for g in car.groups
     )
@@ -582,7 +725,7 @@ functions
         magUInf {_v(cfg.speed_m_s)};
         lRef {_v(car.length_m)};
         Aref {_v(aref_half)};
-        dragDir (1 0 0); liftDir (0 0 1); pitchAxis (0 1 0);
+        dragDir ({_v(cfg.travel[0])} {_v(cfg.travel[1])} 0); liftDir (0 0 1); pitchAxis (0 1 0);
     }}
 {per_group}    wallShearStress
     {{
@@ -958,14 +1101,23 @@ def evaluate(case_dir: Path, res: RunResult) -> None:
         if not np.all(np.isfinite(last[1:10])):
             res.reasons.append(f"{group}: non-finite component force")
             continue
-        # Same window as Cd; half model forces x2 for full-car reporting.
-        tot = last[1:4] * 2.0
+        # Same window as Cd. Turn car-axis forces onto the travel line (no change without yaw).
+        factor = manifest.get("force_factor", 2)
+        angle = math.radians(manifest["config"].get("yaw_deg", 0.0))
+        turn = np.array(
+            [
+                [math.cos(angle), math.sin(angle), 0],
+                [-math.sin(angle), math.cos(angle), 0],
+                [0, 0, 1],
+            ]
+        )
+        tot = turn @ last[1:4] * factor
         res.forces_n[group] = {
             "drag_x": float(tot[0]),
             "side_y": float(tot[1]),
             "lift_z": float(tot[2]),
-            "pressure_drag_x": float(last[4] * 2.0),
-            "viscous_drag_x": float(last[7] * 2.0),
+            "pressure_drag_x": float((turn @ last[4:7])[0] * factor),
+            "viscous_drag_x": float((turn @ last[7:10])[0] * factor),
         }
         total += tot
     expected_groups = {

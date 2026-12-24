@@ -9,6 +9,20 @@ from dataclasses import asdict
 from pathlib import Path
 
 
+def _variant_overrides(a: argparse.Namespace) -> dict[str, object]:
+    """The study options of `cfd run`: crooked car, paint, transition model and gas jet."""
+    out: dict[str, object] = {}
+    if a.yaw is not None:
+        out["yaw_deg"] = a.yaw
+    if a.roughness_um is not None:
+        out["roughness_m"] = a.roughness_um * 1e-6
+    if a.transition:
+        out["turbulence_model"] = "kOmegaSSTLM"
+    if a.jet:
+        out["jet"] = (a.jet[0], a.jet[1] / 1000, a.jet[2] / 1000)
+    return out
+
+
 def main(argv: list[str] | None = None) -> int:
     args = argv if argv is not None else sys.argv[1:]
     if args and args[0] == "grid":
@@ -62,6 +76,16 @@ def main(argv: list[str] | None = None) -> int:
         help="default: averaged for wheel geometry, steady otherwise",
     )
     cr.add_argument("--resume-from", help="re-run an existing case from this step")
+    cr.add_argument("--yaw", type=float, help="crooked-car study: flow angle in degrees")
+    cr.add_argument("--roughness-um", type=float, help="paint study: sand-grain height, um")
+    cr.add_argument("--transition", action="store_true", help="use the k-omega SST LM model")
+    cr.add_argument(
+        "--jet",
+        type=float,
+        nargs=3,
+        metavar=("THRUST_N", "X_MM", "Z_MM"),
+        help="gas-jet study: push and nozzle position in the design frame",
+    )
     cr.add_argument("--ground-offset", type=float, help="ground plane rise into the wheels, m")
     cr.add_argument(
         "--mesh-only", action="store_true", help="stop after checkMesh (mesh-quality iteration)"
@@ -123,6 +147,7 @@ def main(argv: list[str] | None = None) -> int:
         overrides["early_stop_window"] = a.early_stop_window
     if a.no_early_stop:
         overrides["early_stop_tolerance"] = None
+    overrides |= _variant_overrides(a)
     cfg = cfd.CaseConfig.preset(a.fidelity, **overrides)
     if a.resume_from is None:
         cfd.write_case(a.case, a.design, cfg)
