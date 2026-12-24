@@ -8,7 +8,7 @@ In build order. Reasons and sources are in [RESEARCH.md](RESEARCH.md).
 
 - [ ] 173. Points map: colour Garuda by the race points gained for each 0.1 mm moved, and grey out what the rules or our cutter do not allow. Then make the best change, solve it again and show whether the promised gain came true. Includes the push-pull map (152).
 - [ ] 174. Black box: a small sensor inside the test car. One run gives its thrust, drag and friction separately, each with an error range, so a real gain is not confused with a lucky canister.
-- [ ] 175. Overnight design factory: ORACLE reshapes Garuda itself, GitHub solves up to 20 legal versions at once, bad runs are thrown out, and engineers sign off the rest in the morning.
+- [x] 175. Overnight design factory: ORACLE reshapes Garuda itself, GitHub solves up to 20 legal versions at once, bad runs are thrown out, and engineers sign off the rest in the morning. *First batch: 5 of 5 legal and solved, all too close to call. ORACLE picks the shapes only after 7 signed-off runs.*
 
 **No car needed**
 
@@ -52,7 +52,7 @@ In build order. Reasons and sources are in [RESEARCH.md](RESEARCH.md).
 - [x] 110. Status badge: one label for legal, accepted CFD and calibrated.
 - [x] 112. Better Pareto chart: add mass and rule margin. *Mass uses an assumed foam density.*
 - [x] 113. Design snapshots: save each design before testing it.
-- [ ] 122. CalculiX: full 3D stress analysis. *Built; its first fine run on GitHub has not been confirmed yet.*
+- [x] 122. CalculiX: full 3D stress analysis. *Fine run on GitHub passed; loads and foam stiffness are assumed.*
 - [x] 114. Extra rule checks: chamber, wing chord and halo.
 - [x] 111. Live CAD sliders: change the car's shape with controls. *Controls, outline and predicted time; no live 3D view yet.*
 - [ ] 115. Inspect and Strength screens: redesign both.
@@ -64,7 +64,7 @@ In build order. Reasons and sources are in [RESEARCH.md](RESEARCH.md).
 
 - [ ] 164. Current rules: get and load the 2026-27 India rulebook.
 - [ ] 166. Full check: finish the full Python tests. The production build works.
-- [ ] 130. Baseline CFD: get one accepted run, a 3-mesh study and a speed sweep.
+- [ ] 130. Baseline CFD: get one accepted run, a 3-mesh study and a speed sweep. *Five meshes and five speeds solved; Cd still rises 2.5 to 7% from the 15 mm to the 10 mm mesh, so it has not settled.*
 - [ ] 131. Two proven changes: show Cd before and after each one.
 - [ ] 132. Real measurements: part weights and caliper sizes.
 - [ ] 133. Real track times.
