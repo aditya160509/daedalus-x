@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from daedalus.lab import race
+from daedalus.lab import design, race
 from daedalus.lab.core import Tool
 
-TOOLS: dict[str, Tool] = {tool.id: tool for tool in race.TOOLS}
+TOOLS: dict[str, Tool] = {tool.id: tool for tool in (*race.TOOLS, *design.TOOLS)}
