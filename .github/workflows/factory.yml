@@ -17,9 +17,6 @@ on:
       speed:
         description: Air speed in m/s
         default: "20"
-  push: # temporary: a workflow must be on main before it can be started by hand
-    branches: [pinnacle]
-    paths: [.github/workflows/factory.yml]
 permissions:
   contents: read
 env:

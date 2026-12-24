@@ -12,9 +12,6 @@ on:
       cell:
         description: Base cell size in metres
         default: "0.02"
-  push: # temporary: a workflow must be on main before it can be started by hand
-    branches: [pinnacle]
-    paths: [.github/workflows/adjoint.yml]
 permissions:
   contents: read
 env:
