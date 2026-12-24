@@ -1,6 +1,7 @@
 import * as THREE from "three/webgpu";
 import {
   float,
+  instanceIndex,
   length,
   mix,
   normalView,
@@ -10,6 +11,9 @@ import {
   saturation,
   screenUV,
   smoothstep,
+  uniform,
+  uniformArray,
+  uv,
   vec2,
   vec3,
   vec4,
@@ -25,6 +29,8 @@ import { studioEnvironment } from "../studioLight";
 import { coastedPosition, type RaceCamera, shotFor } from "./cameras";
 import { circuit, LANE } from "./circuit";
 import { type Plume, plume } from "./plume";
+import { rain } from "./rain";
+import { spray } from "./spray";
 import { SHARP, streak } from "./streak";
 
 export interface RaceInput {
@@ -37,6 +43,8 @@ export interface Race {
   backend: Stage["backend"];
   traces: (primary: RaceTrace, ghost: RaceTrace | null) => void;
   camera: (mode: RaceCamera) => void;
+  /** Rain is scenery: the race model does not change with it. */
+  weather: (wet: boolean) => void;
   seek: (t: number) => void;
   /** Runs the clock at `rate`; `lights` plays the five-light start first. */
   play: (rate: number, lights: boolean) => void;
@@ -60,6 +68,7 @@ interface Runner {
   cad: CadCar;
   trace: RaceTrace | null;
   gas: Plume;
+  water: ReturnType<typeof spray>;
   lane: number;
   finish: number | null;
   lineSpeed: number;
@@ -98,7 +107,7 @@ export async function createRace(
   const { renderer, scene, camera, controls } = stage;
   const { trackM } = input;
   scene.background = new THREE.Color(0.0025, 0.004, 0.01);
-  scene.fog = new THREE.FogExp2("#0a0e16", 0.045);
+  scene.fog = new THREE.FogExp2("#121a26", 0.085);
   renderer.toneMappingExposure = 1.05;
 
   // Rows of floodlights overhead, as the paint sees them.
@@ -134,6 +143,28 @@ export async function createRace(
 
   const set = circuit(trackM);
   scene.add(set.group);
+  const shower = rain();
+  scene.add(shower.object);
+  // Wet air glows around every lamp: one soft disc per mast.
+  const halo = new THREE.SpriteNodeMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    fog: false,
+  });
+  const haze = uniform(1);
+  const near = smoothstep(0.5, 0, length(uv().sub(0.5)));
+  halo.colorNode = vec3(0.62, 0.74, 1).mul(near.pow(3).mul(0.5).add(near.pow(9).mul(1.2)));
+  halo.opacityNode = haze.mul(0.42);
+  halo.positionNode = (
+    uniformArray(set.masts, "vec3").element(instanceIndex) as unknown as THREE.Node<"vec3">
+  ).add(vec3(0, 0, 0));
+  halo.scaleNode = float(1.5);
+  const halos = new THREE.Sprite(halo);
+  halos.count = set.masts.length;
+  halos.frustumCulled = false;
+  halos.renderOrder = 9;
+  scene.add(halos);
   // Four lamps leapfrog to the nearest masts; each is out of reach when it moves, so none pops.
   const beams = Array.from({ length: 4 }, () => new THREE.PointLight("#f1f5ff", 5.5, 2.9, 1.6));
   scene.add(...beams);
@@ -153,8 +184,12 @@ export async function createRace(
         o.castShadow = false;
       });
     const gas = plume(ghost ? 700 : 1400, lane, { back: cad.length, height: cad.nozzleHeight });
-    scene.add(gas.object);
-    return { cad, trace: null, gas, lane, finish: null, lineSpeed: 0 };
+    const water = spray(ghost ? 500 : 1100, lane, {
+      front: cad.length * 0.24,
+      rear: cad.length * 0.86,
+    });
+    scene.add(gas.object, water.object);
+    return { cad, trace: null, gas, water, lane, finish: null, lineSpeed: 0 };
   };
   const main = await load(input.carUrl, -LANE, false);
   const rival = input.ghostUrl ? await load(input.ghostUrl, LANE, true) : null;
@@ -163,7 +198,7 @@ export async function createRace(
   const scenePass = pass(scene, camera, { samples: 4 });
   const beauty = scenePass.getTextureNode("output");
   const streaks = streak(beauty, scenePass.getTextureNode("depth"), camera);
-  const glow = bloom(beauty, 0.34, 0.6, 1);
+  const glow = bloom(beauty, 0.42, 0.7, 1);
   const vignette = smoothstep(1.1, 0.35, length(screenUV.sub(vec2(0.5, 0.52)).mul(vec2(1.05, 1))));
   const lit = streaks.node.add(glow.rgb).mul(mix(float(0.42), float(1), vignette));
   pipeline.outputNode = vec4(saturation(lit.div(0.18).max(0.0001).pow(1.24).mul(0.18), 1.2), 1);
@@ -181,6 +216,7 @@ export async function createRace(
   let arming = -1; // seconds into the light sequence, or -1
   let queued = 0;
   let shotId = "";
+  let drops = 0;
   let lastX = 0;
   controls.addEventListener("start", () => {
     if (mode === "free") return;
@@ -200,13 +236,14 @@ export async function createRace(
     const gx = rival?.trace ? where(rival) : x;
     main.cad.object.parent!.parent!.position.x = x;
     main.cad.roll(x);
-    main.gas.time.value = t;
+    main.gas.time.value = main.water.time.value = t;
     if (rival) {
       rival.cad.object.parent!.parent!.position.x = gx;
       rival.cad.object.parent!.parent!.visible = rival.trace !== null;
       rival.gas.object.visible = rival.trace !== null;
       rival.cad.roll(gx);
-      rival.gas.time.value = t;
+      rival.gas.time.value = rival.water.time.value = t;
+      rival.water.object.visible = rival.trace !== null;
     }
     const middle = x - main.cad.length / 2;
     key.position.set(middle + 0.35, 1.5, 0.75);
@@ -253,6 +290,9 @@ export async function createRace(
   stage.start(
     (dt, elapsed) => {
       let lights = 0;
+      // Rain slows with the replay, but never freezes while something is moving.
+      drops += dt * (rate > 0 ? 0.25 + 0.75 * rate : 0.5);
+      shower.time.value = set.uniforms.drops.value = drops;
       if (arming >= 0) {
         arming += dt;
         lights = Math.min(5, 1 + Math.floor(arming / LIGHT_GAP));
@@ -288,13 +328,24 @@ export async function createRace(
         runner.finish = trace ? finishTime(trace, trackM) : null;
         runner.lineSpeed =
           trace && runner.finish !== null ? (velocityAt(runner.finish, trace) ?? 0) : 0;
-        if (trace) runner.gas.follow(trace);
+        if (trace) {
+          runner.gas.follow(trace);
+          runner.water.follow(trace, trackM);
+        }
       }
       peak = Math.max(0.01, ...primary.time.map((at) => velocityAt(at, primary) ?? 0));
       stage.redraw();
     },
     camera(next) {
       mode = next;
+      stage.redraw();
+    },
+    weather(wet) {
+      const amount = wet ? 1 : 0;
+      set.uniforms.wet.value = haze.value = main.water.wet.value = amount;
+      if (rival) rival.water.wet.value = amount;
+      shower.object.visible = wet;
+      (scene.fog as THREE.FogExp2).density = wet ? 0.085 : 0.045;
       stage.redraw();
     },
     seek(at) {

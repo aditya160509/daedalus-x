@@ -3,6 +3,7 @@ import * as THREE from "three/webgpu";
 import {
   abs,
   attribute,
+  cameraPosition,
   clamp,
   color,
   float,
@@ -11,8 +12,10 @@ import {
   fwidth,
   hash,
   instanceIndex,
+  length,
   max,
   mix,
+  normalize,
   normalWorld,
   positionLocal,
   positionWorld,
@@ -40,7 +43,15 @@ const AFTER = 5;
 
 export interface Circuit {
   group: THREE.Group;
-  uniforms: { clock: { value: number }; cheer: { value: number }; carX: { value: number } };
+  uniforms: {
+    clock: { value: number };
+    cheer: { value: number };
+    carX: { value: number };
+    /** 0 dry to 1 soaked. */
+    wet: { value: number };
+    /** Clock of the falling rain, which slows with the replay. */
+    drops: { value: number };
+  };
   /** Start lights lit, 0 to 5; `go` shows the all-out state. */
   lights: (lit: number) => void;
   masts: THREE.Vector3[];
@@ -86,6 +97,8 @@ export function circuit(trackM: number): Circuit {
   const clock = uniform(0);
   const cheer = uniform(0.25);
   const carX = uniform(0);
+  const wet = uniform(1);
+  const drops = uniform(0);
   const noise = noiseTexture();
   const from = -BEFORE;
   const long = trackM + BEFORE + AFTER;
@@ -95,7 +108,7 @@ export function circuit(trackM: number): Circuit {
   const side = abs(z);
 
   // Ground: road, kerbs, painted run-off and grass-free paddock tarmac in one draw call.
-  const mirror = reflector({ resolutionScale: 0.4, generateMipmaps: true });
+  const mirror = reflector({ resolutionScale: 0.6, generateMipmaps: true });
   mirror.target.rotateX(-Math.PI / 2);
   group.add(mirror.target);
   const ground = new THREE.MeshLambertNodeMaterial(); // its shine is the mirror below
@@ -150,10 +163,38 @@ export function circuit(trackM: number): Circuit {
     grit.mul(0.35).add(0.8),
   );
   const outer = mix(runoff, vec3(0.014, 0.015, 0.017), smoothstep(WALL - 0.02, WALL, side));
-  ground.colorNode = mix(mix(outer, kerb, inKerb), road, inRoad);
-  // Just enough damp sheen to double the lights, broken up by the stone in the asphalt.
-  const sheen = mix(float(0.05), float(0.17), patch).mul(grit.mul(0.8).add(0.3));
-  ground.emissiveNode = mirror.blur(float(0.42)).rgb.mul(sheen);
+  // Standing water collects in hollows and along the edges; tyres push it off their own line.
+  // Shape and drying line after the road shader of Formula Blood (MIT).
+  const low = texture3D(noise, vec3(x.mul(0.62), z.mul(1.3), 0.21))
+    .a.mul(0.7)
+    .add(texture3D(noise, vec3(x.mul(2.7), z.mul(3.1), 0.83)).a.mul(0.3))
+    .add(smoothstep(ROAD * 0.5, ROAD, side).mul(0.12))
+    .sub(rubber.mul(0.1));
+  const film = smoothstep(0.44, 0.58, low).mul(wet).mul(inKerb.mul(0.75).oneMinus());
+  ground.colorNode = mix(mix(outer, kerb, inKerb), road, inRoad).mul(
+    mix(float(1), mix(float(0.6), float(0.34), film), wet),
+  );
+  // Rings where drops land: each cell of a grid fires one at its own moment.
+  const rings = (size: number, seed: number) => {
+    const p = vec2(x, z).div(size);
+    const cell = floor(p);
+    const key = cell.x.mul(127.1).add(cell.y.mul(311.7)).add(seed);
+    const phase = fract(drops.mul(1.6).add(fract(sin(key).mul(43758.5453))));
+    const from = fract(p).sub(0.5);
+    const d = length(from);
+    const ring = smoothstep(0.09, 0, abs(d.sub(phase.mul(0.42)))).mul(phase.oneMinus().pow(2));
+    return from.div(d.max(0.001)).mul(ring);
+  };
+  const ripple = rings(0.034, 1).add(rings(0.021, 57)).mul(film);
+  const chop = texture3D(noise, vec3(x.mul(6), z.mul(6), drops.mul(0.05))).xy.mul(0.0022);
+  mirror.uvNode = mirror.uvNode!.add(ripple.mul(0.012).add(chop.mul(film.mul(0.6).add(0.4))));
+  // Water mirrors hardest at a glancing angle; wet stone between the puddles only smears the lights.
+  const grazing = float(1).sub(clamp(normalize(cameraPosition.sub(positionWorld)).y, 0, 1));
+  const fresnel = grazing.pow(4).mul(0.85).add(0.1);
+  const damp = mix(float(0.05), float(0.17), patch).mul(grit.mul(0.8).add(0.3));
+  const soaked = mix(grit.mul(0.35).add(0.35), float(1), film).mul(fresnel);
+  const reflected = mirror.blur(mix(float(0.42), mix(float(0.3), float(0.015), film), wet)).rgb;
+  ground.emissiveNode = reflected.mul(mix(damp, soaked, wet));
   const plane = new THREE.Mesh(new THREE.PlaneGeometry(long + 8, 14), ground);
   plane.rotation.x = -Math.PI / 2;
   plane.position.x = mid;
@@ -487,7 +528,7 @@ export function circuit(trackM: number): Circuit {
 
   return {
     group,
-    uniforms: { clock, cheer, carX },
+    uniforms: { clock, cheer, carX, wet, drops },
     lights: (n) => {
       lit.value = n;
     },

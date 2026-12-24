@@ -11,6 +11,7 @@ import {
   ArrowsInSimple,
   ArrowsOutSimple,
   Camera,
+  CloudRain,
   FlagCheckered,
   Info,
   Pause,
@@ -48,6 +49,9 @@ interface Numbers {
   gap: HTMLElement | null;
   marker: HTMLElement | null;
   rival: HTMLElement | null;
+  push: HTMLElement | null;
+  bar: HTMLElement | null;
+  metres: HTMLElement | null;
 }
 
 /** The race as a broadcast. The scene owns the clock; numbers on top are written straight to the page. */
@@ -79,6 +83,9 @@ export function RaceReplay({
     clock: null,
     speed: null,
     gap: null,
+    push: null,
+    bar: null,
+    metres: null,
     marker: null,
     rival: null,
   });
@@ -91,10 +98,15 @@ export function RaceReplay({
   const [rate, setRate] = useState(0.125);
   const [camera, setCamera] = useState<RaceCamera>("auto");
   const [full, setFull] = useState(false);
+  const [wet, setWet] = useState(true);
 
   const finish = finishTime(primary, trackM);
   const ghostFinish = ghost ? finishTime(ghost, trackM) : null;
   const endTime = Math.max(primary.time.at(-1) ?? 0, ghost?.time.at(-1) ?? 0);
+  const peak = useMemo(
+    () => Math.max(...primary.time.map((at) => velocityAt(at, primary) ?? 0)),
+    [primary],
+  );
   const photo = Math.min(finish ?? Infinity, ghostFinish ?? Infinity);
   const done = cursor >= endTime - 1e-6 && !playing;
 
@@ -107,6 +119,19 @@ export function RaceReplay({
       n.speed.textContent = (
         (finish !== null && t > finish ? 0 : (velocityAt(t, primary) ?? 0)) * 3.6
       ).toFixed(0);
+    if (n.push || n.bar) {
+      // Pull over 10 ms of race, in g: the number a driver would feel.
+      const ahead = velocityAt(Math.min(endTime, t + 0.005), primary) ?? 0;
+      const behind = velocityAt(Math.max(0, t - 0.005), primary) ?? 0;
+      const past = finish !== null && t > finish;
+      if (n.push)
+        n.push.textContent = (past ? 0 : (ahead - behind) / 0.01 / 9.81)
+          .toFixed(1)
+          .replace("-", "−");
+      if (n.bar)
+        n.bar.style.width = `${100 * (past ? 0 : (velocityAt(t, primary) ?? 0) / Math.max(peak, 0.01))}%`;
+    }
+    if (n.metres) n.metres.textContent = x.toFixed(1);
     if (n.marker) n.marker.style.left = `${(100 * x) / trackM}%`;
     if (n.rival && gx !== null) n.rival.style.left = `${(100 * gx) / trackM}%`;
     if (n.gap && ghost) {
@@ -192,6 +217,10 @@ export function RaceReplay({
   }, [ready, camera]);
 
   useEffect(() => {
+    if (ready) race.current?.weather(wet);
+  }, [ready, wet]);
+
+  useEffect(() => {
     const on = () => setFull(document.fullscreenElement === root.current);
     document.addEventListener("fullscreenchange", on);
     return () => document.removeEventListener("fullscreenchange", on);
@@ -225,11 +254,13 @@ export function RaceReplay({
     setPlaying(true);
   };
 
-  // Space plays or pauses, but only when no control has focus.
+  // Space plays or pauses, unless a button or a text field would use it. The time slider would not.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.code !== "Space" || event.metaKey || event.ctrlKey || event.altKey) return;
-      if (event.target !== document.body) return;
+      const on = event.target;
+      const onSlider = on instanceof HTMLInputElement && on.type === "range";
+      if (on !== document.body && !(onSlider && root.current?.contains(on))) return;
       event.preventDefault();
       toggle();
     };
@@ -325,8 +356,9 @@ export function RaceReplay({
               </IconButton>
             </TooltipTrigger>
             <TooltipContent side="bottom" className="max-w-72">
-              Both cars move exactly as the race model predicts. The circuit, the gas cloud and the
-              roll-out after the line are scenery.
+              Both cars move exactly as the race model predicts. The circuit, the rain, the spray,
+              the gas cloud and the roll-out after the line are scenery; the model runs on a dry
+              track.
             </TooltipContent>
           </Tooltip>
           <IconButton
@@ -336,6 +368,14 @@ export function RaceReplay({
             onClick={photoFinish}
           >
             <FlagCheckered />
+          </IconButton>
+          <IconButton
+            aria-label="Rain"
+            title={wet ? "Rain on (scenery only)" : "Rain off"}
+            aria-pressed={wet}
+            onClick={() => setWet((value) => !value)}
+          >
+            <CloudRain weight={wet ? "fill" : "regular"} />
           </IconButton>
           <IconButton aria-label="Save picture" title="Save picture" onClick={() => void save()}>
             <Camera />
@@ -371,17 +411,65 @@ export function RaceReplay({
       )}
 
       <div className="pointer-events-none absolute inset-x-4 bottom-4 flex flex-col gap-3">
-        <p className="flex items-baseline gap-1.5 self-end [text-shadow:0_1px_12px_#000]">
-          <span
-            ref={(node) => {
-              numbers.current.speed = node;
-            }}
-            className="figure text-6xl leading-none font-semibold"
-          >
-            0
-          </span>
-          <span className="text-sm text-text-2">km/h</span>
-        </p>
+        <div className="flex items-end justify-between gap-4 [text-shadow:0_1px_12px_#000]">
+          {done && order[0]?.finish != null ? (
+            <div className="rounded-lg bg-popover/90 px-4 py-2.5 [text-shadow:none]">
+              <p className="text-lg font-semibold">
+                {order[0].name} {order.length > 1 ? "wins" : "finishes"}
+              </p>
+              <p className="tabular text-sm text-text-2">
+                {order[0].finish.toFixed(3)} s
+                {order[1]?.finish != null &&
+                  `, ${(order[1].finish - order[0].finish).toFixed(3)} s ahead`}
+              </p>
+            </div>
+          ) : (
+            <p className="text-sm text-text-2">
+              <span
+                ref={(node) => {
+                  numbers.current.metres = node;
+                }}
+                className="figure text-2xl font-semibold text-foreground"
+              >
+                0.0
+              </span>{" "}
+              of {trackM} m
+            </p>
+          )}
+          <div className="w-52 text-right">
+            <p className="flex items-baseline justify-end gap-1.5">
+              <span
+                ref={(node) => {
+                  numbers.current.speed = node;
+                }}
+                className="figure text-6xl leading-none font-semibold"
+              >
+                0
+              </span>
+              <span className="text-sm text-text-2">km/h</span>
+            </p>
+            <div className="mt-2 h-1 overflow-hidden rounded-full bg-white/15">
+              <span
+                aria-hidden
+                ref={(node) => {
+                  numbers.current.bar = node;
+                }}
+                className="block h-full w-0 rounded-full bg-[#12a5b5]"
+              />
+            </div>
+            <p className="mt-1 text-sm text-text-2">
+              <span
+                ref={(node) => {
+                  numbers.current.push = node;
+                }}
+                className="tabular text-foreground"
+              >
+                0.0
+              </span>{" "}
+              g
+            </p>
+          </div>
+        </div>
         <div className="pointer-events-auto space-y-2 rounded-xl bg-popover/90 p-2 shadow-float">
           <div className="relative mx-2 h-5">
             {ghost && (

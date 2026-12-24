@@ -74,3 +74,20 @@ External timestamps, adjoint tooling, the 2026-27 rulebook, yaw and ride-height 
 Presenter mode, report and scrutineering PDFs, judge ZIP pack, V&V dossier, project planner, drawing generator.
 Also ruled out: AR, photogrammetry, photo or video scrutineering, competitor scraping (item 144 uses published results instead), base-bleed study, community calibration, multi-fidelity ORACLE.
 
+## Wind tunnel and race views (2026-12-24)
+
+What real aerodynamicists look at, and where it now lives in the app:
+
+- **Total pressure slices, always the same set, compared between runs.** Willem Toet (ex Benetton, Ferrari, Sauber): agree a standard set of pictures and study them every run. https://racetechmag.com/2019/02/willem-toet-explains-cfd-post-processing → Flow lab, "Energy".
+- **Aero rakes** measure total pressure off the body; **pressure taps** measure the skin; **flow-vis paint** shows where air leaves it. https://www.raceteq.com/articles/2025/02/formula-1-trackside-aerodynamic-analysis-explained → Slice, hover readout and Flow-vis.
+- **Laser sheet (PIV)** lights one plane of the air. https://www.formula1-dictionary.net/f1-wind-tunnel-piv/ → Laser.
+- **Delta plots** beat two pictures side by side. → Flow lab, "Compare with".
+
+Repositories checked (licence decides what may be copied):
+
+- MIT, used: robzilla1738/Formula-Blood (rain, wet road).
+- MIT, read only: bridge-mind/apex-formula, ektogamat/threejs-conference, billpwchan/neon-zenith, Makakashan/F1TrackViewer, Dhairya-007/lights-out, AleksandrRogachev94/flowlab.
+- Apache-2.0, read only: zuhalsicim/tunnel-taught.
+- AGPL-3.0, compatible, worth mining later: librecorsa/librecorsa (tyres, wet weather).
+- No licence, so nothing may be copied: jolbol1/apex-gp, Aarekaz/f1-game, AgentiLoop/F1, slowernet/cells.
+- Real-time browser solvers were rejected: the tunnel shows our own OpenFOAM result, which a live toy solver would contradict.

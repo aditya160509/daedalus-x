@@ -40,9 +40,9 @@ export function shotFor(mode: Exclude<RaceCamera, "free">, car: CarState): Shot 
   if (mode === "chase")
     return {
       id: "chase",
-      position: [x - 0.44 - 0.08 * pace, 0.108, lane * 0.55],
-      target: [x + 0.7, 0.03, 0],
-      fov: lerp(40, 62, pace),
+      position: [x - 0.42 - 0.06 * pace, 0.062, lane * 1.25],
+      target: [x + 0.55, 0.036, lane * 0.6],
+      fov: lerp(38, 56, pace),
       shake: 0.35 * pace,
     };
   if (mode === "onboard")
@@ -56,17 +56,17 @@ export function shotFor(mode: Exclude<RaceCamera, "free">, car: CarState): Shot 
   if (mode === "side")
     return {
       id: "side",
-      position: [x - 0.08, 0.075, 0.6],
-      target: [x - 0.12, 0.04, 0],
-      fov: 40,
+      position: [x - 0.02, 0.034, 0.46],
+      target: [x - 0.12, 0.034, 0],
+      fov: 34,
       shake: 0.25 * pace,
     };
   if (mode === "front")
     return {
       id: "front",
-      position: [x + 0.34, 0.034, lane + 0.2],
-      target: [x - 0.12, 0.036, lane + 0.02],
-      fov: 38,
+      position: [x + 0.3, 0.022, lane + 0.13],
+      target: [x - 0.12, 0.034, lane + 0.02],
+      fov: 34,
       shake: 0.45 * pace,
     };
   if (mode === "top")
@@ -97,9 +97,9 @@ export function shotFor(mode: Exclude<RaceCamera, "free">, car: CarState): Shot 
   if (p < 0.004)
     return {
       id: "grid",
-      position: [-0.62, 0.115, 0.3],
-      target: [0.25, 0.07, -0.02],
-      fov: 46,
+      position: [0.27, 0.026, 0.09],
+      target: [-0.14, 0.036, -0.045],
+      fov: 38,
       shake: 0,
     };
   if (p < 0.09) return { ...shotFor("front", car), id: "launch" };
@@ -108,9 +108,14 @@ export function shotFor(mode: Exclude<RaceCamera, "free">, car: CarState): Shot 
     const post = trackM * 0.4;
     return {
       id: "pan",
-      position: [post, 0.05, 0.5],
-      target: [x - 0.1, 0.035, 0],
-      fov: 34,
+      position: [post, 0.03, 0.34],
+      target: [x - 0.1, 0.035, -0.03],
+      // The operator zooms: the car stays large as it comes, passes and goes.
+      fov: MathUtils.clamp(
+        2 * MathUtils.RAD2DEG * Math.atan(0.2 / Math.max(0.2, Math.hypot(post - x, 0.4))),
+        11,
+        44,
+      ),
       shake: 0.2,
     };
   }
