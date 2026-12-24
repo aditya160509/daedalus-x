@@ -10,6 +10,7 @@ import { listDesigns } from "@/lib/api/design";
 import { runTool, savedInputs, type LabField, type LabInputs, type LabTool } from "@/lib/api/lab";
 import { useDebouncedValue } from "@/lib/useDebouncedValue";
 import { ReportView } from "./ReportView";
+import { VideoTracker } from "./VideoTracker";
 
 const header = (field: LabField) => field.columns.map((c) => c.replace(/[$?]+$/, "")).join(",");
 
@@ -126,7 +127,17 @@ function ToolForm({ tool, initial }: { tool: LabTool; initial: LabInputs }) {
       ) : (
         <p className="text-sm text-muted-foreground">{tool.about}</p>
       )}
-      <div aria-live="polite">
+      <div className="grid content-start gap-3" aria-live="polite">
+        {tool.id === "camera" && (
+          <VideoTracker
+            mode="points"
+            fps={Number(inputs.playback_fps ?? 240)}
+            onCsv={(csv) => set("track", csv)}
+          />
+        )}
+        {tool.id === "spindown" && (
+          <VideoTracker mode="turns" fps={240} onCsv={(csv) => set("turns", csv)} />
+        )}
         {report.error ? (
           <p role="alert" className="text-sm text-destructive">
             {report.error.message}
