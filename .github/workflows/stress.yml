@@ -9,9 +9,6 @@ on:
         description: Design ID; its surfaces come from the release named design-<id>
         default: garuda_nf26_v2
         required: true
-  push:
-    branches: [features]
-    paths: [.github/workflows/stress.yml, src/daedalus/stress.py]
 permissions:
   contents: read
 env:

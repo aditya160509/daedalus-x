@@ -66,7 +66,7 @@ max-complexity = 20
 known_first_party = ["daedalus"]
 # DEP002: loaded by the unit importers, FastAPI uploads, Optuna and trimesh; foamlib is not used yet.
 # DEP003: build123d and pyvista pin the matching OCP and VTK builds.
-per_rule_ignores = { DEP002 = ["pint", "python-multipart", "cmaes", "rtree", "foamlib"], DEP003 = ["OCP", "vtk"] }
+per_rule_ignores = { DEP002 = ["pint", "python-multipart", "cmaes", "rtree", "foamlib"], DEP003 = ["OCP", "vtk", "vtkmodules"] }
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -7,6 +7,7 @@ import json
 import shutil
 import sys
 from dataclasses import asdict
+from importlib import import_module
 from pathlib import Path
 
 
@@ -24,21 +25,24 @@ def _variant_overrides(a: argparse.Namespace) -> dict[str, object]:
     return out
 
 
+# These areas parse their own arguments; each module loads only when asked for.
+DELEGATED = {
+    "grid": "daedalus.gridstudy",
+    "adjoint": "daedalus.adjoint",
+    "jobs": "daedalus.jobs",
+}
+
+
 def main(argv: list[str] | None = None) -> int:
     args = argv if argv is not None else sys.argv[1:]
-    if args and args[0] == "grid":
-        from daedalus.gridstudy import main as grid_main
-
-        return grid_main(args[1:])
-    if args and args[0] == "jobs":
-        from daedalus.jobs import main as jobs_main
-
-        return jobs_main(args[1:])
+    if args and args[0] in DELEGATED:
+        return int(import_module(DELEGATED[args[0]]).main(args[1:]))
     from daedalus import cfd
 
     p = argparse.ArgumentParser(prog="daedalus")
     sub = p.add_subparsers(dest="area", required=True)
     sub.add_parser("grid", help="queue a mesh/speed study or report its results")
+    sub.add_parser("adjoint", help="points map: adjoint solve, patch re-solves and verdict")
     sub.add_parser("jobs", help="durable job submission, worker and listing")
 
     g = sub.add_parser("geometry").add_subparsers(dest="cmd", required=True)

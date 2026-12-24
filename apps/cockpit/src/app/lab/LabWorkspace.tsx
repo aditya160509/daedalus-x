@@ -3,9 +3,20 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { ToolView } from "@/components/lab/ToolView";
+import { PointsMapPanel } from "@/components/pointsmap/PointsMapPanel";
+import { BlackBoxPanel } from "@/components/race/BlackBoxPanel";
 import { PageBar, WorkspaceTabs } from "@/components/shell/WorkspaceTabs";
 import { SegmentedControl, Skeleton } from "@/components/ui/primitives";
+import { listDesigns } from "@/lib/api/design";
 import { listTools } from "@/lib/api/lab";
+
+/** Tools with a page of their own; the rest are drawn from what the server lists. */
+const BLACK_BOX = "black-box";
+const POINTS_MAP = "points-map";
+const OWN = [
+  { id: BLACK_BOX, label: "Black box" },
+  { id: POINTS_MAP, label: "Points map" },
+];
 
 /** One tab per group, one switch per tool; the URL hash is the tool, so a view can be shared. */
 export function LabWorkspace() {
@@ -22,6 +33,15 @@ export function LabWorkspace() {
     history.replaceState(null, "", `#${id}`);
   };
 
+  const own = OWN.some((page) => page.id === picked);
+  const designs = useQuery({
+    queryKey: ["designs"],
+    queryFn: listDesigns,
+    staleTime: 60_000,
+    enabled: picked === POINTS_MAP,
+  });
+  const design = designs.data?.[0]?.design_id;
+
   const all = tools.data ?? [];
   const tool = all.find((t) => t.id === picked) ?? all[0];
   const groups = [...new Set(all.map((t) => t.group))];
@@ -32,9 +52,9 @@ export function LabWorkspace() {
       {tool ? (
         <WorkspaceTabs
           title="Test Lab"
-          tabs={groups.map((g) => ({ id: g, label: g }))}
-          value={tool.group}
-          onChange={(group) => select(all.find((t) => t.group === group)?.id ?? "")}
+          tabs={[...groups.map((g) => ({ id: g, label: g })), ...OWN]}
+          value={own ? picked : tool.group}
+          onChange={(group) => select(all.find((t) => t.group === group)?.id ?? group)}
         />
       ) : (
         <PageBar title="Test Lab" />
@@ -45,7 +65,11 @@ export function LabWorkspace() {
             {tools.error.message}
           </p>
         )}
-        {tool ? (
+        {picked === BLACK_BOX ? (
+          <BlackBoxPanel />
+        ) : picked === POINTS_MAP ? (
+          design && <PointsMapPanel design={design} />
+        ) : tool ? (
           <>
             {inGroup.length > 1 && (
               <div className="overflow-x-auto">
