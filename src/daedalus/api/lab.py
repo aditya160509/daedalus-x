@@ -65,4 +65,6 @@ def run_tool(tool_id: str, request: LabRequest) -> core.Report:
         partial = path.with_suffix(".tmp")
         partial.write_text(json.dumps(request.inputs))
         partial.replace(path)
+        if tool.on_save:
+            tool.on_save(core.parse(tool, request.inputs))
     return result

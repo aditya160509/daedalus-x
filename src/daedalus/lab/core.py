@@ -9,7 +9,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from typing import Literal, TypedDict
 
-Kind = Literal["number", "text", "select", "csv", "design"]
+Kind = Literal["number", "slider", "text", "select", "csv", "design"]
 MAX_CSV_CHARS = 200_000
 MAX_ROWS = 2000
 
@@ -79,6 +79,8 @@ class Tool:
     about: str
     run: Callable[[Values], Report]
     fields: tuple[Field, ...] = field(default_factory=tuple)
+    # Something the Save button does beyond keeping the inputs.
+    on_save: Callable[[Values], None] | None = None
 
 
 def report(
@@ -179,7 +181,7 @@ def parse(tool: Tool, raw: dict[str, float | str]) -> Values:
     out: Values = {}
     for f in tool.fields:
         value = raw.get(f.name, f.default)
-        if f.kind == "number":
+        if f.kind in ("number", "slider"):
             try:
                 number = float(value)
             except ValueError as exc:

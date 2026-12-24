@@ -72,6 +72,8 @@ function ToolForm({ tool, initial }: { tool: LabTool; initial: LabInputs }) {
     try {
       await runTool(tool.id, inputs, true);
       queryClient.removeQueries({ queryKey: ["lab-saved", tool.id] });
+      // Some tools record something on save, so their report changes.
+      await queryClient.invalidateQueries({ queryKey: ["lab-run", tool.id] });
       toast.success("Saved");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not save");
@@ -82,6 +84,20 @@ function ToolForm({ tool, initial }: { tool: LabTool; initial: LabInputs }) {
     const value = String(inputs[f.name] ?? f.default);
     if (f.kind === "csv")
       return <CsvInput key={f.name} field={f} value={value} onChange={(v) => set(f.name, v)} />;
+    if (f.kind === "slider")
+      return (
+        <Field key={f.name} label={`${f.label}: ${Number(value).toFixed(2)} ${f.unit}`}>
+          <input
+            type="range"
+            min={f.min ?? 0}
+            max={f.max ?? 1}
+            step={((f.max ?? 1) - (f.min ?? 0)) / 100}
+            value={value}
+            onChange={(e) => set(f.name, e.target.value)}
+            className="w-full accent-brand"
+          />
+        </Field>
+      );
     const options =
       f.kind === "design" ? ["", ...(designs.data?.map((d) => d.design_id) ?? [])] : f.options;
     return (

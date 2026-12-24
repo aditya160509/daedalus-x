@@ -4,7 +4,7 @@ import { request } from "./client";
 const Field = z.object({
   name: z.string(),
   label: z.string(),
-  kind: z.enum(["number", "text", "select", "csv", "design"]),
+  kind: z.enum(["number", "slider", "text", "select", "csv", "design"]),
   default: z.union([z.number(), z.string()]),
   unit: z.string(),
   min: z.number().nullable(),

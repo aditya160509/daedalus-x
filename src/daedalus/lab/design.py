@@ -6,10 +6,12 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-from daedalus import offload
+import numpy as np
+
+from daedalus import offload, oracle, parametric, pointsplan, snapshots
 from daedalus.lab import core
 from daedalus.lab.core import Field, Report, Tool, Values, fmt, num, stat, table
-from daedalus.paths import item_dir
+from daedalus.paths import data_root, item_dir
 
 DEFAULT_CAR = "garuda_nf26_v2"
 DESIGN = Field("design", "Design", "design", "")
@@ -169,6 +171,76 @@ def extra_rules(values: Values) -> Report:
     )
 
 
+# 113 Design snapshots
+def snapshot_list(values: Values) -> Report:
+    found = snapshots.listing(data_root())
+    if not found:
+        return core.empty("No snapshots yet. Pick a design and press Save to keep one.")
+    return core.report(
+        "estimated",
+        stats=[stat("Snapshots", str(len(found)), proof="Hashed copies in the evidence store.")],
+        tables=[
+            table(
+                "Saved designs",
+                ["When (UTC)", "Design", "Why", "Hash"],
+                [[s["when"], s["design"], s["reason"], s["hash"]] for s in found],
+            )
+        ],
+        notes=["A snapshot is also taken whenever a CFD run of a design is queued."],
+    )
+
+
+def take_snapshot(values: Values) -> None:
+    design = design_dir(core.text(values, "design")).name
+    snapshots.take(data_root(), design, core.text(values, "reason") or "saved by hand")
+
+
+# 111 Live shape sliders
+def _profile(unit: tuple[float, ...]) -> core.Series:
+    """Side outline of the study car's body."""
+    _, _, nose, chord = oracle.to_physical(np.array(unit)).tolist()
+    d = parametric.STUDY_DIMENSIONS
+    x = [0, 20, 85, d.length_mm, d.length_mm, 85, 20, 0, 0]
+    z = [5, 3 + nose, d.height_mm, d.height_mm, 3, 3, 3, 3, 5]
+    return core.series(f"body (rear wing {chord:.0f} mm chord)", x, z)
+
+
+def shape(values: Values) -> Report:
+    unit = tuple((num(values, v.name) - v.low) / (v.high - v.low) for v in oracle.VARIABLES)
+    legal = bool(parametric.feasible(np.array(unit))[0])
+    observations = oracle.Campaign(data_root()).load()
+    gp = oracle.GP(
+        np.array([o.params for o in observations]), np.array([o.cda_m2 for o in observations])
+    )
+    mean, sd = gp.predict(np.array([unit]))
+    cda, spread = max(float(mean[0]), 1e-5), float(sd[0])
+    time_s = float(pointsplan.nominal_times(np.full(1, cda), pointsplan.no_noise(1))[0])
+    volume = float(parametric.shaped_volume_mm3(np.array(unit))[0])
+    synthetic = observations[0].provenance == "synthetic"
+    proof = "Drag model trained on " + (
+        "synthetic practice data: not a real result." if synthetic else "accepted CFD."
+    )
+    return core.report(
+        "synthetic" if synthetic else "predicted",
+        stats=[
+            stat(
+                "Rules",
+                "inside limits" if legal else "outside limits",
+                proof="Study-family limits; rear wing chord must be 15 to 25 mm.",
+                tone="ok" if legal else "risk",
+            ),
+            stat("Drag area", f"{cda * 1e4:.1f} ± {spread * 1e4:.1f}", "cm²", proof),
+            stat("Race time", fmt(time_s), "s", proof),
+            stat("Shaped volume", fmt(volume / 1000, 1), "cm³"),
+        ],
+        charts=[core.chart("Side outline", "x mm", "z mm", _profile(unit))],
+        notes=[
+            "This changes the simple study car, not Garuda. Build it to get real CAD and rules."
+        ],
+        build_unit=[float(u) for u in unit] if legal else None,
+    )
+
+
 TOOLS = (
     Tool(
         "wall",
@@ -193,5 +265,33 @@ TOOLS = (
         "Cartridge chamber, wing chords and halo.",
         extra_rules,
         (DESIGN,),
+    ),
+    Tool(
+        "shape",
+        "Car design",
+        "Shape sliders",
+        "Change the study car and see drag, time and limits at once.",
+        shape,
+        tuple(
+            Field(
+                v.name,
+                v.name.replace("_", " ").capitalize(),
+                "slider",
+                round((v.low + v.high) / 2, 2),
+                v.unit,
+                v.low,
+                v.high,
+            )
+            for v in oracle.VARIABLES
+        ),
+    ),
+    Tool(
+        "snapshots",
+        "Car design",
+        "Design snapshots",
+        "Keep a hashed copy of a design before testing it.",
+        snapshot_list,
+        (DESIGN, Field("reason", "Why this one", "text", "")),
+        on_save=take_snapshot,
     ),
 )
