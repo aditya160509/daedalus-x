@@ -1,0 +1,38 @@
+# 3D stress of one published design's body with CalculiX.
+# Start it from the Actions tab, or: gh workflow run stress.yml -f design=garuda_nf26_v2
+# Then: gh run download <run> -n stress -D data/stress/<design>
+name: stress
+on:
+  workflow_dispatch:
+    inputs:
+      design:
+        description: Design ID; its surfaces come from the release named design-<id>
+        default: garuda_nf26_v2
+        required: true
+  push:
+    branches: [features]
+    paths: [.github/workflows/stress.yml, src/daedalus/stress.py]
+permissions:
+  contents: read
+env:
+  DESIGN: ${{ inputs.design || 'garuda_nf26_v2' }}
+jobs:
+  solve:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/python
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends calculix-ccx
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p designs
+          gh release download "design-$DESIGN" --pattern "$DESIGN.tar.gz" --output - | tar -xz -C designs
+      - run: uv run python -m daedalus.stress "designs/$DESIGN" runs/stress
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stress
+          path: runs/stress/stress.json

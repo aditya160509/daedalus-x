@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -241,6 +242,54 @@ def shape(values: Values) -> Report:
     )
 
 
+# 122 3D stress (solved on GitHub Actions)
+def stress_results(values: Values) -> Report:
+    design = design_dir(core.text(values, "design")).name
+    path = data_root() / "stress" / design / "stress.json"
+    if not path.is_file():
+        return core.empty(
+            f"No stress run for {design} yet. Start the 'stress' workflow on GitHub, then "
+            f"download its result into data/stress/{design}/."
+        )
+    run = json.loads(path.read_text())
+    proof = (
+        f"CalculiX, {run['elements']} elements of {run['element_mm']} mm. Loads are assumed, and "
+        f"foam stiffness is assumed at {run['youngs_mpa']} MPa: movement scales with it."
+    )
+    cases = run["cases"]
+    return core.report(
+        "simulated",
+        stats=[
+            stat("Largest movement", fmt(max(c["max_move_mm"] for c in cases), 3), "mm", proof),
+            stat(
+                "High stress",
+                fmt(max(c["stress_p99_mpa"] for c in cases), 3),
+                "MPa",
+                "99 in 100 points are below this. " + proof,
+            ),
+        ],
+        tables=[
+            table(
+                "Load cases",
+                ["Case", "Movement mm", "Stress MPa (99%)", "Peak MPa"],
+                [
+                    [
+                        c["name"],
+                        fmt(c["max_move_mm"], 3),
+                        fmt(c["stress_p99_mpa"], 3),
+                        fmt(c["stress_max_mpa"], 3),
+                    ]
+                    for c in cases
+                ],
+            )
+        ],
+        notes=[
+            "Peak stress sits at supports and load points and is not reliable.",
+            "Every part in the body group, halo and ballast too, is treated as foam.",
+        ],
+    )
+
+
 TOOLS = (
     Tool(
         "wall",
@@ -293,5 +342,13 @@ TOOLS = (
         snapshot_list,
         (DESIGN, Field("reason", "Why this one", "text", "")),
         on_save=take_snapshot,
+    ),
+    Tool(
+        "stress",
+        "Car design",
+        "3D stress",
+        "CalculiX results for the body under handling loads.",
+        stress_results,
+        (DESIGN,),
     ),
 )
