@@ -50,6 +50,11 @@ PRIORS = {
 }
 
 
+NO_GAS_WARNING = (
+    "No gas mass given. A cartridge loses about 8 g, so thrust and drag read about 10 % too high."
+)
+
+
 class RunRejectedError(ValueError):
     """The recording cannot support a separation; the message says why."""
 
@@ -60,7 +65,7 @@ class Setup:
 
     mass_kg: float  # car, sensor and full cartridge
     sensor_range_g: float
-    gas_kg: float = 0.0  # gas that leaves during the burn, spread evenly over it
+    gas_kg: float = 0.0  # gas that leaves during the burn
     rotating_mass_kg: float = 0.0
     rho_kg_m3: float = RHO_AIR
     track_length_m: float = 20.0
@@ -154,8 +159,11 @@ def _forward(
     share = np.clip((t - times[place]) / (times[place + 1] - times[place]), 0, 1)
     thrust = knots[:, place] * (1 - share) + knots[:, place + 1] * share
     thrust[:, t >= setup.burn_s] = 0.0
-    left = 1 - np.clip(t / setup.burn_s, 0, 1)
-    mass = setup.mass_kg - setup.gas_kg * (1 - left) + setup.rotating_mass_kg
+    # Gas leaves in step with the thrust it makes.
+    pushed = np.maximum(thrust, 0)
+    used = np.cumsum((pushed[:, 1:] + pushed[:, :-1]) / 2 * np.diff(t), axis=1)
+    used = np.column_stack([np.zeros(len(theta)), used]) / np.maximum(used[:, -1:], 1e-9)
+    mass = setup.mass_kg - setup.gas_kg * used + setup.rotating_mass_kg
     push = (thrust - theta[:, KNOTS + 1 : KNOTS + 2]) / mass
     drag = 0.5 * setup.rho_kg_m3 * theta[:, KNOTS : KNOTS + 1] / mass
 
@@ -404,7 +412,10 @@ def separate(run: Recording, setup: Setup, *, synthetic: bool, seed: int = 0) ->
         "rest_s": data.rest_s,
         "sample_rate_hz": run.rate_hz,
         "top_speed_m_s": top,
-        "warnings": _warnings(data, setup, useful, noise, drag_error, clipped_s),
+        "warnings": [
+            *_warnings(data, setup, useful, noise, drag_error, clipped_s),
+            *([] if synthetic or setup.gas_kg else [NO_GAS_WARNING]),
+        ],
         "thrust_curve": {
             "t_s": times.tolist(),
             "force_n": middle.tolist(),
@@ -424,7 +435,7 @@ def separate(run: Recording, setup: Setup, *, synthetic: bool, seed: int = 0) ->
             "Drag area is the same at every speed.",
             "Rolling and tether friction are one constant force; one run cannot split them.",
             "Straight, level track and a sensor that points along it.",
-            "The car's gas leaves evenly during the burn."
+            "The gas leaves in step with the thrust."
             if setup.gas_kg
             else "The car's mass does not change; enter the gas mass to correct for it.",
         ],

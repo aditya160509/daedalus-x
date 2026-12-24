@@ -146,7 +146,7 @@ function Result({ data }: { data: BlackBoxResult }) {
 export function BlackBoxPanel() {
   const file = useRef<HTMLInputElement>(null);
   const [mass, setMass] = useState(55);
-  const [gas, setGas] = useState(0);
+  const [gas, setGas] = useState(8);
   const [limit, setLimit] = useState(200);
   const [burn, setBurn] = useState(450);
   const [runTime, setRunTime] = useState(0);
