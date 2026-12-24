@@ -15,6 +15,10 @@ def main(argv: list[str] | None = None) -> int:
         from daedalus.gridstudy import main as grid_main
 
         return grid_main(args[1:])
+    if args and args[0] == "adjoint":
+        from daedalus.adjoint import main as adjoint_main
+
+        return adjoint_main(args[1:])
     if args and args[0] == "jobs":
         from daedalus.jobs import main as jobs_main
 
@@ -24,6 +28,7 @@ def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="daedalus")
     sub = p.add_subparsers(dest="area", required=True)
     sub.add_parser("grid", help="queue a mesh/speed study or report its results")
+    sub.add_parser("adjoint", help="points map: adjoint solve, patch re-solves and verdict")
     sub.add_parser("jobs", help="durable job submission, worker and listing")
 
     g = sub.add_parser("geometry").add_subparsers(dest="cmd", required=True)

@@ -1,0 +1,109 @@
+# Points map (item 173): one adjoint solve of a design, then three patches moved out and in and solved
+# again. The verdict job fails when the re-solves disagree with the map.
+# Start it from the Actions tab or: gh workflow run adjoint.yml -f design=garuda_nf26_v2
+name: adjoint
+on:
+  workflow_dispatch:
+    inputs:
+      design:
+        description: Design ID; its surfaces come from the release named design-<id>
+        default: garuda_nf26_v2
+        required: true
+      cell:
+        description: Base cell size in metres
+        default: "0.02"
+  push: # temporary: a workflow must be on main before it can be started by hand
+    branches: [pinnacle]
+    paths: [.github/workflows/adjoint.yml]
+permissions:
+  contents: read
+env:
+  DESIGN: ${{ inputs.design || 'garuda_nf26_v2' }}
+  CELL: ${{ inputs.cell || '0.045' }}
+  # A runner has 4 hardware threads on 2 cores; Open MPI counts cores unless told otherwise.
+  OMPI_MCA_hwloc_base_use_hwthread_cpus: "true"
+  OMPI_MCA_rmaps_base_oversubscribe: "true"
+jobs:
+  map:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/openfoam
+      - run: |
+          set -o pipefail
+          uv run daedalus adjoint solve "designs/$DESIGN" runs/base --base-cell "$CELL" --procs 4 | tee out.txt
+          sed -n '/^Cd /,$p' out.txt >> "$GITHUB_STEP_SUMMARY"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: adjoint-evidence
+          path: |
+            runs/base/*.json
+            runs/base/log.*
+            runs/base/map
+      - run: |
+          start=$(uv run python -c 'import json; print(json.load(open("runs/base/map/map.json"))["primal_time"])')
+          tar -C runs -czf base.tar.gz base/constant base/system base/map base/daedalus_manifest.json "base/$start"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: adjoint-base
+          path: base.tar.gz
+          retention-days: 7
+          compression-level: 0
+  check:
+    name: patch ${{ matrix.patch }}, ${{ matrix.mm }} mm
+    needs: map
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      matrix:
+        patch: [0, 1, 2]
+        mm: [0.5, -0.5]
+    env:
+      CASE: p${{ matrix.patch }}_${{ matrix.mm }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/openfoam
+      - uses: actions/download-artifact@v4
+        with:
+          name: adjoint-base
+      - run: |
+          mkdir -p runs && tar -C runs -xzf base.tar.gz
+          uv run daedalus adjoint check runs/base "runs/$CASE" --patch ${{ matrix.patch }} --amplitude-mm=${{ matrix.mm }} --procs 4
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: check-${{ env.CASE }}
+          path: |
+            runs/${{ env.CASE }}/*.json
+            runs/${{ env.CASE }}/log.*
+            runs/${{ env.CASE }}/postProcessing/forceCoeffs
+  verdict:
+    needs: [map, check]
+    if: ${{ !cancelled() && needs.map.result == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/python
+      - uses: actions/download-artifact@v4
+        with:
+          name: adjoint-evidence
+          path: base
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: check-*
+          path: checks
+      - run: |
+          status=0
+          uv run daedalus adjoint verdict base/map checks > verdict.md || status=$?
+          cat verdict.md >> "$GITHUB_STEP_SUMMARY"
+          cat verdict.md
+          exit $status
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: points-map
+          path: base/map
+          retention-days: 90

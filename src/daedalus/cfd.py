@@ -362,8 +362,8 @@ def _field(
     patches = {
         **{k: v for k, v in bc.items() if k != "_car"},
         "symmetry": "type symmetryPlane;",
-        "top": "type slip;" if name in ("U", "p") else "type zeroGradient;",
-        "side": "type slip;" if name in ("U", "p") else "type zeroGradient;",
+        "top": "type slip;" if name in ("U", "p", "Ua") else "type zeroGradient;",
+        "side": "type slip;" if name in ("U", "p", "Ua") else "type zeroGradient;",
     }
     if name == "p":
         patches["top"] = patches["side"] = "type zeroGradient;"
