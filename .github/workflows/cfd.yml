@@ -1,4 +1,4 @@
-# Solves one published design on 4 meshes x 5 speeds: mesh convergence at every speed.
+# Solves one published design on every mesh at every speed: 4 x 5 unless told otherwise.
 # Start it from the Actions tab or: gh workflow run cfd.yml -f design=garuda_nf26_v2
 name: cfd
 on:
@@ -8,6 +8,12 @@ on:
         description: Design ID; its surfaces come from the release named design-<id>
         default: garuda_nf26_v2
         required: true
+      cells:
+        description: Base cell sizes in metres, as a JSON list
+        default: "[0.015, 0.02, 0.03, 0.045]"
+      speeds:
+        description: Air speeds in m/s, as a JSON list
+        default: "[10, 15, 20, 22, 25]"
 permissions:
   contents: read
 env:
@@ -40,8 +46,8 @@ jobs:
       fail-fast: false
       max-parallel: 20
       matrix:
-        cell: [0.015, 0.02, 0.03, 0.045]
-        speed: [10, 15, 20, 22, 25]
+        cell: ${{ fromJSON(inputs.cells) }}
+        speed: ${{ fromJSON(inputs.speeds) }}
     env:
       CASE: c${{ matrix.cell }}_s${{ matrix.speed }}
     steps:
