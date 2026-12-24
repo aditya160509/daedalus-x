@@ -6,6 +6,7 @@ from fastapi import FastAPI
 
 from daedalus.api import (
     analysis,
+    blackbox,
     cad,
     data,
     engineering,
@@ -14,6 +15,7 @@ from daedalus.api import (
     jobs,
     oracle,
     paired,
+    pointsmap,
     race,
 )
 
@@ -30,6 +32,8 @@ def create_app() -> FastAPI:
     app.include_router(evidence.router)
     app.include_router(analysis.router)
     app.include_router(paired.router)
+    app.include_router(blackbox.router)
+    app.include_router(pointsmap.router)
 
     @app.get("/v1/health")
     def health() -> dict[str, str]:

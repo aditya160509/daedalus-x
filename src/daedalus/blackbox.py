@@ -292,7 +292,7 @@ def _solve(theta: FloatArray, data: _Data, setup: Setup, noise_g: float) -> Floa
         best = int(np.nanargmin(costs))
         if not costs[best] < cost:
             return theta
-        gained, cost, theta = cost - float(costs[best]), float(costs[best]), trial[best]
+        gained, cost, theta = cost - float(costs[best]), float(costs[best]), np.asarray(trial[best])
         if gained < 1e-6 * cost:
             return theta
     raise RunRejectedError("the fit did not settle: check the mass, burn time and sensor range")
@@ -487,3 +487,15 @@ def simulated_run(
     y = np.where(moving, np.interp(t - rest_s, result.t, accel), 0.0)
     y += bias_g + noise * np.where(moving, vibration_g, 0.02)
     return Recording(t, np.clip(y, -sensor_range_g, sensor_range_g)), result.time_s
+
+
+def truth(car: CarParams) -> dict[str, float]:
+    """The values a simulated run was made from, under the names `separate` reports."""
+    if car.thrust is None or callable(car.cda_m2):
+        raise ValueError("the simulated run needs a thrust curve and one drag area")
+    return {
+        "thrust_peak_n": float(car.thrust.force_n.max()),
+        "thrust_impulse_n_s": float(np.trapezoid(car.thrust.force_n, car.thrust.t_s)),
+        "cda_m2": car.cda_m2,
+        "friction_n": car.crr * car.mass_kg * G0 + car.tether_force_n,
+    }

@@ -6,7 +6,8 @@ bump with this vertex at its centre, moving 1 cm2 of surface on each side of the
 the outward normal, is added? Positive means pulling the surface out gains points; negative means
 pushing it in gains the same amount.
 
-Files, written by `export` and served by `/api/pointsmap/{design}`:
+Files, written by `export`. Unpacked into `data/designs/<design>/pointsmap/` they are served at
+`/v1/pointsmap/{design}` and `/v1/pointsmap/{design}/bin`:
 
 - `map.json`: `version`, `design`, `provenance`, `check` (null until the patches were re-solved),
   `arrays`, `reasons`, `scale`, `patches`, `baseline`, `adjoint`, `assumptions`.
