@@ -40,7 +40,8 @@ daedalus-x/
 ```
 
 ## Data on disk you can use now
-- `data/designs/orbit_baseline/`: Team Orbit 2025 reference car (CC BY, stand-in until the team CAD arrives). Contains `geometry.json`, `cfd/{body,front_wing,rear_wing,wheels,cartridge}.stl` and `display.glb`.
+- `data/designs/garuda_nf26_v2/`: our own car. Its CFD surfaces are also published as the `design-garuda_nf26_v2` GitHub release, which the `cfd` workflow solves.
+- `data/designs/orbit_baseline/`: Team Orbit 2025 reference car (CC BY, for reference only). Contains `geometry.json`, `cfd/{body,front_wing,rear_wing,wheels,cartridge}.stl` and `display.glb`.
 - `data/runs/orbit_baseline_20ms/`: a finished 782k-cell run (**rejected**: Cd oscillates 5.6%, 9 skewed faces). Fields at time `1500`, `postProcessing/` histories, `viz/` export. Use it to develop post-processing without re-solving.
 
 ## Engineering frame (never change)

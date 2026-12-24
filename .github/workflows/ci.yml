@@ -1,18 +1,44 @@
 name: ci
 on: [push]
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
-  backend:
+  static:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
-      - run: uv sync --locked
+      - uses: ./.github/actions/python
       - run: uv run ruff check .
       - run: uv run ruff format --check .
       - run: uv run pyrefly check
       - run: uv run deptry .
-      - run: uv run vulture src --min-confidence 80
-      - run: uv run pytest -m "not slow" --cov=daedalus --cov-report=term
+      - run: uv run vulture src --min-confidence 80 --ignore-names stamps,kw
+  # Every test runs once: split across machines, then across each machine's cores.
+  # Refresh .test_durations with `pytest --store-durations` when the split drifts.
+  tests:
+    name: tests ${{ matrix.part }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/python
+      - run: >-
+          uv run pytest -m "not slow" -n auto --dist worksteal
+          --splits 12 --group ${{ matrix.part }} --durations 5
+        env:
+          OMP_NUM_THREADS: 1
+          OPENBLAS_NUM_THREADS: 1
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
       - run: uv export --no-hashes --no-emit-project -o /tmp/req.txt && uvx pip-audit -r /tmp/req.txt --no-deps --disable-pip
   secrets:
     runs-on: ubuntu-latest
@@ -24,22 +50,30 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
   frontend:
+    name: frontend ${{ matrix.name }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: check
+            run: pnpm check
+          - name: build
+            run: pnpm build && pnpm size
+          - name: types
+            run: pnpm typecheck:ref && pnpm compiler:check && pnpm audit --prod
     defaults:
       run:
         working-directory: apps/cockpit
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: apps/cockpit/package.json
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: pnpm
           cache-dependency-path: apps/cockpit/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
-      - run: pnpm check
-      - run: pnpm typecheck:ref
-      - run: pnpm build
-      - run: pnpm compiler:check
-      - run: pnpm size
-      - run: pnpm audit --prod
+      - run: ${{ matrix.run }}

@@ -1,0 +1,18 @@
+name: OpenFOAM and design
+description: The Python environment, OpenFOAM v2606 and the surfaces of $DESIGN
+runs:
+  using: composite
+  steps:
+    - uses: ./.github/actions/python
+    - shell: bash
+      run: |
+        curl -fsSL https://dl.openfoam.com/add-debian-repo.sh | sudo bash
+        sudo apt-get install -y -qq --no-install-recommends openfoam2606-default
+        sudo ln -s "$(command -v openfoam2606)" /usr/local/bin/openfoam
+        openfoam -c 'command -v simpleFoam mpirun'
+    - shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        mkdir -p designs
+        gh release download "design-$DESIGN" --pattern "$DESIGN.tar.gz" --output - | tar -xz -C designs

@@ -13,10 +13,9 @@ STEP = ROOT / "reference" / "team_orbit_2025" / "files" / "Sputnik_Assembly.step
 def client(tmp_path, monkeypatch):
     designs = tmp_path / "designs" / "orbit_baseline"
     designs.mkdir(parents=True)
-    (designs / "geometry.json").write_text(
-        (ROOT / "designs/orbit_baseline/geometry.json").read_text()
-    )
-    (tmp_path / "reference").symlink_to(ROOT / "reference")
+    (designs / "geometry.json").write_text('{"source_file": "car.step"}')
+    (tmp_path / "reference").mkdir()
+    (tmp_path / "reference" / "car.step").write_bytes(b"ISO-10303-21;")
     monkeypatch.setenv("DAEDALUS_DATA", str(tmp_path))
     return TestClient(create_app())
 
@@ -24,7 +23,7 @@ def client(tmp_path, monkeypatch):
 def test_source_step_served(client):
     r = client.get("/v1/designs/orbit_baseline/source.step")
     assert r.status_code == 200
-    assert r.content[:20].startswith(b"ISO-10303-21")
+    assert r.content == b"ISO-10303-21;"
 
 
 def test_rejects_non_step(client):
@@ -33,6 +32,7 @@ def test_rejects_non_step(client):
 
 
 @pytest.mark.slow
+@pytest.mark.skipif(not STEP.is_file(), reason="reference CAD is not in the repository")
 def test_import_round_trip(client, tmp_path):
     r = client.post(
         "/v1/designs/import",

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 from functools import lru_cache
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 import numpy as np
 from fastapi import APIRouter, HTTPException
@@ -94,19 +94,16 @@ def state() -> dict[str, object]:
             "cda_sd_m2": map_sd.reshape(MAP_N, MAP_N).tolist(),
         },
         "benchmark": _benchmark(),
-        "provenance": "synthetic"
-        if all(o.provenance == Provenance.SYNTHETIC for o in obs)
-        else "mixed",
+        "provenance": obs[0].provenance,
     }
 
 
 class ObservationIn(BaseModel):
-    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
-    unit: list[Annotated[float, Field(ge=0, le=1)]] = Field(
-        min_length=oracle.DIM, max_length=oracle.DIM
-    )
-    cda_m2: float = Field(gt=0, lt=0.1)
-    provenance: Provenance = Provenance.SIMULATED
+    """Names the evidence; the drag area and parameters are read from it, never typed in."""
+
+    model_config = ConfigDict(extra="forbid")
+    design: str
+    run: str
 
 
 @router.get("/pareto")
@@ -250,12 +247,18 @@ def points_aware(req: PointsRequest) -> dict[str, object]:
     }
 
 
-@router.post("/observations")
+@router.post("/observations", status_code=201)
 def add_observation(body: ObservationIn) -> dict[str, int]:
-    obs = oracle.Campaign(data_root()).add(
-        oracle.Observation(tuple(body.unit), body.cda_m2, body.provenance.value)
-    )
-    return {"count": len(obs)}
+    snapshot, solved = _solved_candidate(body.design, body.run)
+    try:
+        obs = oracle.Campaign(data_root()).add(
+            oracle.Observation(
+                tuple(snapshot["unit"]), solved.cda_m2, Provenance.SIMULATED.value, body.run
+            )
+        )
+    except ValueError as exc:
+        raise HTTPException(409, str(exc)) from exc
+    return {"accepted": len(obs), "needed": oracle.MIN_ACCEPTED}
 
 
 @lru_cache(maxsize=8)
@@ -273,9 +276,7 @@ def _sensitivity(body: str, method: Literal["sobol", "morris"]) -> dict[str, obj
     )
     result["gp"] = gp.diagnostics()
     result["observations"] = len(observations)
-    result["provenance"] = (
-        "synthetic" if all(o["provenance"] == "synthetic" for o in observations) else "mixed"
-    )
+    result["provenance"] = observations[0]["provenance"]
     return result
 
 
@@ -359,7 +360,7 @@ def _diagnostics(snapshot: str) -> dict[str, object]:
 
     return leave_one_out(
         [
-            oracle.Observation(tuple(row["params"]), row["cda_m2"], row["provenance"])
+            oracle.Observation(tuple(row["params"]), row["cda_m2"], row["provenance"], row["run"])
             for row in json.loads(snapshot)
         ]
     )
@@ -453,8 +454,8 @@ def candidate_forecasts() -> list[str]:
         ]
 
 
-@router.get("/candidate-score")
-def candidate_score(design: str, run: str) -> dict[str, object]:
+def _solved_candidate(design: str, run: str) -> tuple[dict[str, Any], runs.AcceptedRun]:
+    """An ORACLE candidate and the accepted run that solved exactly its surfaces."""
     safe_dir("designs", design)
     case = safe_dir("runs", run)
     with EvidenceStore(data_root()) as store:
@@ -468,10 +469,7 @@ def candidate_score(design: str, run: str) -> dict[str, object]:
         )
         if record is None:
             raise HTTPException(404, "No candidate forecast")
-        snapshot = json.loads(store.read_artifact(record.artifact_id))
-        forecast = snapshot.get("forecast")
-    if not forecast:
-        raise HTTPException(404, "Candidate was built before prospective forecasts were captured")
+        snapshot: dict[str, Any] = json.loads(store.read_artifact(record.artifact_id))
     try:
         solved = runs.accepted_run(case)
         if (
@@ -481,6 +479,15 @@ def candidate_score(design: str, run: str) -> dict[str, object]:
             raise ValueError("Candidate and run do not share identical CFD surface hashes")
     except (ValueError, OSError, KeyError, TypeError) as exc:
         raise HTTPException(422, str(exc)) from exc
+    return snapshot, solved
+
+
+@router.get("/candidate-score")
+def candidate_score(design: str, run: str) -> dict[str, object]:
+    snapshot, solved = _solved_candidate(design, run)
+    forecast = snapshot.get("forecast")
+    if not forecast:
+        raise HTTPException(404, "Candidate was built before prospective forecasts were captured")
     return {
         **forecast,
         "actual_cda_m2": solved.cda_m2,

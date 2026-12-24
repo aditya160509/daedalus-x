@@ -7,7 +7,7 @@ import json
 import math
 import re
 from pathlib import Path
-from typing import cast
+from typing import Any, cast
 
 import numpy as np
 
@@ -108,6 +108,96 @@ def speed_sensitivity(
             "zero-compatible slope means no resolved speed effect; not proof of invariance"
         ),
     }
+
+
+def quality_eligible(result: dict[str, Any]) -> bool:
+    """True when a solved case passed every solver gate and may enter a study."""
+    return bool(
+        result.get("succeeded")
+        and result.get("mesh_ok")
+        and result.get("acceptance") in ("accepted", "pending_review")
+        and result.get("cd_mean") is not None
+        and result.get("cd_ci95") is not None
+        and isinstance(result.get("cells"), int)
+        and result["cells"] > 0
+    )
+
+
+def collect(folder: Path) -> dict[str, object]:
+    """Mesh convergence at every speed and speed trend on every mesh, from finished cases."""
+    cases: list[dict[str, Any]] = []
+    for path in sorted(folder.glob("*/daedalus_result.json")):
+        result = json.loads(path.read_text())
+        manifest = json.loads(path.with_name("daedalus_manifest.json").read_text())
+        speed = manifest["config"]["speed_m_s"]
+        cases.append(
+            {
+                "run": path.parent.name,
+                "speed_m_s": speed,
+                "base_cell_m": manifest["config"]["base_cell_m"],
+                "reynolds": speed * manifest["car"]["length_m"] / manifest["config"]["nu_m2_s"],
+                "cells": result["cells"],
+                "cd": result.get("cd_mean"),
+                "ci95": result.get("cd_ci95"),
+                "eligible": quality_eligible(result),
+                "reasons": result["reasons"],
+                "solve_s": sum(s["seconds"] for s in result["steps"]),
+            }
+        )
+    if not cases:
+        raise ValueError(f"no finished cases in {folder}")
+    usable = [case for case in cases if case["eligible"]]
+    gci: dict[str, object] = {}
+    for speed in sorted({case["speed_m_s"] for case in usable}):
+        meshes = sorted(
+            (case for case in usable if case["speed_m_s"] == speed), key=lambda case: -case["cells"]
+        )[:3]
+        spacings = [case["cells"] ** (-1 / 3) for case in meshes]
+        if len(set(spacings)) == 3:
+            gci[f"{speed:g}"] = convergence(
+                (meshes[0]["cd"], meshes[1]["cd"], meshes[2]["cd"]),
+                (spacings[0], spacings[1], spacings[2]),
+            ).model_dump()
+    trends: dict[str, object] = {}
+    for cell in sorted({case["base_cell_m"] for case in usable}):
+        speeds = [case for case in usable if case["base_cell_m"] == cell]
+        if len(speeds) >= 3:
+            trends[f"{cell:g}"] = speed_sensitivity(
+                [case["reynolds"] for case in speeds],
+                [case["cd"] for case in speeds],
+                [(case["ci95"][0], case["ci95"][1]) for case in speeds],
+            )
+    return {"provenance": "simulated", "cases": cases, "gci": gci, "speed_trend": trends}
+
+
+def markdown(study: dict[str, Any]) -> str:
+    """The collected study as a GitHub job summary."""
+    lines = [
+        "| Speed (m/s) | Base cell (mm) | Cells | Cd | 95% interval | Solver gates | Minutes |",
+        "|---|---|---|---|---|---|---|",
+    ]
+    for case in sorted(study["cases"], key=lambda c: (c["speed_m_s"], c["base_cell_m"])):
+        ci = case["ci95"]
+        lines.append(
+            f"| {case['speed_m_s']:g} | {case['base_cell_m'] * 1000:g} | {case['cells'] or '-'} "
+            f"| {'-' if case['cd'] is None else format(case['cd'], '.4f')} "
+            f"| {f'{ci[0]:.4f} to {ci[1]:.4f}' if ci else '-'} "
+            f"| {'passed' if case['eligible'] else '; '.join(case['reasons']) or 'failed'} "
+            f"| {case['solve_s'] / 60:.0f} |"
+        )
+    lines += [
+        "",
+        "| Speed (m/s) | Mesh convergence | Extrapolated Cd | GCI fine |",
+        "|---|---|---|---|",
+    ]
+    for speed, grid in study["gci"].items():
+        cd, error = grid["extrapolated_cd"], grid["gci_fine_pct"]
+        lines.append(
+            f"| {speed} | {grid['status']} | {'-' if cd is None else format(cd, '.4f')} "
+            f"| {'-' if error is None else format(error, '.2f') + '%'} |"
+        )
+    lines += ["", "Simulated and awaiting engineer review. Not physical validation."]
+    return "\n".join(lines) + "\n"
 
 
 def submit(
@@ -213,13 +303,7 @@ def report(root: Path, prefix: str) -> dict[str, object]:
                     "cd": result.get("cd_mean"),
                     "ci95": result.get("cd_ci95"),
                     "acceptance": result.get("acceptance"),
-                    "quality_eligible": result.get("succeeded", False)
-                    and result.get("mesh_ok", False)
-                    and result.get("acceptance") in ("accepted", "pending_review")
-                    and result.get("cd_mean") is not None
-                    and result.get("cd_ci95") is not None
-                    and isinstance(result.get("cells"), int)
-                    and result["cells"] > 0,
+                    "quality_eligible": quality_eligible(result),
                 }
             )
         cases.append(row)
@@ -279,7 +363,16 @@ def main(argv: list[str] | None = None) -> int:
     submit_parser.add_argument("--procs", type=int, default=8)
     report_parser = sub.add_parser("report")
     report_parser.add_argument("--prefix", required=True)
+    collect_parser = sub.add_parser("collect", help="summarise a folder of finished cases")
+    collect_parser.add_argument("folder", type=Path)
+    collect_parser.add_argument("--out", type=Path, required=True, help="folder for the study")
     args = p.parse_args(argv)
+    if args.action == "collect":
+        study = collect(args.folder)
+        args.out.mkdir(parents=True, exist_ok=True)
+        (args.out / "study.json").write_text(json.dumps(study, indent=2, allow_nan=False))
+        (args.out / "study.md").write_text(markdown(study))
+        return 0
     root = data_root()
     result = (
         submit(JobQueue(root), args.design, args.prefix, fidelity=args.fidelity, procs=args.procs)

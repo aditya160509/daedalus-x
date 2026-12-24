@@ -127,7 +127,7 @@ def build_comparison(base: Path, other: Path) -> tuple[pv.PolyData, dict[str, An
             if pressure.ndim != 1 or not np.isfinite(pressure).all():
                 raise ValueError(f"{case.name}: invalid point pressure on {group}")
         surfaces.append(_surface(boundary, source["groups"], 0.5 * source["speed_m_s"] ** 2))
-        del patch, boundary, mesh  # release this native field before reading the other source
+        patch = boundary = mesh = None  # release this native field before reading the other source
     surface, maximum = delta_surface(*surfaces)
     return surface, {
         "base": a,

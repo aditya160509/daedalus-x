@@ -3,7 +3,7 @@
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Any, Literal
 
 import numpy as np
 from fastapi import APIRouter, HTTPException
@@ -313,7 +313,9 @@ def compare_designs(req: DesignComparisonRequest) -> dict[str, object]:
     try:
         curve = req.thrust.curve()
 
-        def evaluate(candidate: ComparisonCandidate):
+        def evaluate(
+            candidate: ComparisonCandidate,
+        ) -> tuple[dict[str, Any], tuple[object, ...], np.ndarray]:
             design = safe_dir("designs", candidate.design)
             solved = runs.accepted_run(safe_dir("runs", candidate.run))
             if not solved.solved_for(design):

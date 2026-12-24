@@ -9,7 +9,14 @@ from fastapi.testclient import TestClient
 
 from daedalus.api import create_app
 from daedalus.cfd import CarGeometry, CaseConfig, Domain
-from daedalus.gridstudy import convergence, report, speed_sensitivity, submit
+from daedalus.gridstudy import (
+    collect,
+    convergence,
+    markdown,
+    report,
+    speed_sensitivity,
+    submit,
+)
 from daedalus.jobs import JobQueue
 
 
@@ -123,3 +130,34 @@ def test_report_and_api_refuse_rejected_inference(
     assert client.get("/v1/studies").json()[0]["study_id"] == "study_one"
     assert client.get("/v1/studies/..%2Fbad").status_code in (400, 404)
     assert client.get("/v1/studies/missing").status_code == 404
+
+
+def test_collect_uses_only_cases_that_passed_the_gates(tmp_path: Path) -> None:
+    for speed in (15.0, 20.0, 25.0):
+        for cell in (0.02, 0.03, 0.045):
+            case = tmp_path / f"c{cell}_s{speed:g}"
+            case.mkdir()
+            cd, failed = 0.6 + 50 * cell**2, speed == 25 and cell == 0.045
+            config = {"speed_m_s": speed, "base_cell_m": cell, "nu_m2_s": 1.5e-5}
+            (case / "daedalus_manifest.json").write_text(
+                json.dumps({"config": config, "car": {"length_m": 0.2}})
+            )
+            result = {
+                "succeeded": True,
+                "mesh_ok": not failed,
+                "acceptance": "rejected" if failed else "pending_review",
+                "cells": round(8 / cell**3),
+                "cd_mean": cd,
+                "cd_ci95": [cd - 0.001, cd + 0.001],
+                "reasons": ["skewed cells"] if failed else [],
+                "steps": [{"seconds": 60.0}],
+            }
+            (case / "daedalus_result.json").write_text(json.dumps(result))
+    study = collect(tmp_path)
+    gci, trends = study["gci"], study["speed_trend"]
+    assert set(gci) == {"15", "20"}
+    assert gci["20"]["extrapolated_cd"] == pytest.approx(0.6, abs=1e-3)
+    assert set(trends) == {"0.02", "0.03"}
+    assert "skewed cells" in markdown(study)
+    with pytest.raises(ValueError, match="no finished cases"):
+        collect(tmp_path / "empty")

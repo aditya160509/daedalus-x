@@ -67,6 +67,11 @@ def main(argv: list[str] | None = None) -> int:
         "--mesh-only", action="store_true", help="stop after checkMesh (mesh-quality iteration)"
     )
 
+    ca = c.add_parser("accept", help="sign off a reviewed run so ORACLE may learn from it")
+    ca.add_argument("case", type=Path)
+    ca.add_argument("--reviewer", required=True)
+    ca.add_argument("--note", required=True, help="what you checked, e.g. the mesh study")
+
     cv = c.add_parser("viz", help="export pressure, streamlines and slices for the cockpit")
     cv.add_argument("case", type=Path, help="finished, reconstructed case directory")
 
@@ -75,6 +80,15 @@ def main(argv: list[str] | None = None) -> int:
         from daedalus import viz  # heavy (VTK); only loaded when needed
 
         print(viz.export(a.case))
+        return 0
+    if a.area == "cfd" and a.cmd == "accept":
+        from daedalus import runs
+
+        try:
+            accepted = runs.accept(a.case, a.reviewer, a.note)
+        except ValueError as exc:
+            p.error(str(exc))
+        print(f"accepted {a.case.name}: CdA {accepted.cda_m2:.6g} m2")
         return 0
     if a.area == "geometry":
         from daedalus import geometry

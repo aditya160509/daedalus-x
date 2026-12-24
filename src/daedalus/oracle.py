@@ -198,6 +198,7 @@ class Observation:
     params: tuple[float, ...]  # unit cube
     cda_m2: float
     provenance: str
+    run: str | None = None  # accepted CFD run that proves it; None only for the synthetic seed
 
     def __post_init__(self) -> None:
         if len(self.params) != DIM or not all(
@@ -208,7 +209,8 @@ class Observation:
             )
         if not math.isfinite(self.cda_m2) or not 0 < self.cda_m2 < 0.1:
             raise ValueError("Observation CdA must be finite and between 0 and 0.1 m²")
-        Provenance(self.provenance)
+        if (Provenance(self.provenance) == Provenance.SYNTHETIC) != (self.run is None):
+            raise ValueError("A real observation names its CFD run; a synthetic one never does")
 
 
 def forecast(observations: list[Observation], unit: tuple[float, ...]) -> dict[str, float | str]:
@@ -227,18 +229,33 @@ def forecast(observations: list[Observation], unit: tuple[float, ...]) -> dict[s
     }
 
 
+MIN_ACCEPTED = DIM + 1  # fewest runs that can support a slope in every variable
+
+
 class Campaign:
-    """Observations on disk; a SYNTHETIC Latin-hypercube seed until CFD results arrive."""
+    """Accepted CFD on disk; a SYNTHETIC seed stands in until there is enough of it.
+
+    The two are never mixed: invented values would bias a model trained on real ones.
+    """
 
     def __init__(self, root: Path) -> None:
         self.path = root / "oracle" / "observations.json"
 
+    def accepted(self) -> list[Observation]:
+        """Observations backed by an accepted run; older rows without one are not evidence."""
+        if not self.path.exists():
+            return []
+        return [
+            Observation(tuple(o["params"]), o["cda_m2"], o["provenance"], o["run"])
+            for o in json.loads(self.path.read_text())
+            if o.get("run")
+        ]
+
     def load(self) -> list[Observation]:
-        if self.path.exists():
-            return [
-                Observation(tuple(o["params"]), o["cda_m2"], o["provenance"])
-                for o in json.loads(self.path.read_text())
-            ]
+        """What ORACLE trains on."""
+        accepted = self.accepted()
+        if len(accepted) >= MIN_ACCEPTED:
+            return accepted
         x = qmc.LatinHypercube(d=DIM, seed=7).random(8)
         return [
             Observation(tuple(map(float, u)), float(c), Provenance.SYNTHETIC.value)
@@ -246,11 +263,16 @@ class Campaign:
         ]
 
     def add(self, obs: Observation) -> list[Observation]:
+        if obs.run is None:
+            raise ValueError("Only accepted CFD runs can teach ORACLE")
         self.path.parent.mkdir(parents=True, exist_ok=True)
         # Serialize read/append/replace across API processes; readers see complete revisions.
         with self.path.with_suffix(".lock").open("a") as lock:
             fcntl.flock(lock, fcntl.LOCK_EX)
-            all_obs = [*self.load(), obs]
+            known = self.accepted()
+            if any(o.run == obs.run for o in known):
+                raise ValueError(f"{obs.run} is already in the campaign")
+            all_obs = [*known, obs]
             name: str | None = None
             try:
                 with tempfile.NamedTemporaryFile(

@@ -1,0 +1,13 @@
+name: Python environment
+description: System libraries that VTK and the CAD kernel load, uv, and the locked dependencies
+runs:
+  using: composite
+  steps:
+    - uses: astral-sh/setup-uv@v6
+      with:
+        enable-cache: true
+    - shell: bash
+      run: |
+        ldconfig -p | grep 'libGL\.so\.1' >/dev/null && ldconfig -p | grep 'libXrender\.so\.1' >/dev/null ||
+          { sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends libgl1 libxrender1; }
+        uv sync --locked

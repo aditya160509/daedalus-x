@@ -16,6 +16,7 @@ from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any, cast
 from uuid import uuid4
 
 from daedalus import jobspecs
@@ -104,7 +105,7 @@ class JobQueue:
             output = self.root / "jobs" / f"{job_id}.result.json"
         job = Job(
             id=job_id,
-            kind=kind,
+            kind=cast(Any, kind),  # checked against JOB_KINDS above
             params_json=json.dumps(parsed.model_dump(mode="json"), allow_nan=False),
             state=JobState.QUEUED,
             created_at=now(),

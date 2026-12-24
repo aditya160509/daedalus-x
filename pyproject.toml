@@ -64,8 +64,9 @@ max-complexity = 20
 
 [tool.deptry]
 known_first_party = ["daedalus"]
-# pint is consumed by the T09 unit importers
-per_rule_ignores = { DEP002 = ["pint"] }
+# DEP002: loaded by the unit importers, FastAPI uploads, Optuna and trimesh; foamlib is not used yet.
+# DEP003: build123d and pyvista pin the matching OCP and VTK builds.
+per_rule_ignores = { DEP002 = ["pint", "python-multipart", "cmaes", "rtree", "foamlib"], DEP003 = ["OCP", "vtk"] }
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -80,8 +81,26 @@ ignore-missing-imports = [
     "pint.*",
     "trimesh.*",
 ]
+# Their bundled stubs are wrong or return unions no call site can narrow.
+replace-imports-with-any = ["pyvista", "pyvista.*", "OCP.*"]
 check-unannotated-defs = true
 infer-return-types = "never"
+
+[[tool.pyrefly.sub-config]]
+matches = "tests/**"
+[tool.pyrefly.sub-config.errors]
+implicit-any = false
+implicit-any-parameter = false
+implicit-any-lambda = false
+implicit-any-type-argument = false
+implicit-any-empty-container = false
+unannotated-return = false
+# API responses are plain JSON objects; the assertions themselves check their shape.
+bad-argument-type = false
+bad-index = false
+missing-attribute = false
+not-iterable = false
+unsupported-operation = false
 
 [dependency-groups]
 dev = [
@@ -91,7 +110,9 @@ dev = [
     "pyrefly>=1.4.0",
     "pytest>=9.2.0",
     "pytest-cov>=7.1.0",
+    "pytest-split>=0.11.0",
     "pytest-testmon>=2.4.2",
+    "pytest-xdist>=3.9.0",
     "ruff>=0.17.3",
     "vulture>=2.16",
 ]

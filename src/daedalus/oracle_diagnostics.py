@@ -51,9 +51,7 @@ def leave_one_out(observations: list[oracle.Observation]) -> dict[str, object]:
         )
     errors = np.array([r["error_m2"] for r in rows])
     return {
-        "provenance": "synthetic"
-        if all(o.provenance == "synthetic" for o in observations)
-        else "mixed",
+        "provenance": observations[0].provenance,
         "observations": len(y),
         "mae_m2": float(np.mean(abs(errors))),
         "rmse_m2": float(np.sqrt(np.mean(errors**2))),

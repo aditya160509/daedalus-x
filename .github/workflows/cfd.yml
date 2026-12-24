@@ -1,0 +1,80 @@
+# Solves one published design on 4 meshes x 5 speeds: mesh convergence at every speed.
+# Start it from the Actions tab or: gh workflow run cfd.yml -f design=garuda_nf26_v2
+name: cfd
+on:
+  workflow_dispatch:
+    inputs:
+      design:
+        description: Design ID; its surfaces come from the release named design-<id>
+        default: garuda_nf26_v2
+        required: true
+permissions:
+  contents: read
+env:
+  DESIGN: ${{ inputs.design }}
+  # A runner has 4 hardware threads on 2 cores; Open MPI counts cores unless told otherwise.
+  OMPI_MCA_hwloc_base_use_hwthread_cpus: "true"
+  OMPI_MCA_rmaps_base_oversubscribe: "true"
+jobs:
+  # A coarse solve of a few minutes, so a broken setup never starts 20 long jobs.
+  smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/openfoam
+      - run: uv run daedalus cfd run "designs/$DESIGN" runs/smoke --fidelity quick --procs 4
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-evidence
+          path: |
+            runs/smoke/*.json
+            runs/smoke/log.*
+  solve:
+    name: ${{ matrix.cell }} m, ${{ matrix.speed }} m/s
+    needs: smoke
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        cell: [0.015, 0.02, 0.03, 0.045]
+        speed: [10, 15, 20, 22, 25]
+    env:
+      CASE: c${{ matrix.cell }}_s${{ matrix.speed }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/openfoam
+      - run: >-
+          uv run daedalus cfd run "designs/$DESIGN" "runs/$CASE" --procs 4
+          --base-cell ${{ matrix.cell }} --domain-cell 0.02 --speed ${{ matrix.speed }}
+          --acceptance-mode averaged
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: case-${{ env.CASE }}
+          path: |
+            runs/${{ env.CASE }}
+            !runs/${{ env.CASE }}/processor*
+            !runs/${{ env.CASE }}/processor*/**
+          retention-days: 90
+  report:
+    needs: [smoke, solve]
+    if: ${{ !cancelled() && needs.smoke.result == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/python
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: case-*
+          path: runs
+      - run: |
+          uv run daedalus grid collect runs --out study
+          cat study/study.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: study
+          path: study

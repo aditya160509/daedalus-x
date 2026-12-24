@@ -23,7 +23,8 @@ def main() -> None:
     lines = PLAN.read_text().splitlines()
     done = sum(line.startswith("- [x]") for line in lines)
     total = done + sum(line.startswith("- [ ]") for line in lines)
-    section, rows = "", {k: [] for k in GROUPS}
+    section = ""
+    rows: dict[str, list[tuple[bool, str, str]]] = {k: [] for k in GROUPS}
     for line in lines:
         if line.startswith("### ") or line.startswith("## "):
             section = line.lstrip("# ").strip()

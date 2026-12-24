@@ -33,9 +33,33 @@ def test_state_and_add(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
         s = c.get("/v1/oracle/state").json()
         assert s["provenance"] == "synthetic" and len(s["aero_map"]["cda_m2"]) == 25
         assert s["next"]["race_time_s"] > 0
-        r = c.post("/v1/oracle/observations", json={"unit": [0.5] * 4, "cda_m2": 0.0024})
-        assert r.json()["count"] == 9
-        assert c.get("/v1/oracle/state").json()["provenance"] == "mixed"
+        for i in range(oracle.MIN_ACCEPTED):
+            assert c.get("/v1/oracle/state").json()["provenance"] == "synthetic"
+            oracle.Campaign(tmp_path).add(
+                oracle.Observation((0.1 + i / 6,) * 4, 0.002 + i * 1e-5, "simulated", f"run_{i}")
+            )
+        s = c.get("/v1/oracle/state").json()
+        assert s["provenance"] == "simulated"
+        assert len(s["observations"]) == oracle.MIN_ACCEPTED
+
+
+def test_unproven_drag_cannot_teach_oracle(tmp_path: Path) -> None:
+    with pytest.raises(ValueError, match="names its CFD run"):
+        oracle.Observation((0.5,) * 4, 0.002, "simulated")
+    with pytest.raises(ValueError, match="names its CFD run"):
+        oracle.Observation((0.5,) * 4, 0.002, "synthetic", "run_1")
+    campaign = oracle.Campaign(tmp_path)
+    with pytest.raises(ValueError, match="accepted CFD"):
+        campaign.add(oracle.Observation((0.5,) * 4, 0.002, "synthetic"))
+    real = oracle.Observation((0.5,) * 4, 0.002, "simulated", "run_1")
+    campaign.add(real)
+    with pytest.raises(ValueError, match="already"):
+        campaign.add(real)
+    # Rows saved before runs were required are ignored, not trusted.
+    campaign.path.write_text(
+        '[{"params": [0.5,0.5,0.5,0.5], "cda_m2": 9, "provenance": "simulated"}]'
+    )
+    assert campaign.accepted() == []
 
 
 def test_observation_rejects_invalid_inputs():
@@ -46,14 +70,10 @@ def test_observation_rejects_invalid_inputs():
         ((0.5,) * 4, float("inf")),
     ]:
         with pytest.raises(ValueError):
-            oracle.Observation(params, cda, "simulated")
+            oracle.Observation(params, cda, "simulated", "run_1")
     with TestClient(app) as client:
-        assert (
-            client.post(
-                "/v1/oracle/observations", json={"unit": [1.1] * 4, "cda_m2": 0.002}
-            ).status_code
-            == 422
-        )
+        typed_in = {"unit": [0.5] * 4, "cda_m2": 0.002}
+        assert client.post("/v1/oracle/observations", json=typed_in).status_code == 422
 
 
 def test_parallel_campaign_appends_do_not_lose_observations(tmp_path):
@@ -61,15 +81,14 @@ def test_parallel_campaign_appends_do_not_lose_observations(tmp_path):
 
     def append(index):
         return oracle.Campaign(tmp_path).add(
-            oracle.Observation((index / 100,) * 4, 0.002, "simulated")
+            oracle.Observation((index / 100,) * 4, 0.002, "simulated", f"run_{index}")
         )
 
     with ThreadPoolExecutor(max_workers=4) as pool:
         list(pool.map(append, range(16)))
     observations = oracle.Campaign(tmp_path).load()
-    actual = [o for o in observations if o.provenance != "synthetic"]
-    assert len(observations) == 24 and len(actual) == 16
-    assert len({o.params for o in actual}) == 16
+    assert len(observations) == 16
+    assert len({o.params for o in observations}) == 16
     assert not list((tmp_path / "oracle").glob("tmp*"))
 
 

@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
 import numpy as np
 import pyvista as pv
@@ -119,7 +119,7 @@ def _wall_field(boundary: pv.MultiBlock, groups: list[str], *, separation: bool)
     return _mirror(half)
 
 
-def _streamlines(internal: pv.UnstructuredGrid, car: dict, u_inf: float) -> pv.PolyData:
+def _streamlines(internal: pv.UnstructuredGrid, car: dict[str, Any], u_inf: float) -> pv.PolyData:
     length, width, height = car["length_m"], car["width_m"], car["height_m"]
     yy, zz = np.meshgrid(
         np.linspace(0.003, width / 2 + 0.004, 7),
@@ -142,7 +142,7 @@ def _streamlines(internal: pv.UnstructuredGrid, car: dict, u_inf: float) -> pv.P
     return _mirror(lines)
 
 
-def _tunnel_box(car: dict) -> pv.ImageData:
+def _tunnel_box(car: dict[str, Any]) -> pv.ImageData:
     """The larger box the wind-tunnel view flies smoke through, on a fixed fine spacing."""
     half_width = car["width_m"] / 2 + 0.09
     lo = np.array([-0.2, -half_width, 0.0])
@@ -152,7 +152,7 @@ def _tunnel_box(car: dict) -> pv.ImageData:
 
 
 def _sample_grid(
-    internal: pv.UnstructuredGrid, car: dict, grid: pv.ImageData | None = None
+    internal: pv.UnstructuredGrid, car: dict[str, Any], grid: pv.ImageData | None = None
 ) -> tuple[pv.ImageData, np.ndarray, np.ndarray, np.ndarray]:
     """Resample the half-model fields onto a uniform grid, mirrored about y = 0.
 
@@ -178,7 +178,9 @@ def _sample_grid(
     )
 
 
-def _volume(internal: pv.UnstructuredGrid, car: dict, u_inf: float, q: float) -> pv.ImageData:
+def _volume(
+    internal: pv.UnstructuredGrid, car: dict[str, Any], u_inf: float, q: float
+) -> pv.ImageData:
     grid, valid, u, p = _sample_grid(internal, car)
     speed = np.where(valid, np.linalg.norm(u, axis=1) / u_inf, np.nan)
     ux = np.where(valid, u[:, 0] / u_inf, np.nan)
@@ -191,7 +193,7 @@ def _volume(internal: pv.UnstructuredGrid, car: dict, u_inf: float, q: float) ->
 
 
 def _wake_plane(
-    internal: pv.UnstructuredGrid, car: dict, u_inf: float, x_over_l: float
+    internal: pv.UnstructuredGrid, car: dict[str, Any], u_inf: float, x_over_l: float
 ) -> pv.PolyData:
     """Streamwise velocity ratio on a transverse plane, mirrored from the half model."""
     x = float(car["length_m"]) * x_over_l
@@ -212,7 +214,7 @@ def _wake_plane(
     return _mirror(plane)
 
 
-def _vortices(internal: pv.UnstructuredGrid, car: dict, u_inf: float) -> pv.PolyData:
+def _vortices(internal: pv.UnstructuredGrid, car: dict[str, Any], u_inf: float) -> pv.PolyData:
     """Q isosurfaces at Q/(U∞/L)² = 50 and 200, colored by dimensionless vorticity magnitude."""
     length = float(car["length_m"])
     derived = internal.compute_derivative(
@@ -234,7 +236,7 @@ def _vortices(internal: pv.UnstructuredGrid, car: dict, u_inf: float) -> pv.Poly
 
 
 def _velocity_texture(
-    internal: pv.UnstructuredGrid, car: dict, u_inf: float
+    internal: pv.UnstructuredGrid, car: dict[str, Any], u_inf: float
 ) -> tuple[np.ndarray, dict[str, object]]:
     """RGBA half-float texture: u/U∞, v/U∞, w/U∞ and a validity mask, x fastest."""
     grid, valid, u, _ = _sample_grid(internal, car, _tunnel_box(car))

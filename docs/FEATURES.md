@@ -7,7 +7,6 @@ In build order. Reasons and sources are in [RESEARCH.md](RESEARCH.md).
 **No car needed**
 
 - [ ] 142. PiSim benchmark: test our race model on PiSim's public 7 cars and 55 runs.
-- [ ] 103. Accepted CFD only: stop rejected or fake CFD from teaching ORACLE.
 - [ ] 105. Points engine: score by season, with automatic or manual launch.
 - [ ] 107. Wall thickness: check the 3.5 mm body minimum.
 - [ ] 106. Car A/B advisor: connect the existing car chooser (82) to the app and add reaction advice.
@@ -58,7 +57,6 @@ In build order. Reasons and sources are in [RESEARCH.md](RESEARCH.md).
 
 **Real work only the team can finish**
 
-- [ ] 163. Our own car: replace Team Orbit's CAD with Veloira's.
 - [ ] 164. Current rules: get and load the 2026-27 India rulebook.
 - [ ] 166. Full check: finish the full Python tests. The production build works.
 - [ ] 130. Baseline CFD: get one accepted run, a 3-mesh study and a speed sweep.
@@ -91,7 +89,7 @@ Checked on 2026-12-23. Times are from our own Mac (M4) unless there is a link.
 
 1. **Monte Carlo step (167):** 1,000 races drop from 645 ms to 72 ms. The answer changes by less than 0.001 ms.
 2. **One-off races:** the accurate solver takes 28 ms. Use the fast one for sliders and "try to break it".
-3. **CFD:** stays on our Mac with OpenFOAM, which is free. No paid GPUs or paid tools.
+3. **CFD:** quick runs on our Mac; the mesh and speed study on free GitHub runners (`cfd` workflow). No paid GPUs or paid tools.
 
 **Use these, do not build our own**
 
@@ -123,6 +121,8 @@ The code exists. The app has not been fully checked in a browser, and ORACLE sti
 
 - [x] 101. Points-aware optimiser: picks the design with the most expected points.
 - [x] 102. Decision record: shows what lowest drag would pick, and the points difference.
+- [x] 103. Accepted CFD only: ORACLE learns only from signed-off runs, and never mixes them with practice data.
+- [x] 163. Our own car: Garuda NF26 v2 is imported.
 - [x] 104. Rule classes: the right penalty for each rule class, half-penalty fixes and award eligibility (Jainam K).
 - [x] 137. Wheel spin: the energy used to spin the wheels is in the race model (0 until a wheel is measured).
 - [x] 143. Prediction league: scores every sealed prediction against its first measured run.

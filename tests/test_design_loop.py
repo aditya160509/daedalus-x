@@ -88,6 +88,7 @@ def test_campaign_records_decision_and_scores_only_matching_accepted_surface(tmp
                         "provenance": "synthetic",
                     },
                     "surface_hashes": {surface.name: sha256_file(surface)},
+                    "unit": [0.5] * 4,
                 }
             ).encode(),
             kind="oracle_candidate",
@@ -119,5 +120,16 @@ def test_campaign_records_decision_and_scores_only_matching_accepted_surface(tmp
         response = client.get(route, params=params)
         assert response.status_code == 200, response.text
         assert response.json()["actual_cda_m2"] == 0.0004
+        teach = {"design": design.name, "run": case.name}
+        taught = client.post("/v1/oracle/observations", json=teach)
+        assert taught.status_code == 201, taught.text
+        assert taught.json() == {"accepted": 1, "needed": 5}
+        assert client.post("/v1/oracle/observations", json=teach).status_code == 409
+        evidence = result.read_text()
+        for verdict in ("pending_review", "rejected"):
+            result.write_text(json.dumps({"succeeded": True, "acceptance": verdict, "cd": 0.2}))
+            assert client.post("/v1/oracle/observations", json=teach).status_code == 422
+        result.write_text(evidence)
         case_surface.write_bytes(b"different surface")
+        assert client.post("/v1/oracle/observations", json=teach).status_code == 422
         assert client.get(route, params=params).status_code == 422

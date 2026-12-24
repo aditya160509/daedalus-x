@@ -55,7 +55,7 @@ export function PitWall() {
         { label: "Drag results", value: fmtCount(s.observations.length) },
         {
           label: "Data",
-          value: s.provenance === "synthetic" ? "synthetic, for practice" : "mixed",
+          value: s.provenance === "synthetic" ? "synthetic, for practice" : "accepted CFD",
           tone: s.provenance === "synthetic" ? ("risk" as const) : undefined,
         },
       ]

@@ -34,7 +34,7 @@ export const OracleState = z.object({
     cda_sd_m2: z.array(z.array(z.number())).optional(),
   }),
   benchmark: z.object({ gp: z.array(z.number()), lhs: z.array(z.number()) }).nullable(),
-  provenance: z.enum(["synthetic", "mixed"]),
+  provenance: z.enum(["synthetic", "simulated"]),
 });
 
 export type OracleState = z.infer<typeof OracleState>;
@@ -130,7 +130,7 @@ const OracleSensitivity = z.object({
   target: z.string(),
   confidence_level: z.number(),
   observations: z.number(),
-  provenance: z.enum(["synthetic", "mixed"]),
+  provenance: z.enum(["synthetic", "simulated"]),
   rows: z.array(
     z.object({
       name: z.string(),
@@ -232,7 +232,7 @@ export const submitOracleBenchmark = (spec: OracleBenchmarkSpec) =>
   });
 
 const OracleDiagnostics = z.object({
-  provenance: z.enum(["synthetic", "mixed"]),
+  provenance: z.enum(["synthetic", "simulated"]),
   observations: z.number().int(),
   mae_m2: z.number(),
   rmse_m2: z.number(),
