@@ -7,6 +7,7 @@ from pathlib import Path
 from daedalus import adjoint, cfd
 
 VARIANTS = {
+    "stop": [],
     "slow": [("pa 0.3;", "pa 0.15;"), ("Ua 0.4; ka 0.4; wa 0.4;", "Ua 0.2; ka 0.2; wa 0.2;")],
     "simple": [
         ("ADJ consistent yes", "consistent no"),

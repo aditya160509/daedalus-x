@@ -19,7 +19,7 @@ permissions:
   contents: read
 env:
   DESIGN: ${{ inputs.design || 'garuda_nf26_v2' }}
-  CELL: ${{ inputs.cell || '0.045' }}
+  CELL: ${{ inputs.cell || '0.02' }}
   # A runner has 4 hardware threads on 2 cores; Open MPI counts cores unless told otherwise.
   OMPI_MCA_hwloc_base_use_hwthread_cpus: "true"
   OMPI_MCA_rmaps_base_oversubscribe: "true"

@@ -36,6 +36,10 @@ FloatArray = NDArray[np.float64]
 MOVABLE_GROUPS = ("body", "front_wing", "rear_wing")  # wheels keep their shape
 WALL_FUNCTION = "nutkWallFunction"
 PRIMAL_ITERATIONS, ADJOINT_ITERATIONS = 600, 2000
+# Behind a blunt car the steady adjoint converges for some hundred iterations, then a slowly growing
+# mode takes over and it blows up. Stopping here, over four orders of magnitude down, comes before
+# that; a solve that never gets here gives no map.
+ADJOINT_STOP = '"Ua.*" 5e-5; "pa.*" 5e-4; "ka.*" 1e-4; "wa.*" 1e-4;'
 CHECK_ITERATIONS = 1500
 GROUND_FADE_M = 0.003  # a bump fades to nothing over this height, so the ground stays flat
 
@@ -121,7 +125,7 @@ adjointManagers
                     consistent yes;
                     nNonOrthogonalCorrectors 1;
                     nIters {ADJOINT_ITERATIONS};
-                    residualControl {{ "pa.*" 1e-6; "Ua.*" 1e-6; "ka.*" 1e-6; "wa.*" 1e-6; }}
+                    residualControl {{ {ADJOINT_STOP} }}
                 }}
             }}
         }}
@@ -273,7 +277,10 @@ def solve_adjoint(case: Path, n_procs: int) -> dict[str, Any]:
     )
     if parallel:
         cfd._run(case, "reconstructAdjoint", "reconstructPar -latestTime", steps)
-    history = residuals((case / "log.adjointOptimisationFoam").read_text())
+    log = (case / "log.adjointOptimisationFoam").read_text()
+    if "adjS1 solution converged in" not in log:
+        raise cfd.CfdError("the adjoint did not converge, so there is no points map")
+    history = residuals(log)
     report = {
         "seconds": sum(s.seconds for s in steps),
         "iterations": len(history.get("Uax", [])),

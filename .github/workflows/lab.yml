@@ -18,7 +18,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        v: [slow, simple, smooth, extra, uagradu, slow_smooth_extra]
+        v: [stop]
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/openfoam
