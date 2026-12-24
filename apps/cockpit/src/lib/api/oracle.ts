@@ -93,6 +93,8 @@ const OraclePareto = z.object({
       cda_sd_m2: z.number(),
       race_p50_s: z.number(),
       race_p90_s: z.number(),
+      mass_g: z.number(),
+      rule_margin_mm: z.number(),
     }),
   ),
   robust_index: z.number(),

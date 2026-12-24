@@ -14,7 +14,7 @@ from typing import Annotated, Any, Literal, Protocol
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from daedalus import montecarlo
+from daedalus import montecarlo, snapshots
 from daedalus.contracts import LocalJob
 from daedalus.paths import NEW_ITEM_ID
 from daedalus.race_models import MonteCarloRequest
@@ -126,6 +126,7 @@ def _require_design(layout: Layout, design: str) -> None:
 
 def _prepare_cfd(layout: Layout, params: CfdParams) -> CfdParams:
     _require_design(layout, params.design)
+    snapshots.take(layout.root, params.design, "queued for CFD")
     return params.model_copy(update={"procs": cpu_limit(params.procs)})
 
 

@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import {
   Cube as Box,
+  Flask,
   Files as FileStack,
   Gauge,
   GearSix as Settings,
@@ -27,6 +28,7 @@ import { getHealth } from "@/lib/api/client";
 import { createPersistedStore } from "@/lib/persistedStore";
 import { useMediaQuery } from "@/lib/useMediaQuery";
 import { cn } from "@/lib/utils";
+import { StatusBadge } from "./StatusBadge";
 
 interface Workspace {
   href: string;
@@ -40,6 +42,7 @@ const ALL: Workspace[] = [
   { href: "/design", label: "Design Studio", icon: Box },
   { href: "/race", label: "Race", icon: Gauge },
   { href: "/race/day", label: "Race day", icon: Timer },
+  { href: "/lab", label: "Test Lab", icon: Flask },
 ];
 
 /** Remembered sidebar state; storage can be blocked, so reads and writes never throw. */
@@ -185,6 +188,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               active={pathname.startsWith("/settings")}
               collapsed={collapsed}
             />
+            <StatusBadge collapsed={collapsed} />
             <ApiStatus compact={collapsed} />
           </div>
         </aside>

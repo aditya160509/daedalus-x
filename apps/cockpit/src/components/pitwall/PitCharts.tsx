@@ -140,6 +140,8 @@ export function ParetoFront() {
           return [
             `Drag area ${(d.cda_m2 * 1e4).toFixed(2)} ± ${(d.cda_sd_m2 * 1e4).toFixed(2)} cm²`,
             `Race ${d.race_p50_s.toFixed(3)} s, 9 in 10 under ${d.race_p90_s.toFixed(3)} s`,
+            `Mass about ${d.mass_g.toFixed(1)} g (foam density assumed)`,
+            `Rear wing chord ${d.rule_margin_mm.toFixed(1)} mm inside the rule`,
             ...Object.entries(d.params).map(([k, v]) => `${variableName(k)} ${v.toFixed(1)}`),
           ].join("<br/>");
         },
@@ -188,6 +190,8 @@ export function ParetoFront() {
             unit="s"
             hint={`Typical run ${pick.race_p50_s.toFixed(3)} s`}
           />
+          <Stat size="sm" label="Mass, density assumed" value={pick.mass_g.toFixed(1)} unit="g" />
+          <Stat size="sm" label="Rule margin" value={pick.rule_margin_mm.toFixed(1)} unit="mm" />
           {Object.entries(pick.params).map(([k, v]) => (
             <Stat
               key={k}

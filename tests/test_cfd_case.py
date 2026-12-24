@@ -15,6 +15,7 @@ from daedalus.cfd import (
     cd_batch_statistics,
     evaluate,
     read_dat,
+    variants,
     write_case,
 )
 
@@ -316,3 +317,31 @@ def test_custom_early_stop_recorded_in_case(tmp_path: Path, design: Path) -> Non
     assert manifest["config"]["early_stop_window"] == 500
     with pytest.raises(ValueError, match="cannot exceed"):
         CaseConfig(early_stop_window=2000)
+
+
+def test_study_variants_write_valid_cases(tmp_path: Path, design: Path) -> None:
+    cfg = CaseConfig(
+        yaw_deg=5,
+        roughness_m=2e-5,
+        turbulence_model="kOmegaSSTLM",
+        jet=(6.0, 0.21, 0.02),
+    )
+    case = tmp_path / "variant"
+    meta: Any = write_case(case, design, cfg)
+    for rel in ("system/blockMeshDict", "system/fvOptions", "0/U", "0/p", "0/gammaInt", "0/nut"):
+        FoamFile(case / rel).as_dict()
+    assert meta["force_factor"] == 1
+    u = (case / "0/U").read_text()
+    assert "symmetry" not in u
+    assert "freestreamVelocity" in u
+    assert "side_left" in (case / "system/blockMeshDict").read_text()
+    assert "nutkRoughWallFunction" in (case / "0/nut").read_text()
+    control: Any = FoamFile(case / "system/controlDict").as_dict()
+    assert control["functions"]["forceCoeffs"]["Aref"] == pytest.approx(0.0024)
+    assert variants(meta["config"]) == [
+        "yawed 5 degrees",
+        "rough paint",
+        "transition model",
+        "gas jet",
+    ]
+    assert not variants(write_case(tmp_path / "plain", design, CaseConfig())["config"])  # type: ignore[arg-type]

@@ -12,14 +12,18 @@ from daedalus.api import (
     evidence,
     forge,
     jobs,
+    lab,
     oracle,
     paired,
     race,
 )
+from daedalus.api.guard import guard
+from daedalus.lab import judges
 
 
 def create_app() -> FastAPI:
     app = FastAPI(title="Daedalus X API", version="0.1.0")
+    app.middleware("http")(guard)
     app.include_router(race.router)
     app.include_router(cad.router)
     app.include_router(engineering.router)
@@ -30,10 +34,15 @@ def create_app() -> FastAPI:
     app.include_router(evidence.router)
     app.include_router(analysis.router)
     app.include_router(paired.router)
+    app.include_router(lab.router)
 
     @app.get("/v1/health")
     def health() -> dict[str, str]:
         return {"status": "ok"}
+
+    @app.get("/v1/status")
+    def status() -> dict[str, dict[str, object]]:
+        return judges.status()
 
     return app
 

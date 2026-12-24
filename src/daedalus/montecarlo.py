@@ -236,6 +236,7 @@ def race_times(
     *,
     tether_n: float | FloatArray = 0.0,
     rotating_kg: float | FloatArray = 0.0,
+    gas_kg: float = 0.0,
 ) -> FloatArray:
     """Race time for every sample at once; NaN for a non-finish.
 
@@ -256,6 +257,7 @@ def race_times(
         track_m,
         model,
         dt_s=dt_s,
+        gas_kg=gas_kg,
         tether_n=tether_n,
         rotating_kg=rotating_kg,
     )

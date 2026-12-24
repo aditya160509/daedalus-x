@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from daedalus import geometry
-from daedalus.cfd import CaseConfig
+from daedalus.cfd import CaseConfig, variants
 
 
 @dataclass(frozen=True)
@@ -79,6 +79,8 @@ def accept(case: Path, reviewer: str, note: str) -> AcceptedRun:
         raise ValueError(f"{case.name} has no readable CFD result") from exc
     if not result.get("succeeded") or result.get("acceptance") != "pending_review":
         raise ValueError(f"{case.name} did not pass the solver gates, so it cannot be accepted")
+    if found := variants(config):
+        raise ValueError(f"{case.name} is a study variant ({', '.join(found)}), not a baseline")
     final = CaseConfig()
     if (
         config["base_cell_m"] > final.base_cell_m
