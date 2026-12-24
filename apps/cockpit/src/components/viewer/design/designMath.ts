@@ -116,7 +116,3 @@ export function matchCadPart(
     );
   })[0];
 }
-
-export function notWatertight(label: string, warnings: readonly string[]): boolean {
-  return warnings.some((w) => w.includes(`part '${label}'`) && w.includes("not watertight"));
-}

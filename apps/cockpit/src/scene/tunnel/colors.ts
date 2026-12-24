@@ -16,6 +16,9 @@ function ramp(stops: number) {
 }
 
 const turbo = ramp(9);
+
+/** Lost energy: nothing is dark, a dead wake is white hot. */
+const LOSS_STOPS = ["#14061f", "#5b1a86", "#c2316b", "#ff7a2f", "#ffe9a8"] as const;
 export const speedColor = (speed: Node<"float">) =>
   turbo(
     float(speed)
@@ -28,6 +31,22 @@ export const speedColor = (speed: Node<"float">) =>
  * shape readable on a dark stage, where a white middle would wash it out.
  */
 const PRESSURE_STOPS = ["#5cc4ff", "#1f5fd0", "#3c3f45", "#c23b22", "#ffc04a"] as const;
+
+function stopsRamp(stops: readonly string[]) {
+  const colors = stops.map((hex) => new Color(hex).toArray() as [number, number, number]);
+  return Fn(([t]: [Node<"float">]) => {
+    const x = clamp(t, 0, 1).mul(stops.length - 1);
+    let out: Node<"vec3"> = vec3(...colors[0]);
+    for (let i = 1; i < colors.length; i++)
+      out = mix(out, vec3(...colors[i]), clamp(x.sub(i - 1), 0, 1));
+    return out;
+  });
+}
+
+/** Colour for lost energy, 0 none to 1 all of it. */
+export const lossColor = stopsRamp(LOSS_STOPS);
+/** Colour for a signed value, 0 lowest, 0.5 zero, 1 highest. */
+export const signedColor = stopsRamp(PRESSURE_STOPS);
 
 /** Linear RGB triples for values over the symmetric range [-extent, extent]. */
 export function pressureColors(values: Float32Array, extent: number): Float32Array {

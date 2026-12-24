@@ -24,6 +24,7 @@ export function DesignScene(props: DesignSceneProps) {
     <Canvas
       key={generation}
       frameloop="demand"
+      shadows="percentage"
       dpr={[1, 2]}
       camera={{
         fov: 35,
@@ -38,7 +39,8 @@ export function DesignScene(props: DesignSceneProps) {
       gl={{
         antialias: true,
         preserveDrawingBuffer: true,
-        toneMapping: THREE.ACESFilmicToneMapping,
+        toneMapping: THREE.AgXToneMapping,
+        toneMappingExposure: 1.25,
         stencil: true,
         localClippingEnabled: true,
       }}

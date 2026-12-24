@@ -1,6 +1,7 @@
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import * as THREE from "three/webgpu";
-import { type CarGroup, carMaterial } from "./carLook";
+import { carMaterial } from "./carLook";
+import { type PartKind, partKind } from "./partKind";
 import { smoothNormals } from "./smoothNormals";
 
 export interface CadCar {
@@ -14,16 +15,17 @@ export interface CadCar {
   dispose: () => void;
 }
 
-const GROUPS: readonly CarGroup[] = ["body", "front_wing", "rear_wing", "wheels", "cartridge"];
+const GROUPS = ["body", "front_wing", "rear_wing", "wheels", "cartridge"] as const;
+type CarGroup = (typeof GROUPS)[number];
 
 /** The imported CAD, smoothed and painted, with wheels that turn about their own axles. */
 export async function loadCadCar(
   url: string,
-  look: (group: CarGroup) => THREE.Material = carMaterial,
+  look: (kind: PartKind, radius?: number) => THREE.Material = carMaterial,
 ): Promise<CadCar> {
   const gltf = await new GLTFLoader().loadAsync(url);
   const object = new THREE.Group();
-  const materials = new Map<CarGroup, THREE.Material>();
+  const materials = new Map<string, THREE.Material>();
   const wheels: { pivot: THREE.Group; radius: number }[] = [];
   gltf.scene.updateMatrixWorld(true);
   const byGroup = new Map<CarGroup, THREE.Mesh[]>();
@@ -35,7 +37,7 @@ export async function loadCadCar(
     // three strips "/" from names; the exporter's own "group/part" name survives in userData.
     const name = String(part.userData.name ?? part.parent?.userData.name ?? part.name);
     const group = GROUPS.find((candidate) => name.startsWith(`${candidate}/`)) ?? "body";
-    const isAxle = /axle|bush|bearing/i.test(name);
+    const kind = partKind(name);
     const source = new THREE.BufferGeometry();
     source.setAttribute("position", part.geometry.getAttribute("position"));
     source.setIndex(part.geometry.getIndex());
@@ -43,23 +45,24 @@ export async function loadCadCar(
     flat.applyMatrix4(part.matrixWorld);
     const geometry = smoothNormals(flat, group === "wheels" ? 0.7 : 0.55);
     part.geometry.dispose();
-    const kind: CarGroup = isAxle ? "cartridge" : group;
-    const material = materials.get(kind) ?? look(kind);
-    materials.set(kind, material);
+    geometry.computeBoundingBox();
+    const box = geometry.boundingBox!;
+    const radius = kind === "tyre" ? (box.max.z - box.min.z) / 2 : undefined;
+    const key = `${kind}${radius?.toFixed(5) ?? ""}`;
+    const material = materials.get(key) ?? look(kind, radius);
+    materials.set(key, material);
     const mesh = new THREE.Mesh(geometry, material);
     byGroup.set(group, [...(byGroup.get(group) ?? []), mesh]);
     mesh.castShadow = true;
     mesh.receiveShadow = true;
-    if (group === "wheels" && !isAxle) {
-      geometry.computeBoundingBox();
-      const box = geometry.boundingBox!;
+    if (radius) {
       const centre = box.getCenter(new THREE.Vector3());
       const pivot = new THREE.Group();
       pivot.position.copy(centre);
       geometry.translate(-centre.x, -centre.y, -centre.z);
       pivot.add(mesh);
       object.add(pivot);
-      wheels.push({ pivot, radius: Math.max(0.001, (box.max.z - box.min.z) / 2) });
+      wheels.push({ pivot, radius });
     } else object.add(mesh);
   }
   // Some files point the other way; the wings say which end is the front.

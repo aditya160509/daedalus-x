@@ -5,25 +5,39 @@ export type Point = [number, number, number];
 
 /** Solved air velocity on a uniform grid, in engineering metres (x downstream, y left, z up). */
 export interface FlowField {
+  /** u, v, w over free-stream speed, then 1 in air and 0 inside the car. */
   texture: THREE.Data3DTexture;
+  /** Static pressure coefficient. */
+  pressure: THREE.Data3DTexture;
   origin: Point;
   span: Point;
   /** Velocity over free-stream speed at a point; plain free stream outside the solved box. */
   sample: (x: number, y: number, z: number) => { u: number; v: number; w: number; valid: number };
+  /** Static Cp at the nearest grid point; 0 outside the solved box. */
+  cp: (x: number, y: number, z: number) => number;
 }
 
-export function flowField(meta: VelocityMeta, data: ArrayBuffer): FlowField {
-  const [nx, ny, nz] = meta.dims;
-  const half = new Uint16Array(data);
-  if (half.length !== nx * ny * nz * 4)
-    throw new Error(`velocity field has ${half.length} values, expected ${nx * ny * nz * 4}`);
-  const texture = new THREE.Data3DTexture(half, nx, ny, nz);
-  texture.format = THREE.RGBAFormat;
+function volume(data: Uint16Array, dims: readonly number[], format: THREE.PixelFormat) {
+  const texture = new THREE.Data3DTexture(data, dims[0], dims[1], dims[2]);
+  texture.format = format;
   texture.type = THREE.HalfFloatType;
   texture.minFilter = THREE.LinearFilter;
   texture.magFilter = THREE.LinearFilter;
   texture.unpackAlignment = 1;
   texture.needsUpdate = true;
+  return texture;
+}
+
+export function flowField(meta: VelocityMeta, data: ArrayBuffer): FlowField {
+  const [nx, ny, nz] = meta.dims;
+  const all = new Uint16Array(data);
+  const points = nx * ny * nz;
+  if (all.length !== points * 5)
+    throw new Error(`flow field has ${all.length} values, expected ${points * 5}`);
+  const half = all.subarray(0, points * 4);
+  const cpHalf = all.subarray(points * 4);
+  const texture = volume(half, meta.dims, THREE.RGBAFormat);
+  const pressure = volume(cpHalf, meta.dims, THREE.RedFormat);
 
   const values = Float32Array.from(half, (value) => THREE.DataUtils.fromHalfFloat(value));
   const [ox, oy, oz] = meta.origin_m;
@@ -51,7 +65,12 @@ export function flowField(meta: VelocityMeta, data: ArrayBuffer): FlowField {
     }
     return { u: out[0], v: out[1], w: out[2], valid: out[3] };
   };
-  return { texture, origin: [ox, oy, oz], span, sample };
+  const cp: FlowField["cp"] = (x, y, z) => {
+    const g = [Math.round((x - ox) / sx), Math.round((y - oy) / sy), Math.round((z - oz) / sz)];
+    if (g.some((v, i) => v < 0 || v >= meta.dims[i])) return 0;
+    return THREE.DataUtils.fromHalfFloat(cpHalf[g[0] + nx * (g[1] + ny * g[2])]);
+  };
+  return { texture, pressure, origin: [ox, oy, oz], span, sample, cp };
 }
 
 export interface Streamline {

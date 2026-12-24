@@ -10,8 +10,8 @@ import { TURNTABLE_DEG_PER_S } from "./studio";
 import type { CameraBus, Frame } from "./types";
 
 const DIRECTIONS: Record<CameraPreset, [number, number, number]> = {
-  iso: [1, 0.55, 1],
-  front: [1, 0.08, 0.001],
+  iso: [-1, 0.42, 1.05],
+  front: [-1, 0.08, 0.001],
   side: [0.001, 0.08, 1],
   top: [0.001, 1, 0.001],
 };
@@ -40,6 +40,15 @@ export function DesignCamera({
   const controls = useRef<Controls>(null);
   const applying = useRef(false);
   const camera = useThree((s) => s.camera);
+  const { width, height } = useThree((s) => s.size);
+
+  // The parts list covers the right side, so the car sits in the middle of what is left.
+  useEffect(() => {
+    if (!(camera instanceof THREE.PerspectiveCamera)) return;
+    if (id === "primary" && width > 800)
+      camera.setViewOffset(width, height, 135, 20, width, height);
+    else camera.clearViewOffset();
+  }, [camera, id, width, height]);
 
   // Preset changes tween the camera to the new pose (ease-out), or jump when motion is reduced.
   const goal = useRef<{ position: THREE.Vector3; target: THREE.Vector3 } | null>(null);
@@ -47,7 +56,7 @@ export function DesignCamera({
     const centre = new THREE.Vector3(...frame.center);
     const position = new THREE.Vector3(...DIRECTIONS[preset])
       .normalize()
-      .multiplyScalar(frame.radius * 4.4) // room for dimension lines and the viewport chrome
+      .multiplyScalar(frame.radius * 3.5)
       .add(centre);
     if (reducedMotion) {
       camera.position.copy(position);

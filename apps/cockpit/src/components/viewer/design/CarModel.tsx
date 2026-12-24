@@ -8,7 +8,7 @@ import * as THREE from "three";
 import { partName } from "@/lib/names";
 import type { LoadedModel, PartNode } from "@/lib/gltf";
 import { explodeOffset, nearestVertex, type Vec3 } from "./designMath";
-import { createPartMaterial, partGroup, type MaterialMode } from "./studio";
+import { createPartMaterial, type MaterialMode } from "./studio";
 import type { MeasurePoint } from "./types";
 import { SceneLabel } from "@/components/scene/SceneLabel";
 
@@ -68,8 +68,9 @@ export function CarModel({
     scene.traverse((o) => {
       if (!(o instanceof THREE.Mesh) || o.userData.sectionCap) return;
       for (const m of Array.isArray(o.material) ? o.material : [o.material]) replaced.push(m);
-      const material = createPartMaterial(partGroup(String(o.userData.name ?? o.name)), mode);
+      const material = createPartMaterial(o, mode);
       o.material = material;
+      o.castShadow = o.receiveShadow = true;
       created.push(material);
     });
     for (const m of replaced) m.dispose();

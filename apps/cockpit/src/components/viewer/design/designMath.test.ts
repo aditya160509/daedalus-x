@@ -1,12 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  dimensionLines,
-  explodeOffset,
-  matchCadPart,
-  measure,
-  nearestVertex,
-  notWatertight,
-} from "./designMath";
+import { dimensionLines, explodeOffset, matchCadPart, measure, nearestVertex } from "./designMath";
 
 describe("design studio math", () => {
   it("moves a part away from the car centre and keeps the centre fixed", () => {
@@ -40,7 +33,7 @@ describe("design studio math", () => {
     expect(lines[0].start[2]).toBeGreaterThan(0.08);
   });
 
-  it("matches duplicate CAD labels by bounding-box centre and detects non-watertight parts", () => {
+  it("matches duplicate CAD labels by bounding-box centre", () => {
     const parts = [
       {
         label: "axle",
@@ -59,7 +52,5 @@ describe("design studio math", () => {
     ];
     expect(matchCadPart("axle", [1.04, 0.05, 0.05], parts)?.volume_m3).toBe(2);
     expect(matchCadPart("missing", [0, 0, 0], parts)).toBeNull();
-    expect(notWatertight("axle", ["part 'axle' tessellation is not watertight"])).toBe(true);
-    expect(notWatertight("axle", ["part 'body' tessellation is not watertight"])).toBe(false);
   });
 });

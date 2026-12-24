@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import shutil
 import sys
 from dataclasses import asdict
 from pathlib import Path
@@ -94,6 +95,9 @@ def main(argv: list[str] | None = None) -> int:
         from daedalus import geometry
 
         r = geometry.import_car(a.step, a.out, forward_axis=a.forward, up_axis=a.up)
+        source = a.out / "source.step"  # the CAD tab opens this copy
+        if not source.exists():
+            shutil.copyfile(a.step, source)
         print(
             json.dumps(
                 {

@@ -2,7 +2,7 @@
 
 import { CornersOut, Eye, EyeSlash } from "@phosphor-icons/react";
 import { Button, IconButton } from "@/components/ui/primitives";
-import { matchCadPart, notWatertight } from "@/components/viewer/design/designMath";
+import { matchCadPart } from "@/components/viewer/design/designMath";
 import type { DesignGeometry } from "@/lib/api/design";
 import type { LoadedModel } from "@/lib/gltf";
 import { partName } from "@/lib/names";
@@ -53,7 +53,6 @@ export function DesignSidebar({
     .filter((g) => g.parts.length > 0);
   const part = model.parts.find((p) => p.uuid === selected) ?? null;
   const cad = part && geometry ? matchCadPart(part.label, part.centroid, geometry.parts) : null;
-  const closed = part && geometry ? !notWatertight(part.label, geometry.warnings) : null;
 
   return (
     <div className="flex max-h-full min-h-0 flex-col rounded-panel bg-popover/95 text-sm shadow-float">
@@ -138,15 +137,13 @@ export function DesignSidebar({
             <span className="text-text-3">mm</span>
           </dd>
           <dt>Volume</dt>
-          <dd className={cn(closed === false && "text-danger!")}>
+          <dd>
             {!cad ? (
               "Not in the CAD record"
-            ) : closed ? (
+            ) : (
               <>
                 {(cad.volume_m3 * 1e6).toFixed(2)} <span className="text-text-3">cm³</span>
               </>
-            ) : (
-              "Mesh has a hole"
             )}
           </dd>
         </dl>

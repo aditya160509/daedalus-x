@@ -1,11 +1,20 @@
 import * as THREE from "three/webgpu";
-import { abs, float, fract, mix, positionLocal, step, texture3D, vec3 } from "three/tsl";
+import {
+  abs,
+  atan,
+  float,
+  fract,
+  length,
+  max,
+  mix,
+  positionLocal,
+  smoothstep,
+  step,
+  texture3D,
+  vec3,
+} from "three/tsl";
 import { noiseTexture } from "./noise";
-
-export type CarGroup = "body" | "front_wing" | "rear_wing" | "wheels" | "cartridge";
-
-/** Team paint. Change it here and every scene follows. */
-const TEAM_PAINT = "#0a7f8c";
+import { type PartKind, TEAM_PAINT } from "./partKind";
 
 /** Twill weave from the part's own metre coordinates: 1.2 mm tows, alternating every other tow. */
 function carbon() {
@@ -17,22 +26,59 @@ function carbon() {
   return mix(float(0.55), float(1), tow).mul(mix(float(0.8), float(1), thread));
 }
 
-/** Physically based look for one part group: clear-coated paint, satin carbon, rubber, aluminium. */
-export function carMaterial(group: CarGroup): THREE.MeshPhysicalNodeMaterial {
+/**
+ * Physically based look for one kind of part. `radius` is the wheel's, in metres, and needs a
+ * geometry centred on its axle; without it a wheel is plain rubber.
+ */
+export function carMaterial(kind: PartKind, radius?: number): THREE.MeshPhysicalNodeMaterial {
   const material = new THREE.MeshPhysicalNodeMaterial();
-  if (group === "wheels") {
+  if (kind === "tyre") {
     const scuff = texture3D(noiseTexture(), positionLocal.mul(75)).a;
-    material.colorNode = mix(vec3(0.012), vec3(0.028), scuff);
-    material.roughnessNode = mix(float(0.62), float(0.85), scuff);
+    const rubber = mix(vec3(0.011), vec3(0.024), scuff);
+    const rough = mix(float(0.62), float(0.85), scuff);
+    material.colorNode = rubber;
+    material.roughnessNode = rough;
+    if (!radius) return material;
+    // Rubber, a thin team band on the sidewall, a machined rim and a carbon cover that shows the roll.
+    const at = positionLocal.xz.div(radius);
+    const r = length(at);
+    const cover = smoothstep(0.665, 0.655, r);
+    const rim = smoothstep(0.645, 0.655, r).mul(smoothstep(0.705, 0.695, r));
+    const band = smoothstep(0.815, 0.822, r).mul(smoothstep(0.852, 0.845, r));
+    const turn = atan(at.y, at.x)
+      .div(Math.PI * 2)
+      .mul(6);
+    const blade = smoothstep(0.1, 0.13, abs(fract(turn.add(r.mul(0.35))).sub(0.5)));
+    const spokes = blade.mul(smoothstep(0.2, 0.23, r)).mul(smoothstep(0.62, 0.6, r));
+    material.colorNode = mix(
+      mix(mix(rubber, vec3(0.9, 0.42, 0.02), band.mul(0.9)), vec3(0.62, 0.65, 0.68), rim),
+      mix(vec3(0.05, 0.053, 0.058), vec3(0.008), spokes),
+      cover,
+    );
+    material.metalnessNode = max(rim, cover.mul(0.35));
+    material.roughnessNode = mix(mix(rough, float(0.22), rim), float(0.34), cover);
+    material.clearcoatNode = cover.mul(0.8);
     return material;
   }
-  if (group === "cartridge") {
-    material.color.set("#c7ccd1");
+  if (kind === "metal" || kind === "dense") {
+    material.color.set(kind === "metal" ? "#c7ccd1" : "#6d7077");
     material.metalness = 1;
-    material.roughness = 0.24;
+    material.roughness = kind === "metal" ? 0.24 : 0.42;
     return material;
   }
-  if (group === "front_wing" || group === "rear_wing") {
+  if (kind === "nylon") {
+    material.color.set("#17181a");
+    material.roughness = 0.78;
+    return material;
+  }
+  if (kind === "helmet") {
+    material.color.set("#f0f2f4");
+    material.roughness = 0.22;
+    material.clearcoat = 1;
+    material.clearcoatRoughness = 0.03;
+    return material;
+  }
+  if (kind === "wing" || kind === "halo") {
     const weave = carbon();
     material.colorNode = vec3(0.022, 0.023, 0.025).mul(weave);
     material.roughnessNode = mix(float(0.5), float(0.32), weave);

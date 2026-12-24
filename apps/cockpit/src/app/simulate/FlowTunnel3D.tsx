@@ -15,7 +15,9 @@ import {
 import { designGlbUrl, listDesigns } from "@/lib/api/design";
 import { sample } from "@/lib/colormap";
 import { createPersistedStore } from "@/lib/persistedStore";
+import type { PlaneAxis, PlaneField } from "@/scene/tunnel/plane";
 import type {
+  Probe,
   RakeShape,
   Tunnel,
   TunnelInput,
@@ -28,8 +30,10 @@ import {
   Camera,
   Cloud,
   Drop,
+  Fire,
   type Icon,
   Info,
+  PaintBrush,
   Pause,
   Play,
   Scan,
@@ -38,6 +42,7 @@ import {
   Waves,
   WarningCircle,
 } from "@phosphor-icons/react";
+import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 
 const DEFAULTS: TunnelSettings = {
@@ -47,8 +52,13 @@ const DEFAULTS: TunnelSettings = {
   streamlines: false,
   pressure: false,
   vortices: false,
-  laser: false,
-  laserAt: -1,
+  cloud: false,
+  paint: false,
+  plane: false,
+  planeAxis: "x",
+  planeField: "speed",
+  planeAt: -1,
+  lab: false,
   rake: "rake",
   rakeY: 0,
   rakeZ: 0.03,
@@ -56,18 +66,33 @@ const DEFAULTS: TunnelSettings = {
   paused: false,
 };
 
-const settingsStore = createPersistedStore<TunnelSettings>({
-  key: "daedalus:tunnel",
-  decode: (raw) => {
-    try {
-      return { ...DEFAULTS, ...(JSON.parse(raw) as Partial<TunnelSettings>), paused: false };
-    } catch {
-      return DEFAULTS;
-    }
-  },
-  encode: JSON.stringify,
-  fallback: DEFAULTS,
-});
+/** The lab opens on what an aero rake measures: energy left in the air, one slice behind the car. */
+const LAB_DEFAULTS: TunnelSettings = {
+  ...DEFAULTS,
+  lab: true,
+  smoke: false,
+  pressure: true,
+  plane: true,
+  planeField: "energy",
+  planeAt: 0.47,
+};
+
+const store = (key: string, fallback: TunnelSettings) =>
+  createPersistedStore<TunnelSettings>({
+    key,
+    decode: (raw) => {
+      try {
+        const saved = JSON.parse(raw) as Partial<TunnelSettings>;
+        return { ...fallback, ...saved, lab: fallback.lab, paused: false };
+      } catch {
+        return fallback;
+      }
+    },
+    encode: JSON.stringify,
+    fallback,
+  });
+const tunnelStore = store("daedalus:tunnel", DEFAULTS);
+const labStore = store("daedalus:flowlab", LAB_DEFAULTS);
 
 const SPEED_STOPS = Array.from(
   { length: 9 },
@@ -76,7 +101,23 @@ const SPEED_STOPS = Array.from(
       .map((c) => Math.round(255 * c))
       .join(" ")})`,
 );
+// Same colours as scene/tunnel/colors.ts, which is loaded only with the 3D engine.
 const PRESSURE_STOPS = ["#5cc4ff", "#1f5fd0", "#3c3f45", "#c23b22", "#ffc04a"];
+const LOSS_STOPS = ["#14061f", "#5b1a86", "#c2316b", "#ff7a2f", "#ffe9a8"];
+
+const NONE: readonly string[] = [];
+
+const FIELDS: { id: PlaneField; label: string; hint: string }[] = [
+  { id: "energy", label: "Energy", hint: "How much energy the air has left. Bright means lost." },
+  { id: "speed", label: "Speed", hint: "How fast the air moves." },
+  { id: "pressure", label: "Pressure", hint: "Red pushes, blue pulls." },
+  { id: "swirl", label: "Swirl", hint: "Air moving sideways: where vortices live." },
+];
+const AXES: { id: PlaneAxis; label: string }[] = [
+  { id: "x", label: "Across" },
+  { id: "y", label: "Along" },
+  { id: "z", label: "Floor" },
+];
 
 const VIEWS: { id: TunnelView; label: string }[] = [
   { id: "hero", label: "Tunnel" },
@@ -87,15 +128,17 @@ const VIEWS: { id: TunnelView; label: string }[] = [
   { id: "wake", label: "Wake" },
 ];
 const LAYERS: {
-  id: "smoke" | "streamlines" | "pressure" | "vortices" | "laser";
+  id: "smoke" | "streamlines" | "pressure" | "paint" | "cloud" | "vortices" | "plane";
   label: string;
   icon: Icon;
 }[] = [
   { id: "smoke", label: "Smoke", icon: Cloud },
   { id: "streamlines", label: "Streamlines", icon: Waves },
   { id: "pressure", label: "Pressure", icon: Drop },
+  { id: "paint", label: "Flow-vis", icon: PaintBrush },
+  { id: "cloud", label: "Wake", icon: Fire },
   { id: "vortices", label: "Vortices", icon: Spiral },
-  { id: "laser", label: "Laser sheet", icon: Scan },
+  { id: "plane", label: "Laser", icon: Scan },
 ];
 const RAKES: { value: RakeShape; label: string }[] = [
   { value: "wand", label: "Wand" },
@@ -104,18 +147,24 @@ const RAKES: { value: RakeShape; label: string }[] = [
   { value: "grid", label: "Grid" },
 ];
 
+async function get(url: string, signal: AbortSignal) {
+  const response = await fetch(url, { cache: "no-cache", signal });
+  if (!response.ok) throw new Error(`${response.status} ${await response.text()}`);
+  return response;
+}
+
+async function loadAir(runId: string, signal: AbortSignal) {
+  // The metadata request builds the flow file, so it goes before the file itself.
+  const velocity = VelocityMeta.parse(await (await get(velocityMetaUrl(runId), signal)).json());
+  const velocityData = await (await get(velocityTextureUrl(runId), signal)).arrayBuffer();
+  return { velocity, velocityData };
+}
+
 async function loadRun(runId: string, signal: AbortSignal): Promise<TunnelInput> {
-  const get = async (url: string) => {
-    const response = await fetch(url, { cache: "no-cache", signal });
-    if (!response.ok) throw new Error(`${response.status} ${await response.text()}`);
-    return response;
-  };
-  // The metadata request builds the velocity file, so it goes before the file itself.
-  const velocity = VelocityMeta.parse(await (await get(velocityMetaUrl(runId))).json());
-  const [viz, bin, velocityData] = await Promise.all([
-    get(vizMetaUrl(runId)).then(async (r) => VizMeta.parse(await r.json())),
-    get(vizBinUrl(runId)).then((r) => r.arrayBuffer()),
-    get(velocityTextureUrl(runId)).then((r) => r.arrayBuffer()),
+  const [air, viz, bin] = await Promise.all([
+    loadAir(runId, signal),
+    get(vizMetaUrl(runId), signal).then(async (r) => VizMeta.parse(await r.json())),
+    get(vizBinUrl(runId), signal).then((r) => r.arrayBuffer()),
   ]);
   // Runs do not name their design, so match the car by its exact outer size.
   const designs = await listDesigns().catch(() => []);
@@ -128,22 +177,30 @@ async function loadRun(runId: string, signal: AbortSignal): Promise<TunnelInput>
   return {
     viz,
     bin,
-    velocity,
-    velocityData,
+    ...air,
     cadUrl: same ? designGlbUrl(same.design_id) : null,
   };
 }
 
-/** The wind tunnel: the solved air around the car, flown as smoke, lines, light and pressure. */
+/**
+ * The solved air around the car. As the tunnel it is flown as smoke, light, paint and pressure; as
+ * the lab it is a plain room with one readable slice that can be compared with another run.
+ */
 export function FlowTunnel3D({
   runId,
   acceptance,
   speed,
+  lab = false,
+  runs = NONE,
 }: {
   runId: string;
   acceptance: string;
   speed: number;
+  lab?: boolean;
+  /** Other solved runs the slice can be compared with. */
+  runs?: readonly string[];
 }) {
+  const settingsStore = lab ? labStore : tunnelStore;
   const root = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const tunnel = useRef<Tunnel | null>(null);
@@ -154,7 +211,10 @@ export function FlowTunnel3D({
     error: null,
     range: 0.6,
   });
-  const [view, setView] = useState<TunnelView>("hero");
+  const [view, setView] = useState<TunnelView>(lab ? "wake" : "hero");
+  const [other, setOther] = useState("");
+  const [probe, setProbe] = useState<(Probe & { x: number; y: number }) | null>(null);
+  const looking = useRef(0);
   const [inspector, setInspector] = useState(false);
   const [full, setFull] = useState(false);
   // Kept in a ref too, so two quick presses add up instead of the second undoing the first.
@@ -186,6 +246,7 @@ export function FlowTunnel3D({
         }
         tunnel.current = made;
         made.apply(latest.current);
+        if (lab) made.view("wake", 0);
         const [low, high] = input.viz.layers.surface.range;
         setState({ ready: true, error: null, range: Math.max(Math.abs(low), Math.abs(high)) });
       } catch (cause) {
@@ -199,7 +260,34 @@ export function FlowTunnel3D({
       tunnel.current = null;
       made?.dispose();
     };
-  }, [runId]);
+  }, [runId, lab]);
+
+  const against = useQuery({
+    queryKey: ["flow", other],
+    queryFn: ({ signal }) => loadAir(other, signal),
+    enabled: other !== "",
+    gcTime: 0, // five megabytes per run; the 3D engine keeps its own copy
+    staleTime: Infinity,
+  });
+  useEffect(() => {
+    if (state.ready) tunnel.current?.against(other && against.data ? against.data : null);
+  }, [other, against.data, state.ready]);
+
+  const readable = settings.pressure || settings.plane;
+  const look = (event: React.PointerEvent) => {
+    cancelAnimationFrame(looking.current);
+    if (!readable || event.buttons) {
+      setProbe(null);
+      return;
+    }
+    const { clientX, clientY } = event;
+    looking.current = requestAnimationFrame(() => {
+      const box = root.current?.getBoundingClientRect();
+      const found = tunnel.current?.probe(clientX, clientY);
+      setProbe(found && box ? { ...found, x: clientX - box.left, y: clientY - box.top } : null);
+    });
+  };
+  useEffect(() => () => cancelAnimationFrame(looking.current), []);
 
   useEffect(() => {
     const on = () => setFull(document.fullscreenElement === root.current);
@@ -221,7 +309,7 @@ export function FlowTunnel3D({
   const coloursSpeed =
     settings.streamlines ||
     settings.vortices ||
-    settings.laser ||
+    (settings.plane && settings.planeField === "speed" && !other) ||
     (settings.smoke && settings.smokeBySpeed);
 
   return (
@@ -230,6 +318,11 @@ export function FlowTunnel3D({
       <canvas
         key={runId}
         ref={canvas}
+        onPointerMove={look}
+        onPointerLeave={() => {
+          cancelAnimationFrame(looking.current);
+          setProbe(null);
+        }}
         aria-label="Wind tunnel with the solved air flow around the car"
         className={`absolute inset-0 size-full touch-none transition-opacity duration-700 ${state.ready ? "opacity-100" : "opacity-0"}`}
       />
@@ -367,29 +460,6 @@ export function FlowTunnel3D({
               onChange={(e) => set({ smokeBySpeed: e.target.checked })}
             />
           </label>
-          {settings.laser && (
-            <>
-              <label className="flex items-center justify-between gap-2">
-                Sweep the laser
-                <input
-                  type="checkbox"
-                  checked={settings.laserAt < 0}
-                  onChange={(e) => set({ laserAt: e.target.checked ? -1 : 0.9 })}
-                />
-              </label>
-              {settings.laserAt >= 0 && (
-                <Field
-                  label="Laser position"
-                  value={`${Math.round(settings.laserAt * 100)}% of car`}
-                  min={0}
-                  max={2.6}
-                  step={0.01}
-                  at={settings.laserAt}
-                  onChange={(v) => set({ laserAt: v })}
-                />
-              )}
-            </>
-          )}
         </aside>
       )}
 
@@ -403,6 +473,25 @@ export function FlowTunnel3D({
               high={`${(1.4 * speed).toFixed(0)} m/s`}
             />
           )}
+          {other && settings.plane && (
+            <Legend
+              stops={PRESSURE_STOPS}
+              label={`Change in ${settings.planeField}`}
+              low="−0.25"
+              high="+0.25"
+            />
+          )}
+          {settings.plane && settings.planeField === "energy" && !other && (
+            <Legend stops={LOSS_STOPS} label="Energy lost" low="0%" high="100%" />
+          )}
+          {settings.plane && settings.planeField === "swirl" && !other && (
+            <Legend
+              stops={LOSS_STOPS}
+              label="Sideways speed"
+              low="0"
+              high={`${(0.4 * speed).toFixed(0)} m/s`}
+            />
+          )}
           {settings.pressure && (
             <Legend
               stops={PRESSURE_STOPS}
@@ -412,6 +501,39 @@ export function FlowTunnel3D({
             />
           )}
         </div>
+        {settings.plane && (
+          <div className="pointer-events-auto flex w-full max-w-3xl flex-wrap items-center gap-x-3 gap-y-2 rounded-xl bg-popover/90 p-1.5 pr-4 shadow-float">
+            <Choice
+              label="What the slice shows"
+              options={FIELDS}
+              value={settings.planeField}
+              onChange={(planeField) => set({ planeField })}
+            />
+            <Choice
+              label="Direction of the slice"
+              options={AXES}
+              value={settings.planeAxis}
+              onChange={(planeAxis) => set({ planeAxis, planeAt: 0.47 })}
+            />
+            <IconButton
+              className="size-8"
+              aria-label={settings.planeAt < 0 ? "Hold the slice still" : "Sweep the slice"}
+              title={settings.planeAt < 0 ? "Hold the slice still" : "Sweep the slice"}
+              onClick={() => set({ planeAt: settings.planeAt < 0 ? 0.47 : -1 })}
+            >
+              {settings.planeAt < 0 ? <Pause weight="fill" /> : <Play weight="fill" />}
+            </IconButton>
+            <Slider
+              className="min-w-24 flex-1"
+              aria-label="Slice position"
+              min={0}
+              max={1}
+              step={0.002}
+              value={[Math.max(0, settings.planeAt)]}
+              onValueChange={(next: number[]) => next[0] !== undefined && set({ planeAt: next[0] })}
+            />
+          </div>
+        )}
         <div className="pointer-events-auto flex max-w-full items-center gap-1 overflow-x-auto rounded-xl bg-popover/90 p-1.5 shadow-float">
           <IconButton
             className="size-8"
@@ -422,7 +544,7 @@ export function FlowTunnel3D({
             {settings.paused ? <Play weight="fill" /> : <Pause weight="fill" />}
           </IconButton>
           <span aria-hidden className="mx-1 h-5 w-px bg-border" />
-          {LAYERS.map(({ id, label, icon: Glyph }) => (
+          {LAYERS.filter(({ id }) => !lab || id !== "smoke").map(({ id, label, icon: Glyph }) => (
             <button
               key={id}
               type="button"
@@ -430,26 +552,98 @@ export function FlowTunnel3D({
               onClick={() => set({ [id]: !settings[id] })}
               className="flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-sm text-text-2 transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-pressed:bg-primary aria-pressed:text-primary-foreground"
             >
-              <Glyph className="size-4" weight={settings[id] ? "fill" : "regular"} /> {label}
+              <Glyph className="size-4" weight={settings[id] ? "fill" : "regular"} />{" "}
+              {lab && id === "plane" ? "Slice" : label}
             </button>
           ))}
           <span aria-hidden className="mx-1 h-5 w-px bg-border" />
-          {VIEWS.map(({ id, label }) => (
-            <button
-              key={id}
-              type="button"
-              aria-pressed={view === id}
-              onClick={() => {
-                setView(id);
-                tunnel.current?.view(id);
-              }}
-              className="h-8 shrink-0 rounded-lg px-2.5 text-sm text-text-2 transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-pressed:bg-accent aria-pressed:text-foreground"
+          {lab && settings.plane && runs.length > 0 && (
+            <select
+              aria-label="Compare the slice with another run"
+              value={other}
+              onChange={(event) => setOther(event.target.value)}
+              className="h-8 max-w-44 shrink-0 px-2.5 text-sm"
             >
-              {label}
-            </button>
-          ))}
+              <option value="">Compare with…</option>
+              {runs.map((run) => (
+                <option key={run} value={run}>
+                  {run}
+                </option>
+              ))}
+            </select>
+          )}
+          <select
+            aria-label="Camera"
+            value={view}
+            onChange={(event) => {
+              const next = event.target.value as TunnelView;
+              setView(next);
+              tunnel.current?.view(next);
+            }}
+            className="h-8 shrink-0 px-2.5 text-sm"
+          >
+            {VIEWS.map(({ id, label }) => (
+              <option key={id} value={id}>
+                {label} view
+              </option>
+            ))}
+          </select>
         </div>
       </div>
+      {probe && (
+        <div
+          role="status"
+          className="pointer-events-none absolute z-10 rounded-lg bg-popover/95 px-3 py-2 text-xs whitespace-nowrap shadow-float"
+          style={{
+            left: probe.x,
+            top: probe.y,
+            transform: `translate(${probe.x > 320 ? "calc(-100% - 14px)" : "14px"}, -50%)`,
+          }}
+        >
+          {probe.speed !== undefined && (
+            <p className="tabular text-sm font-medium">{(probe.speed * speed).toFixed(1)} m/s</p>
+          )}
+          <p className="tabular text-text-2">
+            {probe.speed !== undefined
+              ? `Energy left ${Math.round((probe.cp + probe.speed ** 2) * 100)}% · `
+              : ""}
+            Cp {probe.cp.toFixed(2)}
+          </p>
+          <p className="tabular text-text-3">
+            {Math.round(probe.at[0] * 1000)} mm from the nose, {Math.round(probe.at[2] * 1000)} mm
+            up
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Choice<T extends string>({
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  label: string;
+  options: readonly { id: T; label: string; hint?: string }[];
+  value: T;
+  onChange: (value: T) => void;
+}) {
+  return (
+    <div role="group" aria-label={label} className="flex shrink-0">
+      {options.map((option) => (
+        <button
+          key={option.id}
+          type="button"
+          title={option.hint}
+          aria-pressed={value === option.id}
+          onClick={() => onChange(option.id)}
+          className="h-8 rounded-lg px-2.5 text-sm text-text-2 transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-pressed:bg-accent aria-pressed:text-foreground"
+        >
+          {option.label}
+        </button>
+      ))}
     </div>
   );
 }

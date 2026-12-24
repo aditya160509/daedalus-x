@@ -150,13 +150,18 @@ def _labelled_solids(shape: Shape[Any]) -> list[tuple[str, Solid]]:
     return out
 
 
-def _tessellate(solid: Shape[Any], tolerance_mm: float) -> trimesh.Trimesh:
+DISPLAY_TOLERANCE_MM = 0.02
+
+
+def _tessellate(
+    solid: Shape[Any], tolerance_mm: float, angular_tolerance: float = 0.2
+) -> trimesh.Trimesh:
     from build123d import export_stl
 
     # BRepMesh via export_stl is robust where Shape.tessellate fails on untriangulated faces.
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp) / "part.stl"
-        if not export_stl(solid, path, tolerance=tolerance_mm, angular_tolerance=0.2):
+        if not export_stl(solid, path, tolerance=tolerance_mm, angular_tolerance=angular_tolerance):
             raise GeometryError("tessellation failed")
         mesh = trimesh.load_mesh(path, file_type="stl", process=True)
     if not isinstance(mesh, trimesh.Trimesh) or len(mesh.faces) == 0:
@@ -299,7 +304,13 @@ def import_car(
     for name, ms in groups.items():
         trimesh.util.concatenate(ms).export(cfd_dir / f"{name}.stl", file_type="stl_ascii")
 
-    _export_glb(meshes, parts, out_dir / "display.glb")
+    # The picture gets a finer mesh than CFD: facets on the paint show, and pixels are cheap.
+    display: list[trimesh.Trimesh] = []
+    for _, solid in solids:
+        fine = _tessellate(solid, DISPLAY_TOLERANCE_MM, 0.1)
+        fine.vertices = (fine.vertices @ rot.T) * MM_TO_M + shift
+        display.append(fine)
+    _export_glb(display, parts, out_dir / "display.glb")
 
     external = cast(
         trimesh.Trimesh, trimesh.util.concatenate([m for ms in groups.values() for m in ms])
@@ -379,13 +390,14 @@ _GROUP_COLOURS = {
 
 
 def _export_glb(
-    meshes: list[tuple[str, ForceGroup | None, trimesh.Trimesh, float]],
+    meshes: list[trimesh.Trimesh],
     parts: list[Part],
     path: Path,
 ) -> None:
     scene = trimesh.Scene()
     seen: dict[str, int] = {}
-    for (label, _, mesh, _), part in zip(meshes, parts, strict=True):
+    for mesh, part in zip(meshes, parts, strict=True):
+        label = part.label
         if part.group is ForceGroup.INTERNAL:
             continue
         n = seen.get(label, 0)

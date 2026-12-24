@@ -18,7 +18,8 @@ import { bloom } from "three/examples/jsm/tsl/display/BloomNode.js";
 import { finishTime, velocityAt } from "@/components/race/raceMath";
 import { positionAt, type RaceTrace } from "@/components/race/useRaceCar";
 import { type CadCar, loadCadCar } from "../cadCar";
-import { type CarGroup, carMaterial } from "../carLook";
+import { carMaterial } from "../carLook";
+import type { PartKind } from "../partKind";
 import { createStage, type Stage } from "../stage";
 import { studioEnvironment } from "../studioLight";
 import { coastedPosition, type RaceCamera, shotFor } from "./cameras";
@@ -65,8 +66,8 @@ interface Runner {
 }
 
 /** The shared car look, marked so the motion blur leaves the car sharp. */
-function paint(group: CarGroup) {
-  const material = carMaterial(group);
+function paint(kind: PartKind, radius?: number) {
+  const material = carMaterial(kind, radius);
   material.outputNode = vec4(output.rgb, SHARP);
   return material;
 }

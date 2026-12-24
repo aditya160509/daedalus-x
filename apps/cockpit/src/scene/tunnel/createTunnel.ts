@@ -13,14 +13,10 @@ import {
   saturation,
   screenUV,
   smoothstep,
-  texture3D,
   uniform,
-  uv,
   vec2,
   vec3,
   vec4,
-  int,
-  clamp,
   cross,
   modelViewMatrix,
   cameraProjectionMatrix,
@@ -33,12 +29,16 @@ import { ao } from "three/examples/jsm/tsl/display/GTAONode.js";
 import type { VelocityMeta, VizMeta } from "@/lib/api/viz";
 import { readF32, readU32, readU8 } from "@/lib/vizBinary";
 import { type CadCar, loadCadCar } from "../cadCar";
-import { type CarGroup, carMaterial } from "../carLook";
+import { carMaterial } from "../carLook";
+import { partKind } from "../partKind";
 import { smoothNormals } from "../smoothNormals";
 import { createStage, type Stage } from "../stage";
 import { studioEnvironment } from "../studioLight";
 import { pressureColors, speedColor } from "./colors";
-import { flowField, type Point, traceStreamline } from "./flowField";
+import { wakeCloud } from "./cloud";
+import { type FlowField, flowField, type Point, traceStreamline } from "./flowField";
+import { flowVisPaint } from "./flowVis";
+import { PLANE_FIELDS, type PlaneAxis, type PlaneField, scanPlane } from "./plane";
 import { tunnelRoom } from "./room";
 import { MAX_NOZZLES, smokeSystem } from "./smoke";
 
@@ -52,9 +52,17 @@ export interface TunnelSettings {
   streamlines: boolean;
   pressure: boolean;
   vortices: boolean;
-  laser: boolean;
-  /** Laser sheet station along the car, 0 nose to 1.8 tail and wake; negative scans on its own. */
-  laserAt: number;
+  /** The wake drawn as a cloud of lost energy. */
+  cloud: boolean;
+  /** Flow-vis paint on the car. */
+  paint: boolean;
+  /** One slice through the air. `planeAt` is 0 to 1 along its axis; negative sweeps on its own. */
+  plane: boolean;
+  planeAxis: PlaneAxis;
+  planeField: PlaneField;
+  planeAt: number;
+  /** Plain dark room and a chart-like slice, for reading values instead of enjoying the view. */
+  lab: boolean;
   rake: RakeShape;
   /** Rake offset from the centreline and height, in metres. */
   rakeY: number;
@@ -73,10 +81,24 @@ export interface TunnelInput {
   cadUrl: string | null;
 }
 
+export interface Probe {
+  on: "car" | "air";
+  /** Static pressure coefficient. */
+  cp: number;
+  /** Air speed over free-stream speed; absent on the skin, where the air stands still. */
+  speed?: number;
+  /** Engineering position in metres: from the nose, left of centre, above the track. */
+  at: Point;
+}
+
 export interface Tunnel {
   backend: Stage["backend"];
   apply: (settings: TunnelSettings) => void;
   view: (view: TunnelView, seconds?: number) => void;
+  /** Shows the difference to another run on the slice, or null for this run alone. */
+  against: (other: { velocity: VelocityMeta; velocityData: ArrayBuffer } | null) => void;
+  /** What the air or the skin reads under a point of the page. */
+  probe: (clientX: number, clientY: number) => Probe | null;
   snapshot: () => Promise<Blob | null>;
   dispose: () => void;
 }
@@ -84,6 +106,8 @@ export interface Tunnel {
 const END_X = 1.25;
 const RAKE_X = -0.19;
 const SMOKE_LAYER = 1;
+const DARK = new THREE.Color("#050506");
+const LAB = new THREE.Color("#33383e");
 
 function rakeNozzles(shape: RakeShape, y: number, z: number): Point[] {
   const points: Point[] = [];
@@ -103,7 +127,7 @@ function rakeNozzles(shape: RakeShape, y: number, z: number): Point[] {
   return points.map(([px, py, pz]) => [px, py, Math.max(0.002, pz)] as Point).slice(0, MAX_NOZZLES);
 }
 
-function carMeshes(input: TunnelInput, pressure: { value: number }) {
+function carMeshes(input: TunnelInput, pressure: { value: number }, primer: { value: number }) {
   const layer = input.viz.layers.surface;
   const positions = readF32(input.bin, layer.positions);
   const indices = readU32(input.bin, layer.indices);
@@ -123,26 +147,49 @@ function carMeshes(input: TunnelInput, pressure: { value: number }) {
     const shared = new THREE.BufferGeometry();
     shared.setAttribute("position", new THREE.BufferAttribute(positions, 3));
     shared.setAttribute("cpColor", new THREE.BufferAttribute(colors, 3));
+    shared.setAttribute("cp", new THREE.BufferAttribute(cp, 1));
     shared.setIndex(faces[id]);
     const geometry = smoothNormals(shared, 1);
-    const material = carMaterial(name as CarGroup);
+    const material = carMaterial(partKind(name));
     material.side = THREE.DoubleSide;
     const mixIn = pressure as unknown as THREE.Node<"float">;
     const paint = material.colorNode ?? vec3(material.color.r, material.color.g, material.color.b);
+    // Teams spray a car matt black before flow-vis, so the streaks stand out.
+    const black = primer as unknown as THREE.Node<"float">;
     material.colorNode = mix(
-      paint as THREE.Node<"vec3">,
+      mix(paint as THREE.Node<"vec3">, vec3(0.012), black),
       attribute<"vec3">("cpColor", "vec3").mul(0.7),
       mixIn,
     );
     material.emissiveNode = attribute<"vec3">("cpColor", "vec3").mul(mixIn).mul(0.4);
-    material.clearcoatNode = float(material.clearcoat).mul(float(1).sub(mixIn));
-    material.metalnessNode = float(material.metalness).mul(float(1).sub(mixIn));
+    material.clearcoatNode = float(material.clearcoat).mul(float(1).sub(max(mixIn, black)));
+    material.metalnessNode = float(material.metalness).mul(float(1).sub(max(mixIn, black)));
     const mesh = new THREE.Mesh(geometry, material);
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     car.add(mesh);
   });
   return car;
+}
+
+/** Solved Cp where a ray met the skin, blended between the three corners of the face. */
+function skinCp(hit: THREE.Intersection): number | null {
+  if (!(hit.object instanceof THREE.Mesh) || !hit.face) return null;
+  const cp = hit.object.geometry.getAttribute("cp");
+  const position = hit.object.geometry.getAttribute("position");
+  const corners = [hit.face.a, hit.face.b, hit.face.c];
+  const [a, b, c] = corners.map((i) => new THREE.Vector3().fromBufferAttribute(position, i));
+  const share = THREE.Triangle.getBarycoord(
+    hit.object.worldToLocal(hit.point.clone()),
+    a,
+    b,
+    c,
+    new THREE.Vector3(),
+  );
+  if (!share) return null;
+  return (
+    share.x * cp.getX(corners[0]) + share.y * cp.getX(corners[1]) + share.z * cp.getX(corners[2])
+  );
 }
 
 function vortexMesh(input: TunnelInput): THREE.Mesh | null {
@@ -203,7 +250,7 @@ export async function createTunnel(canvas: HTMLCanvasElement, input: TunnelInput
   const { renderer, scene, camera, controls } = stage;
   const field = flowField(input.velocity, input.velocityData);
   const car = input.viz.car;
-  scene.background = new THREE.Color("#050506");
+  scene.background = DARK;
   scene.fog = new THREE.Fog("#07090b", 1.6, 4.2);
   renderer.toneMappingExposure = 0.8;
 
@@ -249,10 +296,11 @@ export async function createTunnel(canvas: HTMLCanvasElement, input: TunnelInput
   model.rotation.x = -Math.PI / 2;
   scene.add(model);
   const pressure = uniform(0);
+  const primer = uniform(0);
   // Paint is shown on the clean CAD; pressure on the surface the solver used, where it is defined.
   let solved: THREE.Group | null = null;
   const showSolved = () => {
-    solved ??= carMeshes(input, pressure);
+    solved ??= carMeshes(input, pressure, primer);
     model.add(solved);
   };
   let cad: CadCar | null = null;
@@ -263,6 +311,8 @@ export async function createTunnel(canvas: HTMLCanvasElement, input: TunnelInput
   if (!cad) showSolved();
   const vortices = vortexMesh(input);
   if (vortices) model.add(vortices);
+  const oil = flowVisPaint(input.viz, input.bin);
+  if (oil) model.add(oil);
   const smoke = smokeSystem(field, 60_000, END_X);
   model.add(smoke.object);
   // The floor blurs its mirror image, so drawing every puff twice bought almost nothing.
@@ -285,30 +335,13 @@ export async function createTunnel(canvas: HTMLCanvasElement, input: TunnelInput
   ribbons.renderOrder = 8;
   model.add(ribbons);
 
-  // Laser sheet: the speed field on a cross-section, bright where the air is disturbed.
-  const sheetMaterial = new THREE.MeshBasicNodeMaterial({
-    transparent: true,
-    depthWrite: false,
-    side: THREE.DoubleSide,
-    blending: THREE.AdditiveBlending,
-  });
-  const sheetX = uniform(0);
-  const inSheet = vec3(sheetX.sub(field.origin[0]).div(field.span[0]), uv().x, uv().y);
-  const air = texture3D(field.texture, clamp(inSheet, 0, 1), int(0));
-  const airSpeed = length(air.xyz);
-  const disturbed = smoothstep(0.015, 0.22, abs(airSpeed.sub(1)));
-  const frame = max(abs(uv().x.sub(0.5)), abs(uv().y.sub(0.5)).mul(0.98));
-  sheetMaterial.colorNode = speedColor(airSpeed).mul(disturbed.mul(1.1).add(0.015));
-  sheetMaterial.opacityNode = air.w
-    .mul(disturbed.mul(0.8).add(0.02))
-    .mul(smoothstep(0.5, 0.42, frame));
-  const sheet = new THREE.Mesh(
-    new THREE.PlaneGeometry(field.span[1], field.span[2]),
-    sheetMaterial,
-  );
-  sheet.rotation.set(Math.PI / 2, Math.PI / 2, 0);
-  sheet.renderOrder = 7;
-  model.add(sheet);
+  const plane = scanPlane(field);
+  model.add(plane.mesh);
+
+  // The lab: no room, no reflections, just a measured floor. Cheaper to draw and easier to read.
+  const lab = new THREE.GridHelper(1.6, 32, "#6a727b", "#4b5158");
+  lab.position.set(0.3, -0.0004, 0);
+  scene.add(lab);
 
   const pipeline = new THREE.RenderPipeline(renderer);
   const scenePass = pass(scene, camera, { samples: 4 });
@@ -327,7 +360,13 @@ export async function createTunnel(canvas: HTMLCanvasElement, input: TunnelInput
   const glow = bloom(beauty, 0.32, 0.55, 0.85);
   const vignette = smoothstep(1.05, 0.35, length(screenUV.sub(vec2(0.5, 0.52)).mul(vec2(1.05, 1))));
   // Grade: a little contrast around middle grey and more colour, which AgX otherwise mutes.
-  const lit = shaded.add(glow.rgb).mul(mix(float(0.5), float(1), vignette));
+  const cloud = wakeCloud(field, scenePass.getTextureNode("depth"), camera);
+  const mist = cloud.picture;
+  const lit = shaded
+    .mul(mist.a)
+    .add(mist.rgb)
+    .add(glow.rgb)
+    .mul(mix(float(0.5), float(1), vignette));
   const graded = saturation(lit.div(0.18).max(0.0001).pow(1.22).mul(0.18), 1.22);
   pipeline.outputNode = vec4(graded, 1);
 
@@ -342,7 +381,7 @@ export async function createTunnel(canvas: HTMLCanvasElement, input: TunnelInput
     side: { p: [L * 0.62, 0.06, 0.62], t: [L * 0.62, 0.04, 0] },
     front: { p: [-0.5, 0.1, 0.17], t: [L * 0.5, 0.028, 0] },
     top: { p: [L * 0.6, 0.58, 0.02], t: [L * 0.6, 0, 0] },
-    wake: { p: [0.66, 0.1, 0.2], t: [L * 0.9, 0.03, 0] },
+    wake: { p: [0.62, 0.16, 0.3], t: [L * 0.85, 0.03, 0] },
     nose: { p: [-0.1, 0.05, 0.16], t: [0.035, 0.018, 0] },
   };
   const view = (name: TunnelView, seconds = 1.6) => {
@@ -352,16 +391,30 @@ export async function createTunnel(canvas: HTMLCanvasElement, input: TunnelInput
   view("hero", 0);
 
   let settings: TunnelSettings | null = null;
+  let cloudGoal = 0;
+  const axisIndex = { x: 0, y: 1, z: 2 };
   let rakeKey = "";
+  let previous: FlowField | null = null;
   const apply = (next: TunnelSettings) => {
     settings = next;
     stage.redraw();
-    if (next.pressure && !solved) showSolved();
+    if ((next.pressure || next.paint) && !solved) showSolved();
+    if (oil) oil.visible = next.paint;
+    primer.value = next.paint && !next.pressure ? 1 : 0;
+    room.group.visible = !next.lab;
+    lab.visible = next.lab;
+    glow.strength.value = next.lab ? 0.05 : next.paint ? 0.16 : 0.32;
+    scene.background = next.lab ? LAB : DARK;
+    scene.environmentIntensity = next.lab ? 0.8 : 0.5;
+    strut.visible = !next.lab && next.smoke;
+    cloudGoal = next.cloud ? 1 : 0;
+    plane.which.value = PLANE_FIELDS.indexOf(next.planeField);
+    plane.laser.value = next.lab ? 0 : 1;
     smoke.object.visible = next.smoke;
     smoke.uniforms.amount.value = next.smokeAmount;
     smoke.uniforms.bySpeed.value = next.smokeBySpeed ? 1 : 0;
     ribbons.visible = next.streamlines;
-    sheet.visible = next.laser;
+    plane.mesh.visible = next.plane;
     if (vortices) vortices.visible = next.vortices;
     const rakeChanged = `${next.rake}|${next.rakeY}|${next.rakeZ}`;
     if (rakeChanged === rakeKey) return;
@@ -386,24 +439,27 @@ export async function createTunnel(canvas: HTMLCanvasElement, input: TunnelInput
       room.update(dt, speed);
       pressure.value += ((settings.pressure ? 1 : 0) - pressure.value) * Math.min(1, dt * 5);
       if (cad) {
-        const painted = pressure.value < 0.02;
+        const painted = pressure.value < 0.02 && !settings.paint;
         cad.object.visible = painted;
         if (solved) solved.visible = !painted;
         cad.roll(-travelled.value);
       }
-      if (settings.laser) {
-        const station =
-          settings.laserAt >= 0 ? settings.laserAt : 0.85 - 0.95 * Math.cos(elapsed * 0.45);
-        sheetX.value = station * L;
-        sheet.position.set(
-          sheetX.value,
-          field.origin[1] + field.span[1] / 2,
-          field.origin[2] + field.span[2] / 2,
-        );
+      if (settings.plane) {
+        const n = axisIndex[settings.planeAxis];
+        // The sweep starts at the nose and runs into the wake, slowing at each end.
+        const sweep = 0.5 - 0.5 * Math.cos(elapsed * 0.4);
+        const share =
+          settings.planeAt >= 0 ? settings.planeAt : n === 0 ? 0.2 + 0.5 * sweep : sweep;
+        plane.place(settings.planeAxis, field.origin[n] + share * field.span[n]);
       }
       if (settings.smoke && metres > 0) smoke.advance(renderer, metres);
-      const fading = Math.abs((settings.pressure ? 1 : 0) - pressure.value) > 0.002;
-      return metres > 0 || fading || (settings.laser && settings.laserAt < 0);
+      const fading =
+        Math.abs((settings.pressure ? 1 : 0) - pressure.value) > 0.002 ||
+        Math.abs(cloudGoal - cloud.amount.value) > 0.002;
+      cloud.amount.value += (cloudGoal - cloud.amount.value) * Math.min(1, dt * 4);
+      // Air that nothing shows does not need drawing again and again.
+      const flowing = metres > 0 && (settings.smoke || settings.streamlines || !settings.lab);
+      return flowing || fading || (settings.plane && settings.planeAt < 0);
     },
     () => pipeline.render(),
     30,
@@ -413,6 +469,41 @@ export async function createTunnel(canvas: HTMLCanvasElement, input: TunnelInput
     backend: stage.backend,
     apply,
     view,
+    against(other) {
+      previous?.texture.dispose();
+      previous?.pressure.dispose();
+      previous = other ? flowField(other.velocity, other.velocityData) : null;
+      plane.against(previous);
+      stage.redraw();
+    },
+    probe(clientX, clientY) {
+      const box = canvas.getBoundingClientRect();
+      const pointer = new THREE.Vector2(
+        ((clientX - box.left) / box.width) * 2 - 1,
+        1 - ((clientY - box.top) / box.height) * 2,
+      );
+      const ray = new THREE.Raycaster();
+      ray.setFromCamera(pointer, camera);
+      solved ??= carMeshes(input, pressure, primer);
+      if (!solved.parent) {
+        solved.visible = false;
+        model.add(solved);
+      }
+      solved.updateWorldMatrix(true, true);
+      const [skin] = ray.intersectObject(solved, true);
+      const [air] = settings?.plane ? ray.intersectObject(plane.mesh) : [];
+      const hit = air && (!skin || air.distance < skin.distance) ? air : skin;
+      if (!hit) return null;
+      const local = model.worldToLocal(hit.point.clone());
+      const at: Point = [local.x, local.y, local.z];
+      if (hit === skin) {
+        const cp = skinCp(skin);
+        return cp === null ? null : { on: "car", cp, at };
+      }
+      const here = field.sample(...at);
+      if (here.valid < 0.5) return null;
+      return { on: "air", cp: field.cp(...at), speed: Math.hypot(here.u, here.v, here.w), at };
+    },
     snapshot: () => {
       pipeline.render();
       return new Promise((resolve) => canvas.toBlob(resolve));
@@ -421,6 +512,9 @@ export async function createTunnel(canvas: HTMLCanvasElement, input: TunnelInput
       room.dispose();
       cad?.dispose();
       field.texture.dispose();
+      field.pressure.dispose();
+      previous?.texture.dispose();
+      previous?.pressure.dispose();
       scene.environment?.dispose();
       pipeline.dispose();
       stage.dispose();

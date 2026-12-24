@@ -238,21 +238,24 @@ def _vortices(internal: pv.UnstructuredGrid, car: dict[str, Any], u_inf: float) 
 def _velocity_texture(
     internal: pv.UnstructuredGrid, car: dict[str, Any], u_inf: float
 ) -> tuple[np.ndarray, dict[str, object]]:
-    """RGBA half-float texture: u/U∞, v/U∞, w/U∞ and a validity mask, x fastest."""
-    grid, valid, u, _ = _sample_grid(internal, car, _tunnel_box(car))
+    """RGBA half floats (u/U∞, v/U∞, w/U∞, validity) per point, then static Cp per point."""
+    grid, valid, u, p = _sample_grid(internal, car, _tunnel_box(car))
     y = np.asarray(grid.points)[:, 1]
     # The case is a half model on y >= 0: mirror the lateral component about the symmetry plane.
     v_half = u[:, 1] / u_inf
     ux = np.where(valid, u[:, 0] / u_inf, 0.0)
     uy = np.where(valid, np.where(y >= 0, v_half, -v_half), 0.0)
     uz = np.where(valid, u[:, 2] / u_inf, 0.0)
-    texture = np.column_stack([ux, uy, uz, valid.astype(np.float32)]).astype("<f2")
+    cp = np.where(valid, p / (0.5 * u_inf**2), 0.0)
+    velocity = np.column_stack([ux, uy, uz, valid.astype(np.float32)])
+    texture = np.concatenate([velocity.ravel(), cp]).astype("<f2")
     speed = np.linalg.norm(np.column_stack([ux, uy, uz]), axis=1)[valid]
     meta: dict[str, object] = {
         "version": fieldcache.VELOCITY_VERSION,
         "format": "float16-le",
         "components": list(VELOCITY_COMPONENTS),
-        "order": "x fastest, then y, then z; one RGBA texel per grid point",
+        "order": "x fastest, then y, then z; one RGBA texel per grid point, then one Cp per point",
+        "cp_offset": int(velocity.size),
         "dims": [int(v) for v in grid.dimensions],
         "origin_m": [float(v) for v in grid.origin],
         "spacing_m": [float(v) for v in grid.spacing],

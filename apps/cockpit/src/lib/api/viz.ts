@@ -98,6 +98,8 @@ export const VelocityMeta = z.object({
     z.literal("valid"),
   ]),
   order: z.string(),
+  /** Where static Cp starts, counted in values. */
+  cp_offset: z.number().int().positive(),
   dims: z.tuple([z.number(), z.number(), z.number()]),
   origin_m: z.tuple([z.number(), z.number(), z.number()]),
   spacing_m: z.tuple([z.number(), z.number(), z.number()]),

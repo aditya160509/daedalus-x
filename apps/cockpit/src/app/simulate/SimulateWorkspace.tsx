@@ -36,7 +36,7 @@ const ignoreMarker = () => undefined;
 
 const TUNNEL_TABS = [
   { id: "flow", label: "Tunnel" },
-  { id: "layers", label: "Field layers" },
+  { id: "layers", label: "Flow lab" },
   { id: "analysis", label: "Analysis" },
   { id: "forces", label: "Forces" },
   { id: "convergence", label: "Convergence" },
@@ -44,11 +44,6 @@ const TUNNEL_TABS = [
 ] as const;
 
 // vtk.js is heavy: load it only when the 3D Flow tab opens.
-const FlowViewer3D = dynamic(() => import("./FlowViewer3D").then((m) => m.FlowViewer3D), {
-  ssr: false,
-  loading: () => <p className="p-4 text-xs text-muted-foreground">Loading 3D viewer…</p>,
-});
-
 const FlowTunnel3D = dynamic(() => import("./FlowTunnel3D").then((m) => m.FlowTunnel3D), {
   ssr: false,
   loading: () => <p className="p-4 text-xs text-muted-foreground">Loading particles…</p>,
@@ -409,7 +404,7 @@ function RunView({
         right={<RunActions />}
       />
       <div className="flex-1 space-y-3 px-3 pb-3">
-        {!accepted && tab !== "flow" && (
+        {!accepted && tab !== "flow" && tab !== "layers" && (
           <p role="status" className="px-1 text-xs text-risk">
             Preview only, not evidence
             {previewReason && <span className="text-muted-foreground"> ({previewReason})</span>}
@@ -431,14 +426,16 @@ function RunView({
             </EmptyState>
           ))}
         {tab === "layers" && hasViz && (
-          <div className="full-bleed -mb-3 min-h-[480px]">
-            <FlowViewer3D
+          <div className="full-bleed -mx-3 -mb-3 min-h-[480px]">
+            <FlowTunnel3D
               key={run.run_id}
+              lab
               runId={run.run_id}
               acceptance={run.result?.acceptance ?? "not evaluated"}
               speed={manifest.reference.U_m_s}
-              length={manifest.car.length_m}
-              runs={runs}
+              runs={runs
+                .filter((r) => r.state === "succeeded" && r.run_id !== run.run_id)
+                .map((r) => r.run_id)}
             />
           </div>
         )}
@@ -468,7 +465,7 @@ function RunView({
         )}
         {tab === "mesh" && <Board id="cfd-mesh" items={meshItems} />}
       </div>
-      {tab !== "flow" && <StatusBar items={status} />}
+      {tab !== "flow" && tab !== "layers" && <StatusBar items={status} />}
     </>
   );
 }

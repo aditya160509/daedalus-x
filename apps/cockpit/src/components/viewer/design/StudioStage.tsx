@@ -1,20 +1,9 @@
 "use client";
 
-import {
-  ContactShadows,
-  Environment,
-  Grid,
-  Lightformer,
-  MeshReflectorMaterial,
-} from "@react-three/drei";
+import { ContactShadows, Environment, Grid, Lightformer } from "@react-three/drei";
 import { useMemo } from "react";
-import {
-  ENGINEERING_BACKGROUND,
-  FLOOR_RESOLUTION,
-  STUDIO_AMBIENT,
-  STUDIO_BACKGROUND,
-  STUDIO_LIGHTFORMERS,
-} from "./studio";
+import { Color } from "three";
+import { ENGINEERING_BACKGROUND, STUDIO_BACKGROUND, STUDIO_LIGHTFORMERS } from "./studio";
 import type { Frame, ViewMode } from "./types";
 
 /**
@@ -33,6 +22,7 @@ export function StudioStage({
   maxDim: number;
 }) {
   const [cx, , cz] = frame.center;
+  const pool = useMemo(() => ({ uGlow: { value: new Color("#8d97a3") } }), []);
   const cell = useMemo(() => niceStep(maxDim / 10), [maxDim]);
 
   if (mode === "engineering") {
@@ -59,7 +49,7 @@ export function StudioStage({
   return (
     <>
       <color attach="background" args={[STUDIO_BACKGROUND]} />
-      <Environment resolution={256}>
+      <Environment resolution={512}>
         {STUDIO_LIGHTFORMERS.map((light) => (
           <Lightformer
             key={`${light.position.join(",")}-${light.intensity}`}
@@ -72,32 +62,55 @@ export function StudioStage({
           />
         ))}
       </Environment>
-      <hemisphereLight args={["#e8eef4", "#111418", STUDIO_AMBIENT]} />
-      <fog attach="fog" args={[STUDIO_BACKGROUND, maxDim * 2.6, maxDim * 7]} />
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[cx, floorY - 0.0006, cz]}>
-        <circleGeometry args={[maxDim * 12, 64]} />
-        <MeshReflectorMaterial
-          resolution={FLOOR_RESOLUTION}
-          blur={[220, 90]}
-          mixBlur={1}
-          mixStrength={1.4}
-          roughness={0.8}
-          depthScale={1.1}
-          minDepthThreshold={0.4}
-          maxDepthThreshold={1.4}
-          color="#1a1b1d"
-          metalness={0.2}
-          mirror={0.4}
+      {/* The key light gives real shadows from part to part; the strips above only reflect. */}
+      <directionalLight
+        castShadow
+        position={[cx + maxDim * 0.6, floorY + maxDim * 2, cz + maxDim * 0.9]}
+        target-position={frame.center}
+        intensity={1.5}
+        shadow-mapSize={[2048, 2048]}
+        shadow-radius={5}
+        shadow-bias={-0.0004}
+        shadow-normalBias={maxDim * 0.003}
+        shadow-camera-left={-maxDim}
+        shadow-camera-right={maxDim}
+        shadow-camera-top={maxDim}
+        shadow-camera-bottom={-maxDim}
+        shadow-camera-near={maxDim * 0.5}
+        shadow-camera-far={maxDim * 5}
+      />
+      {/* A pool of light that fades into the backdrop, so there is no horizon and no ghost image. */}
+      <mesh
+        rotation={[-Math.PI / 2, 0, 0]}
+        position={[cx, floorY - 0.0004, cz]}
+        raycast={() => null}
+      >
+        <circleGeometry args={[maxDim * 5, 96]} />
+        <shaderMaterial
+          transparent
+          depthWrite={false}
+          uniforms={pool}
+          vertexShader="varying vec2 vAt; void main(){ vAt = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }"
+          fragmentShader="varying vec2 vAt; uniform vec3 uGlow; void main(){ float r = length(vAt); float grain = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453); gl_FragColor = vec4(uGlow, 0.42 * pow(smoothstep(1.0, 0.0, r), 2.2) + (grain - 0.5) * 0.008); }"
         />
+      </mesh>
+      <mesh
+        rotation={[-Math.PI / 2, 0, 0]}
+        position={[cx, floorY - 0.0002, cz]}
+        receiveShadow
+        raycast={() => null}
+      >
+        <planeGeometry args={[maxDim * 4, maxDim * 4]} />
+        <shadowMaterial transparent opacity={0.55} depthWrite={false} />
       </mesh>
       {/* drei's accumulated shadows put the file's own materials back over the studio paint. */}
       <ContactShadows
         position={[cx, floorY + 0.0002, cz]}
-        scale={maxDim * 2.2}
-        far={maxDim * 0.35}
-        blur={1.6}
-        opacity={0.85}
-        resolution={512}
+        scale={maxDim * 1.8}
+        far={maxDim * 0.3}
+        blur={1.1}
+        opacity={0.95}
+        resolution={1024}
       />
     </>
   );

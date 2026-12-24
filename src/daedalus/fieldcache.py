@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 
 LAYER_VERSION = 6
-VELOCITY_VERSION = 7  # half floats on the fixed-spacing tunnel box
+VELOCITY_VERSION = 8  # half floats on the fixed-spacing tunnel box, then static Cp
 
 
 def latest_time(case: Path) -> Path | None:

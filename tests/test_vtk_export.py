@@ -85,8 +85,14 @@ def test_velocity_texture_matches_its_metadata(client: TestClient) -> None:
     assert response.status_code == 200, response.text
     assert len(response.content) == meta["bytes"]
     texture = np.frombuffer(response.content, dtype="<f2")
-    assert texture.size == dims[0] * dims[1] * dims[2] * 4
-    texels = texture.reshape((*tuple(reversed(dims)), 4))
+    points = dims[0] * dims[1] * dims[2]
+    assert texture.size == points * 5 and meta["cp_offset"] == points * 4
+    texels = texture[: points * 4].reshape((*tuple(reversed(dims)), 4))
+    cp = texture[points * 4 :].reshape(tuple(reversed(dims)))
+    assert np.isfinite(cp).all()
+    # Air far ahead of the car has lost no energy: total pressure Cp + (U/U∞)² is 1.
+    ahead = cp[5, dims[1] // 2, 2] + (texels[5, dims[1] // 2, 2, :3] ** 2).sum()
+    assert float(ahead) == pytest.approx(1.0, abs=0.1)
     assert np.isfinite(texels).all()
     valid = texels[..., 3]
     assert set(np.unique(valid)) <= {0.0, 1.0}

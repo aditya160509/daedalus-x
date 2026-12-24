@@ -4,6 +4,7 @@ import {
   cos,
   float,
   Fn,
+  fract,
   hash,
   If,
   instancedArray,
@@ -84,8 +85,14 @@ export function smokeSystem(field: FlowField, count: number, endX: number): Smok
   });
 
   const reset = Fn(() => {
-    // Golden-ratio steps space the puffs evenly along every filament; random ones leave gaps.
-    const place = float(instanceIndex.mul(uint(2654435769))).div(4294967296);
+    // Golden-ratio steps space the puffs evenly along a filament. Count along each nozzle's own
+    // puffs: counting across all of them can fall into step with the nozzles and leave beads.
+    const along = instanceIndex.div(uint(nozzleCount));
+    const place = fract(
+      float(along.mul(uint(2654435769)))
+        .div(4294967296)
+        .add(hash(instanceIndex.mod(uint(nozzleCount)))),
+    );
     state.element(instanceIndex).assign(vec4(0, 0, -5, place.mul(-LIFE_M)));
   })().compute(count);
 
@@ -132,11 +139,11 @@ export function smokeSystem(field: FlowField, count: number, endX: number): Smok
   // Slow, mixed air spreads out and thins; fast filaments stay tight and bright.
   const spread = clamp(float(1.02).sub(speed), 0, 1).add(puff.w.mul(0.06));
   material.positionNode = puff.xyz;
-  material.scaleNode = mix(float(0.0028), float(0.012), spread);
+  material.scaleNode = mix(float(0.0036), float(0.013), spread);
   const soft = smoothstep(0.5, 0, length(uv().sub(0.5)));
   const lit = mix(vec3(0.72, 0.82, 0.95), vec3(1), smoothstep(0, 0.12, puff.z));
   material.colorNode = varying(mix(lit, speedColor(speed), bySpeed));
-  const density = mix(float(0.17), float(0.03), spread)
+  const density = mix(float(0.12), float(0.026), spread)
     // Slow air collects puffs, so thin them by its speed or every eddy burns white.
     .mul(clamp(speed.mul(1.3), 0.12, 1))
     .mul(smoothstep(0, 0.02, puff.w))
@@ -157,7 +164,10 @@ export function smokeSystem(field: FlowField, count: number, endX: number): Smok
       const used = Math.max(1, Math.min(MAX_NOZZLES, points.length));
       for (let i = 0; i < used; i++)
         (nozzles.array[i] as THREE.Vector4).set(...(points[i] ?? points[0]), 0);
+      if (nozzleCount.value === used) return;
       nozzleCount.value = used;
+      ready = false;
+      filled = 0;
     },
     advance(renderer, metres) {
       if (!ready) {
