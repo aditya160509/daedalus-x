@@ -52,7 +52,7 @@ In build order. Reasons and sources are in [RESEARCH.md](RESEARCH.md).
 - [x] 110. Status badge: one label for legal, accepted CFD and calibrated.
 - [x] 112. Better Pareto chart: add mass and rule margin. *Mass uses an assumed foam density.*
 - [x] 113. Design snapshots: save each design before testing it.
-- [ ] 122. CalculiX: full 3D stress analysis.
+- [ ] 122. CalculiX: full 3D stress analysis. *Built; its first fine run on GitHub has not been confirmed yet.*
 - [x] 114. Extra rule checks: chamber, wing chord and halo.
 - [x] 111. Live CAD sliders: change the car's shape with controls. *Controls, outline and predicted time; no live 3D view yet.*
 - [ ] 115. Inspect and Strength screens: redesign both.

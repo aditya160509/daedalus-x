@@ -115,10 +115,16 @@ def read_dat(path: Path) -> list[dict[str, float]]:
         parts = head.split()
         if current is None or not parts:
             continue
+        if not parts[0].isdigit():
+            current = None  # another section of the file starts here
+            continue
         if kind == "displacements":
             current.append(math.hypot(*(float(v) for v in parts[1:4])))
         else:
-            sxx, syy, szz, sxy, sxz, syz = (float(v) for v in parts[2:8])
+            try:
+                sxx, syy, szz, sxy, sxz, syz = (float(v) for v in parts[2:8])
+            except ValueError as error:
+                raise ValueError(f"unexpected line in the solver output: {head!r}") from error
             normal = (sxx - syy) ** 2 + (syy - szz) ** 2 + (szz - sxx) ** 2
             current.append(math.sqrt(normal / 2 + 3 * (sxy**2 + sxz**2 + syz**2)))
     if not moves or len(moves) != len(stresses):
