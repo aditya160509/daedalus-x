@@ -19,6 +19,33 @@ Moved out of `FEATURES.md` on 2026-12-23. Item numbers match that file.
 
 One loop, shown live: **measure → predict → seal → race → score ourselves → decide the next car.** Everything in the build list feeds that loop.
 
+## Pinnacle ideas (2026-12-24)
+
+**What no longer sets us apart.** Axiom Racing, India's national champions in 2025 and 2026 ([site](https://axiomracing.info)), already had a computer race model, sensitivity analysis and an 800 Hz motion sensor on the car, and won the 2026 world Innovative Thinking Award ([team member's post](https://www.linkedin.com/posts/ojasvi-singla-149906333_we-represented-india-at-the-stem-racing-world-activity-7515289664732164096-V8V4)). PixelDrive's portfolios were reported as the strongest at the 2026 India finals, helped by two in-house tools ([report](https://thenationtimes.co.in/index.php/2026/08/10/pixeldrive-wins-best-newcomer-award-ranks-8th-of-95-at-stem-racing-india-national-finals)). A race simulator or a dashboard is now the entry ticket.
+
+**What the numbers say.** In our race model with Garuda's early CFD drag (Cd 0.71, not accepted yet), 1% less drag saves about 1.6 ms and 5% saves about 8 ms. Real run times vary by about 35 ms. A stopwatch cannot see most aero gains.
+
+**173. Points map.** The adjoint method gives the effect on drag of moving every point of the surface, for roughly the cost of one extra solve. OpenFOAM v2606 includes it for our turbulence model ([docs](https://api.openfoam.com/2606/classFoam_1_1incompressibleAdjoint_1_1adjointRASModels_1_1adjointkOmegaSST.html)). We multiply it by our own ms-per-drag, points-per-ms, rule margins and cutter limits. Adjoint maps and lap-time sensitivities both exist already; our searches found nobody who joins them into competition points on the car's surface. That is not proof that nobody has.
+- *Risk:* steady adjoint solvers can become unstable behind blunt shapes ([paper](https://onlinelibrary.wiley.com/doi/abs/10.1002/fld.4993)).
+- *Go or stop:* move 3 patches, solve again, and compare with the map. If the direction is wrong on any of them, stop.
+
+**174. Black box.** The sensor idea is not new: Axiom flew one and Denford now sells an 11.8 g, 1000 Hz module ([product](https://denford.co.uk/telemetry-module)). The new part is splitting one run into thrust, drag and friction with honest error ranges.
+- *Test on our model:* with 0.5 g of vibration, one run finds drag to about 4-9% and thrust to under 1%. With 2 g of vibration, drag is only good to 12-35%. This assumes we know the shape of the thrust curve, so real results will be worse.
+- *Warning:* our assumed thrust peaks at about 37 g, and the Denford module stops at 16 g, so it may miss the launch peak. Use a sensor rated for at least 50 g, such as the ADXL375 (200 g), plus a fine one for coasting.
+- *Go or stop:* build the software on simulated runs first. Then measure vibration on one real run. Above about 1 g, mount it better before trusting drag. Test car only; check the rules before racing with it.
+
+**175. Overnight design factory.** The `cfd` workflow already solves 20 Garuda cases at once for free. The missing part is ORACLE's shapes: it still changes a simple study car, not Garuda. This fixes the weakest link in our claim.
+- *Go or stop:* reshape Garuda 5 ways. At least 4 must mesh cleanly and stay legal.
+- *Limit:* GitHub Actions is meant for testing a repository's own software. Keep it to occasional batches, or move to our own machine.
+
+**Move up, already on the list:** simulator error (140) and correlation wall (147). Aston Martin's F1 team did this in 2025-26 and reports halving its wind-tunnel-to-track error ([source](https://www.coreweave.com/blog/how-ai-closes-the-wind-tunnel-gap-in-f1-aerodynamics)). The black box supplies the track data they need.
+
+**How the award is marked.** At the 2026 World Finals, innovation was 20 marks inside the verbal presentation. The top band asks for "high positive project impact". R&D used the computer analysis, R&D and testing marks ([rules](https://stemracing.com/s/SRWF26_Competition_Regulations.pdf)). Check India's version.
+
+**AI rule, take this seriously.** Those rules (C2.10.3, C2.18) say design work and scripting must be the team's own, AI help must be logged, and a missing log caps affected scores at 80%. Honest disclosure is not penalised. Every idea here needs a student who can explain it without notes.
+
+**Looked at and rejected:** neural CFD, reinforcement learning, another digital-twin track, prediction bands from conformal methods (too few runs to matter), and jet CFD as a headline (Australian teams reported it in 2013).
+
 ## Sounds impressive, do not build
 - **Neural network that replaces CFD.** NVIDIA publishes one, but it learned from full-size road cars. A November 2026 study found that adapting such models beat training from scratch in fewer than half of its tests ([paper](https://arxiv.org/abs/2611.24843)). We have too few runs.
 - **Another digital-twin track.** Ansys and NVIDIA already built the official one.

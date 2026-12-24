@@ -4,6 +4,12 @@
 
 In build order. Reasons and sources are in [RESEARCH.md](RESEARCH.md).
 
+**Pinnacle: the three that set us apart** (researched 2026-12-24)
+
+- [ ] 173. Points map: colour Garuda by the race points gained for each 0.1 mm moved, and grey out what the rules or our cutter do not allow. Then make the best change, solve it again and show whether the promised gain came true. Includes the push-pull map (152).
+- [ ] 174. Black box: a small sensor inside the test car. One run gives its thrust, drag and friction separately, each with an error range, so a real gain is not confused with a lucky canister.
+- [ ] 175. Overnight design factory: ORACLE reshapes Garuda itself, GitHub solves up to 20 legal versions at once, bad runs are thrown out, and engineers sign off the rest in the morning.
+
 **No car needed**
 
 - [ ] 142. PiSim benchmark: test our race model on PiSim's public 7 cars and 55 runs.
@@ -31,7 +37,6 @@ In build order. Reasons and sources are in [RESEARCH.md](RESEARCH.md).
 
 - [ ] 150. Crooked-car CFD: test the full car at small angles.
 - [ ] 153. Paint and airflow: test how surface finish and turbulence model change drag.
-- [ ] 152. Push-pull map: colour the car to show where a shape change cuts drag.
 - [ ] 154. Gas-jet CFD: compare drag with the cartridge firing and coasting.
 
 **For the judges**
@@ -102,7 +107,7 @@ Checked on 2026-12-23. Times are from our own Mac (M4) unless there is a link.
 | 146 Thrust rig | ESP32 + fast ADC such as ADS1256 | Not the common HX711: about 80 readings a second is too slow for a half-second burst. |
 | 141 Launch and stability | [MuJoCo](https://mujoco.org) | Runs on Apple Silicon. |
 | 122, 151 Wheel strength | [CalculiX](https://www.calculix.de) + [pygccx](https://github.com/calculix/pygccx) + Optuna | Optuna is already installed. |
-| 152 Push-pull map | OpenFOAM adjointOptimisationFoam | Already installed with our OpenFOAM. |
+| 173 Points map | OpenFOAM adjointOptimisationFoam | Already installed with our OpenFOAM. |
 | 153 Paint and airflow | OpenFOAM kOmegaSSTLM | Already installed. |
 | 103, 130 CFD second opinion | [OpenReynolds verify](https://github.com/InviscidAI/OpenReynolds) | Checks mesh and settling with no AI. MIT. |
 | 108 Manufacturing panel | trimesh | Already installed. |
