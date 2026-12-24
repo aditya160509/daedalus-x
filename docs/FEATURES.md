@@ -12,52 +12,52 @@ In build order. Reasons and sources are in [RESEARCH.md](RESEARCH.md).
 
 **No car needed**
 
-- [ ] 142. PiSim benchmark: test our race model on PiSim's public 7 cars and 55 runs.
-- [ ] 105. Points engine: score by season, with automatic or manual launch.
-- [ ] 107. Wall thickness: check the 3.5 mm body minimum.
-- [ ] 106. Car A/B advisor: connect the existing car chooser (82) to the app and add reaction advice.
-- [ ] 149. Is it really faster?: show the chance that a gain is real and how many more runs would prove it.
-- [ ] 151. Wheel optimiser: find the wheel that gains the most points without breaking.
-- [ ] 141. Launch and stability: model nose dive, off-centre thrust, sideways motion and tether contact.
+- [x] 142. PiSim benchmark: test our race model on PiSim's public 7 cars and 55 runs. *On PiSim's cars our model does not yet beat a plain average guess.*
+- [x] 105. Points engine: score by season, with automatic or manual launch.
+- [x] 107. Wall thickness: check the 3.5 mm body minimum.
+- [x] 106. Car A/B advisor: connect the existing car chooser (82) to the app and add reaction advice.
+- [x] 149. Is it really faster?: show the chance that a gain is real and how many more runs would prove it.
+- [x] 151. Wheel optimiser: find the wheel that gains the most points without breaking. *Estimated; confirm with a load test.*
+- [x] 141. Launch and stability: model nose dive, off-centre thrust, sideways motion and tether contact. *Estimated.*
 
 **Needs tests or parts**
 
-- [ ] 145. Launch camera: turn phone slow-motion video into a speed curve and nose-dive angle.
-- [ ] 146. Cartridge lab: measure thrust against cartridge weight and temperature.
-- [ ] 138. Wheel spin-down test: get bearing friction from a phone video.
-- [ ] 139. Lucky canister check: separate a real gain from a stronger canister.
-- [ ] 148. As-built twins: give Car A and Car B their own models from real measurements.
-- [ ] 147. Correlation wall: compare CFD, wind tunnel and track drag, with a trust score.
-- [ ] 140. Simulator error: learn how wrong the simulator is and correct for it.
-- [ ] 155. Driver picker: choose the driver by speed, consistency and false starts.
-- [ ] 156. Finish-every-race model: turn the risk of not finishing into points.
-- [ ] 157. Live race wall: update the advice after every run.
+- [x] 145. Launch camera: turn phone slow-motion video into a speed curve and nose-dive angle. *Tool ready; needs the team's measurements.*
+- [x] 146. Cartridge lab: measure thrust against cartridge weight and temperature. *Tool ready; needs the team's measurements.*
+- [x] 138. Wheel spin-down test: get bearing friction from a phone video. *Tool ready; needs the team's measurements.*
+- [x] 139. Lucky canister check: separate a real gain from a stronger canister. *Tool ready; needs the team's measurements.*
+- [x] 148. As-built twins: give Car A and Car B their own models from real measurements. *Tool ready; needs the team's measurements.*
+- [x] 147. Correlation wall: compare CFD, wind tunnel and track drag, with a trust score. *Tool ready; needs the team's measurements.*
+- [x] 140. Simulator error: learn how wrong the simulator is and correct for it. *Tool ready; needs the team's measurements.*
+- [x] 155. Driver picker: choose the driver by speed, consistency and false starts. *Tool ready; needs the team's measurements.*
+- [x] 156. Finish-every-race model: turn the risk of not finishing into points. *Tool ready; needs the team's measurements.*
+- [x] 157. Live race wall: update the advice after every run. *Tool ready; needs the team's measurements.*
 
 **Needs accepted CFD**
 
-- [ ] 150. Crooked-car CFD: test the full car at small angles.
-- [ ] 153. Paint and airflow: test how surface finish and turbulence model change drag.
-- [ ] 154. Gas-jet CFD: compare drag with the cartridge firing and coasting.
+- [ ] 150. Crooked-car CFD: test the full car at small angles. *Case option written, not yet solved.*
+- [ ] 153. Paint and airflow: test how surface finish and turbulence model change drag. *Case options written, not yet solved.*
+- [ ] 154. Gas-jet CFD: compare drag with the cartridge firing and coasting. *Case option written, not yet solved.*
 
 **For the judges**
 
-- [ ] 159. Click for proof: click any number to see its source and how sure we are.
-- [ ] 161. What we got wrong: list failed ideas and what each one changed.
+- [ ] 159. Click for proof: click any number to see its source and how sure we are. *Partly: Test Lab numbers only.*
+- [x] 161. What we got wrong: list failed ideas and what each one changed.
 - [ ] 160. Publish it: a short paper and an open dataset.
-- [ ] 162. AI challenger: argues against our decisions using only our stored evidence.
+- [x] 162. AI challenger: argues against our decisions using only our stored evidence. *Built as fixed rules over stored evidence, not AI.*
 
 **If there is time**
 
-- [ ] 108. Manufacturing panel: find undercuts, cutter limits and places the CNC cannot reach.
-- [ ] 110. Status badge: one label for legal, accepted CFD and calibrated.
-- [ ] 112. Better Pareto chart: add mass and rule margin.
-- [ ] 113. Design snapshots: save each design before testing it.
+- [x] 108. Manufacturing panel: find undercuts, cutter limits and places the CNC cannot reach.
+- [x] 110. Status badge: one label for legal, accepted CFD and calibrated.
+- [x] 112. Better Pareto chart: add mass and rule margin. *Mass uses an assumed foam density.*
+- [x] 113. Design snapshots: save each design before testing it.
 - [ ] 122. CalculiX: full 3D stress analysis.
-- [ ] 114. Extra rule checks: chamber, wing chord and halo.
-- [ ] 111. Live CAD sliders: change the car's shape with controls.
+- [x] 114. Extra rule checks: chamber, wing chord and halo.
+- [x] 111. Live CAD sliders: change the car's shape with controls. *Controls, outline and predicted time; no live 3D view yet.*
 - [ ] 115. Inspect and Strength screens: redesign both.
 - [ ] 117. Faster 3D: improve 3D performance.
-- [ ] 118. Deployment: hosted demo, start script, read-only mode and password.
+- [ ] 118. Deployment: hosted demo, start script, read-only mode and password. *Start script, read-only mode and password done; no hosted demo.*
 - [ ] 116. Faster CFD: reuse meshes and earlier results.
 
 **Real work only the team can finish**

@@ -78,7 +78,15 @@ export function ReportView({ report }: { report: LabReport }) {
             {report.stats.map((s) => (
               <Stat
                 key={s.label}
-                label={<Proof label={s.label} text={s.proof} />}
+                label={
+                  <Proof
+                    label={s.label}
+                    text={
+                      s.proof ||
+                      `Calculated by this tool from its inputs; marked ${report.provenance}.`
+                    }
+                  />
+                }
                 value={s.value}
                 unit={s.unit}
                 tone={tone(s.tone)}
