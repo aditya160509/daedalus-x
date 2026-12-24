@@ -17,11 +17,13 @@ from daedalus.api import (
     paired,
     race,
 )
+from daedalus.api.guard import guard
 from daedalus.lab import judges
 
 
 def create_app() -> FastAPI:
     app = FastAPI(title="Daedalus X API", version="0.1.0")
+    app.middleware("http")(guard)
     app.include_router(race.router)
     app.include_router(cad.router)
     app.include_router(engineering.router)
