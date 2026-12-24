@@ -351,8 +351,10 @@ def frontal_area(mesh: trimesh.Trimesh, resolution_m: float = 2e-4) -> float:
     lo = yz.min(axis=0)
     shape = np.ceil((yz.max(axis=0) - lo) / resolution_m).astype(int) + 2
     grid = np.zeros(shape, dtype=bool)
-    tri = (yz[mesh.faces] - lo) / resolution_m
-    for a, b, c in tri:
+    tri = np.asarray((yz[mesh.faces] - lo) / resolution_m)
+    # A triangle that spans no cell centre fills nothing; fine meshes are mostly such triangles.
+    spans = np.floor(tri.max(axis=1) - 0.5) >= np.ceil(tri.min(axis=1) - 0.5)
+    for a, b, c in tri[np.all(spans, axis=1)]:
         _fill_triangle(grid, a, b, c)
     return float(grid.sum() * resolution_m**2)
 

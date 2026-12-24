@@ -78,11 +78,12 @@ function ForcesChart({ data }: { data: BlackBoxResult }) {
   );
 }
 
+const range = (i: Interval, digits: number, scale = 1) =>
+  `${(i.low95 * scale).toFixed(digits)} to ${(i.high95 * scale).toFixed(digits)}`;
+const truth = (value: number | undefined, digits: number, scale = 1) =>
+  value === undefined ? "" : `, true ${(value * scale).toFixed(digits)}`;
+
 function Result({ data }: { data: BlackBoxResult }) {
-  const range = (i: Interval, digits: number, scale = 1) =>
-    `${(i.low95 * scale).toFixed(digits)} to ${(i.high95 * scale).toFixed(digits)}`;
-  const truth = (value: number | undefined, digits: number, scale = 1) =>
-    value === undefined ? "" : `, true ${(value * scale).toFixed(digits)}`;
   return (
     <div className="min-w-0 space-y-6">
       {data.warnings.map((warning) => (
@@ -145,7 +146,7 @@ function Result({ data }: { data: BlackBoxResult }) {
 export function BlackBoxPanel() {
   const file = useRef<HTMLInputElement>(null);
   const [mass, setMass] = useState(55);
-  const [gas, setGas] = useState(0);
+  const [gas, setGas] = useState(8);
   const [limit, setLimit] = useState(200);
   const [burn, setBurn] = useState(450);
   const [runTime, setRunTime] = useState(0);

@@ -386,8 +386,8 @@ def wheels(values: Values) -> Report:
             )
         ],
         notes=[
-            f"Contact widths are held at {FRONT_WIDTH_M * 1000:.1f} and {REAR_WIDTH_M * 1000:.1f} mm "
-            "(rules need 13 and 17).",
+            f"Contact widths are held at {FRONT_WIDTH_M * 1000:.1f} and "
+            f"{REAR_WIDTH_M * 1000:.1f} mm (rules need 13 and 17).",
             "Start values match Garuda's CAD wheels in nylon, about 8 g for four. Weigh yours.",
             "Mass saved below the 50 g minimum gives nothing, because officials add ballast.",
             "Stiffness, roundness and bearing fit are not checked.",

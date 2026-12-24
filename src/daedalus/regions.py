@@ -93,11 +93,19 @@ def find_chamber(body: trimesh.Trimesh) -> Chamber:
     corner = np.asarray(body.triangles) - [0, 0, z]
     radius = np.hypot(corner[:, :, 1], corner[:, :, 2])
     on_wall = np.all((radius > CHAMBER_RADIUS_M[0]) & (radius < CHAMBER_RADIUS_M[1]), axis=1)
-    inward = np.sum((centre - [0, 0, z]) * normal * [0, 1, 1], axis=1) < 0
-    bore = side & inward & on_wall
-    if np.count_nonzero(bore) < 20:
+    middle = (centre - [0, 0, z]) * [0, 1, 1]
+    middle /= np.maximum(np.linalg.norm(middle, axis=1), 1e-9)[:, None]
+    bore = np.flatnonzero(side & on_wall & (np.sum(middle * normal, axis=1) < -0.99))
+    if len(bore) < 20:
         raise ValueError("no cartridge chamber found in the main body")
-    return Chamber(z, float(radius[bore].max()), float(corner[bore][:, :, 0].min()))
+    # Follow the wall forward from the rear opening; other small arcs may share its radius.
+    span = corner[bore][:, :, 0]
+    start = float(span.max())
+    for i in np.argsort(-span.max(axis=1)):
+        if span[i].max() < start - 1e-3:
+            break
+        start = min(start, float(span[i].min()))
+    return Chamber(z, float(np.median(radius[bore])), start)
 
 
 def _samples(mesh: trimesh.Trimesh) -> FloatArray:

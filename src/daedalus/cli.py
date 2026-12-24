@@ -6,9 +6,18 @@ import argparse
 import json
 import shutil
 import sys
+from collections.abc import Callable
 from dataclasses import asdict
 from importlib import import_module
 from pathlib import Path
+
+# Areas with their own argument parser, imported only when used.
+SUBCOMMANDS = {
+    "adjoint": "daedalus.adjoint",
+    "factory": "daedalus.factory",
+    "grid": "daedalus.gridstudy",
+    "jobs": "daedalus.jobs",
+}
 
 
 def _variant_overrides(a: argparse.Namespace) -> dict[str, object]:
@@ -25,24 +34,18 @@ def _variant_overrides(a: argparse.Namespace) -> dict[str, object]:
     return out
 
 
-# These areas parse their own arguments; each module loads only when asked for.
-DELEGATED = {
-    "grid": "daedalus.gridstudy",
-    "adjoint": "daedalus.adjoint",
-    "jobs": "daedalus.jobs",
-}
-
-
 def main(argv: list[str] | None = None) -> int:
     args = argv if argv is not None else sys.argv[1:]
-    if args and args[0] in DELEGATED:
-        return int(import_module(DELEGATED[args[0]]).main(args[1:]))
+    if args and args[0] in SUBCOMMANDS:
+        run: Callable[[list[str]], int] = import_module(SUBCOMMANDS[args[0]]).main
+        return run(args[1:])
     from daedalus import cfd
 
     p = argparse.ArgumentParser(prog="daedalus")
     sub = p.add_subparsers(dest="area", required=True)
     sub.add_parser("grid", help="queue a mesh/speed study or report its results")
     sub.add_parser("adjoint", help="points map: adjoint solve, patch re-solves and verdict")
+    sub.add_parser("factory", help="reshape a car in batches: plan, build, report, install")
     sub.add_parser("jobs", help="durable job submission, worker and listing")
 
     g = sub.add_parser("geometry").add_subparsers(dest="cmd", required=True)

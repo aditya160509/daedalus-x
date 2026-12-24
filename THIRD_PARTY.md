@@ -79,3 +79,6 @@ Geist Sans and Geist Mono via next/font.
 | Data | Source | Licence | Where |
 |---|---|---|---|
 | PiSim: 7 cars, 55 runs (Ermis Tatsis, 2026) | https://doi.org/10.5281/zenodo.24063810 | CC BY 4.0 | `benchmarks/pisim` (unchanged copies of three CSV files) |
+
+## OpenFOAM adjoint tutorials (GPL-3.0-or-later)
+The adjoint dictionaries written by `src/daedalus/adjoint.py` follow the structure and starting values of OpenFOAM v2606's `sensitivityMaps/motorBike` and `shapeOptimisation/*/kOmegaSST` tutorials. Copyright (C) OpenCFD Ltd and PCOpt/NTUA. The solver itself is installed separately, not copied.

@@ -70,6 +70,34 @@ def test_heavy_vibration_admits_the_drag_number_is_useless() -> None:
     assert result["vibration_needed_g"] < result["vibration_g"]  # type: ignore[operator]
 
 
+def test_gas_that_leaves_with_the_thrust_is_corrected_for() -> None:
+    """A run made without `dynamics`: losing 8 g raises acceleration, which is not extra thrust."""
+    step, gas, cda = 1e-4, 0.008, 0.0016
+    t = np.arange(0, 1.2, step)
+    thrust = np.where(t < 0.4, 22 * np.minimum(t / 0.015, 1) * np.exp(-t / 0.055), 0.0)
+    impulse = float(np.trapezoid(thrust, t))
+    mass = 0.063 - gas * np.cumsum(thrust) * step / impulse
+    accel, v = np.zeros(len(t)), 0.0
+    for i in range(len(t)):
+        accel[i] = max(thrust[i] - 0.602 * cda * v * v - 0.012, 0 if v <= 0 else -99) / mass[i]
+        v += accel[i] * step
+    clock = np.arange(0, 1.4, 1e-3)
+    noise = 0.2 * np.random.default_rng(1).standard_normal(len(clock))
+    made = np.interp(clock - 0.3, t, accel / 9.80665, left=0.0) + np.where(clock > 0.3, noise, 0)
+    recorded = blackbox.recording(clock, made)
+    told, untold = (
+        blackbox.separate(
+            recorded, blackbox.Setup(0.063, 200, gas_kg=g, track_length_m=50), synthetic=False
+        )
+        for g in (gas, 0.0)
+    )
+    assert told["thrust_impulse_n_s"]["value"] == pytest.approx(impulse, rel=0.02)
+    assert told["cda_m2"]["low95"] < cda < told["cda_m2"]["high95"]
+    assert untold["cda_m2"]["value"] > 1.05 * cda
+    assert blackbox.NO_GAS_WARNING in untold["warnings"]
+    assert blackbox.NO_GAS_WARNING not in told["warnings"]
+
+
 def test_csv_units_and_faults() -> None:
     recording, _ = blackbox.simulated_run(CAR, vibration_g=0.1, sensor_range_g=200)
     rows = zip(recording.t_s * 1000, recording.accel_g * 9.80665, strict=True)
