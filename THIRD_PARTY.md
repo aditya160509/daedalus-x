@@ -72,3 +72,6 @@ UI primitives in `apps/cockpit/src/components/ui` (button, badge, input, menu, s
 
 ## Vercel Geist fonts (OFL-1.1)
 Geist Sans and Geist Mono via next/font.
+
+## OpenFOAM adjoint tutorials (GPL-3.0-or-later)
+The adjoint dictionaries written by `src/daedalus/adjoint.py` follow the structure and starting values of OpenFOAM v2606's `sensitivityMaps/motorBike` and `shapeOptimisation/*/kOmegaSST` tutorials. Copyright (C) OpenCFD Ltd and PCOpt/NTUA. The solver itself is installed separately, not copied.

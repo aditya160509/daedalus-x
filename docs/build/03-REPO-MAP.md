@@ -14,6 +14,12 @@ daedalus-x/
 │   ├── cfd.py                 OpenFOAM half-car case writer, runner, evaluator (acceptance gates)
 │   ├── jobs.py                durable SQLite job queue + subprocess worker (T02)
 │   ├── gridstudy.py           grid/speed study planning and GCI (T03)
+│   ├── adjoint.py             adjoint drag sensitivity of a solved case, and patch re-solves (item 173)
+│   ├── pointsmap.py           sensitivity -> race points per 0.1 mm, map file format, go-or-stop verdict
+│   ├── regions.py             official parts, chamber, cutter reach and rule limits on a car's surface
+│   ├── blackbox.py            one accelerometer run -> thrust, drag, friction with intervals (item 174)
+│   ├── reshape.py             smooth deformation of Garuda's surfaces with legality checks (item 175)
+│   ├── factory.py             batch plan, build, morning report and install (item 175)
 │   ├── viz/                   field export package: Cp, streamlines, Q, oil flow, separation, drag build-up
 │   ├── cli.py                 `daedalus geometry import`, `daedalus cfd run|viz`
 │   └── api/
