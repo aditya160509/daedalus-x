@@ -7,9 +7,7 @@ import {
   length,
   max,
   mix,
-  normalView,
   pass,
-  positionView,
   saturation,
   screenUV,
   smoothstep,
@@ -21,7 +19,6 @@ import {
   modelViewMatrix,
   cameraProjectionMatrix,
   fract,
-  dot,
   normalize,
 } from "three/tsl";
 import { bloom } from "three/examples/jsm/tsl/display/BloomNode.js";
@@ -192,34 +189,6 @@ function skinCp(hit: THREE.Intersection): number | null {
   );
 }
 
-function vortexMesh(input: TunnelInput): THREE.Mesh | null {
-  const layer = input.viz.layers.vortices;
-  if (!layer) return null;
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute(
-    "position",
-    new THREE.BufferAttribute(readF32(input.bin, layer.positions), 3),
-  );
-  geometry.setAttribute("speed", new THREE.BufferAttribute(readF32(input.bin, layer.scalar), 1));
-  geometry.setIndex(new THREE.BufferAttribute(readU32(input.bin, layer.indices), 1));
-  geometry.computeVertexNormals();
-  const material = new THREE.MeshStandardNodeMaterial({
-    transparent: true,
-    depthWrite: false,
-    side: THREE.DoubleSide,
-    roughness: 0.25,
-  });
-  const facing = abs(dot(normalize(normalView), normalize(positionView.negate())));
-  const rim = float(1).sub(facing).pow(1.6);
-  const tint = speedColor(attribute<"float">("speed", "float"));
-  material.colorNode = tint.mul(0.5);
-  material.emissiveNode = tint.mul(rim.mul(0.9).add(0.06));
-  material.opacityNode = rim.mul(0.75).add(0.1);
-  const mesh = new THREE.Mesh(geometry, material);
-  mesh.renderOrder = 6;
-  return mesh;
-}
-
 /** Camera-facing ribbons along the solved streamlines, with light running at the local air speed. */
 function ribbonMaterial(clock: ReturnType<typeof uniform<"float", number>>) {
   const material = new THREE.MeshBasicNodeMaterial({
@@ -309,8 +278,6 @@ export async function createTunnel(canvas: HTMLCanvasElement, input: TunnelInput
     if (cad) model.add(cad.object);
   }
   if (!cad) showSolved();
-  const vortices = vortexMesh(input);
-  if (vortices) model.add(vortices);
   const oil = flowVisPaint(input.viz, input.bin);
   if (oil) model.add(oil);
   const smoke = smokeSystem(field, 60_000, END_X);
@@ -392,6 +359,7 @@ export async function createTunnel(canvas: HTMLCanvasElement, input: TunnelInput
 
   let settings: TunnelSettings | null = null;
   let cloudGoal = 0;
+  let spinGoal = 0;
   const axisIndex = { x: 0, y: 1, z: 2 };
   let rakeKey = "";
   let previous: FlowField | null = null;
@@ -415,7 +383,7 @@ export async function createTunnel(canvas: HTMLCanvasElement, input: TunnelInput
     smoke.uniforms.bySpeed.value = next.smokeBySpeed ? 1 : 0;
     ribbons.visible = next.streamlines;
     plane.mesh.visible = next.plane;
-    if (vortices) vortices.visible = next.vortices;
+    spinGoal = next.vortices ? 1 : 0;
     const rakeChanged = `${next.rake}|${next.rakeY}|${next.rakeZ}`;
     if (rakeChanged === rakeKey) return;
     rakeKey = rakeChanged;
@@ -455,7 +423,9 @@ export async function createTunnel(canvas: HTMLCanvasElement, input: TunnelInput
       if (settings.smoke && metres > 0) smoke.advance(renderer, metres);
       const fading =
         Math.abs((settings.pressure ? 1 : 0) - pressure.value) > 0.002 ||
-        Math.abs(cloudGoal - cloud.amount.value) > 0.002;
+        Math.abs(cloudGoal - cloud.amount.value) > 0.002 ||
+        Math.abs(spinGoal - cloud.spin.value) > 0.002;
+      cloud.spin.value += (spinGoal - cloud.spin.value) * Math.min(1, dt * 4);
       cloud.amount.value += (cloudGoal - cloud.amount.value) * Math.min(1, dt * 4);
       // Air that nothing shows does not need drawing again and again.
       const flowing = metres > 0 && (settings.smoke || settings.streamlines || !settings.lab);

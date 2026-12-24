@@ -103,6 +103,7 @@ const SPEED_STOPS = Array.from(
 );
 // Same colours as scene/tunnel/colors.ts, which is loaded only with the 3D engine.
 const PRESSURE_STOPS = ["#5cc4ff", "#1f5fd0", "#3c3f45", "#c23b22", "#ffc04a"];
+const SPIN_STOPS = ["#38c0ff", "#30343a", "#ff5fa8"];
 const LOSS_STOPS = ["#14061f", "#5b1a86", "#c2316b", "#ff7a2f", "#ffe9a8"];
 
 const NONE: readonly string[] = [];
@@ -273,6 +274,7 @@ export function FlowTunnel3D({
     if (state.ready) tunnel.current?.against(other && against.data ? against.data : null);
   }, [other, against.data, state.ready]);
 
+  const comparing = other !== "" && against.data !== undefined;
   const readable = settings.pressure || settings.plane;
   const look = (event: React.PointerEvent) => {
     cancelAnimationFrame(looking.current);
@@ -308,8 +310,7 @@ export function FlowTunnel3D({
   const slow = (settings.slowdown * speed) / 0.2146;
   const coloursSpeed =
     settings.streamlines ||
-    settings.vortices ||
-    (settings.plane && settings.planeField === "speed" && !other) ||
+    (settings.plane && settings.planeField === "speed" && !comparing) ||
     (settings.smoke && settings.smokeBySpeed);
 
   return (
@@ -473,7 +474,17 @@ export function FlowTunnel3D({
               high={`${(1.4 * speed).toFixed(0)} m/s`}
             />
           )}
-          {other && settings.plane && (
+          {settings.vortices && (
+            <Legend
+              stops={SPIN_STOPS}
+              label="Spin, seen from ahead"
+              low="one way"
+              high="the other"
+            />
+          )}
+          {other && against.isPending && <Note>Loading {other}…</Note>}
+          {other && against.isError && <Note>Could not load {other}</Note>}
+          {comparing && settings.plane && (
             <Legend
               stops={PRESSURE_STOPS}
               label={`Change in ${settings.planeField}`}
@@ -481,10 +492,10 @@ export function FlowTunnel3D({
               high="+0.25"
             />
           )}
-          {settings.plane && settings.planeField === "energy" && !other && (
+          {settings.plane && settings.planeField === "energy" && !comparing && (
             <Legend stops={LOSS_STOPS} label="Energy lost" low="0%" high="100%" />
           )}
-          {settings.plane && settings.planeField === "swirl" && !other && (
+          {settings.plane && settings.planeField === "swirl" && !comparing && (
             <Legend
               stops={LOSS_STOPS}
               label="Sideways speed"
@@ -676,6 +687,14 @@ function Field({
         onValueChange={(next: number[]) => next[0] !== undefined && onChange(next[0])}
       />
     </div>
+  );
+}
+
+function Note({ children }: { children: React.ReactNode }) {
+  return (
+    <p role="status" className="rounded-lg bg-popover/85 px-3 py-1.5 text-xs text-text-2">
+      {children}
+    </p>
   );
 }
 

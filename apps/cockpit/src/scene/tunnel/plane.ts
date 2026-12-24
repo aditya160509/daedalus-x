@@ -98,7 +98,7 @@ export function scanPlane(field: FlowField) {
     transparent: true,
     depthWrite: false,
     side: THREE.DoubleSide,
-    premultipliedAlpha: true,
+    // The colour below is already multiplied by its cover, so a laser can add light without any.
     blending: THREE.CustomBlending,
     blendSrc: THREE.OneFactor,
     blendDst: THREE.OneMinusSrcAlphaFactor,
