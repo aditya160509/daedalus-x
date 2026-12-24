@@ -17,6 +17,7 @@ from daedalus.api import (
     paired,
     race,
 )
+from daedalus.lab import judges
 
 
 def create_app() -> FastAPI:
@@ -36,6 +37,10 @@ def create_app() -> FastAPI:
     @app.get("/v1/health")
     def health() -> dict[str, str]:
         return {"status": "ok"}
+
+    @app.get("/v1/status")
+    def status() -> dict[str, dict[str, object]]:
+        return judges.status()
 
     return app
 

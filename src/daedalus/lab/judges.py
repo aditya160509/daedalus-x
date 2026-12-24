@@ -59,6 +59,32 @@ def what_went_wrong(values: Values) -> Report:
     )
 
 
+def status() -> dict[str, dict[str, object]]:
+    """Item 110: legal, accepted CFD and calibrated, each with the reason."""
+    accepted = sum(r.get("acceptance") == "accepted" for r in cfd_runs())
+    with EvidenceStore(data_root()) as store:
+        studies = sum(1 for _ in store.records(c.CalibrationStudy))
+    failing, manual, total = legality()
+    return {
+        "legal": {
+            "ok": total > 0 and not failing and manual == 0,
+            "detail": f"{len(failing)} failing in CAD, {manual} of {total} need a manual check",
+        },
+        "cfd": {"ok": accepted > 0, "detail": f"{accepted} accepted CFD runs"},
+        "calibrated": {"ok": studies > 0, "detail": f"{studies} saved calibrations"},
+    }
+
+
+def legality() -> tuple[list[str], int, int]:
+    """Rules failing in CAD, rules needing a person, and all rules, for the team car."""
+    car = data_root() / "designs" / DEFAULT_CAR
+    if not (car / "geometry.json").is_file():
+        return [], 0, 0
+    checks = forge.check_design(car, forge.RULEBOOK)
+    failing = [ch.rule_id for ch in checks if ch.state == "fail_cad"]
+    return failing, sum(ch.state == "manual_review" for ch in checks), len(checks)
+
+
 def challenge(_: Values) -> Report:
     """Fixed questions, each answered or left open by the evidence on disk. No model is used."""
     runs = cfd_runs()
@@ -69,14 +95,7 @@ def challenge(_: Values) -> Report:
         studies = sum(1 for _ in store.records(c.CalibrationStudy))
         league = predictions.league(store)
         measured = sum(o.provenance == c.Provenance.MEASURED for o in store.records(c.Observation))
-    car = data_root() / "designs" / DEFAULT_CAR
-    failing: list[str] = []
-    manual = total = 0
-    if (car / "geometry.json").is_file():
-        checks = forge.check_design(car, forge.RULEBOOK)
-        total = len(checks)
-        failing = [ch.rule_id for ch in checks if ch.state == "fail_cad"]
-        manual = sum(ch.state == "manual_review" for ch in checks)
+    failing, manual, total = legality()
 
     points = [
         (

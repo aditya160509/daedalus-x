@@ -114,6 +114,11 @@ def pareto_front() -> dict[str, object]:
     names = [v.name for v in oracle.VARIABLES]
     p50, p90 = robust_times(front["cda_m2"], front["cda_sd_m2"])
     best = int(np.nanargmin(p90))
+    chord = [v.name for v in oracle.VARIABLES].index("rear_wing_chord")
+    chords = oracle.to_physical(front["unit"])[:, chord]
+    # How far inside the 15 to 25 mm rear-wing chord rule each design sits.
+    margin = np.minimum(chords - 15.0, 25.0 - chords)
+    mass = pointsplan.candidate_mass(front["unit"], FOAM_DENSITY) * 1000
     return {
         "objectives": ["cda_m2", "cda_sd_m2"],
         "points": [
@@ -123,9 +128,18 @@ def pareto_front() -> dict[str, object]:
                 "cda_sd_m2": float(s),
                 "race_p50_s": float(a),
                 "race_p90_s": float(b),
+                "mass_g": float(g),
+                "rule_margin_mm": float(r),
             }
-            for u, m, s, a, b in zip(
-                front["unit"], front["cda_m2"], front["cda_sd_m2"], p50, p90, strict=True
+            for u, m, s, a, b, g, r in zip(
+                front["unit"],
+                front["cda_m2"],
+                front["cda_sd_m2"],
+                p50,
+                p90,
+                mass,
+                margin,
+                strict=True,
             )
         ],
         "robust_index": best,
@@ -135,6 +149,7 @@ def pareto_front() -> dict[str, object]:
 
 
 ROBUST_N = 400
+FOAM_DENSITY = 163.0  # kg/m3, a typical model-block figure: assumed until the block is weighed
 POINTS_FIELDS = 4  # sampled rival fields, so one lucky draw does not set the picks
 
 

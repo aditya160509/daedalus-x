@@ -28,6 +28,7 @@ import { getHealth } from "@/lib/api/client";
 import { createPersistedStore } from "@/lib/persistedStore";
 import { useMediaQuery } from "@/lib/useMediaQuery";
 import { cn } from "@/lib/utils";
+import { StatusBadge } from "./StatusBadge";
 
 interface Workspace {
   href: string;
@@ -187,6 +188,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               active={pathname.startsWith("/settings")}
               collapsed={collapsed}
             />
+            <StatusBadge collapsed={collapsed} />
             <ApiStatus compact={collapsed} />
           </div>
         </aside>

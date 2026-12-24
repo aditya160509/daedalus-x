@@ -42,3 +42,11 @@ def test_shape_sliders_refuse_an_illegal_chord(
     report = client.post("/v1/lab/shape", json={"inputs": {"rear_wing_chord": 28}}).json()
     assert report["build_unit"] is None
     assert report["provenance"] == "synthetic"
+
+
+def test_status_is_all_no_on_an_empty_project(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("DAEDALUS_DATA", str(tmp_path))
+    status = TestClient(app).get("/v1/status").json()
+    assert not any(part["ok"] for part in status.values())
