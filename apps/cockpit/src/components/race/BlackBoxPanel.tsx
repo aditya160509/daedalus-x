@@ -78,11 +78,12 @@ function ForcesChart({ data }: { data: BlackBoxResult }) {
   );
 }
 
+const range = (i: Interval, digits: number, scale = 1) =>
+  `${(i.low95 * scale).toFixed(digits)} to ${(i.high95 * scale).toFixed(digits)}`;
+const truth = (value: number | undefined, digits: number, scale = 1) =>
+  value === undefined ? "" : `, true ${(value * scale).toFixed(digits)}`;
+
 function Result({ data }: { data: BlackBoxResult }) {
-  const range = (i: Interval, digits: number, scale = 1) =>
-    `${(i.low95 * scale).toFixed(digits)} to ${(i.high95 * scale).toFixed(digits)}`;
-  const truth = (value: number | undefined, digits: number, scale = 1) =>
-    value === undefined ? "" : `, true ${(value * scale).toFixed(digits)}`;
   return (
     <div className="min-w-0 space-y-6">
       {data.warnings.map((warning) => (
