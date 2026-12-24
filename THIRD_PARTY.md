@@ -72,3 +72,10 @@ UI primitives in `apps/cockpit/src/components/ui` (button, badge, input, menu, s
 
 ## Vercel Geist fonts (OFL-1.1)
 Geist Sans and Geist Mono via next/font.
+
+
+## Public data
+
+| Data | Source | Licence | Where |
+|---|---|---|---|
+| PiSim: 7 cars, 55 runs (Ermis Tatsis, 2026) | https://doi.org/10.5281/zenodo.24063810 | CC BY 4.0 | `benchmarks/pisim` (unchanged copies of three CSV files) |

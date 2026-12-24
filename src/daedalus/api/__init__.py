@@ -12,6 +12,7 @@ from daedalus.api import (
     evidence,
     forge,
     jobs,
+    lab,
     oracle,
     paired,
     race,
@@ -30,6 +31,7 @@ def create_app() -> FastAPI:
     app.include_router(evidence.router)
     app.include_router(analysis.router)
     app.include_router(paired.router)
+    app.include_router(lab.router)
 
     @app.get("/v1/health")
     def health() -> dict[str, str]:

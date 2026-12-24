@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import {
   Cube as Box,
+  Flask,
   Files as FileStack,
   Gauge,
   GearSix as Settings,
@@ -40,6 +41,7 @@ const ALL: Workspace[] = [
   { href: "/design", label: "Design Studio", icon: Box },
   { href: "/race", label: "Race", icon: Gauge },
   { href: "/race/day", label: "Race day", icon: Timer },
+  { href: "/lab", label: "Test Lab", icon: Flask },
 ];
 
 /** Remembered sidebar state; storage can be blocked, so reads and writes never throw. */
