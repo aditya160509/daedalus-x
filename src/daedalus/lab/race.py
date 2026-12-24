@@ -386,8 +386,9 @@ def wheels(values: Values) -> Report:
             )
         ],
         notes=[
-            f"Contact widths are held at {FRONT_WIDTH_M * 1000} and {REAR_WIDTH_M * 1000} mm "
+            f"Contact widths are held at {FRONT_WIDTH_M * 1000:.1f} and {REAR_WIDTH_M * 1000:.1f} mm "
             "(rules need 13 and 17).",
+            "Start values match Garuda's CAD wheels in nylon, about 8 g for four. Weigh yours.",
             "Mass saved below the 50 g minimum gives nothing, because officials add ballast.",
             "Stiffness, roundness and bearing fit are not checked.",
         ],
@@ -626,9 +627,9 @@ TOOLS = (
         car_advisor,
         (
             RUNS_CSV,
-            Field("a_s", "Car A mean (if under 3 runs)", default=1.15, unit="s", min=0.5, max=5),
+            Field("a_s", "Car A mean (if under 3 runs)", default=0.995, unit="s", min=0.5, max=5),
             Field("a_sd_ms", "Car A spread", default=25, unit="ms", min=1, max=500),
-            Field("b_s", "Car B mean (if under 3 runs)", default=1.16, unit="s", min=0.5, max=5),
+            Field("b_s", "Car B mean (if under 3 runs)", default=1.005, unit="s", min=0.5, max=5),
             Field("b_sd_ms", "Car B spread", default=15, unit="ms", min=1, max=500),
             Field(
                 "reactions",
@@ -672,8 +673,8 @@ TOOLS = (
             Field(
                 "now_diameter_mm", "Wheel now: diameter", default=28.3, unit="mm", min=28, max=32
             ),
-            Field("now_rim_mm", "Wheel now: rim", default=1.5, unit="mm", min=0.2, max=6),
-            Field("now_web_mm", "Wheel now: web", default=1.2, unit="mm", min=0.2, max=17),
+            Field("now_rim_mm", "Wheel now: rim", default=1.0, unit="mm", min=0.2, max=6),
+            Field("now_web_mm", "Wheel now: web", default=0.9, unit="mm", min=0.2, max=17),
             *CAR_FIELDS,
         ),
     ),

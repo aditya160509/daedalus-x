@@ -77,7 +77,7 @@ const path = (design: string) => `/v1/pointsmap/${encodeURIComponent(design)}`;
 
 export const getPointsMap = (design: string) => request(path(design), PointsMapMeta);
 
-/** Views over the binary; `points` is signed, positive where pulling the surface out gains. */
+/** @public For the 3D view. Views over the binary; `points` is signed, positive where pulling the surface out gains. */
 export async function getPointsMapMesh(meta: PointsMapMeta) {
   const res = await fetch(`/api${path(meta.design)}/bin`);
   if (!res.ok) throw new ApiError(`Points map not readable (${res.status})`, res.status);
