@@ -22,6 +22,8 @@ import numpy as np
 import pyvista as pv
 import vtk
 
+from daedalus import fieldcache
+
 from . import CAR_GROUPS, _reader
 from .surface import separation_flags
 
@@ -38,8 +40,6 @@ LAYERS: dict[str, str] = {
     "wall": "vtp",
     "separation": "vtp",
 }
-EXPORT_VERSION = 6
-VELOCITY_VERSION = 7  # half floats on the fixed-spacing tunnel box
 TUNNEL_SPACING_M = 0.004
 GRID_MAX = 64
 SURFACE_TARGET_CELLS = 120_000
@@ -249,7 +249,7 @@ def _velocity_texture(
     texture = np.column_stack([ux, uy, uz, valid.astype(np.float32)]).astype("<f2")
     speed = np.linalg.norm(np.column_stack([ux, uy, uz]), axis=1)[valid]
     meta: dict[str, object] = {
-        "version": VELOCITY_VERSION,
+        "version": fieldcache.VELOCITY_VERSION,
         "format": "float16-le",
         "components": list(VELOCITY_COMPONENTS),
         "order": "x fastest, then y, then z; one RGBA texel per grid point",
@@ -275,17 +275,9 @@ def export_velocity(case: Path, cache_dir: Path | None = None) -> tuple[Path, Pa
     path = out_dir / "velocity.bin"
     meta_path = out_dir / "velocity.json"
     stamp = out_dir / "velocity.stamp.json"
-    latest = _latest_time(case)
-    if latest is None:
-        raise FileNotFoundError(f"{case} has no solved time directory")
-    key = {"version": VELOCITY_VERSION, "time": latest.name, "mtime": latest.stat().st_mtime}
-    if (
-        path.exists()
-        and meta_path.exists()
-        and stamp.exists()
-        and json.loads(stamp.read_text()) == key
-    ):
-        return path, meta_path
+    if saved := fieldcache.velocity(case, out_dir):
+        return saved
+    key = fieldcache.solved_key(case, fieldcache.VELOCITY_VERSION)
 
     manifest = json.loads((case / "daedalus_manifest.json").read_text())
     u_inf = float(manifest["reference"]["U_m_s"])
@@ -298,23 +290,10 @@ def export_velocity(case: Path, cache_dir: Path | None = None) -> tuple[Path, Pa
     texture, meta = _velocity_texture(internal, manifest["car"], u_inf)
     out_dir.mkdir(parents=True, exist_ok=True)
     path.write_bytes(texture.tobytes(order="C"))
-    meta = {**meta, "bytes": path.stat().st_size, "time": latest.name, "source": case.name}
+    meta = {**meta, "bytes": path.stat().st_size, "time": key["time"], "source": case.name}
     meta_path.write_text(json.dumps(meta, indent=1))
     stamp.write_text(json.dumps(key))
     return path, meta_path
-
-
-def _latest_time(case: Path) -> Path | None:
-    times = [d for d in case.iterdir() if d.is_dir() and _is_float(d.name) and float(d.name) > 0]
-    return max(times, key=lambda d: float(d.name)) if times else None
-
-
-def _is_float(s: str) -> bool:
-    try:
-        float(s)
-    except ValueError:
-        return False
-    return True
 
 
 def export_layer(case: Path, layer: str, cache_dir: Path | None = None) -> Path:
@@ -325,12 +304,9 @@ def export_layer(case: Path, layer: str, cache_dir: Path | None = None) -> Path:
     out_dir = cache_dir or case / "viz" / "vtk"
     path = out_dir / f"{layer}.{LAYERS[layer]}"
     stamp = out_dir / "stamp.json"
-    latest = _latest_time(case)
-    if latest is None:
-        raise FileNotFoundError(f"{case} has no solved time directory")
-    key = {"version": EXPORT_VERSION, "time": latest.name, "mtime": latest.stat().st_mtime}
-    if path.exists() and stamp.exists() and json.loads(stamp.read_text()) == key:
-        return path
+    if saved := fieldcache.layer(case, path.name, out_dir):
+        return saved
+    key = fieldcache.solved_key(case, fieldcache.LAYER_VERSION)
 
     manifest = json.loads((case / "daedalus_manifest.json").read_text())
     u_inf = float(manifest["reference"]["U_m_s"])
@@ -366,6 +342,25 @@ def export_layer(case: Path, layer: str, cache_dir: Path | None = None) -> Path:
     _write(data, path)
     stamp.write_text(json.dumps(key))
     return path
+
+
+def export_file(case: Path, filename: str) -> Path:
+    """`export_layer` by the file name a browser asks for."""
+    layer, _, extension = filename.partition(".")
+    if LAYERS.get(layer) != extension:
+        raise FileNotFoundError(f"unknown layer {filename!r}")
+    return export_layer(case, layer)
+
+
+def probe_run(
+    case: Path, start_m: list[float], end_m: list[float]
+) -> list[tuple[float, float | None]]:
+    """`probe_cp` on a finished run."""
+    manifest = json.loads((case / "daedalus_manifest.json").read_text())
+    internal = _reader(case, [])["internalMesh"]
+    if not isinstance(internal, pv.DataSet):
+        raise ValueError("run does not contain a solved internal mesh")
+    return probe_cp(internal, start_m, end_m, float(manifest["reference"]["U_m_s"]))
 
 
 def probe_cp(

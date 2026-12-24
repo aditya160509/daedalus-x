@@ -93,8 +93,11 @@ def test_compare_endpoints_export_and_reject_unsafe_id(tmp_path, monkeypatch):
     from fastapi import FastAPI
     from fastapi.testclient import TestClient
 
+    from daedalus import offload
     from daedalus.api import engineering
 
+    # The fake reader below lives in this process, so the work has to stay here too.
+    monkeypatch.setattr(offload, "call", lambda target, *args: offload._run(target, args, {}))
     root = tmp_path / "data"
     (root / "runs").mkdir(parents=True)
     a, _ = case(root / "runs", "a", 2), case(root / "runs", "b", 4)

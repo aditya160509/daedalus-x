@@ -83,6 +83,7 @@ export interface Tunnel {
 
 const END_X = 1.25;
 const RAKE_X = -0.19;
+const SMOKE_LAYER = 1;
 
 function rakeNozzles(shape: RakeShape, y: number, z: number): Point[] {
   const points: Point[] = [];
@@ -262,8 +263,12 @@ export async function createTunnel(canvas: HTMLCanvasElement, input: TunnelInput
   if (!cad) showSolved();
   const vortices = vortexMesh(input);
   if (vortices) model.add(vortices);
-  const smoke = smokeSystem(field, stage.backend === "WebGPU" ? 160_000 : 60_000, END_X);
+  const smoke = smokeSystem(field, 60_000, END_X);
   model.add(smoke.object);
+  // The floor blurs its mirror image, so drawing every puff twice bought almost nothing.
+  room.reflect(camera);
+  smoke.object.layers.set(SMOKE_LAYER);
+  camera.layers.enable(SMOKE_LAYER);
 
   // The rake itself: a slim aerofoil strut that follows the nozzles.
   const strut = new THREE.Mesh(
@@ -401,6 +406,7 @@ export async function createTunnel(canvas: HTMLCanvasElement, input: TunnelInput
       return metres > 0 || fading || (settings.laser && settings.laserAt < 0);
     },
     () => pipeline.render(),
+    30,
   );
 
   return {

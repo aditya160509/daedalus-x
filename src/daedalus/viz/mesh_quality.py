@@ -1,11 +1,12 @@
 """Read bounded visual summaries of the wall and mesh fields written by OpenFOAM."""
 
+import json
 from pathlib import Path
 
 import numpy as np
 import pyvista as pv
 
-from . import _reader
+from . import CAR_GROUPS, _reader
 
 SKEW_LIMIT = 4.0
 NON_ORTHO_LIMIT_DEG = 65.0
@@ -67,3 +68,9 @@ def mesh_summary(mesh: pv.MultiBlock) -> dict[str, object]:
 
 def read_mesh_summary(case: Path, groups: list[str]) -> dict[str, object]:
     return mesh_summary(_reader(case, groups, cell_fields=("yPlus", "skewness", "nonOrthoAngle")))
+
+
+def run_summary(case: Path) -> dict[str, object]:
+    """Mesh quality of a run's own car surfaces."""
+    manifest = json.loads((case / "daedalus_manifest.json").read_text())
+    return read_mesh_summary(case, [g for g in manifest["car"]["groups"] if g in CAR_GROUPS])

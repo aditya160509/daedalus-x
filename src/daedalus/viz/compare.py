@@ -5,14 +5,17 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import tempfile
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 import pyvista as pv
 
+from daedalus.fieldcache import latest_time
+
 from . import CAR_GROUPS, _reader
-from .vtkexport import _latest_time, _surface
+from .vtkexport import _surface, _write
 
 FRAME_TEMPLATE = "daedalus-halfcar-v4"  # engineering frame in metres, symmetry y = 0
 
@@ -38,7 +41,7 @@ def _source(case: Path) -> dict[str, Any]:
         source.update(
             hashlib.sha256((case / "constant/triSurface" / f"{group}.stl").read_bytes()).digest()
         )
-    time = _latest_time(case)
+    time = latest_time(case)
     if time is None:
         raise FileNotFoundError(f"{case.name}: no solved field time")
     field_path = time / "p"
@@ -111,6 +114,15 @@ def delta_surface(a: pv.PolyData, b: pv.PolyData) -> tuple[pv.PolyData, float]:
     out.clear_data()
     out.point_data["DeltaCp"] = delta.astype(np.float32)
     return out, float(np.max(np.abs(delta)))
+
+
+def comparison_file(base: Path, other: Path) -> tuple[bytes, dict[str, Any]]:
+    """The compared surface as VTP bytes, with its metadata."""
+    surface, meta = build_comparison(base, other)
+    with tempfile.TemporaryDirectory() as directory:
+        path = Path(directory) / "delta.vtp"
+        _write(surface, path)
+        return path.read_bytes(), meta
 
 
 def build_comparison(base: Path, other: Path) -> tuple[pv.PolyData, dict[str, Any]]:

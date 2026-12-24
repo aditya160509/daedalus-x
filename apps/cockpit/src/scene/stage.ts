@@ -15,7 +15,12 @@ export interface Stage {
    * Calls `frame` up to 60 times a second and `render` only when `frame` says something moved, the
    * camera moved or `redraw` was called. A still picture costs no GPU time.
    */
-  start: (frame: (dt: number, elapsed: number) => boolean, render: () => void) => void;
+  start: (
+    frame: (dt: number, elapsed: number) => boolean,
+    render: () => void,
+    /** Frames a second while nobody moves the camera; 60 unless given. */
+    restRate?: number,
+  ) => void;
   /** Something changed outside the frame callback: draw again. */
   redraw: () => void;
   /** Glide the camera to a pose; any drag or pinch hands control back to the user. */
@@ -23,7 +28,7 @@ export interface Stage {
   dispose: () => void;
 }
 
-const MAX_PIXEL_RATIO = 1.75;
+const MAX_PIXEL_RATIO = 1.25; // with 4x edge smoothing; 1.75 cost twice the GPU time
 const MIN_PIXEL_RATIO = 0.75;
 
 export async function createStage(canvas: HTMLCanvasElement): Promise<Stage> {
@@ -79,6 +84,7 @@ export async function createStage(canvas: HTMLCanvasElement): Promise<Stage> {
   } | null = null;
   controls.addEventListener("start", () => {
     flight = null;
+    handled = true;
   });
 
   let visible = true;
@@ -94,12 +100,15 @@ export async function createStage(canvas: HTMLCanvasElement): Promise<Stage> {
   let draw: (() => void) | null = null;
   let last = 0;
   let elapsed = 0;
+  let restRate = 60;
+  let handled = false; // the camera moved on the last frame, or a drag is under way
   let slowFrames = 0;
   let fastFrames = 0;
 
   function loop(now: number) {
     const raw = (now - last) / 1000;
-    if (raw < 1 / 75) return; // 120 Hz screens: every other frame is plenty and halves the load
+    const rate = handled || flight ? 60 : restRate;
+    if (raw < 0.8 / rate) return; // the screen may refresh faster than we need to draw
     last = now;
     const dt = Math.min(raw, 1 / 24);
     elapsed += dt;
@@ -111,14 +120,15 @@ export async function createStage(canvas: HTMLCanvasElement): Promise<Stage> {
       if (flight.t >= 1) flight = null;
     }
     const cameraMoved = controls.update() || flight !== null;
+    handled = cameraMoved;
     const moved = step?.(dt, elapsed) ?? false;
     // A few extra frames let mirrors and occlusion settle after the last change.
     still = moved || cameraMoved ? 0 : still + 1;
     if (still > 4) return;
     draw?.();
     // Trade resolution for frame rate in steps, slowly enough not to flicker between two levels.
-    if (raw > 1 / 38 && raw < 0.25) slowFrames++;
-    else if (raw < 1 / 55) fastFrames++;
+    if (raw > 1.6 / rate && raw < 0.25) slowFrames++;
+    else if (raw < 1.1 / rate) fastFrames++;
     if (slowFrames > 45 && pixelRatio > MIN_PIXEL_RATIO) {
       pixelRatio = Math.max(MIN_PIXEL_RATIO, pixelRatio * 0.85);
       slowFrames = 0;
@@ -141,8 +151,9 @@ export async function createStage(canvas: HTMLCanvasElement): Promise<Stage> {
     camera,
     controls,
     backend,
-    start(frame, render) {
+    start(frame, render, rest = 60) {
       still = 0;
+      restRate = rest;
       step = frame;
       draw = render;
       sync();

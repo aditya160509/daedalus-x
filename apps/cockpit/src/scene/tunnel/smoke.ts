@@ -17,8 +17,10 @@ import {
   sqrt,
   texture3D,
   uniform,
+  uint,
   uniformArray,
   uv,
+  varying,
   vec3,
   vec4,
 } from "three/tsl";
@@ -82,7 +84,9 @@ export function smokeSystem(field: FlowField, count: number, endX: number): Smok
   });
 
   const reset = Fn(() => {
-    state.element(instanceIndex).assign(vec4(0, 0, -5, hash(instanceIndex).mul(-LIFE_M)));
+    // Golden-ratio steps space the puffs evenly along every filament; random ones leave gaps.
+    const place = float(instanceIndex.mul(uint(2654435769))).div(4294967296);
+    state.element(instanceIndex).assign(vec4(0, 0, -5, place.mul(-LIFE_M)));
   })().compute(count);
 
   const move = Fn(() => {
@@ -123,23 +127,22 @@ export function smokeSystem(field: FlowField, count: number, endX: number): Smok
     depthWrite: false,
     // Ordinary blending: looking along a sheet of smoke must give white, not a glare.
   });
-  const v = velocity(puff.xyz);
-  const speed = length(v.xyz);
+  // A puff has one speed, colour and density, so work them out per puff and not per pixel.
+  const speed = length(velocity(puff.xyz).xyz).toVar();
   // Slow, mixed air spreads out and thins; fast filaments stay tight and bright.
   const spread = clamp(float(1.02).sub(speed), 0, 1).add(puff.w.mul(0.06));
   material.positionNode = puff.xyz;
-  material.scaleNode = mix(float(0.0019), float(0.012), spread);
+  material.scaleNode = mix(float(0.0028), float(0.012), spread);
   const soft = smoothstep(0.5, 0, length(uv().sub(0.5)));
   const lit = mix(vec3(0.72, 0.82, 0.95), vec3(1), smoothstep(0, 0.12, puff.z));
-  material.colorNode = mix(lit, speedColor(speed), bySpeed);
-  material.opacityNode = soft
-    .mul(soft)
-    .mul(mix(float(0.13), float(0.014), spread))
+  material.colorNode = varying(mix(lit, speedColor(speed), bySpeed));
+  const density = mix(float(0.17), float(0.03), spread)
     // Slow air collects puffs, so thin them by its speed or every eddy burns white.
     .mul(clamp(speed.mul(1.3), 0.12, 1))
     .mul(smoothstep(0, 0.02, puff.w))
     .mul(smoothstep(endX, endX - 0.3, puff.x))
     .mul(amount);
+  material.opacityNode = soft.mul(soft).mul(varying(density));
   const sprites = new THREE.Sprite(material);
   sprites.count = count;
   sprites.frustumCulled = false;

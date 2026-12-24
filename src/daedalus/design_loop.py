@@ -12,7 +12,7 @@ from uuid import uuid4
 import numpy as np
 
 from daedalus import contracts as c
-from daedalus import forge, geometry, oracle, parametric
+from daedalus import forge, geometry, offload, oracle, parametric
 from daedalus.store import EvidenceStore, sha256_of
 
 _BUILD_LOCK = Lock()
@@ -28,7 +28,10 @@ def build(
     if not _BUILD_LOCK.acquire(blocking=False):
         raise BuildBusyError("An ORACLE study is already building; retry when it finishes")
     try:
-        return _build(root, baseline, unit, rulebook, project_id)
+        result: dict[str, object] = offload.call(
+            "daedalus.design_loop:_build", root, baseline, unit, rulebook, project_id
+        )
+        return result
     finally:
         _BUILD_LOCK.release()
 

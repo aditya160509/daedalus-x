@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 import subprocess
-import tempfile
 import threading
 from pathlib import Path
 from typing import Any
@@ -13,6 +12,7 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel
 
+from daedalus import fieldcache, offload
 from daedalus.api._shared import downsample, safe_dir
 from daedalus.cfd import OPENFOAM_LAUNCHER, CfdError, read_dat
 from daedalus.paths import data_root
@@ -20,6 +20,7 @@ from daedalus.paths import data_root
 router = APIRouter(prefix="/v1", tags=["engineering"])
 
 MAX_HISTORY_POINTS = 600
+VTK = "daedalus.viz.vtkexport"
 _FIELD_EXPORT_LOCK = threading.Lock()  # native field reads are memory-heavy
 
 
@@ -227,12 +228,10 @@ def run_drag_buildup(run_id: str) -> FileResponse:
 @router.get("/cfd/runs/{run_id}/wake.json")
 def run_wake(run_id: str) -> FileResponse:
     """Momentum-deficit drag and total-pressure loss behind the car (cross-check of forces)."""
-    from daedalus.viz.wake import export_wake
-
     run = safe_dir("runs", run_id)
     try:
         with _FIELD_EXPORT_LOCK:
-            path = export_wake(run)
+            path = offload.call("daedalus.viz.wake:export_wake", run)
     except FileNotFoundError as exc:
         raise HTTPException(404, str(exc)) from exc
     except (ValueError, KeyError, TypeError) as exc:
@@ -240,15 +239,20 @@ def run_wake(run_id: str) -> FileResponse:
     return FileResponse(path, media_type="application/json")
 
 
+def _velocity(run: Path) -> tuple[Path, Path]:
+    saved = fieldcache.velocity(run)
+    if saved is None:
+        saved = offload.call(f"{VTK}:export_velocity", run)
+    return saved
+
+
 @router.get("/cfd/runs/{run_id}/vtk/velocity.json")
 def run_velocity_meta(run_id: str) -> FileResponse:
     """Grid metadata for the GPU particle advection texture."""
-    from daedalus.viz.vtkexport import export_velocity
-
     run = safe_dir("runs", run_id)
     try:
         with _FIELD_EXPORT_LOCK:
-            _, meta_path = export_velocity(run)
+            _, meta_path = _velocity(run)
     except FileNotFoundError as exc:
         raise HTTPException(404, str(exc)) from exc
     except (ValueError, KeyError, TypeError) as exc:
@@ -259,12 +263,10 @@ def run_velocity_meta(run_id: str) -> FileResponse:
 @router.get("/cfd/runs/{run_id}/vtk/velocity.bin")
 def run_velocity_texture(run_id: str) -> FileResponse:
     """RGBA Float32 velocity texture (u/U∞, v/U∞, w/U∞, valid) for the flow particles."""
-    from daedalus.viz.vtkexport import export_velocity
-
     run = safe_dir("runs", run_id)
     try:
         with _FIELD_EXPORT_LOCK:
-            path, _ = export_velocity(run)
+            path, _ = _velocity(run)
     except FileNotFoundError as exc:
         raise HTTPException(404, str(exc)) from exc
     except (ValueError, KeyError, TypeError) as exc:
@@ -279,15 +281,12 @@ def run_velocity_texture(run_id: str) -> FileResponse:
 @router.get("/cfd/runs/{run_id}/vtk/{filename}")
 def run_vtk_layer(run_id: str, filename: str) -> FileResponse:
     """Decimated, zlib-compressed VTK XML layer for the 3D flow viewer (cached under viz/vtk)."""
-    from daedalus.viz.vtkexport import LAYERS, export_layer
-
-    layer, _, ext = filename.partition(".")
-    if LAYERS.get(layer) != ext:
-        raise HTTPException(404, f"unknown layer {filename!r}")
     run = safe_dir("runs", run_id)
     try:
         with _FIELD_EXPORT_LOCK:
-            path = export_layer(run, layer)
+            path = fieldcache.layer(run, filename) or offload.call(
+                f"{VTK}:export_file", run, filename
+            )
     except FileNotFoundError as exc:
         raise HTTPException(404, str(exc)) from exc
     except ValueError as exc:
@@ -300,15 +299,10 @@ def run_vtk_layer(run_id: str, filename: str) -> FileResponse:
 @router.get("/cfd/runs/{run_id}/mesh-diagnostics")
 @router.post("/cfd/runs/{run_id}/mesh-diagnostics")
 def run_mesh_diagnostics(run_id: str, request: Request) -> dict[str, object]:
-    from daedalus.viz import CAR_GROUPS
-    from daedalus.viz.mesh_quality import read_mesh_summary
-    from daedalus.viz.vtkexport import _latest_time
-
     run = safe_dir("runs", run_id)
     try:
-        manifest = json.loads((run / "daedalus_manifest.json").read_text())
         with _FIELD_EXPORT_LOCK:
-            latest = _latest_time(run)
+            latest = fieldcache.latest_time(run)
             if latest is None:
                 raise FileNotFoundError("No reconstructed solution to inspect")
             if request.method == "POST" and not all(
@@ -330,8 +324,8 @@ def run_mesh_diagnostics(run_id: str, request: Request) -> dict[str, object]:
                         timeout=120,
                         check=True,
                     )
-            groups = [group for group in manifest["car"]["groups"] if group in CAR_GROUPS]
-            return read_mesh_summary(run, groups)
+            summary: dict[str, object] = offload.call("daedalus.viz.mesh_quality:run_summary", run)
+            return summary
     except FileNotFoundError as exc:
         raise HTTPException(404, str(exc)) from exc
     except (ValueError, KeyError, TypeError) as exc:
@@ -349,24 +343,10 @@ class ProbeLine(BaseModel):
 
 @router.post("/cfd/runs/{run_id}/cp-probe")
 def cp_probe(run_id: str, line: ProbeLine) -> dict[str, object]:
-    import pyvista as pv
-
-    from daedalus.viz import _reader
-    from daedalus.viz.vtkexport import probe_cp
-
     run = safe_dir("runs", run_id)
     try:
-        manifest = json.loads((run / "daedalus_manifest.json").read_text())
         with _FIELD_EXPORT_LOCK:
-            internal = _reader(run, [])["internalMesh"]
-            if not isinstance(internal, pv.DataSet):
-                raise ValueError("run does not contain a solved internal mesh")
-            samples = probe_cp(
-                internal,
-                list(line.start_m),
-                list(line.end_m),
-                float(manifest["reference"]["U_m_s"]),
-            )
+            samples = offload.call(f"{VTK}:probe_run", run, list(line.start_m), list(line.end_m))
     except FileNotFoundError as exc:
         raise HTTPException(404, str(exc)) from exc
     except (ValueError, KeyError, TypeError) as exc:
@@ -376,10 +356,9 @@ def cp_probe(run_id: str, line: ProbeLine) -> dict[str, object]:
 
 @router.get("/cfd/compare/cp/metadata")
 def compare_cp_metadata(base: str, other: str) -> dict[str, object]:
-    from daedalus.viz.compare import compare_sources
-
+    pair = safe_dir("runs", base), safe_dir("runs", other)
     try:
-        a, b = compare_sources(safe_dir("runs", base), safe_dir("runs", other))
+        a, b = offload.call("daedalus.viz.compare:compare_sources", *pair)
     except FileNotFoundError as exc:
         raise HTTPException(404, str(exc)) from exc
     except (ValueError, KeyError, TypeError) as exc:
@@ -395,16 +374,10 @@ def compare_cp_metadata(base: str, other: str) -> dict[str, object]:
 
 @router.get("/cfd/compare/cp/surface.vtp")
 def compare_cp_surface(base: str, other: str) -> Response:
-    from daedalus.viz.compare import build_comparison
-    from daedalus.viz.vtkexport import _write
-
+    pair = safe_dir("runs", base), safe_dir("runs", other)
     try:
         with _FIELD_EXPORT_LOCK:
-            surface, meta = build_comparison(safe_dir("runs", base), safe_dir("runs", other))
-            with tempfile.TemporaryDirectory() as directory:
-                path = Path(directory) / "delta.vtp"
-                _write(surface, path)
-                data = path.read_bytes()
+            data, meta = offload.call("daedalus.viz.compare:comparison_file", *pair)
     except FileNotFoundError as exc:
         raise HTTPException(404, str(exc)) from exc
     except (ValueError, KeyError, TypeError) as exc:

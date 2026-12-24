@@ -19,7 +19,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse
 
 from daedalus import contracts as c
-from daedalus import forge, geometry
+from daedalus import forge, offload
 from daedalus.api._shared import safe_dir
 from daedalus.paths import data_root
 from daedalus.store import PROJECT_ID, EvidenceStore, ensure_project, sha256_of
@@ -106,10 +106,15 @@ async def import_step(
     out.mkdir(parents=True)
     step = out / "source.step"
     try:
-        await run_in_threadpool(_assemble, parts, step)
+        await run_in_threadpool(offload.call, "daedalus.api.cad:_assemble", parts, step)
         data = step.read_bytes()
         report = await run_in_threadpool(
-            geometry.import_car, step, out, forward_axis=forward_axis, up_axis=up_axis
+            offload.call,
+            "daedalus.geometry:import_car",
+            step,
+            out,
+            forward_axis=forward_axis,
+            up_axis=up_axis,
         )
     except Exception as exc:  # the importer raises on unusable geometry; say why, keep nothing
         shutil.rmtree(out)

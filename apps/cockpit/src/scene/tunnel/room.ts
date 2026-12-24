@@ -29,6 +29,8 @@ export interface TunnelRoom {
   group: THREE.Group;
   /** Turns the fan; `speed` is the display air speed in metres per second. */
   update: (dt: number, speed: number) => void;
+  /** The camera that draws the floor reflection seen by `camera`. */
+  reflect: (camera: THREE.Camera) => THREE.Camera;
   dispose: () => void;
 }
 
@@ -214,6 +216,7 @@ export function tunnelRoom(travel: FloatUniform): TunnelRoom {
     update(dt, speed) {
       rotor.rotateZ(-dt * Math.min(9, speed * 14));
     },
+    reflect: (camera) => mirror.reflector.getVirtualCamera(camera),
     dispose() {
       mirror.dispose();
     },

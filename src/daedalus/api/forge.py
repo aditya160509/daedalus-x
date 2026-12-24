@@ -11,7 +11,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 
 from daedalus import contracts as c
-from daedalus import forge, forge_class, forge_probability
+from daedalus import forge, forge_class, forge_probability, offload
 from daedalus.paths import data_root
 from daedalus.store import EvidenceStore, StoreError
 
@@ -97,14 +97,13 @@ def classes(
 def measure(design: str) -> dict[str, object]:
     """Derive CAD features without modifying the immutable imported geometry."""
     from daedalus.api.cad import _source_step
-    from daedalus.forge_features import measure_design
 
     directory = _design_dir(design)
     source = _source_step(directory)
     if source is None:
         raise HTTPException(409, "Original STEP source is unavailable; import it in Design Studio")
     try:
-        features = measure_design(directory, source)
+        features = offload.call("daedalus.forge_features:measure_design", directory, source)
     except ValueError as exc:
         raise HTTPException(409, str(exc)) from exc
     return {"design": design, "parts_measured": len(features)}
