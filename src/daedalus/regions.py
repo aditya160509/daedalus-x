@@ -188,10 +188,17 @@ def mask(
         if not len(here):
             continue
         depth = thickness(cast("trimesh.Trimesh", parts[label]), points[here], normals[here])
+        # A wing section is as thick as its thickest point; thin edges are allowed. Upper and lower
+        # faces measure it, one millimetre of span at a time.
+        flat = np.isfinite(depth) & (np.abs(normals[here, 2]) > 0.5)
+        station = np.round(points[here, 1] * 1000).astype(int)
+        station -= station.min()
+        section = np.zeros(station.max() + 1)
+        np.maximum.at(section, station[flat], depth[flat])
+        at_thickest = flat & (depth > section[station] - step_m)
         thinnest, thickest = WING_THICKNESS_M
-        # Only upper and lower faces measure wing thickness; the nose cone is thicker than any wing.
-        flat = np.abs(normals[here, 2]) > 0.5
-        too_thin = ~outward[here] & (depth < thinnest + step_m)
+        too_thin = ~outward[here] & (section[station] < thinnest + step_m)
+        # The nose cone shares the front wing's part and is thicker than any wing.
         too_thick = outward[here] & (depth > thickest - step_m) & (depth <= thickest)
-        codes[here[flat & (too_thin | too_thick)]] = RULE
+        codes[here[at_thickest & (too_thin | too_thick)]] = RULE
     return codes

@@ -132,6 +132,7 @@ optimisation
     designVariables
     {{
         sensitivityType surface;
+        includeSurfaceArea true;
         patches ({" ".join(g for g in car.groups if g in MOVABLE_GROUPS)});
         adjointEikonalSolver {{ tolerance 1e-5; iters 1000; epsilon 0.1; }}
     }}

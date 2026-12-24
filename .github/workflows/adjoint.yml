@@ -44,7 +44,7 @@ jobs:
             runs/base/map
       - run: |
           start=$(uv run python -c 'import json; print(json.load(open("runs/base/map/map.json"))["primal_time"])')
-          tar -C runs -czf base.tar.gz base/constant base/system base/map base/daedalus_manifest.json "base/$start"
+          tar -C runs -czf base.tar.gz base/constant base/system base/map base/daedalus_manifest.json "base/$start" $(cd runs && ls -d base/*/faceSensNormal*)
       - uses: actions/upload-artifact@v4
         with:
           name: adjoint-base
