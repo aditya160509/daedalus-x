@@ -15,6 +15,7 @@ on:
 permissions:
   contents: read
 env:
+  OMP_NUM_THREADS: "4"
   DESIGN: ${{ inputs.design || 'garuda_nf26_v2' }}
 jobs:
   solve:
@@ -31,7 +32,14 @@ jobs:
         run: |
           mkdir -p designs
           gh release download "design-$DESIGN" --pattern "$DESIGN.tar.gz" --output - | tar -xz -C designs
+      # A coarse pass of seconds, so a broken setup never waits for the fine solve.
+      - run: uv run python -m daedalus.stress "designs/$DESIGN" runs/smoke --size-mm 4
       - run: uv run python -m daedalus.stress "designs/$DESIGN" runs/stress
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: stress-debug
+          path: runs/*/body.dat
       - uses: actions/upload-artifact@v4
         with:
           name: stress

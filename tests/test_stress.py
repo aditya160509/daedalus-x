@@ -18,6 +18,7 @@ def test_deck_and_results(tmp_path: Path) -> None:
         "\n displacements (vx,vy,vz) for set NALL and time 1.0\n\n 1 3.0 4.0 0.0\n"
         "\n stresses (elem, integ.pnt.,sxx,syy,szz,sxy,sxz,syz) for set EALL and time 1.0\n\n"
         " 1 1 2.0 0.0 0.0 0.0 0.0 0.0\n"
+        "\n internal energy (elem, E ) for set EALL\n\n 1 1 E\n"
     )
     result = stress.read_dat(tmp_path / "a.dat")[0]
     assert result["max_move_mm"] == 5
