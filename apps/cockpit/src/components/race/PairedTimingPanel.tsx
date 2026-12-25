@@ -2,15 +2,7 @@
 
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { ScatterChart } from "echarts/charts";
-import { ToolboxComponent } from "echarts/components";
-import {
-  chartAxis,
-  chartTheme,
-  chartTooltip,
-  echarts,
-  useECharts,
-} from "@/components/charts/useECharts";
+import { chartAxis, chartTheme, chartTooltip, useECharts } from "@/components/charts/useECharts";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { AdvancedFields } from "@/components/ui/advanced-fields";
@@ -19,8 +11,6 @@ import { NumberField, Panel } from "@/components/ui/primitives";
 import { Stat, StatRow } from "@/components/ui/stat";
 import { DataTable, type DataColumn } from "@/components/ui/data-table";
 import { analyzePairedTimings, type PairedTimingResult } from "@/lib/api/analysis";
-
-echarts.use([ScatterChart, ToolboxComponent]);
 type Row = PairedTimingResult["rows"][number];
 const columns: DataColumn<Row>[] = [
   { accessorKey: "pair_id", header: "Pair" },

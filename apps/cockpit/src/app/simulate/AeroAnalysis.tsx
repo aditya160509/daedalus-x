@@ -2,20 +2,10 @@
 
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { HeatmapChart, PieChart, ScatterChart } from "echarts/charts";
-import { MarkLineComponent, VisualMapComponent } from "echarts/components";
 import { Button, Metric, Panel, ProvenanceBadge } from "@/components/ui/primitives";
-import {
-  chartAxis,
-  chartTheme,
-  chartTooltip,
-  echarts,
-  useECharts,
-} from "@/components/charts/useECharts";
+import { chartAxis, chartTheme, chartTooltip, useECharts } from "@/components/charts/useECharts";
 import { type CfdRunDetail, getCfdWake, getCfdRun, listCfdRuns, probeCfdCp } from "@/lib/api/cfd";
 import { fmt } from "@/lib/format";
-
-echarts.use([PieChart, ScatterChart, HeatmapChart, VisualMapComponent, MarkLineComponent]);
 
 const RHO = 1.204;
 
@@ -720,7 +710,7 @@ export function AeroAnalysis({ run }: { run: CfdRunDetail }) {
         />
         <Metric
           label="Status"
-          value={accepted ? "Accepted" : (r?.acceptance ?? run.state)}
+          value={accepted ? "Accepted" : (r?.acceptance ?? run.state).replace("_", " ")}
           tone={accepted ? "ok" : "risk"}
           hint={`${(totalTime / 60).toFixed(1)} min total`}
         />

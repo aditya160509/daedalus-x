@@ -143,3 +143,72 @@ const WhatIfResult = WhatIfScore.extend({
 
 export const raceWhatIf = (input: WhatIfInput) =>
   request("/v1/race/what-if", WhatIfResult, { method: "POST", body: JSON.stringify(input) });
+
+const Numbers = z.array(z.number());
+const RunAnalysis = z.object({
+  provenance: Provenance,
+  s: Numbers,
+  runs: z.array(
+    z.object({
+      name: z.string(),
+      time_s: z.number(),
+      t: Numbers,
+      speed: Numbers,
+      gap_ms: Numbers,
+      accel_g: Numbers,
+      thrust: Numbers,
+      drag: Numbers,
+      rolling: Numbers,
+      power: Numbers,
+      e_gas: Numbers,
+      e_drag: Numbers,
+      e_rolling: Numbers,
+      e_car: Numbers,
+      e_wheels: Numbers,
+      phases: z.array(
+        z.object({
+          name: z.string(),
+          from_m: z.number(),
+          to_m: z.number(),
+          ms: z.number(),
+          km_h_change: z.number(),
+          drag_mean_n: z.number(),
+        }),
+      ),
+      energy: z.record(z.string(), z.number()),
+      traps: z.array(z.object({ at_m: z.number(), km_h: z.number() })),
+    }),
+  ),
+  mini_sectors: z.object({ edges: Numbers, owner: Numbers, ms: z.array(Numbers) }),
+  force_value: z.object({ middle_m: Numbers, ms_per_metre: Numbers, force_n: z.number() }),
+  exchange: z.array(z.object({ step: z.string(), ms: z.number() })),
+  parts: z.array(z.object({ part: z.string(), share_pct: z.number(), ms: z.number() })),
+  trade_off: z.object({
+    mass_g: Numbers,
+    cda_cm2: Numbers,
+    ms: z.array(z.number().nullable()),
+    versions: z.array(z.object({ name: z.string(), mass_g: z.number(), cda_cm2: z.number() })),
+  }),
+  duel: z.array(
+    z.object({
+      name: z.string(),
+      faster_pct: z.number(),
+      wins_pct: z.number(),
+      gain_ms: z.number(),
+      noise_ms: z.number(),
+      runs_to_prove: z.number().nullable(),
+      histogram: z.object({ edges_ms: Numbers, counts: Numbers }),
+    }),
+  ),
+});
+export type RunAnalysis = z.infer<typeof RunAnalysis>;
+
+/** Versions of our car over the same 20 m; the first is what the others are read against. */
+export const analyseRun = (
+  versions: { name: string; race: RaceSimulationRequest }[],
+  parts: Record<string, number>,
+) =>
+  request("/v1/race/run-analysis", RunAnalysis, {
+    method: "POST",
+    body: JSON.stringify({ versions, parts }),
+  });

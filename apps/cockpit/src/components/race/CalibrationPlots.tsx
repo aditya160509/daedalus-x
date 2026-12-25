@@ -1,15 +1,6 @@
 "use client";
 
-import { ScatterChart } from "echarts/charts";
-import {
-  chartAxis,
-  chartTheme,
-  chartTooltip,
-  echarts,
-  useECharts,
-} from "@/components/charts/useECharts";
-
-echarts.use([ScatterChart]);
+import { chartAxis, chartTheme, chartTooltip, useECharts } from "@/components/charts/useECharts";
 
 function padding(low: number, high: number): number {
   const span = Math.abs(high - low);

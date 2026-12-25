@@ -2,7 +2,7 @@
 
 import { ArrowsOut } from "@phosphor-icons/react";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { PageBar } from "@/components/shell/WorkspaceTabs";
 import { lapTime } from "@/components/f1/format";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -12,9 +12,12 @@ import { drivenLaps } from "@/lib/api/f1";
 export function DriveWorkspace() {
   const frame = useRef<HTMLIFrameElement>(null);
   const [last, setLast] = useState<number | null>(null);
-  // /drive/?circuit=monza goes straight to a flying start there. Read after mount: the page is prerendered.
-  const [src, setSrc] = useState<string | null>(null);
-  useEffect(() => setSrc(`/race-game/index.html${window.location.search}`), []);
+  // /drive/?circuit=monza goes straight to a flying start there. The prerendered page has no address yet.
+  const src = useSyncExternalStore(
+    () => () => {},
+    () => `/race-game/index.html${window.location.search}`,
+    () => null,
+  );
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {
       if (event.origin !== window.location.origin || event.source !== frame.current?.contentWindow)

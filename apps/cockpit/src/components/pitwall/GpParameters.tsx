@@ -1,19 +1,10 @@
 "use client";
 
-import { ToolboxComponent } from "echarts/components";
-import {
-  chartAxis,
-  chartTheme,
-  chartTooltip,
-  echarts,
-  useECharts,
-} from "@/components/charts/useECharts";
+import { chartAxis, chartTheme, chartTooltip, useECharts } from "@/components/charts/useECharts";
 import { Notes } from "@/components/ui/fold";
 import { variableName } from "@/lib/names";
 import { DataTable, type DataColumn } from "@/components/ui/data-table";
 import { type OracleSensitivity } from "@/lib/api/oracle";
-
-echarts.use([ToolboxComponent]);
 type Diagnostics = OracleSensitivity["gp"];
 type Row = Diagnostics["length_scales"][number];
 const columns: DataColumn<Row>[] = [

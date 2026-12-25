@@ -5,10 +5,10 @@ from __future__ import annotations
 from dataclasses import asdict
 
 import numpy as np
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 
-from daedalus import montecarlo, nominal, oracle, pointsplan, rivals
+from daedalus import montecarlo, nominal, oracle, pointsplan, rivals, runanalysis
 from daedalus.api._shared import design_checks
 from daedalus.dynamics import ModelLevel, simulate
 from daedalus.paths import data_root
@@ -143,3 +143,31 @@ def what_if(req: WhatIfRequest) -> dict[str, object]:
             *rivals.ASSUMPTIONS,
         ],
     }
+
+
+class RunVersion(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    name: str = Field(min_length=1, max_length=60)
+    race: RaceSimulationRequest
+
+
+class RunAnalysisRequest(BaseModel):
+    """Versions of our car to lay over each other; the others are read against the first."""
+
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+    versions: list[RunVersion] = Field(min_length=1, max_length=4)
+    parts: dict[str, float] = Field(
+        default_factory=dict, max_length=12, description="each part's share of the drag, from CFD"
+    )
+
+
+@router.post("/run-analysis")
+def run_analysis(req: RunAnalysisRequest) -> dict[str, object]:
+    if any(not 0 <= share <= 1 for share in req.parts.values()):
+        raise HTTPException(422, "a part's share of the drag must be between 0 and 1")
+    try:
+        return runanalysis.analyse(
+            [runanalysis.Version(v.name, car(v.race)) for v in req.versions], req.parts
+        )
+    except ValueError as error:
+        raise HTTPException(422, str(error)) from error

@@ -88,44 +88,6 @@ const Comparison = z.object({
 });
 export type LapComparison = z.infer<typeof Comparison>;
 
-const Race = SessionDetail.extend({
-  last_lap: z.number(),
-  lines: z.array(
-    z.object({
-      number: z.number(),
-      position: z.array(z.number().nullable()),
-      gap: z.array(z.number().nullable()),
-      stints: z.array(
-        z.object({ compound: z.string(), from: z.number(), to: z.number(), age: z.number() }),
-      ),
-    }),
-  ),
-  pit_stops: z.array(
-    z.object({
-      number: z.number(),
-      lap: z.number(),
-      lane_s: z.number().nullable(),
-      stop_s: z.number().nullable(),
-    }),
-  ),
-  control: z.array(
-    z.object({ lap: z.number().nullable(), flag: z.string().nullable(), text: z.string() }),
-  ),
-  tyre_wear: z.object({
-    fits: z.array(
-      z.object({
-        compound: z.string(),
-        ms_per_lap: z.number(),
-        ms_error: z.number(),
-        laps: z.number(),
-      }),
-    ),
-    fuel_ms_per_lap: z.number().optional(),
-    note: z.string(),
-  }),
-});
-export type F1Race = z.infer<typeof Race>;
-
 /** A lap saved by our race game (apps/race/src/telemetry/LapRecorder.ts). */
 const Driven = z.object({
   id: z.string(),
@@ -156,7 +118,6 @@ export function drivenLaps(): DrivenLap[] {
 export const listF1Sessions = (year: number) =>
   request(`/v1/f1/sessions?year=${year}`, z.array(Session));
 export const getF1Session = (key: number) => request(`/v1/f1/sessions/${key}`, SessionDetail);
-export const getF1Race = (key: number) => request(`/v1/f1/sessions/${key}/race`, Race);
 export const compareLaps = (
   session_key: number,
   laps: { driver: number; lap: number }[],

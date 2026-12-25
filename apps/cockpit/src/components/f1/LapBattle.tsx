@@ -21,9 +21,10 @@ import { cn } from "@/lib/utils";
 import { CircuitMap, type MapView } from "./CircuitMap";
 import { lapTime, type LapStyle, readable, signed, TYRES } from "./format";
 import { GripCircle } from "./GripCircle";
-import { LapTraces } from "./LapTraces";
+import { type Lane, LapTraces } from "./LapTraces";
 
 const MAX_LAPS = 4;
+const kilometres = (m: number) => `${(m / 1000).toFixed(1)} km`;
 const OUR_COLOUR = "#2dd4bf";
 const MAP_VIEWS = [
   { value: "owner", label: "Fastest" },
@@ -228,6 +229,20 @@ function Charts({
   source: string;
 }) {
   const at = cursor;
+  const lanes = useMemo<Lane[]>(() => {
+    const read = (name: "speed" | "throttle" | "brake" | "gear" | "lat_g" | "long_g") =>
+      data.traces.map((trace) => trace[name]);
+    return [
+      { title: "Speed, km/h", grow: 3.2, lines: read("speed") },
+      { title: "Gap to first lap, s (up is slower)", grow: 1.7, lines: data.delta },
+      { title: "Throttle, %", grow: 1, lines: read("throttle"), range: [-5, 105] },
+      { title: "Brake", grow: 0.7, lines: read("brake"), range: [-8, 108], steps: true },
+      { title: "Gear", grow: 1, lines: read("gear"), range: [0.5, 8.5], steps: true },
+      { title: "Cornering, g (left is up)", grow: 1.2, lines: read("lat_g") },
+      { title: "Speeding up and braking, g", grow: 1.2, lines: read("long_g") },
+    ];
+  }, [data]);
+  const marks = useMemo(() => data.corners.map((c) => ({ at: c.s, name: c.name })), [data]);
   return (
     <>
       <div className="grid gap-3 xl:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)]">
@@ -238,7 +253,15 @@ function Charts({
           bodyClassName="flex-1 p-2"
         >
           <div className="h-full min-h-[46rem]">
-            <LapTraces data={data} styles={styles} onCursor={onCursor} />
+            <LapTraces
+              x={data.s}
+              lanes={lanes}
+              marks={marks}
+              styles={styles}
+              label={`Speed, gap, pedals, gear and g-force of ${styles.map((s) => s.label).join(", ")} along the lap`}
+              formatX={kilometres}
+              onCursor={onCursor}
+            />
           </div>
         </Panel>
         <div className="grid content-start gap-3">
@@ -290,7 +313,9 @@ function Head({ styles }: { styles: LapStyle[] }) {
   return (
     <thead>
       <tr>
-        <th />
+        <td className={cell}>
+          <span className="sr-only">Corner</span>
+        </td>
         {styles.map((s, i) => (
           <th key={i} className="px-3 pb-1.5 text-right font-medium" style={{ color: s.colour }}>
             {s.label}
@@ -412,9 +437,9 @@ function Corners({ data, styles }: { data: LapComparison; styles: LapStyle[] }) 
                   </td>
                 ))}
                 {corner.laps.slice(1).map((l, i) => (
-                  <td key={i} className={cell}>
+                  <td key={i} className={cell} aria-label={`${signed(l.gained_s, 2)} seconds`}>
                     <span className="flex items-center justify-end gap-2">
-                      <span className="relative h-1.5 w-20 rounded-full bg-surface-3">
+                      <span aria-hidden className="relative h-1.5 w-20 rounded-full bg-surface-3">
                         <span
                           className={cn(
                             "absolute top-0 h-full rounded-full",

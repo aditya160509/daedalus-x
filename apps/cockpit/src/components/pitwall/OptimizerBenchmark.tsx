@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ToolboxComponent } from "echarts/components";
 import { DataTable, type DataColumn } from "@/components/ui/data-table";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
@@ -17,13 +16,7 @@ import { Fold, Notes } from "@/components/ui/fold";
 import { Stat } from "@/components/ui/stat";
 import { fmtCm2 } from "@/lib/format";
 import { AdvancedFields } from "@/components/ui/advanced-fields";
-import {
-  chartAxis,
-  chartTheme,
-  chartTooltip,
-  echarts,
-  useECharts,
-} from "@/components/charts/useECharts";
+import { chartAxis, chartTheme, chartTooltip, useECharts } from "@/components/charts/useECharts";
 import { SERIES_CYCLE } from "@/lib/colormap";
 import { cancelJob } from "@/lib/api/jobs";
 import {
@@ -32,8 +25,6 @@ import {
   submitOracleBenchmark,
   type OracleBenchmarkResult,
 } from "@/lib/api/oracle";
-
-echarts.use([ToolboxComponent]);
 const METRICS = [
   { value: "regret", label: "Gap to the best answer" },
   { value: "best", label: "Best drag area" },

@@ -8,17 +8,8 @@ import { Progress } from "@/components/ui/progress";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Fold } from "@/components/ui/fold";
 import { cancelJob, getJobLog, listJobs, startJob, type Job } from "@/lib/api/jobs";
-import { LineChart } from "echarts/charts";
-import {
-  chartAxis,
-  chartTheme,
-  chartTooltip,
-  echarts,
-  useECharts,
-} from "@/components/charts/useECharts";
+import { chartAxis, chartTheme, chartTooltip, useECharts } from "@/components/charts/useECharts";
 import { elapsedSeconds, etaSeconds, parseResiduals, progressPercent, stageName } from "./jobMath";
-
-echarts.use([LineChart]);
 
 /** Initial residual per field on a log axis: the convergence monitor. */
 function Residuals({ log }: { log: string }) {

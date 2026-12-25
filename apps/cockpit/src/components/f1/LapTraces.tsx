@@ -3,38 +3,44 @@
 import { useEffect, useRef } from "react";
 import uPlot from "uplot";
 import "uplot/dist/uPlot.min.css";
-import { chartTheme } from "@/components/charts/useECharts";
-import type { LapComparison } from "@/lib/api/f1";
+import { chartTheme } from "@/components/charts/chartTheme";
 import type { LapStyle } from "./format";
 
-interface Lane {
+export interface Lane {
   title: string;
   /** Share of the height */
   grow: number;
-  read: (c: LapComparison, lap: number) => number[];
+  /** One list per line, in the order of `styles` */
+  lines: number[][];
   range?: [number, number];
   steps?: boolean;
 }
-
-const LANES: Lane[] = [
-  { title: "Speed, km/h", grow: 3.2, read: (c, i) => c.traces[i].speed },
-  { title: "Gap to first lap, s (up is slower)", grow: 1.7, read: (c, i) => c.delta[i] },
-  { title: "Throttle, %", grow: 1, read: (c, i) => c.traces[i].throttle, range: [-5, 105] },
-  { title: "Brake", grow: 0.7, read: (c, i) => c.traces[i].brake, range: [-8, 108], steps: true },
-  { title: "Gear", grow: 1, read: (c, i) => c.traces[i].gear, range: [0.5, 8.5], steps: true },
-  { title: "Cornering, g (left is up)", grow: 1.2, read: (c, i) => c.traces[i].lat_g },
-  { title: "Speeding up and braking, g", grow: 1.2, read: (c, i) => c.traces[i].long_g },
-];
+/** A place along the track worth a line: a corner, or where the gas runs out */
+export interface TrackMark {
+  at: number;
+  name: string;
+}
 const AXIS = 46;
+/** Room above each lane for its name, clear of the lines */
+const TITLE = 20;
 
-/** Every channel of every lap over the same metres of track, with one cursor through all of them. */
+/** Every channel of every run over the same metres of track, with one cursor through all of them. */
 export function LapTraces({
-  data,
+  x,
+  lanes,
+  marks,
   styles,
+  label,
+  formatX,
   onCursor,
 }: {
-  data: LapComparison;
+  /** Metres along the track */
+  x: number[];
+  lanes: Lane[];
+  marks: TrackMark[];
   styles: LapStyle[];
+  label: string;
+  formatX: (metres: number) => string;
   /** Index of the sample under the pointer, or null when it leaves */
   onCursor: (index: number | null) => void;
 }) {
@@ -48,16 +54,16 @@ export function LapTraces({
     const el = host.current;
     if (!el) return;
     const theme = chartTheme();
-    const total = LANES.reduce((sum, lane) => sum + lane.grow, 0);
+    const total = lanes.reduce((sum, lane) => sum + lane.grow, 0);
     const key = `f1-${Math.random()}`;
-    const plots = LANES.map((lane, at) => {
-      const last = at === LANES.length - 1;
-      const height = () => Math.max(46, ((el.clientHeight - 22) * lane.grow) / total);
+    const plots = lanes.map((lane, at) => {
+      const last = at === lanes.length - 1;
+      const height = () => Math.max(64, ((el.clientHeight - 22) * lane.grow) / total);
       const plot = new uPlot(
         {
           width: Math.max(200, el.clientWidth),
           height: height() + (last ? 22 : 0),
-          padding: [6, 8, 0, 0],
+          padding: [TITLE, 16, 0, 0],
           legend: { show: false },
           cursor: {
             sync: { key, scales: ["x", null] },
@@ -74,7 +80,7 @@ export function LapTraces({
               font: "11px Inter",
               grid: { show: false },
               ticks: { show: false },
-              values: (_, ticks) => ticks.map((v) => `${(v / 1000).toFixed(1)} km`),
+              values: (_, ticks) => ticks.map(formatX),
             },
             {
               size: AXIS,
@@ -109,16 +115,20 @@ export function LapTraces({
                 ctx.font = `${10 * devicePixelRatio}px Inter`;
                 ctx.textAlign = "center";
                 let edge = -Infinity;
-                for (const corner of data.corners) {
-                  const x = u.valToPos(corner.s, "x", true);
-                  if (x < u.bbox.left || x > u.bbox.left + u.bbox.width) continue;
+                for (const corner of marks) {
+                  const px = u.valToPos(corner.at, "x", true);
+                  if (px < u.bbox.left || px > u.bbox.left + u.bbox.width) continue;
                   ctx.beginPath();
-                  ctx.moveTo(x, u.bbox.top);
-                  ctx.lineTo(x, u.bbox.top + u.bbox.height);
+                  ctx.moveTo(px, u.bbox.top);
+                  ctx.lineTo(px, u.bbox.top + u.bbox.height);
                   ctx.stroke();
-                  if (at === 0 && x - edge > 16 * devicePixelRatio) {
-                    ctx.fillText(corner.name, x, u.bbox.top + u.bbox.height - 5 * devicePixelRatio);
-                    edge = x;
+                  if (at === 0 && px - edge > 16 * devicePixelRatio) {
+                    ctx.fillText(
+                      corner.name,
+                      px,
+                      u.bbox.top + u.bbox.height - 5 * devicePixelRatio,
+                    );
+                    edge = px;
                   }
                 }
                 ctx.restore();
@@ -132,18 +142,14 @@ export function LapTraces({
                 ctx.font = `${11 * devicePixelRatio}px Inter`;
                 ctx.textAlign = "left";
                 ctx.textBaseline = "alphabetic";
-                ctx.fillText(
-                  lane.title,
-                  u.bbox.left + 6 * devicePixelRatio,
-                  u.bbox.top + 11 * devicePixelRatio,
-                );
+                ctx.fillText(lane.title, u.bbox.left, u.bbox.top - 7 * devicePixelRatio);
                 ctx.restore();
               },
             ],
             setCursor: at === 0 ? [(u) => report.current(u.cursor.idx ?? null)] : [],
           },
         },
-        [data.s, ...styles.map((_, i) => lane.read(data, i))],
+        [x, ...lane.lines],
         el,
       );
       return { plot, height, last };
@@ -157,14 +163,9 @@ export function LapTraces({
       resize.disconnect();
       for (const { plot } of plots) plot.destroy();
     };
-  }, [data, styles]);
+  }, [x, lanes, marks, styles, formatX]);
 
   return (
-    <div
-      ref={host}
-      role="img"
-      aria-label={`Speed, gap, pedals, gear and g-force of ${styles.map((s) => s.label).join(", ")} along the lap`}
-      className="h-full min-h-0 overflow-hidden"
-    />
+    <div ref={host} role="img" aria-label={label} className="h-full min-h-0 overflow-hidden" />
   );
 }

@@ -7,14 +7,11 @@ import { Button } from "@/components/ui/button";
 import { Fold, Notes } from "@/components/ui/fold";
 import { Stat } from "@/components/ui/stat";
 import { Panel, ProvenanceBadge, SegmentedControl, Skeleton } from "@/components/ui/primitives";
-import { chartTheme, chartTooltip, echarts, useECharts } from "@/components/charts/useECharts";
+import { chartTheme, chartTooltip, useECharts } from "@/components/charts/useECharts";
 import { GpParameters } from "./GpParameters";
-import { ToolboxComponent } from "echarts/components";
 import { getOracleSensitivity, type OracleSensitivity } from "@/lib/api/oracle";
 import { fmt, fmtCm2 } from "@/lib/format";
 import { variableName } from "@/lib/names";
-
-echarts.use([ToolboxComponent]);
 
 function SensitivityChart({ data }: { data: OracleSensitivity }) {
   const sobol = data.method === "sobol",

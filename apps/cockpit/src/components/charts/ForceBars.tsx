@@ -1,14 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { ToolboxComponent } from "echarts/components";
 import { SegmentedControl } from "@/components/ui/primitives";
 import { forceWaterfall } from "@/lib/forceWaterfall";
 import { partName } from "@/lib/names";
 import { SERIES } from "@/lib/colormap";
-import { chartAxis, chartTheme, chartTooltip, echarts, useECharts } from "./useECharts";
-
-echarts.use([ToolboxComponent]);
+import { chartAxis, chartTheme, chartTooltip, useECharts } from "./useECharts";
 
 export interface ComponentForce {
   name: string;

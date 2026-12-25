@@ -1,16 +1,7 @@
 "use client";
 
-import { ToolboxComponent } from "echarts/components";
-import {
-  chartAxis,
-  chartTheme,
-  chartTooltip,
-  echarts,
-  useECharts,
-} from "@/components/charts/useECharts";
+import { chartAxis, chartTheme, chartTooltip, useECharts } from "@/components/charts/useECharts";
 import { type BeamResult } from "@/lib/api/analysis";
-
-echarts.use([ToolboxComponent]);
 
 /** Values straight from the solver; the bend is not exaggerated. */
 export function BeamPlots({ data }: { data: BeamResult }) {

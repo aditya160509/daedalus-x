@@ -1,18 +1,9 @@
 "use client";
 
-import { ToolboxComponent } from "echarts/components";
-import {
-  chartAxis,
-  chartTheme,
-  chartTooltip,
-  echarts,
-  useECharts,
-} from "@/components/charts/useECharts";
+import { chartAxis, chartTheme, chartTooltip, useECharts } from "@/components/charts/useECharts";
 import { Stat, StatRow } from "@/components/ui/stat";
 import { Button } from "@/components/ui/button";
 import { reactionStats, RETAINED_ATTEMPTS, type ReactionAttempt } from "@/lib/reactionHistory";
-
-echarts.use([ToolboxComponent]);
 const display = (v: number | null) => (v === null ? "—" : v.toFixed(0));
 
 export function ReactionHistory({ attempts }: { attempts: ReactionAttempt[] }) {

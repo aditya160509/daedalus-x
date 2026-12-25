@@ -1,20 +1,10 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ScatterChart } from "echarts/charts";
-import { VisualMapComponent } from "echarts/components";
-import {
-  chartAxis,
-  chartTheme,
-  chartTooltip,
-  echarts,
-  useECharts,
-} from "@/components/charts/useECharts";
+import { chartAxis, chartTheme, chartTooltip, useECharts } from "@/components/charts/useECharts";
 import { Button } from "@/components/ui/button";
 import { Panel, ProvenanceBadge, Skeleton } from "@/components/ui/primitives";
 import { getMeshDiagnostics } from "@/lib/api/cfd";
-
-echarts.use([ScatterChart, VisualMapComponent]);
 type Point = [number, number, number, number];
 
 function MeshMap({ points, name }: { points: Point[]; name: string }) {

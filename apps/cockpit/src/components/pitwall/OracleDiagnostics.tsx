@@ -1,22 +1,12 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { ScatterChart } from "echarts/charts";
-import { ToolboxComponent } from "echarts/components";
-import {
-  chartAxis,
-  chartTheme,
-  chartTooltip,
-  echarts,
-  useECharts,
-} from "@/components/charts/useECharts";
+import { chartAxis, chartTheme, chartTooltip, useECharts } from "@/components/charts/useECharts";
 import { Fold, Notes } from "@/components/ui/fold";
 import { Panel, ProvenanceBadge, Skeleton } from "@/components/ui/primitives";
 import { Stat, StatRow } from "@/components/ui/stat";
 import { DataTable, type DataColumn } from "@/components/ui/data-table";
 import { getOracleDiagnostics, type OracleDiagnostics as Diagnostics } from "@/lib/api/oracle";
-
-echarts.use([ScatterChart, ToolboxComponent]);
 type Row = Diagnostics["rows"][number];
 const COLUMNS: DataColumn<Row>[] = [
   {

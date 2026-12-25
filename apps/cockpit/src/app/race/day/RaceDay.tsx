@@ -10,15 +10,7 @@ import {
   Trash as Trash2,
 } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
-import { BarChart } from "echarts/charts";
-import { MarkAreaComponent, MarkLineComponent } from "echarts/components";
-import {
-  chartAxis,
-  chartTheme,
-  chartTooltip,
-  echarts,
-  useECharts,
-} from "@/components/charts/useECharts";
+import { chartAxis, chartTheme, chartTooltip, useECharts } from "@/components/charts/useECharts";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Field, selectClass } from "@/components/ui/field";
 import { IconButton, Panel, SegmentedControl, Skeleton } from "@/components/ui/primitives";
@@ -46,8 +38,6 @@ const sessionStore = createPersistedStore<string>({
   encode: (session) => session,
   fallback: DEFAULT_SESSION,
 });
-
-echarts.use([BarChart, MarkLineComponent, MarkAreaComponent]);
 
 /** Every run as a bar against the prediction band: the stadium history strip. */
 function HistoryStrip({

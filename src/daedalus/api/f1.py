@@ -1,4 +1,4 @@
-"""Real Formula 1 telemetry: sessions, laps laid over each other, and races."""
+"""Real Formula 1 laps laid over each other and over laps driven in our game."""
 
 from __future__ import annotations
 
@@ -35,11 +35,6 @@ def sessions(year: int) -> list[dict[str, Any]]:
 @router.get("/sessions/{key}")
 def session(key: int) -> dict[str, Any]:
     return _answer(lambda: f1data.session(key))
-
-
-@router.get("/sessions/{key}/race")
-def race(key: int) -> dict[str, Any]:
-    return _answer(lambda: f1data.race(key))
 
 
 class DrivenLap(BaseModel):

@@ -1,58 +1,16 @@
 "use client";
 
-import { BarChart, CustomChart, LineChart } from "echarts/charts";
-import {
-  AxisPointerComponent,
-  DataZoomComponent,
-  GridComponent,
-  LegendComponent,
-  MarkAreaComponent,
-  MarkLineComponent,
-  ToolboxComponent,
-  TooltipComponent,
-  type ToolboxComponentOption,
-} from "echarts/components";
-import * as echarts from "echarts/core";
-import { CanvasRenderer } from "echarts/renderers";
-import { useEffect, useRef } from "react";
+import type { ToolboxComponentOption } from "echarts/components";
+import type { ECharts, EChartsCoreOption } from "echarts/core";
+import { useEffect, useRef, useState } from "react";
+import { chartTheme } from "./chartTheme";
 
-echarts.use([
-  LineChart,
-  BarChart,
-  CustomChart,
-  GridComponent,
-  TooltipComponent,
-  AxisPointerComponent,
-  DataZoomComponent,
-  LegendComponent,
-  MarkAreaComponent,
-  MarkLineComponent,
-  ToolboxComponent,
-  CanvasRenderer,
-]);
+type Engine = typeof import("./echartsEngine");
+let engineLoad: Promise<Engine> | undefined;
+/** The engine is a third of a page's code, so it arrives with the first chart and is then shared. */
+const loadEngine = () => (engineLoad ??= import("./echartsEngine"));
 
-export { echarts };
-
-/** Read a design token (CSS custom property on :root) for chart styling. */
-function token(name: string): string {
-  if (typeof document === "undefined") return "#888";
-  return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || "#888";
-}
-
-export function chartTheme() {
-  return {
-    line: token("--border"),
-    muted: token("--muted-foreground"),
-    text: token("--foreground"),
-    text2: token("--text-2"),
-    brand: token("--brand"),
-    ok: token("--ok"),
-    risk: token("--risk"),
-    popover: token("--popover"),
-    lineStrong: token("--line-strong"),
-    mono: token("--font-inter"),
-  };
-}
+export { chartTheme };
 
 type ChartTheme = ReturnType<typeof chartTheme>;
 
@@ -81,7 +39,7 @@ export function chartAxis(t: ChartTheme) {
 
 const linkedCharts = new Map<string, number>();
 
-type ChartOption = echarts.EChartsCoreOption & { toolbox?: ToolboxComponentOption };
+type ChartOption = EChartsCoreOption & { toolbox?: ToolboxComponentOption };
 
 /** Every chart can be saved as an image. The tool stays out of sight until the chart is hovered. */
 export function withPngExport(option: ChartOption, show = false): ChartOption {
@@ -121,7 +79,7 @@ export function useECharts(
   cursorGroup?: string,
 ) {
   const host = useRef<HTMLDivElement>(null);
-  const chart = useRef<echarts.ECharts | null>(null);
+  const chart = useRef<ECharts | null>(null);
   const builder = useRef(build);
   const handlers = useRef(events);
   const hovered = useRef(false);
@@ -132,10 +90,19 @@ export function useECharts(
     handlers.current = events;
   });
 
+  const [engine, setEngine] = useState<Engine | null>(null);
+  useEffect(() => {
+    let live = true;
+    void loadEngine().then((loaded) => live && setEngine(loaded));
+    return () => {
+      live = false;
+    };
+  }, []);
+
   useEffect(() => {
     const el = host.current;
-    if (!el) return undefined;
-    const instance = echarts.init(el, undefined, { renderer: "canvas" });
+    if (!el || !engine) return undefined;
+    const instance = engine.init(el, undefined, { renderer: "canvas" });
     chart.current = instance;
     const names = Object.keys(handlers.current ?? {});
     const bound = names.map((name) => {
@@ -164,23 +131,23 @@ export function useECharts(
       instance.dispose();
       chart.current = null;
     };
-  }, []);
+  }, [engine]);
 
   useEffect(() => {
     const instance = chart.current;
-    if (!instance || !cursorGroup) return;
+    if (!engine || !instance || !cursorGroup) return;
     instance.group = cursorGroup;
     linkedCharts.set(cursorGroup, (linkedCharts.get(cursorGroup) ?? 0) + 1);
-    echarts.connect(cursorGroup);
+    engine.connect(cursorGroup);
     return () => {
       const remaining = (linkedCharts.get(cursorGroup) ?? 1) - 1;
       if (remaining) linkedCharts.set(cursorGroup, remaining);
       else {
         linkedCharts.delete(cursorGroup);
-        echarts.disconnect(cursorGroup);
+        engine.disconnect(cursorGroup);
       }
     };
-  }, [cursorGroup]);
+  }, [engine, cursorGroup]);
 
   useEffect(() => {
     const el = host.current;
@@ -189,7 +156,7 @@ export function useECharts(
         notMerge: true,
       });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, deps);
+  }, [engine, ...deps]);
 
   return host;
 }

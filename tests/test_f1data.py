@@ -43,24 +43,6 @@ def test_cornering_g_follows_speed_squared_over_radius() -> None:
     )
 
 
-def test_tyre_wear_is_recovered_from_mixed_stints() -> None:
-    dice = np.random.default_rng(0)
-    drivers = []
-    for number in range(10):
-        change = 14 + 2 * number
-        laps = []
-        for lap in range(1, 56):
-            soft = lap <= change
-            age = lap if soft else lap - change
-            time = 90 + 0.1 * number - 0.05 * lap + (0.09 * age if soft else 0.5 + 0.04 * age)
-            tyre = {"compound": "SOFT" if soft else "HARD", "age": age}
-            laps.append({"lap": lap, "time": time + dice.normal(0, 0.05), "tyre": tyre})
-        drivers.append({"number": number, "laps": laps})
-    fits = {f["compound"]: f["ms_per_lap"] for f in f1data.tyre_wear(drivers)["fits"]}
-    assert fits["SOFT"] == pytest.approx(90, abs=5)
-    assert fits["HARD"] == pytest.approx(40, abs=5)
-
-
 def test_a_broken_driven_lap_is_refused() -> None:
     lap = {"s": [0, 1], "t": [0, 1], "lapTime": 90}
     with pytest.raises(ValueError, match="incomplete"):

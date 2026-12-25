@@ -6,9 +6,6 @@ import { Button } from "@/components/ui/button";
 import { SlidersHorizontal, Warning as AlertTriangle } from "@phosphor-icons/react";
 import { Board, type BoardItem } from "@/components/board/Board";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { TelemetryChart, type TelemetryTrack } from "@/components/charts/TelemetryChart";
-import { ChannelPicker } from "@/components/race/ChannelPicker";
-import { CursorTable } from "@/components/race/CursorTable";
 import { GhostPanel } from "@/components/race/GhostPanel";
 import { ReactionTrainer } from "@/components/race/ReactionTrainer";
 import { TimingTower } from "@/components/race/TimingTower";
@@ -16,13 +13,7 @@ import { loadPresets, savePresets, type RacePreset } from "@/components/race/pre
 import { deltaTimeCurve, finishGap } from "@/components/race/raceMath";
 import type { RaceTrace } from "@/components/race/useRaceCar";
 import { useWhatIfSweep } from "@/components/race/whatIf";
-import {
-  EmptyState,
-  Panel,
-  ProvenanceBadge,
-  SegmentedControl,
-  ViewerFallback,
-} from "@/components/ui/primitives";
+import { EmptyState, ViewerFallback } from "@/components/ui/primitives";
 import {
   Dialog,
   DialogContent,
@@ -31,7 +22,6 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { getRaceBreakdown } from "@/lib/api/analysis";
 import { listDesigns } from "@/lib/api/design";
 import {
   raceMonteCarlo,
@@ -52,28 +42,15 @@ const RACE_TABS = [
   { id: "calibration", label: "Calibration" },
   { id: "break", label: "Try to break it" },
 ] as const;
-const ANALYSIS_VIEWS = [
-  { value: "telemetry", label: "Telemetry" },
-  { value: "spread", label: "Spread" },
-  { value: "breakdown", label: "Breakdown" },
-  { value: "mass", label: "Mass" },
-] as const;
 type RaceTab = (typeof RACE_TABS)[number]["id"];
-type AnalysisView = (typeof ANALYSIS_VIEWS)[number]["value"];
 
 function useRaceNavigation() {
   const [tab, setTab] = useState<RaceTab>("replay");
-  const [analysis, setAnalysis] = useState<AnalysisView>("telemetry");
   const [trainerOpen, setTrainerOpen] = useState(false);
   useEffect(() => {
     const read = () => {
       const hash = window.location.hash.slice(1);
-      const view = ANALYSIS_VIEWS.find((item) => item.value === hash);
-      if (view) {
-        setTab("analysis");
-        setAnalysis(view.value);
-        setTrainerOpen(false);
-      } else if (hash === "start") {
+      if (hash === "start") {
         setTab("replay");
         setTrainerOpen(true);
       } else if (RACE_TABS.some((item) => item.id === hash)) {
@@ -88,25 +65,16 @@ function useRaceNavigation() {
   const selectTab = (next: RaceTab) => {
     setTab(next);
     setTrainerOpen(false);
-    history.replaceState(null, "", `#${next === "analysis" ? analysis : next}`);
-  };
-  const selectAnalysis = (next: AnalysisView) => {
-    setAnalysis(next);
     history.replaceState(null, "", `#${next}`);
   };
   const selectTrainer = (open: boolean) => {
     setTrainerOpen(open);
     history.replaceState(null, "", `#${open ? "start" : "replay"}`);
   };
-  return { tab, analysis, trainerOpen, selectTab, selectAnalysis, selectTrainer };
+  return { tab, trainerOpen, selectTab, selectTrainer };
 }
-import { SpreadPanel } from "./SpreadPanel";
 import { TryToBreakIt } from "@/components/race/TryToBreakIt";
-import { MassCurve } from "@/components/race/MassCurve";
 import { PointsPanel } from "@/components/race/PointsPanel";
-import { VarianceBudget } from "@/components/race/VarianceBudget";
-import { DesignComparison } from "@/components/race/DesignComparison";
-import { BreakdownPanel } from "@/components/race/BreakdownPanel";
 import { CalibrationWorkbench } from "@/components/race/CalibrationWorkbench";
 import {
   DEFAULT_CAR,
@@ -115,16 +83,27 @@ import {
   type ThrustSource,
 } from "./raceInputsState";
 import { MetricsRow } from "./MetricsRow";
-import { buildTracks, channelOf, markers, toBand } from "./raceTracks";
+import { channelOf } from "./raceTracks";
+
+const OurCar = dynamic(() => import("@/components/f1/OurCar").then((m) => m.OurCar), {
+  ssr: false,
+  loading: ViewerFallback,
+});
 
 const RaceReplay = dynamic(() => import("@/components/race/RaceReplay").then((m) => m.RaceReplay), {
   ssr: false,
   loading: ViewerFallback,
 });
 
-const TRACK_IDS = ["velocity", "acceleration", "forces", "distance"];
-const EMPTY_TIME: number[] = [];
 const DEBOUNCE_MS = 120; // spec T08: live race-time and spread update, debounced
+
+const UNCERTAINTY: UncertaintyInput = {
+  thrust: 0.05,
+  cda: 0.05,
+  mass: 0.005,
+  crr: 0.2,
+  cartridge_mass_half_range_g: 0.5,
+};
 
 interface RaceOverrides {
   massG?: number;
@@ -145,18 +124,7 @@ export function RaceWorkspace() {
     kind: "estimate",
     params: DEFAULT_ESTIMATE,
   });
-  const [unc, setUnc] = useState<UncertaintyInput>({
-    thrust: 0.05,
-    cda: 0.05,
-    mass: 0.005,
-    crr: 0.2,
-    cartridge_mass_half_range_g: 0.5,
-  });
   const [playhead, setPlayhead] = useState({ key: "", time: 0 });
-  const [delta, setDelta] = useState({ a: 0, b: 0 });
-  const [order, setOrder] = useState<string[]>(TRACK_IDS);
-  const [visible, setVisible] = useState<Record<string, boolean>>({});
-  const [yZoom, setYZoom] = useState<Record<string, number>>({});
   const [presets, setPresets] = useState<RacePreset[]>([]);
   const [presetNote, setPresetNote] = useState<string | null>(null);
   const [ghostId, setGhostId] = useState<string | null>(null);
@@ -216,7 +184,7 @@ export function RaceWorkspace() {
       buildRequest({ [param]: value }),
     [buildRequest],
   );
-  const { curves, running, sweep } = useWhatIfSweep(sweepBuild, unc);
+  const { curves, running, sweep } = useWhatIfSweep(sweepBuild, UNCERTAINTY);
 
   const activePreset = ghostId ? (presets.find((p) => p.id === ghostId) ?? null) : null;
   const ghostRequest: RaceSimulationRequest = activePreset
@@ -260,8 +228,8 @@ export function RaceWorkspace() {
     placeholderData: (previous) => previous,
   });
   const mc = useQuery({
-    queryKey: ["race-mc", request, unc],
-    queryFn: () => raceMonteCarlo(request, unc, 1000, 0, true),
+    queryKey: ["race-mc", request],
+    queryFn: () => raceMonteCarlo(request, UNCERTAINTY),
     enabled: valid,
     placeholderData: (previous) => previous,
   });
@@ -276,18 +244,6 @@ export function RaceWorkspace() {
   const [pickedDesign, setPickedDesign] = useState("");
   const [ghostGeometry, setGhostGeometry] = useState("");
   const designId = pickedDesign || designs.data?.[0]?.design_id;
-  const time = sim.data?.time_axis.values ?? EMPTY_TIME;
-  const tEnd = time.length ? time[time.length - 1] : 0;
-  const cursorT = tEnd > 0 ? Math.min(cursor, tEnd) : cursor;
-
-  // Seed the delta cursors once (start and mid-run) so A/B are usable straight away.
-  const seeded = useRef(false);
-  useEffect(() => {
-    if (seeded.current || time.length < 2) return;
-    seeded.current = true;
-    setDelta({ a: time[0], b: (time[0] + time[time.length - 1]) / 2 });
-  }, [time]);
-
   const primaryTrace: RaceTrace | null = useMemo(
     () =>
       sim.data
@@ -306,13 +262,6 @@ export function RaceWorkspace() {
     () => (primaryTrace && ghostTrace ? deltaTimeCurve(primaryTrace, ghostTrace, 80) : []),
     [primaryTrace, ghostTrace],
   );
-  // Keep chart inputs stable while the shared cursor moves; recreating native charts
-  // on every animation frame generates avoidable canvas/heap churn.
-  const eventMarkers = useMemo(() => (sim.data ? markers(sim.data, time) : []), [sim.data, time]);
-  const trajectoryBand = useMemo(
-    () => toBand(mc.data?.trajectory_band),
-    [mc.data?.trajectory_band],
-  );
   const primaryTime = sim.data?.finished === true ? (sim.data.time_s ?? null) : null;
   const ghostTime = ghost.data?.finished === true ? (ghost.data.time_s ?? null) : null;
   const gapRaw = finishGap(primaryTime, ghostTime);
@@ -324,18 +273,6 @@ export function RaceWorkspace() {
       : ghostTime === null
         ? "ghost DNF"
         : "—";
-
-  const tracks = useMemo<TelemetryTrack[]>(
-    () => (sim.data ? buildTracks(sim.data) : []),
-    [sim.data],
-  );
-  const shownTracks = useMemo(
-    () =>
-      order
-        .flatMap((id) => tracks.find((t) => t.id === id) ?? [])
-        .filter((t) => visible[t.id] ?? true),
-    [order, tracks, visible],
-  );
 
   const persistPresets = (next: RacePreset[]) => {
     setPresets(next);
@@ -365,15 +302,7 @@ export function RaceWorkspace() {
   };
 
   const dragging = sim.isFetching || mc.isFetching;
-  const { tab, analysis, trainerOpen, selectTab, selectAnalysis, selectTrainer } =
-    useRaceNavigation();
-  const [measuredReactionMs, setMeasuredReactionMs] = useState("");
-  const reactionMs = measuredReactionMs.trim() === "" ? null : Number(measuredReactionMs);
-  const breakdown = useQuery({
-    queryKey: ["race-breakdown", request],
-    queryFn: () => getRaceBreakdown(request, 0),
-    enabled: valid && tab === "analysis" && analysis === "breakdown",
-  });
+  const { tab, trainerOpen, selectTab, selectTrainer } = useRaceNavigation();
   const [inputsOpen, setInputsOpen] = useState(false);
 
   const p = mc.data?.percentiles_s;
@@ -453,71 +382,6 @@ export function RaceWorkspace() {
       ),
     },
   ];
-  const telemetryItems: BoardItem[] = [
-    {
-      id: "telemetry",
-      title: "Telemetry",
-      span: 9,
-      height: 620,
-      node: (
-        <Panel
-          title="Telemetry"
-          actions={
-            <>
-              {dragging && <span className="text-xs text-muted-foreground">updating…</span>}
-              <ProvenanceBadge value="predicted" />
-            </>
-          }
-          bodyClassName="flex min-h-0 flex-1 flex-col gap-2 p-2"
-        >
-          {sim.data ? (
-            <>
-              <div className="min-h-0 flex-1">
-                <TelemetryChart
-                  time={time}
-                  tracks={shownTracks}
-                  markers={eventMarkers}
-                  band={trajectoryBand}
-                  bandTrackId="velocity"
-                  yZoom={yZoom}
-                  cursor={cursor}
-                  delta={delta}
-                  onCursor={(next) => setCursor(Math.min(next, tEnd || next))}
-                  onDelta={(which, t) => setDelta((d) => ({ ...d, [which]: t }))}
-                />
-              </div>
-              <ChannelPicker
-                tracks={tracks}
-                order={order}
-                visible={visible}
-                yZoom={yZoom}
-                onToggle={(id) => setVisible((v) => ({ ...v, [id]: !(v[id] ?? true) }))}
-                onReorder={setOrder}
-                onZoom={(id, zoom) => setYZoom((z) => ({ ...z, [id]: zoom }))}
-              />
-            </>
-          ) : (
-            <div className="min-h-0 flex-1 animate-pulse rounded-lg bg-surface-2" />
-          )}
-        </Panel>
-      ),
-    },
-    ...(sim.data
-      ? [
-          {
-            id: "cursor",
-            title: "Cursor",
-            span: 3,
-            node: (
-              <Panel title="Cursor" bodyClassName="overflow-x-auto p-0">
-                <CursorTable time={time} tracks={shownTracks} cursor={cursorT} delta={delta} />
-              </Panel>
-            ),
-          },
-        ]
-      : []),
-  ];
-
   return (
     <>
       <WorkspaceTabs
@@ -553,14 +417,6 @@ export function RaceWorkspace() {
       />
       <div className="flex flex-1 items-start gap-3 px-3 pb-3">
         <div className="min-w-0 flex-1 space-y-3">
-          {tab === "analysis" && (
-            <SegmentedControl
-              label="Analysis view"
-              value={analysis}
-              onChange={selectAnalysis}
-              options={ANALYSIS_VIEWS}
-            />
-          )}
           {(!valid || sim.error || mc.error) && (
             <MetricsRow sim={sim.data} mc={mc.data} error={sim.error ?? mc.error} valid={valid} />
           )}
@@ -608,38 +464,7 @@ export function RaceWorkspace() {
               <Board id="race-replay" items={replayItems} />
             </>
           )}
-          {tab === "analysis" && analysis === "telemetry" && (
-            <Board id="race-telemetry" items={telemetryItems} />
-          )}
-          {tab === "analysis" && analysis === "spread" && (
-            <SpreadPanel
-              data={mc.data}
-              error={mc.error}
-              fetching={mc.isFetching}
-              uncertainty={unc}
-              onUncertainty={setUnc}
-            />
-          )}
-          {tab === "analysis" && analysis === "mass" && <MassCurve race={request} />}
-          {tab === "analysis" && analysis === "breakdown" && (
-            <>
-              <BreakdownPanel
-                data={breakdown.data}
-                error={breakdown.error}
-                reactionMs={
-                  reactionMs != null && Number.isFinite(reactionMs) && reactionMs >= 0
-                    ? reactionMs
-                    : null
-                }
-                reactionInput={measuredReactionMs}
-                onReactionInput={setMeasuredReactionMs}
-              />
-              {valid && <DesignComparison race={request} />}
-              {breakdown.data && (
-                <VarianceBudget msPerCm2={breakdown.data.exchange_rates.ms_per_cm2_cda} />
-              )}
-            </>
-          )}
+          {tab === "analysis" && valid && <OurCar race={request} />}
           {tab === "points" && (
             <PointsPanel
               baselineTime={sim.data?.time_s ?? null}

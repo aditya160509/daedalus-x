@@ -1,22 +1,12 @@
 "use client";
 
-import { HeatmapChart, ScatterChart } from "echarts/charts";
-import { VisualMapComponent } from "echarts/components";
 import { useState } from "react";
 import { SegmentedControl } from "@/components/ui/primitives";
 import { useQuery } from "@tanstack/react-query";
 import { Stat, StatRow } from "@/components/ui/stat";
 import { unitLabel, variableName } from "@/lib/names";
 import { getOraclePareto, type OracleState } from "@/lib/api/oracle";
-import {
-  chartAxis,
-  chartTheme,
-  chartTooltip,
-  echarts,
-  useECharts,
-} from "@/components/charts/useECharts";
-
-echarts.use([HeatmapChart, ScatterChart, VisualMapComponent]);
+import { chartAxis, chartTheme, chartTooltip, useECharts } from "@/components/charts/useECharts";
 
 /** Aero map: GP-predicted CdA over the first two variables, tested runs and the next-best star. */
 export function AeroMap({ s }: { s: OracleState }) {
