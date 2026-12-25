@@ -7,8 +7,8 @@ import type { DriverDef, TeamDef } from './types';
 export const TEAMS: TeamDef[] = [
   {
     id: 'veloira',
-    name: 'Veloira',
-    shortName: 'VLR',
+    name: 'Garuda',
+    shortName: 'GRD',
     country: 'IN',
     primaryColor: '#0e7f86',
     secondaryColor: '#f2f5f6',
@@ -138,7 +138,7 @@ export const TEAMS: TeamDef[] = [
 ];
 
 export const DRIVERS: DriverDef[] = [
-  // Veloira: our car, Garuda
+  // Garuda: our own car
   {
     id: 'garuda-a',
     name: 'Garuda One',

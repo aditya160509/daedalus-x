@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { DesignStudio } from "./DesignStudio";
 
-export const metadata = { title: "Design · Daedalus X" };
+export const metadata = { title: "Design · Garuda" };
 
 export default function DesignPage() {
   return (

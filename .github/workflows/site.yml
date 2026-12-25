@@ -1,7 +1,7 @@
 # The public web copy. Builds the app and its saved results into one folder and puts it on the `site`
 # branch, which Vercel serves as it is (Production Branch: site). The saved results are taken over from
 # the last site; after new airflow runs, build with scripts/site.py where the results are and push that.
-# With a VERCEL_TOKEN secret it is also deployed from here.
+# With a VERCEL_TOKEN secret, older deployments are cleared too.
 name: site
 on:
   workflow_dispatch:
@@ -42,8 +42,19 @@ jobs:
           git add -A
           git commit -q -m "Site from ${GITHUB_SHA::7}"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" site
-      - name: Deploy to Vercel
+      # Vercel deploys the push above by itself. This keeps the live deployment and clears the older ones.
+      - name: Clear old Vercel deployments
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          TEAM: aditya-balajis-projects
+          PROJECT: garuda
         if: env.VERCEL_TOKEN != ''
-        run: npx --yes vercel@latest deploy site --prod --yes --token "$VERCEL_TOKEN"
+        run: |
+          call() { curl -fsS -H "Authorization: Bearer $VERCEL_TOKEN" "$@"; }
+          live=$(call "https://api.vercel.com/v9/projects/$PROJECT?slug=$TEAM" | jq -er '.targets.production.id')
+          call "https://api.vercel.com/v6/deployments?projectId=$PROJECT&slug=$TEAM&state=READY,ERROR,CANCELED&limit=100" |
+            jq -r --arg live "$live" '.deployments[].uid | select(. != $live)' |
+            while read -r old; do
+              call -X DELETE "https://api.vercel.com/v13/deployments/$old?slug=$TEAM" > /dev/null
+              echo "removed $old"
+            done

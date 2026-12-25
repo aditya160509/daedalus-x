@@ -15,8 +15,8 @@ const archivo = Archivo({
 });
 
 export const metadata: Metadata = {
-  title: "Daedalus X",
-  description: "Veloira autonomous race engineering system",
+  title: "Garuda",
+  description: "Garuda autonomous race engineering system",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

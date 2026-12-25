@@ -1,6 +1,6 @@
 import { SimulateWorkspace } from "./SimulateWorkspace";
 
-export const metadata = { title: "Simulate · Daedalus X" };
+export const metadata = { title: "Simulate · Garuda" };
 
 export default function Page() {
   return <SimulateWorkspace />;

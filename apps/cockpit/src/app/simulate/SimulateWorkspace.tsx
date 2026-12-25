@@ -1,6 +1,6 @@
 "use client";
 
-import { HOSTED } from "@/lib/hosted";
+import { HOSTED, pollMs } from "@/lib/hosted";
 import { useQuery } from "@tanstack/react-query";
 import {
   Warning as AlertTriangle,
@@ -54,7 +54,11 @@ const RHO = 1.204; // kg/m³, matches the case template
 const CD_WINDOW = 200; // iterations used by the acceptance gate
 
 export function SimulateWorkspace() {
-  const runs = useQuery({ queryKey: ["cfd-runs"], queryFn: listCfdRuns, refetchInterval: 15_000 });
+  const runs = useQuery({
+    queryKey: ["cfd-runs"],
+    queryFn: listCfdRuns,
+    refetchInterval: pollMs(15_000),
+  });
   const [picked] = useSelectedRun();
   const runId =
     (picked && runs.data?.some((r) => r.run_id === picked) ? picked : null) ??

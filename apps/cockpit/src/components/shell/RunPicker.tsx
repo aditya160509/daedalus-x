@@ -4,10 +4,15 @@ import { useQuery } from "@tanstack/react-query";
 import { listCfdRuns } from "@/lib/api/cfd";
 import { defaultRunId } from "@/lib/cfdRuns";
 import { useSelectedRun } from "@/lib/runSelection";
+import { pollMs } from "@/lib/hosted";
 
 /** Header picker for the CFD run every workspace reads. Its values are CFD solver results. */
 export function RunPicker() {
-  const runs = useQuery({ queryKey: ["cfd-runs"], queryFn: listCfdRuns, refetchInterval: 15_000 });
+  const runs = useQuery({
+    queryKey: ["cfd-runs"],
+    queryFn: listCfdRuns,
+    refetchInterval: pollMs(15_000),
+  });
   const [picked, setPicked] = useSelectedRun();
   const list = runs.data ?? [];
   if (runs.isPending) return <span className="h-7 w-40 animate-pulse rounded-md bg-surface-2" />;

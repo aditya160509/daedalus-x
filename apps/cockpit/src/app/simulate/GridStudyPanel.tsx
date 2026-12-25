@@ -7,6 +7,7 @@ import { Panel, ProvenanceBadge, SegmentedControl } from "@/components/ui/primit
 import { type GridStudy, listStudies } from "@/lib/api/cfd";
 import { chartAxis, chartTheme, chartTooltip, useECharts } from "@/components/charts/useECharts";
 import { cn } from "@/lib/utils";
+import { pollMs } from "@/lib/hosted";
 
 function StudyChart({
   study,
@@ -137,7 +138,11 @@ function StudyChart({
 export function GridStudyPanel() {
   const [selected, setSelected] = useState("");
   const [coefficient, setCoefficient] = useState<"cd" | "cda">("cd");
-  const studies = useQuery({ queryKey: ["studies"], queryFn: listStudies, refetchInterval: 15000 });
+  const studies = useQuery({
+    queryKey: ["studies"],
+    queryFn: listStudies,
+    refetchInterval: pollMs(15000),
+  });
   const study = studies.data?.find((s) => s.study_id === selected) ?? studies.data?.[0];
   const gci = study?.gci?.gci_fine_pct;
   return (

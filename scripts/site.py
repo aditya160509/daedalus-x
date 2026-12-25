@@ -23,6 +23,7 @@ import shutil
 import sys
 from pathlib import Path
 
+import numpy as np
 from fastapi.testclient import TestClient
 
 from daedalus.api import app
@@ -60,6 +61,18 @@ from fastapi import FastAPI  # noqa: E402
 from daedalus.api import app as api  # noqa: E402
 
 app = FastAPI(openapi_url=None)
+
+
+@app.middleware("http")
+async def keep(request, call_next):
+    """Vercel keeps finished answers near the visitor. The records only change with a new deploy."""
+    answer = await call_next(request)
+    live = request.url.path.rstrip("/").endswith(("/health", "/status"))
+    if request.method == "GET" and answer.status_code == 200 and not live:
+        answer.headers.setdefault("Cache-Control", "public, max-age=0, s-maxage=86400")
+    return answer
+
+
 app.mount("/api", api)
 '''
 
@@ -73,6 +86,13 @@ RUN_FILES = (
     "mesh-diagnostics",
 )
 FIXED = ("oracle/pareto", "oracle/sensitivity")
+# The saved results this script makes itself: what the wind tunnel draws out of viz.bin.
+SCENE_FILES = {"viz.json": "scene.json", "viz.bin": "scene.bin"}
+SCENE_PARTS = {
+    "surface": ("positions", "indices", "scalar", "group"),
+    "oilflow": ("positions", "offsets", "scalar"),
+}
+FOREVER = "public, max-age=31536000, immutable"
 RUN_RECORDS = ("*.json", "postProcessing/**/*.dat", "viz/*.json")
 
 
@@ -96,6 +116,38 @@ def _copy(source: Path, target: Path, patterns: tuple[str, ...]) -> None:
                 out = target / path.relative_to(source)
                 out.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(path, out)
+
+
+def _round(values: np.ndarray, step: float) -> np.ndarray:
+    """Drop digits nobody can see. A power of two leaves zero bits, which pack away."""
+    return (np.round(values.astype(np.float64) / step) * step).astype("<f4")
+
+
+def _scene(run: Path, meta_path: Path) -> None:
+    """viz.bin with only the parts the wind tunnel draws."""
+    meta = json.loads(meta_path.read_text())
+    data = (run / "viz.bin").read_bytes()
+    chunks: list[bytes] = []
+    size = 0
+    for name, layer in meta["layers"].items():
+        for key, ref in list(layer.items()):
+            if not (isinstance(ref, dict) and "offset" in ref):
+                continue
+            if key not in SCENE_PARTS.get(name, ()):
+                layer[key] = {**ref, "offset": 0, "length": 0}
+                continue
+            kind = {"f32": "<f4", "u32": "<u4", "u8": "u1"}[ref["type"]]
+            part = np.frombuffer(data, kind, ref["length"], ref["offset"])
+            if ref["type"] == "f32":  # a micrometre, or a ten-thousandth of the value shown
+                part = _round(part, 2**-20 if key == "positions" else 2**-13)
+            raw = part.tobytes()
+            layer[key] = {**ref, "offset": size}
+            chunks.append(raw + bytes(-len(raw) % 4))
+            size += len(chunks[-1])
+        layer.pop("scalars", None)
+    meta["bytes"] = size
+    (run / "scene.bin").write_bytes(b"".join(chunks))
+    (run / "scene.json").write_text(json.dumps(meta))
 
 
 def _results(site: Path) -> None:
@@ -138,7 +190,16 @@ def build(site: Path, old: Path | None) -> None:
         shutil.copytree(old / "data", data)
     else:
         _results(site)
+    for run in sorted(p.parent for p in public.glob("hosted/cfd/runs/*/viz.bin")):
+        _scene(run, data / "runs" / run.name / "viz/viz.json")
     rewrites = [
+        {
+            "source": f"/api/v1/cfd/runs/:run/{name}",
+            "destination": f"/hosted/cfd/runs/:run/{scene}",
+        }
+        for name, scene in SCENE_FILES.items()
+    ]
+    rewrites += [
         {"source": f"/api/v1/{route}", "destination": f"/hosted/{route}.json"} for route in FIXED
     ]
     rewrites += [
@@ -154,6 +215,7 @@ def build(site: Path, old: Path | None) -> None:
             "destination": f"/hosted/cfd/runs/:run/{name}{'' if Path(name).suffix else '.json'}",
         }
         for name in RUN_FILES
+        if name not in SCENE_FILES
     ]
     rewrites.append({"source": "/api/:path*", "destination": "/api/index"})
     config = {
@@ -167,7 +229,12 @@ def build(site: Path, old: Path | None) -> None:
             {
                 "source": "/hosted/(.*)",
                 "headers": [{"key": "Cache-Control", "value": "public, max-age=3600"}],
-            }
+            },
+            # These names change with their content, so browsers never need to ask again.
+            *(
+                {"source": source, "headers": [{"key": "Cache-Control", "value": FOREVER}]}
+                for source in ("/_next/static/(.*)", "/race-game/assets/(.*)", "/cad/(.*).wasm")
+            ),
         ],
     }
     (site / "vercel.json").write_text(json.dumps(config, indent=2) + "\n")

@@ -1,6 +1,6 @@
 import { DriveWorkspace } from "./DriveWorkspace";
 
-export const metadata = { title: "Drive · Daedalus X" };
+export const metadata = { title: "Drive · Garuda" };
 
 export default function DrivePage() {
   return <DriveWorkspace />;

@@ -25,7 +25,7 @@ export class TitleScreen implements Screen {
     const word = div('af-wordmark');
     const w1 = div('af-word');
     const w2 = div('af-word af-word2');
-    'VELOIRA'.split('').forEach((ch, i) => {
+    'GARUDA'.split('').forEach((ch, i) => {
       const s = span('af-letter', ch);
       s.style.setProperty('--d', `${i * 70}ms`);
       w1.appendChild(s);
@@ -46,7 +46,7 @@ export class TitleScreen implements Screen {
     e.appendChild(centre);
 
     const foot = div('af-title-foot');
-    foot.appendChild(span('', 'VELOIRA DRIVE'));
+    foot.appendChild(span('', 'GARUDA DRIVE'));
     foot.appendChild(span('af-dim', 'BUILT ON APEX FORMULA BY BRIDGEMIND (MIT)'));
     foot.appendChild(span('af-dim', 'KEYBOARD · GAMEPAD'));
     e.appendChild(foot);

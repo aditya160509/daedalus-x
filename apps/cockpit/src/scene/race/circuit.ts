@@ -216,14 +216,14 @@ export function circuit(trackM: number): Circuit {
 
   // Barriers with the team name, 1.1 m high at full scale.
   const wallH = 1.15 * SCALE;
-  const board = lettering("VELOIRA", {
+  const board = lettering("GARUDA", {
     w: 1024,
     h: 128,
     ink: "#f4f6f8",
     ground: "#087684",
     size: 96,
   });
-  const dark = lettering("DAEDALUS X", {
+  const dark = lettering("GARUDA NF26", {
     w: 1024,
     h: 128,
     ink: "#d9dee3",
@@ -482,7 +482,7 @@ export function circuit(trackM: number): Circuit {
   );
   finishSign.position.set(finishX - 0.026, finishH + 0.024, 0);
   const back = sign(
-    lettering("VELOIRA", { w: 1024, h: 160, ink: "#f4f6f8", ground: "#087684", size: 128 }),
+    lettering("GARUDA", { w: 1024, h: 160, ink: "#f4f6f8", ground: "#087684", size: 128 }),
     0.5,
     0.078,
     0.8,

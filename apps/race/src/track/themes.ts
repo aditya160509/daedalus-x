@@ -197,7 +197,7 @@ export const CIRCUIT_HINTS: Record<string, CircuitHints> = {
   },
 };
 
-export const AD_BRANDS = ['VELOIRA', 'IGNIS', 'VELOCITÀ TYRES', 'MERIDIAN', 'KESTREL AIRLINES', 'ORBIT', 'NIMBUS', 'HALO ENERGY', 'BRIDGE', 'ZENITH WATCHES'] as const;
+export const AD_BRANDS = ['GARUDA', 'IGNIS', 'VELOCITÀ TYRES', 'MERIDIAN', 'KESTREL AIRLINES', 'ORBIT', 'NIMBUS', 'HALO ENERGY', 'BRIDGE', 'ZENITH WATCHES'] as const;
 export const AD_COLORS: [string, string][] = [
   ['#0d0d12', '#ffd200'],
   ['#c8102e', '#ffffff'],

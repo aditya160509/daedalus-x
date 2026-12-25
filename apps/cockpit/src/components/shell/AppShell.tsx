@@ -31,6 +31,7 @@ import { createPersistedStore } from "@/lib/persistedStore";
 import { useMediaQuery } from "@/lib/useMediaQuery";
 import { cn } from "@/lib/utils";
 import { StatusBadge } from "./StatusBadge";
+import { pollMs } from "@/lib/hosted";
 
 interface Workspace {
   href: string;
@@ -131,7 +132,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             {!collapsed && (
               <Link href="/" className="flex items-center gap-2.5 rounded-md" aria-label="Pit Wall">
                 <Logo />
-                <span className="figure text-sm font-semibold">Veloira</span>
+                <span className="figure text-sm font-semibold">Garuda</span>
               </Link>
             )}
             {!narrow && (
@@ -239,6 +240,7 @@ function NavRow({
   shortcut?: string;
   onClick?: () => void;
 }) {
+  const router = useRouter();
   const className = cn(
     "group flex h-8 w-full items-center rounded-lg text-sm transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
     collapsed ? "justify-center" : "gap-2.5 px-2",
@@ -260,6 +262,10 @@ function NavRow({
   const row = href ? (
     <Link
       href={href}
+      // Fetched when pointed at or focused, so a page does not load the other eight first.
+      prefetch={false}
+      onPointerEnter={() => router.prefetch(href)}
+      onFocus={() => router.prefetch(href)}
       className={className}
       aria-current={active ? "page" : undefined}
       aria-keyshortcuts={shortcut}
@@ -291,7 +297,7 @@ function ApiStatus({ compact = false }: { compact?: boolean }) {
   const { isError } = useQuery({
     queryKey: ["health"],
     queryFn: getHealth,
-    refetchInterval: 15_000,
+    refetchInterval: pollMs(15_000),
   });
   return (
     <div role="status" aria-live="polite">

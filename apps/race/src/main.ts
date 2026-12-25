@@ -568,7 +568,7 @@ class Game {
           if (!blob) return;
           const a = document.createElement('a');
           a.href = URL.createObjectURL(blob);
-          a.download = `veloira-${Date.now()}.png`;
+          a.download = `garuda-${Date.now()}.png`;
           a.click();
           setTimeout(() => URL.revokeObjectURL(a.href), 2000);
         });
