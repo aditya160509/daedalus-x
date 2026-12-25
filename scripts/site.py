@@ -161,7 +161,6 @@ def build(site: Path, old: Path | None) -> None:
         "framework": None,
         "buildCommand": "",
         "outputDirectory": "public",
-        "trailingSlash": True,
         "functions": {"api/index.py": {"maxDuration": 60, "excludeFiles": "public/**"}},
         "rewrites": rewrites,
         "headers": [
