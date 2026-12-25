@@ -1,3 +1,4 @@
+import { GT7_TONE_MAPPING_GLSL } from './gt7';
 import * as THREE from 'three';
 import { FullScreenQuad, Pass } from 'three/examples/jsm/postprocessing/Pass.js';
 
@@ -328,6 +329,7 @@ export class DepthOfFieldPass extends Pass {
 const gradeFrag = /* glsl */ `
 #include <common>
 #include <tonemapping_pars_fragment>
+${GT7_TONE_MAPPING_GLSL}
 uniform sampler2D tDiffuse;
 uniform sampler2D tDepth;
 uniform sampler2D tDirt;
@@ -413,7 +415,7 @@ void main() {
   #if TONEMAP == 1
     col = AgXToneMapping( col );
   #else
-    col = ACESFilmicToneMapping( col );
+    col = gt7ToneMapSdr( col * toneMappingExposure * 2.1 );
   #endif
 
   float luma = dot( col, vec3( 0.2126, 0.7152, 0.0722 ) );
@@ -467,7 +469,7 @@ export class GradePass extends Pass {
       contrast: { value: 1.06 },
       lift: { value: 0.02 },
       vignette: { value: 0.32 },
-      grainAmount: { value: 0.035 },
+      grainAmount: { value: 0.01 },
       caAmount: { value: 0.012 },
       sunUv: { value: new THREE.Vector2(0.5, 0.5) },
       sunFlare: { value: 0 },

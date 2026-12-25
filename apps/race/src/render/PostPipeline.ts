@@ -52,7 +52,7 @@ export class PostPipeline {
     this.gtao = new GTAOPass(scene, camera, this.width, this.height);
     this.gtao.setGBuffer(depth, undefined);
     this.gtao.output = GTAOPass.OUTPUT.Default;
-    this.gtao.blendIntensity = 0.85;
+    this.gtao.blendIntensity = 0.6;
     this.gtao.updateGtaoMaterial({ radius: 0.6, distanceExponent: 1.5, thickness: 1.0, distanceFallOff: 1.0, scale: 1.1, samples: quality.aoSamples, screenSpaceRadius: false });
     this.gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, radiusExponent: 2, rings: 2, samples: 12 });
     const internal = this.gtao as unknown as { normalRenderTarget: THREE.WebGLRenderTarget };

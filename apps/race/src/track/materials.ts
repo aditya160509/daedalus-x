@@ -42,7 +42,7 @@ export const makeAsphaltMaterial = (d: Disposer, tex: TextureLib, u: SharedUnifo
     roughness: 1,
     metalness: 0.02,
     vertexColors: true,
-    color: opts.pit ? new THREE.Color('#9a9a98') : new THREE.Color('#8f8f8f'),
+    color: opts.pit ? new THREE.Color('#ffffff') : new THREE.Color('#f2f2f4'),
   });
   m.onBeforeCompile = (shader) => {
     attach(shader, u);

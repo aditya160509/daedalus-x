@@ -185,7 +185,7 @@ export class RenderSystem implements IRenderSystem {
         contrast: 1.08,
         lift: 0.012,
         vignette: 0.45,
-        grain: 0.028,
+        grain: 0.008,
         chromaticAberration: 0.008,
         splitTone: 0.35,
       });
@@ -219,7 +219,7 @@ export class RenderSystem implements IRenderSystem {
         contrast: L.contrast,
         lift: 0.018 + L.gloom * 0.012,
         vignette: 0.3 + L.night * 0.1,
-        grain: 0.026 + L.night * 0.006,
+        grain: 0.007 + L.night * 0.004,
         chromaticAberration: 0.011,
         splitTone: 0.55,
       });

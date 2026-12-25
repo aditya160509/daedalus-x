@@ -237,6 +237,10 @@ export class UISystem implements IUISystem {
     if (this.phase === 'replay') this.replay.update(dt);
   }
 
+  setPendingCircuit(id: string): void {
+    this.pendingCircuitId = id;
+  }
+
   setReplayTime(time: number, duration: number, speed: number): void {
     if (this.built && this.phase === 'replay') this.replay.sync(time, duration, speed);
   }

@@ -201,6 +201,7 @@ class Game {
     this.clearShowcase();
     this.render.setMenuMode(false);
     this.audio.setMenuMusic(false);
+    this.ui.setPendingCircuit?.(config.circuitId);
     this.setPhase('loading');
     this.ui.setLoading(0, 'Preparing circuit');
 

@@ -816,6 +816,8 @@ export interface IUISystem {
   setData(teams: TeamDef[], drivers: DriverDef[], circuits: TrackDefinition[]): void;
   setGamepadConnected(connected: boolean): void;
   /** Optional: real replay clock (seconds) for the scrubber; main calls this every frame while in replay. */
+  /** The circuit the loading screen should show, for a session started outside the menus. */
+  setPendingCircuit?(id: string): void;
   setReplayTime?(time: number, duration: number, speed: number): void;
   dispose(): void;
 }

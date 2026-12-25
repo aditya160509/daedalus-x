@@ -359,7 +359,7 @@ export class LightingState {
     this.groundRadiance.multiply(this._c);
     this.groundRadiance.lerp(this._c2.setRGB(0.08, 0.08, 0.075), this.wetness * 0.5);
     this.hemiGround.copy(this.groundRadiance);
-    this.hemiIntensity = 0.55 + this.flood * 0.25;
+    this.hemiIntensity = 0.85 + this.flood * 0.15;
     // Floodlights add a warm-white ambient bounce at night (kept low so the real spot lights carry the modelling).
     this.hemiSky.r += this.flood * 0.11;
     this.hemiSky.g += this.flood * 0.104;

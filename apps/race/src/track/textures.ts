@@ -1,3 +1,4 @@
+import { loadScan } from './scans';
 import * as THREE from 'three';
 import { Rng } from '../core/math';
 import type { Disposer } from './util';
@@ -193,7 +194,8 @@ export const createTextures = async (d: Disposer, pal: ThemePalette, size: numbe
         const grain = rng.next();
         const h = 0.55 * n1 + 0.3 * n2 + 0.15 * grain;
         asphaltH[y * S + x] = h;
-        const v = 62 + (h - 0.5) * 70 + (grain - 0.5) * 22;
+        // Dry racing asphalt reflects about 9 % of the light: 85 to 90 in sRGB.
+        const v = 88 + (h - 0.5) * 34 + (grain - 0.5) * 10;
         const i = (y * S + x) * 4;
         data[i] = v * 0.98;
         data[i + 1] = v;
@@ -728,17 +730,21 @@ export const createTextures = async (d: Disposer, pal: ThemePalette, size: numbe
     return finish(d, c);
   })();
 
+  // Scans of the real surfaces take over from the generated bumps where they load.
+  const [asphalt, gravel, grass, concrete] = await Promise.all([loadScan('asphalt', 0.86), loadScan('gravel', 0.97), loadScan('grass', 0.95), loadScan('concrete', 0.85)]);
+  for (const scan of [asphalt, gravel, grass, concrete]) if (scan) [scan.normal, scan.rough].forEach((t) => d.tex(t));
+
   return {
     asphaltMap,
-    asphaltNormal,
-    asphaltRough,
+    asphaltNormal: asphalt?.normal ?? asphaltNormal,
+    asphaltRough: asphalt?.rough ?? asphaltRough,
     grassMap,
-    grassNormal,
+    grassNormal: grass?.normal ?? grassNormal,
     gravelMap,
-    gravelNormal,
+    gravelNormal: gravel?.normal ?? gravelNormal,
     runoffMap,
     concreteMap,
-    concreteNormal,
+    concreteNormal: concrete?.normal ?? concreteNormal,
     groundMap,
     rockMap,
     rockNormal,
