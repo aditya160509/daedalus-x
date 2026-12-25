@@ -1,0 +1,96 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "buildCommand": "",
+  "outputDirectory": "public",
+  "functions": {
+    "api/index.py": {
+      "maxDuration": 60,
+      "excludeFiles": "public/**"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/api/v1/cfd/runs/:run/viz.json",
+      "destination": "/hosted/cfd/runs/:run/scene.json"
+    },
+    {
+      "source": "/api/v1/cfd/runs/:run/viz.bin",
+      "destination": "/hosted/cfd/runs/:run/scene.bin"
+    },
+    {
+      "source": "/api/v1/oracle/pareto",
+      "destination": "/hosted/oracle/pareto.json"
+    },
+    {
+      "source": "/api/v1/oracle/sensitivity",
+      "destination": "/hosted/oracle/sensitivity.json"
+    },
+    {
+      "source": "/api/v1/designs/:design/display.glb",
+      "destination": "/hosted/designs/:design/display.glb"
+    },
+    {
+      "source": "/api/v1/designs/:design/source.step",
+      "destination": "/hosted/designs/:design/source.step"
+    },
+    {
+      "source": "/api/v1/cfd/runs/:run/wake.json",
+      "destination": "/hosted/cfd/runs/:run/wake.json"
+    },
+    {
+      "source": "/api/v1/cfd/runs/:run/vtk/velocity.json",
+      "destination": "/hosted/cfd/runs/:run/vtk/velocity.json"
+    },
+    {
+      "source": "/api/v1/cfd/runs/:run/vtk/velocity.bin",
+      "destination": "/hosted/cfd/runs/:run/vtk/velocity.bin"
+    },
+    {
+      "source": "/api/v1/cfd/runs/:run/mesh-diagnostics",
+      "destination": "/hosted/cfd/runs/:run/mesh-diagnostics.json"
+    },
+    {
+      "source": "/api/:path*",
+      "destination": "/api/index"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/hosted/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=3600"
+        }
+      ]
+    },
+    {
+      "source": "/_next/static/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/race-game/assets/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/cad/(.*).wasm",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    }
+  ]
+}

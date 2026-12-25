@@ -1,0 +1,181 @@
+{
+  "provenance": "simulated",
+  "baseline": "garuda_nf26_v2",
+  "prefix": "garuda_nf26_v2_f1",
+  "baseline_cda_m2": 0.0014781496920864689,
+  "mesh_noise": 0.01,
+  "variants": [
+    {
+      "design": "garuda_nf26_v2_f1_v01",
+      "name": "v01",
+      "knobs": {
+        "nose_height": -0.637,
+        "front_wing_angle": 0.3680000000000003,
+        "side_width": 2.3754,
+        "cover_height": 1.9835000000000003,
+        "floor_height": -0.12539999999999996,
+        "rear_wing_angle": 2.5392
+      },
+      "legal": true,
+      "problems": [],
+      "mesh_ok": true,
+      "cells": 452596,
+      "acceptance": "pending_review",
+      "reasons": [],
+      "speed_m_s": 20.0,
+      "cda_m2": 0.0014567020244997467,
+      "change": -0.014509807566544852,
+      "verdict": "too close to call",
+      "saves_ms": 2.1480624528866126,
+      "gains_points": 1.5926433983552635
+    },
+    {
+      "design": "garuda_nf26_v2_f1_v05",
+      "name": "v05",
+      "knobs": {
+        "nose_height": 2.3845,
+        "front_wing_angle": -1.4136000000000002,
+        "side_width": 0.0018,
+        "cover_height": -0.9809999999999999,
+        "floor_height": 0.3258000000000001,
+        "rear_wing_angle": -1.8408000000000002
+      },
+      "legal": true,
+      "problems": [],
+      "mesh_ok": true,
+      "cells": 449932,
+      "acceptance": "pending_review",
+      "reasons": [],
+      "speed_m_s": 20.0,
+      "cda_m2": 0.001479726165115825,
+      "change": 0.0010665178484940974,
+      "verdict": "too close to call",
+      "saves_ms": -0.15788954713402273,
+      "gains_points": -0.11706444781174022
+    },
+    {
+      "design": "garuda_nf26_v2_f1_v04",
+      "name": "v04",
+      "knobs": {
+        "nose_height": -1.2995,
+        "front_wing_angle": 1.7240000000000002,
+        "side_width": 1.1829,
+        "cover_height": -2.1245,
+        "floor_height": -0.46819999999999995,
+        "rear_wing_angle": -0.23519999999999985
+      },
+      "legal": true,
+      "problems": [],
+      "mesh_ok": true,
+      "cells": 451306,
+      "acceptance": "pending_review",
+      "reasons": [],
+      "speed_m_s": 20.0,
+      "cda_m2": 0.001487395039374552,
+      "change": 0.006254675921917752,
+      "verdict": "too close to call",
+      "saves_ms": -0.925955388534818,
+      "gains_points": -0.6865334547139003
+    },
+    {
+      "design": "garuda_nf26_v2_f1_v03",
+      "name": "v03",
+      "knobs": {
+        "nose_height": 1.1424999999999996,
+        "front_wing_angle": 3.9463999999999997,
+        "side_width": 1.3623,
+        "cover_height": 0.8245,
+        "floor_height": -0.9452,
+        "rear_wing_angle": 1.5335999999999999
+      },
+      "legal": true,
+      "problems": [],
+      "mesh_ok": true,
+      "cells": 451632,
+      "acceptance": "pending_review",
+      "reasons": [],
+      "speed_m_s": 20.0,
+      "cda_m2": 0.0014967014754374895,
+      "change": 0.01255067971149404,
+      "verdict": "too close to call",
+      "saves_ms": -1.8580290415861036,
+      "gains_points": -1.3776031898224648
+    },
+    {
+      "design": "garuda_nf26_v2_f1_v02",
+      "name": "v02",
+      "knobs": {
+        "nose_height": 0.39349999999999996,
+        "front_wing_angle": -3.5672,
+        "side_width": 2.6738999999999997,
+        "cover_height": -1.935,
+        "floor_height": 0.6736,
+        "rear_wing_angle": -2.404
+      },
+      "legal": true,
+      "problems": [],
+      "mesh_ok": true,
+      "cells": 453595,
+      "acceptance": "pending_review",
+      "reasons": [],
+      "speed_m_s": 20.0,
+      "cda_m2": 0.0015017963820430033,
+      "change": 0.015997493408909103,
+      "verdict": "too close to call",
+      "saves_ms": -2.368302596321857,
+      "gains_points": -1.7559366070902305
+    }
+  ],
+  "controls": [
+    {
+      "design": "garuda_nf26_v2_f1_original",
+      "name": "original",
+      "knobs": {
+        "nose_height": 0.0,
+        "front_wing_angle": 0.0,
+        "side_width": 0.0,
+        "cover_height": 0.0,
+        "floor_height": 0.0,
+        "rear_wing_angle": 0.0
+      },
+      "legal": true,
+      "problems": [],
+      "mesh_ok": true,
+      "cells": 451860,
+      "acceptance": "pending_review",
+      "reasons": [],
+      "speed_m_s": 20.0,
+      "cda_m2": 0.0014760838374001696,
+      "change": -0.0013975950455892283,
+      "verdict": "original",
+      "saves_ms": 0.20690291225450447,
+      "gains_points": 0.1534045515575189
+    },
+    {
+      "design": "garuda_nf26_v2_f1_original_remeshed",
+      "name": "original_remeshed",
+      "knobs": {
+        "nose_height": 0.0,
+        "front_wing_angle": 0.0,
+        "side_width": 0.0,
+        "cover_height": 0.0,
+        "floor_height": 0.0,
+        "rear_wing_angle": 0.0
+      },
+      "legal": true,
+      "problems": [],
+      "mesh_ok": true,
+      "cells": 455366,
+      "acceptance": "pending_review",
+      "reasons": [],
+      "speed_m_s": 20.0,
+      "cda_m2": 0.0014802155467727681,
+      "change": 0.0013975950455891173,
+      "verdict": "original",
+      "saves_ms": -0.20690291225448804,
+      "gains_points": -0.15340455155750674
+    }
+  ],
+  "ready": 5,
+  "go": true
+}

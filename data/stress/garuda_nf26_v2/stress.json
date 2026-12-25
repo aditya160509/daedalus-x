@@ -1,0 +1,22 @@
+{
+  "design": "garuda_nf26_v2",
+  "provenance": "simulated",
+  "youngs_mpa": 100.0,
+  "element_mm": 1.0,
+  "nodes": 124481,
+  "elements": 107998,
+  "cases": [
+    {
+      "name": "Caught at the finish: 20 N on the nose",
+      "max_move_mm": 0.03811684392041135,
+      "stress_p99_mpa": 0.105862538451147,
+      "stress_max_mpa": 0.3827234463090811
+    },
+    {
+      "name": "Handled: 10 N pressed on top, mid-car",
+      "max_move_mm": 0.08812382009916754,
+      "stress_p99_mpa": 0.07893847355330524,
+      "stress_max_mpa": 0.3127314412517527
+    }
+  ]
+}

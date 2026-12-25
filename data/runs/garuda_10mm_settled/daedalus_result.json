@@ -1,0 +1,133 @@
+{
+  "case_dir": "runs/c0.01_s20",
+  "succeeded": true,
+  "steps": [
+    {
+      "name": "surfaceFeatureExtract",
+      "command": "surfaceFeatureExtract",
+      "seconds": 0.67,
+      "returncode": 0,
+      "log_file": "log.surfaceFeatureExtract"
+    },
+    {
+      "name": "blockMesh",
+      "command": "blockMesh",
+      "seconds": 0.88,
+      "returncode": 0,
+      "log_file": "log.blockMesh"
+    },
+    {
+      "name": "decomposePar",
+      "command": "decomposePar -force",
+      "seconds": 0.8,
+      "returncode": 0,
+      "log_file": "log.decomposePar"
+    },
+    {
+      "name": "snappyHexMesh",
+      "command": "mpirun -np 4 snappyHexMesh -overwrite -parallel",
+      "seconds": 773.13,
+      "returncode": 0,
+      "log_file": "log.snappyHexMesh"
+    },
+    {
+      "name": "checkMesh",
+      "command": "mpirun -np 4 checkMesh -latestTime -parallel",
+      "seconds": 4.74,
+      "returncode": 0,
+      "log_file": "log.checkMesh"
+    },
+    {
+      "name": "restore0",
+      "command": "copy 0/ -> 4 processor dirs",
+      "seconds": 0.01,
+      "returncode": 0,
+      "log_file": ""
+    },
+    {
+      "name": "potentialFoam",
+      "command": "mpirun -np 4 potentialFoam -writephi -parallel",
+      "seconds": 13.89,
+      "returncode": 0,
+      "log_file": "log.potentialFoam"
+    },
+    {
+      "name": "startup",
+      "command": "cp system/startup/* system/ && mpirun -np 4 simpleFoam -parallel && cp system/steady/* system/",
+      "seconds": 1011.17,
+      "returncode": 0,
+      "log_file": "log.startup"
+    },
+    {
+      "name": "simpleFoam",
+      "command": "mpirun -np 4 simpleFoam -parallel",
+      "seconds": 6222.5,
+      "returncode": 0,
+      "log_file": "log.simpleFoam"
+    },
+    {
+      "name": "reconstruct",
+      "command": "reconstructParMesh -constant && reconstructPar -latestTime",
+      "seconds": 10.93,
+      "returncode": 0,
+      "log_file": "log.reconstruct"
+    }
+  ],
+  "cells": 2759557,
+  "mesh_ok": true,
+  "mesh_failures": [],
+  "iterations": 1236,
+  "converged_by_residuals": false,
+  "cd": 0.6847191284099999,
+  "cl": 0.180708444036,
+  "cd_window_spread": 0.03983612092645856,
+  "cd_mean": 0.6847191284099999,
+  "cd_ci95": [
+    0.6788962981071518,
+    0.6905419587128483
+  ],
+  "acceptance_mode": "averaged",
+  "forces_n": {
+    "body": {
+      "drag_x": 0.08625561914199997,
+      "side_y": 0.23994932682400005,
+      "lift_z": -0.03085053369199996,
+      "pressure_drag_x": 0.07031932080319994,
+      "viscous_drag_x": 0.015936298339
+    },
+    "front_wing": {
+      "drag_x": 0.016286655493640004,
+      "side_y": -0.03456540684559998,
+      "lift_z": -0.009713328020760002,
+      "pressure_drag_x": 0.013844141521079998,
+      "viscous_drag_x": 0.002442513972079999
+    },
+    "rear_wing": {
+      "drag_x": 0.011084914999839993,
+      "side_y": 0.006423250401760001,
+      "lift_z": 0.016440490187919994,
+      "pressure_drag_x": 0.005893819260239999,
+      "viscous_drag_x": 0.0051910957394
+    },
+    "wheels": {
+      "drag_x": 0.2567468743600001,
+      "side_y": 0.08854914345079999,
+      "lift_z": 0.1218710727912,
+      "pressure_drag_x": 0.25035620829199995,
+      "viscous_drag_x": 0.006390666041600004
+    }
+  },
+  "force_sum_check": {
+    "cd_from_groups": 0.6847191283550335,
+    "relative_difference": 8.027594605545121e-11
+  },
+  "acceptance": "accepted",
+  "reasons": [],
+  "host": {
+    "os": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.39",
+    "machine": "x86_64",
+    "python": "3.12.3"
+  },
+  "reviewer": "Claude, on the team's instruction (not an engineer's review)",
+  "review_note": "Mesh study at 20 m/s: Cd 0.651 (20 mm), 0.665 and 0.660 (15.5 mm), 0.689 and 0.680 (12 mm), 0.685 (10 mm). The two finest meshes agree within 1 percent. Solver gates passed and all solved fields are finite."
+}

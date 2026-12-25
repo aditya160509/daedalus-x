@@ -1,0 +1,124 @@
+{
+  "case_dir": "runs/c0.015_s20",
+  "succeeded": true,
+  "steps": [
+    {
+      "name": "surfaceFeatureExtract",
+      "command": "surfaceFeatureExtract",
+      "seconds": 0.59,
+      "returncode": 0,
+      "log_file": "log.surfaceFeatureExtract"
+    },
+    {
+      "name": "blockMesh",
+      "command": "blockMesh",
+      "seconds": 0.38,
+      "returncode": 0,
+      "log_file": "log.blockMesh"
+    },
+    {
+      "name": "decomposePar",
+      "command": "decomposePar -force",
+      "seconds": 0.4,
+      "returncode": 0,
+      "log_file": "log.decomposePar"
+    },
+    {
+      "name": "snappyHexMesh",
+      "command": "mpirun -np 4 snappyHexMesh -overwrite -parallel",
+      "seconds": 196.25,
+      "returncode": 0,
+      "log_file": "log.snappyHexMesh"
+    },
+    {
+      "name": "checkMesh",
+      "command": "mpirun -np 4 checkMesh -latestTime -parallel",
+      "seconds": 1.79,
+      "returncode": 0,
+      "log_file": "log.checkMesh"
+    },
+    {
+      "name": "restore0",
+      "command": "copy 0/ -> 4 processor dirs",
+      "seconds": 0.01,
+      "returncode": 0,
+      "log_file": ""
+    },
+    {
+      "name": "potentialFoam",
+      "command": "mpirun -np 4 potentialFoam -writephi -parallel",
+      "seconds": 3.53,
+      "returncode": 0,
+      "log_file": "log.potentialFoam"
+    },
+    {
+      "name": "simpleFoam",
+      "command": "mpirun -np 4 simpleFoam -parallel",
+      "seconds": 1492.54,
+      "returncode": 0,
+      "log_file": "log.simpleFoam"
+    },
+    {
+      "name": "reconstruct",
+      "command": "reconstructParMesh -constant && reconstructPar -latestTime",
+      "seconds": 3.49,
+      "returncode": 0,
+      "log_file": "log.reconstruct"
+    }
+  ],
+  "cells": 868212,
+  "mesh_ok": true,
+  "mesh_failures": [],
+  "iterations": 1001,
+  "converged_by_residuals": false,
+  "cd": 0.66818686998,
+  "cl": 0.14942237658,
+  "cd_window_spread": 0.031431982494101764,
+  "cd_mean": 0.66818686998,
+  "cd_ci95": [
+    0.667549369259379,
+    0.6688243707006212
+  ],
+  "acceptance_mode": "averaged",
+  "forces_n": {
+    "body": {
+      "drag_x": 0.08451613084079997,
+      "side_y": 0.261290729776,
+      "lift_z": -0.0322643894248,
+      "pressure_drag_x": 0.06536745040319995,
+      "viscous_drag_x": 0.019148680437159983
+    },
+    "front_wing": {
+      "drag_x": 0.01715909970552001,
+      "side_y": -0.03529698872079998,
+      "lift_z": -0.01307423605624001,
+      "pressure_drag_x": 0.013685204356039992,
+      "viscous_drag_x": 0.003473895349280001
+    },
+    "rear_wing": {
+      "drag_x": 0.012666642589960002,
+      "side_y": 0.007049961352959999,
+      "lift_z": 0.017809624500560006,
+      "pressure_drag_x": 0.006632686403319996,
+      "viscous_drag_x": 0.006033956186959999
+    },
+    "wheels": {
+      "drag_x": 0.24708966322800033,
+      "side_y": 0.08634061089599998,
+      "lift_z": 0.10835363487799986,
+      "pressure_drag_x": 0.23958866001200008,
+      "viscous_drag_x": 0.007501003255560002
+    }
+  },
+  "force_sum_check": {
+    "cd_from_groups": 0.6681868699704382,
+    "relative_difference": 1.4310062392980519e-11
+  },
+  "acceptance": "pending_review",
+  "reasons": [],
+  "host": {
+    "os": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.39",
+    "machine": "x86_64",
+    "python": "3.12.3"
+  }
+}

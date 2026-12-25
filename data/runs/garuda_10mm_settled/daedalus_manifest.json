@@ -1,0 +1,113 @@
+{
+  "template": "daedalus-halfcar-v5",
+  "config": {
+    "speed_m_s": 20.0,
+    "nu_m2_s": 1.5e-05,
+    "rho_kg_m3": 1.204,
+    "base_cell_m": 0.01,
+    "domain_cell_m": 0.02,
+    "surface_level": [
+      4,
+      5
+    ],
+    "wing_level": [
+      5,
+      5
+    ],
+    "near_box_level": 3,
+    "wake_box_level": 2,
+    "n_layers": 6,
+    "max_iterations": 1800,
+    "n_procs": 4,
+    "turbulence_intensity": 0.005,
+    "turbulence_length_m": 0.01,
+    "ground_offset_m": 0.0015,
+    "early_stop_tolerance": 0.001,
+    "early_stop_window": 200,
+    "acceptance_mode": "averaged",
+    "yaw_deg": 0.0,
+    "roughness_m": 0.0,
+    "turbulence_model": "kOmegaSST",
+    "jet": null,
+    "first_layer_m": 3e-05,
+    "layer_growth": 1.25,
+    "startup_iterations": 200,
+    "transient_s": null,
+    "settle_s": 0.03,
+    "time_step_s": 7.5e-05
+  },
+  "car": {
+    "length_m": 0.20429835510253908,
+    "width_m": 0.0660999984741211,
+    "height_m": 0.05298241043463349,
+    "frontal_area_m2": 0.00224632,
+    "groups": [
+      "body",
+      "front_wing",
+      "rear_wing",
+      "wheels_front",
+      "wheels_rear"
+    ],
+    "axles": {
+      "wheels_front": {
+        "axis": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "origin": [
+          0.04817720031738281,
+          0.0,
+          0.014150000000000001
+        ],
+        "radius_m": 0.014150000000000001
+      },
+      "wheels_rear": {
+        "axis": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "origin": [
+          0.169177200317382,
+          0.0,
+          0.014150000000000001
+        ],
+        "radius_m": 0.014150000000000001
+      }
+    }
+  },
+  "domain": {
+    "xmin": -0.52,
+    "xmax": 1.54,
+    "ymax": 0.3,
+    "zmin": 0.0015,
+    "zmax": 0.32
+  },
+  "base_cells": [
+    206,
+    30,
+    32
+  ],
+  "reference": {
+    "U_m_s": 20.0,
+    "lRef_m": 0.20429835510253908,
+    "Aref_full_m2": 0.00224632,
+    "Aref_half_m2": 0.00112316
+  },
+  "force_factor": 2,
+  "inlet_turbulence": {
+    "k_m2_s2": 0.015000000000000003,
+    "omega_1_s": 22.3606797749979
+  },
+  "assumptions": [
+    "half model, symmetryPlane at y = 0 (zero yaw)",
+    "steady incompressible RANS, k-omega SST, Spalding wall function",
+    "moving ground at freestream speed",
+    "ground plane raised 1.5 mm into the wheels so contact-patch cells pass the skewness gate",
+    "uniform inlet, turbulence intensity 0.5 %, length scale 10 mm",
+    "wheels rotate with \u03c9 = U/r (no slip at contact); contact patch modelled by 1.5 mm ground offset",
+    "averaged gate estimates numerical iteration-mean uncertainty; steady RANS iterations are not physical time samples"
+  ],
+  "warnings": []
+}
