@@ -7,6 +7,10 @@ Daedalus X is AGPL-3.0-or-later. Bundled third-party code keeps its own licence 
 | Component | Source | Licence | Where |
 |---|---|---|---|
 | Formula Blood | https://github.com/robzilla1738/Formula-Blood | MIT | `apps/cockpit/src/scene/race/rain.ts` and the wet road in `circuit.ts` (techniques ported from its shaders to TSL; no code or assets shipped) |
+| Apex Formula (e5292b8) | https://github.com/bridge-mind/apex-formula | MIT, Copyright (c) 2026 BridgeMind | `apps/race` (the race game: our circuits, car, lap recorder, 2026 grip and power saving added); licence in `apps/race/LICENSE` |
+| LibreCorsa (6cd057f) | https://github.com/librecorsa/librecorsa | AGPL-3.0-or-later, Copyright (c) Alp Yalay | the start of `racing/circuits.py` (method of its example circuit); no hosted cars, circuits or sounds |
+| OpenF1 | https://openf1.org | CC BY-NC-SA 4.0 | `racing/gps`, `apps/race/src/track/real-circuits.json`, and what the F1 analysis page downloads |
+| TUMFTM racetrack database | https://github.com/TUMFTM/racetrack-database | LGPL-3.0 | road shape and widths in `real-circuits.json` |
 | Chili3D v0.8.0 (commit e35a8ee) | https://github.com/xiangechen/chili3d | AGPL-3.0 | `apps/cockpit/public/cad` (built; Microsoft Clarity tracking removed) |
 | pmndrs/racing-game (7816a5d) | https://github.com/pmndrs/racing-game | MIT | Camera/light setup adapted in `components/race/scene/BroadcastRig.tsx`; licence in `docs/licenses/pmndrs-racing-game-MIT.txt` |
 | slowlydev/f1-dash (d21607a) | https://github.com/slowlydev/f1-dash | AGPL-3.0 | Mini-sector status display adapted in `components/race/timing/MiniSectors.tsx`; timing layout informed by LeaderBoard/DriverGap; licence in `docs/licenses/f1-dash-AGPL-3.0.txt` |

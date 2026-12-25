@@ -12,13 +12,13 @@ export const CAR_LENGTH = CAR.length;
 
 const V_REF = 250 / 3.6;
 const V_REF2 = V_REF * V_REF;
-// Calibrated against the physics module's steady-state cornering tests (≈3.9 g at 270 km/h, loses it near 4.2 g).
-const LAT_DF = 2.4 / V_REF2; // g per (m/s)²
-const LAT_LOW = 1.45;
-const LAT_CAP = 3.9;
-const BRAKE_DF = 2.1 / V_REF2;
+// Calibrated against the physics module's steady-state cornering tests (≈5.3 g at 270 km/h).
+const LAT_DF = 3.05 / V_REF2; // g per (m/s)²
+const LAT_LOW = 1.55;
+const LAT_CAP = 5;
+const BRAKE_DF = 2.3 / V_REF2;
 const BRAKE_LOW = 1.7;
-const BRAKE_CAP = 3.8;
+const BRAKE_CAP = 3.9;
 const DRAG = 0.00108; // m/s² per (m/s)²
 const POWER_OVER_MASS = 760; // W/kg at the wheels (physics: 0–300 km/h in ≈ 11 s)
 const TRACTION_G = 1.0;

@@ -15,12 +15,12 @@ export const BODY_BOX = { w: 1.9, h: 0.9, l: 5.2 } as const;
 export const INERTIA_SCALE = 0.6;
 
 export const SUSP = {
-  springF: 160_000,
-  springR: 190_000,
+  springF: 215_000,
+  springR: 255_000,
   /** F = k·t·(1 + progressive·t²): +48 % at 40 mm. Stands in for heave springs under aero load. */
   progressive: 300,
-  bump: 9_000,
-  rebound: 13_000,
+  bump: 10_500,
+  rebound: 15_000,
   arbF: 60_000,
   arbR: 35_000,
   bumpStopTravel: 0.08,
@@ -34,7 +34,7 @@ export const SUSP = {
 } as const;
 
 export const TYRE = {
-  muPeak: 1.75,
+  muPeak: 1.98,
   /** Rear tyres are wider: grip bias that keeps the balance towards mild understeer. */
   muAxle: [0.97, 0.97, 1.06, 1.06] as readonly number[],
   loadRef: 3000,
@@ -54,8 +54,8 @@ export const TYRE = {
 } as const;
 
 export const AERO = {
-  /** Total downforce coefficient: N per (m/s)². 16 kN at 250 km/h. */
-  cl: 3.32,
+  /** Total downforce coefficient: N per (m/s)². 22 kN at 250 km/h: 2026 telemetry shows 5 to 6 g in fast corners. */
+  cl: 4.6,
   frontShare: 0.44,
   /** Drag coefficient: N per (m/s)². */
   cd: 1.0,
@@ -72,8 +72,8 @@ export const AERO = {
 
 export const BRAKES = {
   /** Per-wheel max brake torque (N·m): caps peak decel at ≈ 5 g when the aero load would allow more. */
-  torqueF: 3_200,
-  torqueR: 3_200 * (0.42 / 0.58),
+  torqueF: 4_100,
+  torqueR: 4_100 * (0.42 / 0.58),
   absTarget: -0.12,
   absRelease: -0.2,
 } as const;

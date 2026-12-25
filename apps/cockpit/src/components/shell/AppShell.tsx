@@ -2,6 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import {
+  ChartLine,
   Cube as Box,
   Flask,
   Files as FileStack,
@@ -11,6 +12,7 @@ import {
   Keyboard,
   MagnifyingGlass as Search,
   SidebarSimple,
+  SteeringWheel,
   SquaresFour as LayoutDashboard,
   Timer,
   Wind,
@@ -41,6 +43,8 @@ const ALL: Workspace[] = [
   { href: "/simulate", label: "Wind Tunnel", icon: Wind },
   { href: "/design", label: "Design Studio", icon: Box },
   { href: "/race", label: "Race", icon: Gauge },
+  { href: "/drive", label: "Drive", icon: SteeringWheel },
+  { href: "/f1", label: "F1 analysis", icon: ChartLine },
   { href: "/race/day", label: "Race day", icon: Timer },
   { href: "/lab", label: "Test Lab", icon: Flask },
 ];

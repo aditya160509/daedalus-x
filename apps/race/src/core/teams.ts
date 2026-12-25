@@ -6,6 +6,19 @@ import type { DriverDef, TeamDef } from './types';
 
 export const TEAMS: TeamDef[] = [
   {
+    id: 'veloira',
+    name: 'Veloira',
+    shortName: 'VLR',
+    country: 'IN',
+    primaryColor: '#0e7f86',
+    secondaryColor: '#f2f5f6',
+    accentColor: '#ff8a1f',
+    liveryStyle: 'split',
+    engineSupplier: 'Garuda NF26',
+    performance: { power: 0.975, aero: 0.975, reliability: 0.95, pitCrew: 0.97 },
+    pitBoxIndex: 9,
+  },
+  {
     id: 'redline',
     name: 'Redline Racing',
     shortName: 'RDL',
@@ -122,22 +135,32 @@ export const TEAMS: TeamDef[] = [
     performance: { power: 0.905, aero: 0.875, reliability: 0.86, pitCrew: 0.85 },
     pitBoxIndex: 8,
   },
-  {
-    id: 'helvetia',
-    name: 'Helvetia Racing',
-    shortName: 'HLV',
-    country: 'CH',
-    primaryColor: '#0c0c0c',
-    secondaryColor: '#3aff5a',
-    accentColor: '#ffffff',
-    liveryStyle: 'carbon',
-    engineSupplier: 'Veloce V6',
-    performance: { power: 0.89, aero: 0.865, reliability: 0.9, pitCrew: 0.87 },
-    pitBoxIndex: 9,
-  },
 ];
 
 export const DRIVERS: DriverDef[] = [
+  // Veloira: our car, Garuda
+  {
+    id: 'garuda-a',
+    name: 'Garuda One',
+    code: 'GAR',
+    number: 26,
+    teamId: 'veloira',
+    country: 'IN',
+    helmet: ['#f2f5f6', '#0e7f86', '#ff8a1f'],
+    skill: { pace: 0.95, consistency: 0.94, aggression: 0.7, racecraft: 0.93, wet: 0.92, defending: 0.92 },
+    bio: 'Our own car at full size. The body is the real CAD.',
+  },
+  {
+    id: 'garuda-b',
+    name: 'Garuda Two',
+    code: 'GRB',
+    number: 27,
+    teamId: 'veloira',
+    country: 'IN',
+    helmet: ['#0e7f86', '#ff8a1f', '#f2f5f6'],
+    skill: { pace: 0.93, consistency: 0.93, aggression: 0.66, racecraft: 0.92, wet: 0.92, defending: 0.92 },
+    bio: 'The second Garuda. Same CAD, different helmet.',
+  },
   // Redline
   {
     id: 'dekker',
@@ -338,35 +361,12 @@ export const DRIVERS: DriverDef[] = [
     id: 'lindqvist',
     name: 'Nico Lindqvist',
     code: 'LIN',
-    number: 27,
+    number: 28,
     teamId: 'axiom',
     country: 'SE',
     helmet: ['#006aa7', '#fecc00', '#f0f0f0'],
     skill: { pace: 0.89, consistency: 0.9, aggression: 0.7, racecraft: 0.88, wet: 0.88, defending: 0.86 },
     bio: 'Ice-cool veteran; the paddock\'s best pit-wall radio.',
-  },
-  // Helvetia
-  {
-    id: 'bianchi',
-    name: 'Marco Bianchi',
-    code: 'BIA',
-    number: 24,
-    teamId: 'helvetia',
-    country: 'IT',
-    helmet: ['#0c0c0c', '#3aff5a', '#ffffff'],
-    skill: { pace: 0.87, consistency: 0.9, aggression: 0.6, racecraft: 0.88, wet: 0.85, defending: 0.85 },
-    bio: 'Development driver turned race seat. Feeds the engineers gold.',
-  },
-  {
-    id: 'chen',
-    name: 'Wei Chen',
-    code: 'CHE',
-    number: 77,
-    teamId: 'helvetia',
-    country: 'CN',
-    helmet: ['#de2910', '#ffde00', '#0c0c0c'],
-    skill: { pace: 0.88, consistency: 0.86, aggression: 0.74, racecraft: 0.86, wet: 0.84, defending: 0.86 },
-    bio: 'Shanghai\'s finest. Racing lines like calligraphy.',
   },
 ];
 

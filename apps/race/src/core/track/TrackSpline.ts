@@ -139,7 +139,7 @@ export class TrackSpline {
 
     // Fine sampling with `perSeg` subdivisions per control point segment so cp i lands exactly on index i*perSeg.
     const n = cps.length;
-    const perSeg = 120;
+    const perSeg = n > 150 ? 16 : 120; // real circuits come with a point every 12 m
     const fineCount = n * perSeg;
     const finePts: THREE.Vector3[] = new Array(fineCount + 1);
     const cum: number[] = new Array(fineCount + 1);

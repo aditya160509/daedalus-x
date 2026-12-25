@@ -1,11 +1,10 @@
-"""Turn one of our designs into a full-size car for the driving game.
+"""Turn one of our designs into a full-size body for the race game.
 
-    uv run --with pillow python racing/car.py data/designs/garuda_nf26_v2 out/garuda
+    uv run --with pillow --with fast-simplification --with networkx python racing/car.py \
+        data/designs/garuda_nf26_v2 apps/race/public/garuda.glb
 
-The model car is scaled until its wheelbase is a real F1 car's, and written as the rig LibreCorsa's
-src/lib/ported-car-model.ts reads (docs/PORTING-CARS.md): BODY, and four WHEEL_xx pivots each with a
-rim and a tyre. Physics and sound stay the game's 2026 F1 car: only the shape is ours, so its lap
-times say nothing about the model car's real drag.
+The model car is scaled until its wheelbase matches the game's F1 car. Wheels, suspension, physics
+and sound stay the game's, so its lap times say nothing about the model car's real drag.
 """
 
 from __future__ import annotations
@@ -21,21 +20,10 @@ import numpy as np
 import trimesh
 from PIL import Image, ImageDraw
 
-F1_WHEELBASE_M = 3.4
-TYRE_FROM = 0.66  # share of the wheel radius where rubber starts
-# id: (name, main colour, second colour, number)
-LIVERIES: dict[str, tuple[str, str, str, int]] = {
-    "garuda": ("Garuda teal", "#0e7f86", "#f2f5f6", 26),
-    "ember": ("Ember", "#c8281e", "#ffd23f", 16),
-    "papaya": ("Papaya", "#ff7a00", "#10151c", 4),
-    "midnight": ("Midnight", "#14213d", "#e63946", 1),
-    "silver": ("Silver", "#b9c0c7", "#00a19b", 63),
-    "racing": ("Racing green", "#0b4f3c", "#c7f464", 14),
-    "sky": ("Sky", "#2f7fe0", "#ffffff", 23),
-    "rose": ("Rose", "#f06ba8", "#123f8c", 10),
-    "pearl": ("Pearl", "#f4f4f2", "#c1121f", 87),
-    "lime": ("Lime", "#52c234", "#0d0f12", 27),
-}
+F1_WHEELBASE_M = 3.6  # CAR.wheelbase in apps/race/src/core/constants.ts
+WHEEL_RADIUS_M = 0.36
+FACES = {"wing": 5000, "halo": 3500, "body": 8000}
+TEAL, WHITE = "#0e7f86", "#f2f5f6"
 
 
 class Glb:
@@ -136,7 +124,7 @@ def png(image: Image.Image) -> bytes:
     return out.getvalue()
 
 
-def convert(design: Path, out: Path) -> dict[str, Any]:
+def convert(design: Path, out: Path) -> None:
     scene = trimesh.load(design / "display.glb")
     if not isinstance(scene, trimesh.Scene):
         raise SystemExit("display.glb holds no named parts")
@@ -144,31 +132,32 @@ def convert(design: Path, out: Path) -> dict[str, Any]:
     front, rear = (axles[f"wheels_{end}"]["origin"][0] for end in ("front", "rear"))
     scale = F1_WHEELBASE_M / (rear - front)
     middle = (front + rear) / 2
+    # The game's wheels are a little smaller, so the body drops to keep the axles inside them.
+    drop = (axles["wheels_front"]["radius_m"] * scale - WHEEL_RADIUS_M) * 0.7
 
-    def place(mesh: trimesh.Trimesh) -> trimesh.Trimesh:
+    def place(name: str, mesh: trimesh.Trimesh) -> trimesh.Trimesh:
         """Model frame (x to the tail, z up) to the game's (x left, y up, z forward), full size."""
         mesh = mesh.copy()
         v = np.asarray(mesh.vertices)
         mesh.vertices = np.column_stack([-v[:, 1], v[:, 2], middle - v[:, 0]]) * scale
+        mesh.vertices[:, 1] -= drop
+        mesh.merge_vertices(merge_tex=True, merge_norm=True)
+        limit = next((n for word, n in FACES.items() if word in name.lower()), 2000)
+        if len(mesh.faces) > limit:
+            mesh = mesh.simplify_quadric_decimation(face_count=limit)
         return mesh
 
-    parts = {name.partition("/")[2]: place(mesh) for name, mesh in scene.geometry.items()}
+    skip = ("wheel", "axle", "bearing", "ballast", "helmet", "tether")
+    parts = {
+        label: place(label, mesh)
+        for name, mesh in scene.geometry.items()
+        if not any(word in (label := name.partition("/")[2]).lower() for word in skip)
+    }
     glb = Glb()
-    glb.node("CAR")  # filled in at the end
-    name, main, second, number = LIVERIES["garuda"]
-    shell = glb.material(
-        "paint_body",
-        (1, 1, 1),
-        0.32,
-        0.25,
-        baseColorTexture={"index": glb.texture(png(paint(main, second, number)))},
-    )
-    carbon = glb.material("carbon_parts", (0.022, 0.023, 0.026), 0.42, 0.1)
-    helmet = glb.material("helmet", (0.86, 0.88, 0.9), 0.25, 0.0)
-    metal = glb.material("metal_axle", (0.62, 0.64, 0.67), 0.3, 0.9)
-    rubber = glb.material("tyre_rubber", (0.018, 0.018, 0.019), 0.85, 0.0)
-    rim = glb.material("rim_metal", (0.09, 0.095, 0.1), 0.35, 0.7)
-
+    glb.node("GARUDA")
+    texture = {"index": glb.texture(png(paint(TEAL, WHITE, 26)))}
+    shell = glb.material("paint", (1, 1, 1), 0.3, 0.2, baseColorTexture=texture)
+    carbon = glb.material("carbon", (0.022, 0.023, 0.026), 0.42, 0.1)
     body = max((m for k, m in parts.items() if "body" in k.lower()), key=lambda m: m.area)
     low, high = body.bounds
 
@@ -177,82 +166,18 @@ def convert(design: Path, out: Path) -> dict[str, Any]:
             [(high[2] - v[:, 2]) / (high[2] - low[2]), 1 - (v[:, 1] - low[1]) / (high[1] - low[1])]
         )
 
-    trim: list[tuple[trimesh.Trimesh, int]] = []
-    wheels: dict[str, trimesh.Trimesh] = {}
-    for label, mesh in parts.items():
-        key = label.lower()
-        if mesh is body or "ballast" in key or "bearing" in key:
-            continue
-        if key.startswith("wheel"):
-            end = "F" if "front" in key else "R"
-            wheels[f"{'L' if mesh.centroid[0] > 0 else 'R'}{end}"] = mesh
-        else:
-            look = helmet if "helmet" in key else metal if key.startswith("axle_") else carbon
-            trim.append((mesh, look))
-    children = [
+    trim = [(mesh, carbon) for mesh in parts.values() if mesh is not body]
+    glb.j["nodes"][0]["children"] = [
         glb.node("SHELL", mesh=glb.mesh("SHELL", [(body, shell)], side_view)),
         glb.node("TRIM", mesh=glb.mesh("TRIM", trim)),
     ]
-    root = [glb.node("BODY", children=children)]
-    centres, radii, halves = {}, {}, {}
-    for corner, mesh in wheels.items():
-        centre = mesh.bounds.mean(axis=0)
-        size = np.ptp(mesh.bounds, axis=0)
-        radius, half = float(size[1] / 2), float(size[0] / 2)
-        mesh.vertices = np.asarray(mesh.vertices) - centre
-        far = np.linalg.norm(np.asarray(mesh.triangles_center)[:, 1:], axis=1) > TYRE_FROM * radius
-        tyre, inner = (mesh.submesh([np.flatnonzero(pick)], append=True) for pick in (far, ~far))
-        pivot = f"WHEEL_{corner}"
-        kids = [
-            glb.node(f"{pivot}_RIM", mesh=glb.mesh(f"{pivot}_RIM", [(inner, rim)])),
-            glb.node(f"{pivot}_TYRE", mesh=glb.mesh(f"{pivot}_TYRE", [(tyre, rubber)])),
-        ]
-        root.append(glb.node(pivot, translation=centre.tolist(), children=kids))
-        centres[pivot], radii[corner], halves[corner] = centre.tolist(), radius, half
-    head = next(m for k, m in parts.items() if "helmet" in k.lower())
-    eye = [
-        0.0,
-        float(head.bounds[0][1] * 0.35 + head.bounds[1][1] * 0.65),
-        float(head.bounds[1][2]) + 0.05,
-    ]
-    nose = float(max(m.bounds[1][2] for m, _ in trim))
-    top = float(max(m.bounds[1][1] for m, _ in trim))
-
-    def camera(pos: list[float], pitch: float) -> dict[str, Any]:
-        return {"pos": [round(v, 3) for v in pos], "pitchDeg": pitch, "fov": 60}
-
-    swap = lambda d: {f"{k[0]}{k[1]}": round(v, 4) for k, v in d.items()}  # noqa: E731
-    glb.j["nodes"][0] |= {
-        "children": root,
-        "extras": {
-            "wheelCentres": centres,
-            "tyreRadius": swap(radii),
-            "tyreHalfWidth": swap(halves),
-            "wheelbaseM": F1_WHEELBASE_M,
-            "cameras": {
-                "cockpit": camera(eye, -3),
-                "tcam": camera([0, top + 0.15, eye[2] - 0.7], -7),
-                "dash": camera([0, eye[1] + 0.05, eye[2] + 0.5], -4),
-                "bumper": camera([0, 0.45, nose - 0.3], -1),
-                "nearChase": camera([0, 1.9, -5.4], -8),
-                "farChase": camera([0, 2.5, -7.6], -9),
-            },
-            "skinMaps": {"paint_body": "body.png"},
-            "source": {"title": design.name, "converted": "racing/car.py"},
-        },
-    }
-    out.mkdir(parents=True, exist_ok=True)
-    glb.save(out / "car.glb")
-    for ident, (_, one, two, num) in LIVERIES.items():
-        folder = out / "skins" / ident
-        folder.mkdir(parents=True, exist_ok=True)
-        (folder / "body.png").write_bytes(png(paint(one, two, num)))
-    everything = trimesh.util.concatenate([m for m, _ in trim] + [body])
-    size = np.ptp(everything.bounds, axis=0)
-    return {"scale": scale, "length_m": size[2], "width_m": size[0], "radii": radii, "eye": eye}
+    out.parent.mkdir(parents=True, exist_ok=True)
+    glb.save(out)
+    bounds = trimesh.util.concatenate(list(parts.values())).bounds.round(2).tolist()
+    print(f"{out}: {out.stat().st_size // 1024} KB, scale {scale:.1f}, bounds {bounds}")
 
 
 if __name__ == "__main__":
     if len(sys.argv) != 3:
         raise SystemExit(__doc__)
-    print(convert(Path(sys.argv[1]), Path(sys.argv[2])))
+    convert(Path(sys.argv[1]), Path(sys.argv[2]))

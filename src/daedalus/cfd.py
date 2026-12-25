@@ -512,7 +512,7 @@ def _add_transition(files: dict[str, str], car: CarGeometry, cfg: CaseConfig) ->
             "\n    div(phi,ReThetat) bounded Gauss upwind;",
         ),
         ("system/fvSolution", '"(U|k|omega)"', '"(U|k|omega|gammaInt|ReThetat)"'),
-        ("system/fvSolution", "omega 0.7;", "omega 0.7; gammaInt 0.7; ReThetat 0.7;"),
+        ("system/fvSolution", "omega 0.5;", "omega 0.5; gammaInt 0.5; ReThetat 0.5;"),
     ):
         if old not in files[path]:
             raise CfdError(f"{path}: transition model template no longer matches")
@@ -570,9 +570,9 @@ def _transient(files: dict[str, str], cfg: CaseConfig) -> dict[str, str]:
     ).replace('"(U|k|omega)"', '"(U|k|omega)(|Final)"').replace(
         '"(U|k|omega|gammaInt|ReThetat)"', '"(U|k|omega|gammaInt|ReThetat)(|Final)"'
     ) + (
-        "PIMPLE\n{\n    nOuterCorrectors 2;\n    nCorrectors 2;\n"
+        "PIMPLE\n{\n    nOuterCorrectors 3;\n    nCorrectors 1;\n"
         "    nNonOrthogonalCorrectors 1;\n    consistent yes;\n    turbOnFinalIterOnly no;\n}\n"
-        'relaxationFactors { equations { ".*" 1; } }\ncache { grad(U); }\n'
+        'relaxationFactors { equations { ".*" 0.8; ".*Final" 1; } }\ncache { grad(U); }\n'
     )
     return {
         "system/transient/controlDict": control,
@@ -884,7 +884,7 @@ SIMPLE
     residualControl { p 1e-4; U 1e-5; "(k|omega)" 1e-5; }
 }
 potentialFlow { nNonOrthogonalCorrectors 10; }
-relaxationFactors { equations { U 0.9; k 0.7; omega 0.7; } }
+relaxationFactors { equations { U 0.7; k 0.5; omega 0.5; } }
 cache { grad(U); }
 """
 )

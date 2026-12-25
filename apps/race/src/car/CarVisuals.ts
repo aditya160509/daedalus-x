@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { CAR, WHEEL_LOCAL_POSITIONS, type QualityLevel } from '../core/constants';
 import type { CarState, DriverDef, ICarVisuals, TeamDef, World } from '../core/types';
 import { buildCarGeometry, CarRig, type CarGeometry } from './CarModel';
+import { garudaBody, OWN_TEAM } from './garuda';
 import { CarMaterialLibrary } from './materials';
 
 interface CarEntry {
@@ -45,13 +46,17 @@ export class CarVisuals implements ICarVisuals {
     const lib = (this.lib ??= new CarMaterialLibrary(LIVERY_SIZE[this.quality]));
     const geoHi = (this.geoHi ??= buildCarGeometry('high'));
     const geoLo = (this.geoLo ??= buildCarGeometry('low'));
-    await yieldFrame();
+    const own = await garudaBody();
     const n = world.cars.length;
     for (let i = 0; i < n; i++) {
       const car = world.cars[i];
       const team = world.teamById[car.teamId] ?? world.teams[0];
       const driver = world.driverById[car.driverId] ?? world.drivers[0];
       const entry = this.createEntry(geoHi, geoLo, lib, team, driver, car);
+      if (own && team.id === OWN_TEAM) {
+        entry.hi.wearBody(own);
+        entry.lo.wearBody(own);
+      }
       parent.add(entry.lod);
       this.cars.set(car.id, entry);
       this.poseEntry(entry, car, 0);
@@ -98,6 +103,7 @@ export class CarVisuals implements ICarVisuals {
     rig.updateArms();
     parent.add(rig.root);
     this.showcaseRig = rig;
+    if (team.id === OWN_TEAM) void garudaBody().then((own) => own && this.showcaseRig === rig && rig.wearBody(own));
     return rig.root;
   }
 

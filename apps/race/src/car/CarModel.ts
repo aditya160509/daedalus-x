@@ -778,6 +778,19 @@ export class CarRig {
     for (const m of this.shadowCasters) m.castShadow = cast;
   }
 
+  /** Wear a body from CAD instead of the generated one. Wheels, suspension, brakes and driver stay. */
+  wearBody(body: THREE.Object3D): void {
+    for (const child of this.root.children) {
+      const wheel = this.wheels.some((w) => w.hub === child);
+      if (!wheel && child !== this.arms && !this.driverParts.includes(child) && child !== this.steering) child.visible = false;
+    }
+    const own = body.clone();
+    own.traverse((o) => {
+      if ((o as THREE.Mesh).isMesh) this.shadowCasters.push(o as THREE.Mesh);
+    });
+    this.root.add(own);
+  }
+
   dispose(): void {
     this.rainMat.dispose();
     this.arms?.dispose();

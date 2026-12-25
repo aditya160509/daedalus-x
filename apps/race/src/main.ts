@@ -10,7 +10,6 @@ import * as THREE from 'three';
 import { MAX_PHYSICS_STEPS_PER_FRAME, PHYSICS_DT, GRID_SIZE, type TyreCompound } from './core/constants';
 import { events } from './core/events';
 import { DRIVERS, DRIVER_BY_ID, TEAMS, TEAM_BY_ID } from './core/teams';
-import { CORE_CIRCUITS } from './core/circuits';
 import { TrackSpline } from './core/track/TrackSpline';
 import { createDefaultInput, createEnvironment } from './core/world';
 import { Rng, hashString } from './core/math';
@@ -42,7 +41,8 @@ import type {
 
 import { RenderSystem } from './render/RenderSystem';
 import { TrackBuilder } from './track/TrackBuilder';
-import { CIRCUITS as TRACK_CIRCUITS } from './track/circuits';
+import { REAL_CIRCUITS } from './track/real';
+import { LapRecorder } from './telemetry/LapRecorder';
 import { CarVisuals } from './car/CarVisuals';
 import { VehiclePhysics } from './physics/VehiclePhysics';
 import { AIDrivers } from './ai/AIDrivers';
@@ -54,7 +54,7 @@ import { CameraSystem } from './camera/CameraSystem';
 import { ReplaySystem } from './replay/ReplaySystem';
 import { VFXSystem } from './vfx/VFXSystem';
 
-const CIRCUITS: TrackDefinition[] = [...CORE_CIRCUITS, ...TRACK_CIRCUITS.filter((c) => !CORE_CIRCUITS.some((k) => k.id === c.id))];
+const CIRCUITS: TrackDefinition[] = REAL_CIRCUITS;
 
 class Game {
   // Long-lived systems
@@ -73,6 +73,7 @@ class Game {
   private race: IRaceDirector | null = null;
   private vfx: IVFXSystem | null = null;
   private replay: IReplaySystem | null = null;
+  private recorder: LapRecorder | null = null;
 
   private world: World | null = null;
   private liveCars: CarState[] = [];
@@ -124,7 +125,32 @@ class Game {
     events.on('input:gamepad', ({ connected }) => this.ui.setGamepadConnected(connected));
 
     this.enterMenu('title');
+    this.startFromLink();
     requestAnimationFrame((t) => this.frame(t));
+  }
+
+  /** index.html?circuit=monza[&laps=3&cars=19]: skip the menus. Without laps it is a time trial. */
+  private startFromLink(): void {
+    const link = new URLSearchParams(window.location.search);
+    const circuitId = link.get('circuit');
+    if (!circuitId || !CIRCUITS.some((c) => c.id === circuitId)) return;
+    const laps = Math.min(50, Math.max(0, Math.floor(Number(link.get('laps')) || 0)));
+    const settings = this.ui.getSettings();
+    void this.startSession({
+      mode: laps ? 'quick-race' : 'time-trial',
+      sessionType: laps ? 'race' : 'practice',
+      circuitId,
+      laps: laps || 5,
+      playerDriverId: DRIVERS[0].id,
+      aiDifficulty: settings.aiDifficulty,
+      aiCount: laps ? Math.min(GRID_SIZE - 1, Math.max(1, Number(link.get('cars')) || GRID_SIZE - 1)) : 0,
+      weather: 'dry',
+      timeOfDay: -1,
+      assists: settings.assists,
+      startingCompound: 'soft',
+      gridOrder: 'performance',
+      randomEvents: true,
+    });
   }
 
   /* ─────────────────────────────── app phases ─────────────────────────────── */
@@ -310,6 +336,7 @@ class Game {
     this.cameraSys.setTarget(0);
     this.cameraSys.snap();
     this.replay.startRecording(world);
+    this.recorder = new LapRecorder(world);
     events.emit('session:start', { config });
     events.emit('player:car', { carId: 0 });
     this.accumulator = 0;
@@ -332,6 +359,8 @@ class Game {
   }
 
   private teardownSession(): void {
+    this.recorder?.dispose();
+    this.recorder = null;
     this.replay?.dispose();
     this.vfx?.dispose();
     this.audio.endSession();
@@ -538,7 +567,7 @@ class Game {
           if (!blob) return;
           const a = document.createElement('a');
           a.href = URL.createObjectURL(blob);
-          a.download = `apex-formula-${Date.now()}.png`;
+          a.download = `veloira-${Date.now()}.png`;
           a.click();
           setTimeout(() => URL.revokeObjectURL(a.href), 2000);
         });
@@ -576,6 +605,7 @@ class Game {
 
     this.physics.step(world, dt);
     this.race.update(world, dt);
+    this.recorder?.step();
 
     if (world.race.phase === 'complete' && world.race.results && !this.pendingResults) {
       this.finishSession(world.race.results);
@@ -584,6 +614,9 @@ class Game {
 
   private frame(now: number): void {
     requestAnimationFrame((t) => this.frame(t));
+    // 60 pictures a second is plenty on a 120 Hz screen, and half that when nothing is racing: it halves the power.
+    const racing = this.phase === 'session' || this.phase === 'replay' || this.phase === 'pre-session';
+    if (now - this.lastFrame < (racing ? 1000 / 60 : 1000 / 30) - 2) return;
     const rawDt = Math.min(0.1, Math.max(0, (now - this.lastFrame) / 1000));
     this.lastFrame = now;
 
