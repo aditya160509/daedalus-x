@@ -24,7 +24,21 @@ def test_wing_sample_returns_thickness_not_bounding_height_at_incidence() -> Non
     section = wing_sections(wing.vertices, wing.faces)
     assert section["thickness_min_mm"] == pytest.approx(4)
     assert section["thickness_max_mm"] == pytest.approx(4)
-    assert section["sampled_stations"] == 21
+    assert section["chord_max_mm"] == pytest.approx(20)
+    assert section["sampled_stations"] == section["stations"] == 41
+
+
+def test_wing_ignores_the_nose_and_supports_in_the_same_part() -> None:
+    wing = trimesh.creation.box(extents=[0.016, 0.060, 0.0022])
+    nose = trimesh.creation.box(extents=[0.040, 0.012, 0.010])
+    support = trimesh.creation.box(extents=[0.007, 0.002, 0.011])
+    support.apply_translation([0, 0.02, 0.0066])
+    part = trimesh.util.concatenate([wing, nose, support])
+    section = wing_sections(np.asarray(part.vertices), np.asarray(part.faces))
+    assert section["chord_min_mm"] == pytest.approx(16)
+    assert section["chord_max_mm"] == pytest.approx(16)
+    assert section["thickness_max_mm"] == pytest.approx(2.2)
+    assert 30 <= int(str(section["sampled_stations"])) < 41
 
 
 def test_unnamed_halo_circles_do_not_infer_a_notch() -> None:

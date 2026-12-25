@@ -236,9 +236,16 @@ def _geometry(car: Car, moved: dict[str, trimesh.Trimesh]) -> dict[str, Any]:
         part["bbox_min_m"], part["bbox_max_m"] = mesh.bounds.tolist()
         part["volume_m3"] += float(mesh.volume - original.volume)
         if part["group"] in ("front_wing", "rear_wing"):
-            report["forge_features"].setdefault(label, {}).update(
-                wing_sections(np.asarray(mesh.vertices), np.asarray(mesh.faces))
-            )
+            # The display mesh is coarser than the one the car was measured on, so only the change
+            # between the two shapes is trusted, not the reading itself.
+            measured = report["forge_features"].setdefault(label, {})
+            old = wing_sections(np.asarray(original.vertices), np.asarray(original.faces))
+            for name, value in wing_sections(
+                np.asarray(mesh.vertices), np.asarray(mesh.faces)
+            ).items():
+                if name.endswith("_mm") and name in measured and name in old:
+                    value = measured[name] + value - old[name]  # type: ignore[operator]
+                measured[name] = value
     corners = np.array([[p["bbox_min_m"], p["bbox_max_m"]] for p in report["parts"]])
     size = corners[:, 1].max(axis=0) - corners[:, 0].min(axis=0)
     report["length_m"], report["width_m"], report["height_m"] = size.tolist()

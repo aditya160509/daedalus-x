@@ -46,7 +46,7 @@ def test_case_dicts_parse_and_carry_parameters(tmp_path: Path, design: Path) -> 
     assert FoamFile(case / "system/decomposeParDict")["numberOfSubdomains"] == 4
     assert (case / "constant/triSurface/front_wing.stl").exists()
     meta: Any = m
-    assert meta["template"] == "daedalus-halfcar-v4"
+    assert meta["template"] == "daedalus-halfcar-v5"
     assert any("symmetryPlane" in a for a in meta["assumptions"])
 
 
@@ -204,10 +204,10 @@ def test_mesh_quality_and_snap_controls_are_explicit(tmp_path: Path, design: Pat
         maxBoundarySkewness=4,  # match the checkMesh gate (T01b)
         maxInternalSkewness=4,
         maxConcave=80,
-        minVol=1e-13,
-        minTetQuality=1e-15,
+        minVol=1e-16,  # a 30 um wall layer is this small by design
+        minTetQuality=-1e30,
         minTwist=0.02,
-        minDeterminant=0.001,
+        minDeterminant=1e-8,
         minFaceWeight=0.05,
         minVolRatio=0.01,
         nSmoothScale=4,
@@ -345,3 +345,26 @@ def test_study_variants_write_valid_cases(tmp_path: Path, design: Path) -> None:
         "gas jet",
     ]
     assert not variants(write_case(tmp_path / "plain", design, CaseConfig())["config"])  # type: ignore[arg-type]
+
+
+def test_wall_layers_keep_one_height_on_every_mesh(tmp_path: Path, design: Path) -> None:
+    for cell in (0.02, 0.01):
+        case = tmp_path / f"c{cell}"
+        write_case(case, design, CaseConfig(base_cell_m=cell, domain_cell_m=0.02))
+        text = (case / "system/snappyHexMeshDict").read_text()
+        assert "relativeSizes false" in text and "firstLayerThickness 3e-05" in text
+
+
+def test_transient_stage_continues_from_the_steady_one(tmp_path: Path, design: Path) -> None:
+    case = tmp_path / "case"
+    cfg = CaseConfig(transient_s=0.05, settle_s=0.02, max_iterations=300)
+    manifest = write_case(case, design, cfg)
+    control = (case / "system/transient/controlDict").read_text()
+    steps = round(cfg.settle_s / cfg.time_step_s) + cfg.steps_averaged
+    assert "application     pimpleFoam;" in control and "earlyStop" not in control
+    assert f"endTime         {300 + steps * cfg.time_step_s:.10g};" in control
+    assert "earlyStop" not in (case / "system/controlDict").read_text()
+    schemes = (case / "system/transient/fvSchemes").read_text()
+    assert "default backward;" in schemes and "bounded" not in schemes
+    assert cfg.steps_averaged % 10 == 0
+    assert manifest["config"]["acceptance_mode"] == "averaged"  # type: ignore[index]

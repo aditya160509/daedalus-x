@@ -111,6 +111,14 @@ def _feature_measures(geometry: dict[str, object], parts: list[dict[str, object]
         if samples and all("thickness_min_mm" in sample for sample in samples):
             low = min(float(sample["thickness_min_mm"]) for sample in samples)
             high = max(float(sample["thickness_max_mm"]) for sample in samples)
+            if all("chord_min_mm" in sample for sample in samples):
+                # The aerofoil's own chord replaces the box around everything in the part.
+                short = min(float(sample["chord_min_mm"]) for sample in samples)
+                long = max(float(sample["chord_max_mm"]) for sample in samples)
+                out[f"{group}_chord"] = (
+                    short if short - 15.0 <= 25.0 - long else long,
+                    _label_set(selected),
+                )
             # Report the sampled extreme with the smallest clearance to the 2-6 mm limits.
             out[f"{group}_thickness"] = (
                 low if low - 2.0 <= 6.0 - high else high,

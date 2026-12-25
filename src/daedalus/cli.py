@@ -31,6 +31,12 @@ def _variant_overrides(a: argparse.Namespace) -> dict[str, object]:
         out["turbulence_model"] = "kOmegaSSTLM"
     if a.jet:
         out["jet"] = (a.jet[0], a.jet[1] / 1000, a.jet[2] / 1000)
+    if a.transient is not None:
+        out["transient_s"] = a.transient
+    if a.first_layer_um is not None:
+        out["first_layer_m"] = a.first_layer_um * 1e-6
+    if a.time_step_us is not None:
+        out["time_step_s"] = a.time_step_us * 1e-6
     return out
 
 
@@ -94,6 +100,11 @@ def main(argv: list[str] | None = None) -> int:
         metavar=("THRUST_N", "X_MM", "Z_MM"),
         help="gas-jet study: push and nozzle position in the design frame",
     )
+    cr.add_argument(
+        "--transient", type=float, metavar="SECONDS", help="solve the wheel wakes in real time"
+    )
+    cr.add_argument("--first-layer-um", type=float, help="height of the first wall layer, um")
+    cr.add_argument("--time-step-us", type=float, help="time step of the transient stage, us")
     cr.add_argument("--ground-offset", type=float, help="ground plane rise into the wheels, m")
     cr.add_argument(
         "--mesh-only", action="store_true", help="stop after checkMesh (mesh-quality iteration)"

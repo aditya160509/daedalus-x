@@ -14,6 +14,9 @@ on:
       speeds:
         description: Air speeds in m/s, as a JSON list
         default: "[10, 15, 20, 22, 25]"
+      options:
+        description: Extra solver options, e.g. --transient 0.11 --max-iter 500 for real-time wheel wakes
+        default: ""
 permissions:
   contents: read
 env:
@@ -50,13 +53,14 @@ jobs:
         speed: ${{ fromJSON(inputs.speeds) }}
     env:
       CASE: c${{ matrix.cell }}_s${{ matrix.speed }}
+      OPTIONS: ${{ inputs.options }}
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/openfoam
       - run: >-
           uv run daedalus cfd run "designs/$DESIGN" "runs/$CASE" --procs 4
           --base-cell ${{ matrix.cell }} --domain-cell 0.02 --speed ${{ matrix.speed }}
-          --acceptance-mode averaged
+          --acceptance-mode averaged $OPTIONS
       - if: always()
         uses: actions/upload-artifact@v4
         with:

@@ -61,6 +61,8 @@ max-complexity = 20
 # enum values such as "pass_measured" are not credentials
 "src/daedalus/contracts.py" = ["S105"]
 "tests/*" = ["S101"]
+# Blender scripts: fixed https addresses, and one long function that lays out a scene
+"racing/*" = ["S310", "C901"]
 
 [tool.deptry]
 known_first_party = ["daedalus"]
@@ -75,6 +77,8 @@ markers = ["slow: long-running (CFD) tests"]
 
 [tool.pyrefly]
 python-version = "3.12.0"
+# Runs in Blender's own Python, not in this project's environment
+project-excludes = ["**/node_modules", "**/.[!/.]*/**", "racing/**"]
 preset = "strict"
 ignore-missing-imports = [
     "scipy.*",

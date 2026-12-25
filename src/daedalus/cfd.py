@@ -29,7 +29,7 @@ AcceptanceMode = Literal["steady", "averaged"]
 CD_AVERAGING_WINDOW = 500
 CD_BATCHES = 10
 
-TEMPLATE_VERSION = "daedalus-halfcar-v4"
+TEMPLATE_VERSION = "daedalus-halfcar-v5"
 OPENFOAM_LAUNCHER = "openfoam"  # OpenFOAM.app wrapper: `openfoam -c "<command>"`
 
 HEADER = """/*--------------------------------*- C++ -*----------------------------------*\\
@@ -64,7 +64,7 @@ class CaseConfig:
     wing_level: tuple[int, int] = (5, 5)
     near_box_level: int = 3
     wake_box_level: int = 2
-    n_layers: int = 3
+    n_layers: int = 6
     max_iterations: int = 1500
     n_procs: int = 6
     turbulence_intensity: float = 0.005
@@ -79,10 +79,28 @@ class CaseConfig:
     roughness_m: float = 0.0  # sand-grain height of the paint on the car
     turbulence_model: Literal["kOmegaSST", "kOmegaSSTLM"] = "kOmegaSST"
     jet: tuple[float, float, float] | None = None  # thrust N, then nozzle x and z in metres
+    # Height of the wall layers in metres, the same on every mesh. Sizing them by the local cell
+    # (None, template v4) moves y+ through the buffer layer as the mesh is refined, so drag never
+    # settles. 30 um puts the first cell centre near y+ = 1 at 20 m/s.
+    first_layer_m: float | None = 30e-6
+    layer_growth: float = 1.25
+    # Physical time to solve after the steady start, and how much of it to throw away. The wheel
+    # wakes shed, and a steady solver only wanders around them. None = steady only.
+    transient_s: float | None = None
+    settle_s: float = 0.03
+    # The same on every mesh, so a mesh study changes one thing at a time. A wheel sheds at about
+    # 140 Hz at 20 m/s, so this is some 95 steps per cycle.
+    time_step_s: float = 75e-6
 
     @property
     def full_car(self) -> bool:
         return self.yaw_deg != 0
+
+    @property
+    def steps_averaged(self) -> int:
+        """Time steps in the averaging window, a whole number per batch."""
+        kept = (self.transient_s or 0.0) - self.settle_s
+        return CD_BATCHES * int(kept / self.time_step_s / CD_BATCHES)
 
     @property
     def travel(self) -> tuple[float, float]:
@@ -101,6 +119,16 @@ class CaseConfig:
             raise ValueError("turbulence_model must be kOmegaSST or kOmegaSSTLM")
         if self.jet and not (0 < self.jet[0] <= 50):
             raise ValueError("jet thrust must be in (0, 50] N")
+        if self.first_layer_m is not None and not 1e-6 <= self.first_layer_m <= 1e-3:
+            raise ValueError("first_layer_m must be between 1 micrometre and 1 mm")
+        if not 1.0 < self.layer_growth <= 1.5:
+            raise ValueError("layer_growth must be in (1, 1.5]")
+        if self.transient_s is not None and not 0 < self.settle_s < self.transient_s <= 2:
+            raise ValueError("transient_s must be longer than settle_s and at most 2 s")
+        if not 1e-6 <= self.time_step_s <= 1e-3:
+            raise ValueError("time_step_s must be between 1 microsecond and 1 ms")
+        if self.transient_s is not None and self.steps_averaged < 10 * CD_BATCHES:
+            raise ValueError("transient_s leaves too few time steps to average")
         if self.base_cell_m <= 0 or not math.isfinite(self.base_cell_m):
             raise ValueError("base_cell_m must be finite and positive")
         if self.domain_cell_m is not None and (
@@ -134,7 +162,7 @@ FIDELITY: dict[str, dict[str, Any]] = {
         "wing_level": (4, 4),
         "near_box_level": 2,
         "wake_box_level": 1,
-        "n_layers": 2,
+        "n_layers": 5,
         "max_iterations": 1200,
         "early_stop_window": 150,
     },
@@ -221,6 +249,10 @@ def write_case(case_dir: Path, design_dir: Path, cfg: CaseConfig) -> dict[str, o
     mode: AcceptanceMode = cfg.acceptance_mode or (
         "averaged" if any(g.startswith("wheels") for g in car.groups) else "steady"
     )
+    if cfg.transient_s is not None:
+        # The next stage starts from a known iteration, so the steady one always runs to its end.
+        mode = "averaged"
+        cfg = replace(cfg, early_stop_tolerance=None)
     cfg = replace(cfg, acceptance_mode=mode)
     dom = Domain.around(car, cfg)
     if case_dir.exists():
@@ -345,6 +377,9 @@ def write_case(case_dir: Path, design_dir: Path, cfg: CaseConfig) -> dict[str, o
         _add_transition(files, car, cfg)
     if cfg.jet:
         files["system/fvOptions"] = _jet(cfg)
+    if cfg.transient_s is not None:
+        files.update(_transient(files, cfg))
+        (case_dir / "system/transient").mkdir()
     for rel, text in files.items():
         (case_dir / rel).write_text(text)
 
@@ -408,6 +443,11 @@ def variants(config: dict[str, Any]) -> list[str]:
 
 def _assumptions(cfg: CaseConfig) -> list[str]:
     out = list(ASSUMPTIONS)
+    if cfg.transient_s is not None:
+        out[1] = (
+            "unsteady incompressible RANS, k-omega SST, Spalding wall function; drag averaged over "
+            f"{cfg.steps_averaged * cfg.time_step_s * 1000:.0f} ms of real time"
+        )
     if cfg.full_car:
         out[0] = f"whole car, air turned {cfg.yaw_deg:g} degrees; drag taken along the travel line"
     if cfg.turbulence_model == "kOmegaSSTLM":
@@ -466,8 +506,9 @@ def _add_transition(files: dict[str, str], car: CarGeometry, cfg: CaseConfig) ->
         ("constant/turbulenceProperties", "RASModel kOmegaSST;", "RASModel kOmegaSSTLM;"),
         (
             "system/fvSchemes",
-            "    div(phi,k) bounded Gauss upwind;",
-            "    div(phi,k) bounded Gauss upwind;\n    div(phi,gammaInt) bounded Gauss upwind;"
+            "    div(phi,k) bounded Gauss limitedLinear 1;",
+            "    div(phi,k) bounded Gauss limitedLinear 1;\n"
+            "    div(phi,gammaInt) bounded Gauss upwind;"
             "\n    div(phi,ReThetat) bounded Gauss upwind;",
         ),
         ("system/fvSolution", '"(U|k|omega)"', '"(U|k|omega|gammaInt|ReThetat)"'),
@@ -487,6 +528,57 @@ def _jet(cfg: CaseConfig) -> str:
         f"    points ({points});\n    volumeMode absolute;\n"
         f"    sources {{ U (({_v(share)} 0 0) 0); }}\n}}\n"
     )
+
+
+def _transient(files: dict[str, str], cfg: CaseConfig) -> dict[str, str]:
+    """Dictionaries for the time-accurate stage, which continues from the steady solution.
+
+    simpleFoam labels its last iteration N as time N, so this stage runs from N to N + transient_s.
+    """
+    step = cfg.time_step_s
+    start = cfg.max_iterations
+    steps = round(cfg.settle_s / step) + cfg.steps_averaged
+    end = start + steps * step
+    control = files["system/controlDict"]
+    cut = control.find("    earlyStop\n")
+    if cut >= 0:
+        control = control[:cut] + "}\n"
+    average = (
+        "    fieldAverage1\n    {\n        type fieldAverage; libs (fieldFunctionObjects);\n"
+        f"        timeStart {start + cfg.settle_s:.10g}; writeControl writeTime;\n"
+        "        fields\n        (\n"
+        "            U { mean on; prime2Mean on; base time; }\n"
+        "            p { mean on; prime2Mean on; base time; }\n"
+        "            wallShearStress { mean on; prime2Mean off; base time; }\n        );\n    }\n"
+    )
+    for old, new in (
+        ("application     simpleFoam;", "application     pimpleFoam;"),
+        (f"endTime         {start};", f"endTime         {end:.10g};"),
+        ("deltaT          1;", f"deltaT          {step:.10g};"),
+        (f"writeInterval   {start};", f"writeInterval   {steps};"),
+        ("timePrecision   6;", "timePrecision   12;"),
+    ):
+        if old not in control:
+            raise CfdError(f"transient control template no longer matches: {old!r}")
+        control = control.replace(old, new, 1)
+    control = control[: control.rindex("}")] + average + "}\n"
+    schemes = files["system/fvSchemes"].replace("default steadyState;", "default backward;")
+    schemes = schemes.replace("bounded Gauss", "Gauss")
+    solution = files["system/fvSolution"]
+    solution = solution[: solution.index("SIMPLE\n")].replace(
+        "    Phi { $p; }", "    pFinal { $p; relTol 0; tolerance 1e-6; }\n    Phi { $p; }"
+    ).replace('"(U|k|omega)"', '"(U|k|omega)(|Final)"').replace(
+        '"(U|k|omega|gammaInt|ReThetat)"', '"(U|k|omega|gammaInt|ReThetat)(|Final)"'
+    ) + (
+        "PIMPLE\n{\n    nOuterCorrectors 2;\n    nCorrectors 2;\n"
+        "    nNonOrthogonalCorrectors 1;\n    consistent yes;\n    turbOnFinalIterOnly no;\n}\n"
+        'relaxationFactors { equations { ".*" 1; } }\ncache { grad(U); }\n'
+    )
+    return {
+        "system/transient/controlDict": control,
+        "system/transient/fvSchemes": schemes,
+        "system/transient/fvSolution": solution,
+    }
 
 
 def _dict(obj: str, cls: str = "dictionary") -> str:
@@ -563,6 +655,14 @@ def _snappy(car: CarGeometry, d: Domain, cfg: CaseConfig) -> str:
     inside = (
         f"({_v(d.xmax - 2.3719 * cfg.base_cell_m)} {_v(d.ymax * 0.4973)} {_v(d.zmax * 0.5137)})"
     )
+    sizes = (
+        "relativeSizes true;\n    expansionRatio 1.2;\n    finalLayerThickness 0.5;\n"
+        "    minThickness 0.1;"
+        if cfg.first_layer_m is None
+        else f"relativeSizes false;\n    expansionRatio {_v(cfg.layer_growth)};\n"
+        f"    firstLayerThickness {_v(cfg.first_layer_m)};\n"
+        "    minThickness 5e-06;"
+    )
     return (
         _dict("snappyHexMeshDict")
         + f"""castellatedMesh true;
@@ -612,13 +712,10 @@ snapControls
 
 addLayersControls
 {{
-    relativeSizes true;
+    {sizes}
     layers
     {{
 {layers}    }}
-    expansionRatio 1.2;
-    finalLayerThickness 0.5;
-    minThickness 0.1;
     nGrow 0;
     featureAngle 130;
     slipFeatureAngle 30;
@@ -631,6 +728,7 @@ addLayersControls
     minMedialAxisAngle 90;
     nBufferCellsNoExtrude 0;
     nLayerIter 50;
+    nRelaxedIter 20;
 }}
 
 meshQualityControls
@@ -757,8 +855,8 @@ divSchemes
 {
     default none;
     div(phi,U) bounded Gauss linearUpwindV grad(U);
-    div(phi,k) bounded Gauss upwind;
-    div(phi,omega) bounded Gauss upwind;
+    div(phi,k) bounded Gauss limitedLinear 1;
+    div(phi,omega) bounded Gauss limitedLinear 1;
     div((nuEff*dev2(T(grad(U))))) Gauss linear;
 }
 laplacianSchemes { default Gauss linear limited corrected 0.5; }
@@ -797,16 +895,17 @@ _MESH_QUALITY = (
 maxBoundarySkewness 4;
 maxInternalSkewness 4;
 maxConcave 80;
-minVol 1e-13;
-minTetQuality 1e-15;
+minVol 1e-16;
+minTetQuality -1e30;
 minArea -1;
 minTwist 0.02;
-minDeterminant 0.001;
+minDeterminant 1e-8;
 minFaceWeight 0.05;
 minVolRatio 0.01;
 minTriangleTwist -1;
 nSmoothScale 4;
 errorReduction 0.75;
+relaxed { maxNonOrtho 70; }
 """
 )
 
@@ -893,6 +992,11 @@ def run_case(
         ),
         ("potentialFoam", f"{par} potentialFoam -writephi {pflag}"),
         ("simpleFoam", f"{par} simpleFoam {pflag}"),
+        *(
+            [("pimpleFoam", f"cp system/transient/* system/ && {par} pimpleFoam {pflag}")]
+            if (case_dir / "system/transient").is_dir()
+            else []
+        ),
         (
             "reconstruct",
             "reconstructParMesh -constant && reconstructPar -latestTime" if n_procs > 1 else "true",
@@ -998,13 +1102,17 @@ FORCE_SUM_TOL = 1e-3
 def cd_batch_statistics(values: np.ndarray) -> tuple[float, tuple[float, float]]:
     """Student-t interval for 10 batch means, inflated for positive lag-1 batch correlation.
 
-    This quantifies numerical iteration means, not physical-time turbulence uncertainty.
+    For a steady run this quantifies numerical iteration means, not physical-time uncertainty.
     Negative sample correlation cannot shrink the interval below the independent-batch estimate.
     """
     from scipy.stats import t
 
-    if values.ndim != 1 or len(values) != CD_AVERAGING_WINDOW or not np.all(np.isfinite(values)):
-        raise ValueError(f"Cd statistics require {CD_AVERAGING_WINDOW} finite samples")
+    if values.ndim != 1 or len(values) < 10 * CD_BATCHES or len(values) % CD_BATCHES:
+        raise ValueError(
+            f"Cd statistics require at least 10 samples in each of {CD_BATCHES} batches"
+        )
+    if not np.all(np.isfinite(values)):
+        raise ValueError("Cd statistics require finite samples")
     batches = values.reshape(CD_BATCHES, -1).mean(axis=1)
     mean = float(batches.mean())
     centred = batches - mean
@@ -1015,6 +1123,16 @@ def cd_batch_statistics(values: np.ndarray) -> tuple[float, tuple[float, float]]
     correction = (1 + rho) / (1 - rho)
     half_width = float(t.ppf(0.975, CD_BATCHES - 1)) * math.sqrt(variance * correction / CD_BATCHES)
     return mean, (mean - half_width, mean + half_width)
+
+
+def _transient_window(config: dict[str, Any]) -> int:
+    """Number of time steps averaged by the transient stage of a saved case."""
+    names = CaseConfig.__dataclass_fields__
+    return CaseConfig(**{k: _tuples(v) for k, v in config.items() if k in names}).steps_averaged
+
+
+def _tuples(value: Any) -> Any:
+    return tuple(value) if isinstance(value, list) else value
 
 
 def _mesh_status(case_dir: Path, res: RunResult) -> None:
@@ -1045,7 +1163,10 @@ def evaluate(case_dir: Path, res: RunResult) -> None:
         "reached convergence criteria" in solver_log or "SIMPLE solution converged" in solver_log
     )
     pp = case_dir / "postProcessing"
-    coeff = next(iter(sorted(pp.glob("forceCoeffs/*/coefficient.dat"))), None)
+    transient = manifest["config"].get("transient_s") is not None
+    # Each solver stage writes a folder named after its start: "0" steady, then the transient one.
+    stage = str(manifest["config"]["max_iterations"]) if transient else "*"
+    coeff = next(iter(sorted(pp.glob(f"forceCoeffs/{stage}/coefficient.dat"))), None)
     if coeff is None:
         res.reasons.append("no forceCoeffs output")
         res.acceptance = "rejected"
@@ -1058,6 +1179,8 @@ def evaluate(case_dir: Path, res: RunResult) -> None:
         return
     res.iterations = int(data[-1, 0])
     window_size = CD_AVERAGING_WINDOW if mode == "averaged" else CD_STABILITY_WINDOW
+    if transient:
+        window_size = _transient_window(manifest["config"])
     window = data[-window_size:, cd_col]
     mean = float(window.mean())
     if mean <= 0:
@@ -1071,7 +1194,9 @@ def evaluate(case_dir: Path, res: RunResult) -> None:
     if len(window) < window_size:
         res.reasons.append(f"Cd gate needs a complete {window_size}-sample window")
     if mode == "averaged":
-        if len(window) < CD_AVERAGING_WINDOW or res.iterations < 2 * CD_AVERAGING_WINDOW:
+        if len(window) < window_size or (
+            not transient and res.iterations < 2 * CD_AVERAGING_WINDOW
+        ):
             res.reasons.append("averaged gate needs 500 samples after at least 1000 iterations")
         else:
             _, res.cd_ci95 = cd_batch_statistics(window)
@@ -1085,7 +1210,7 @@ def evaluate(case_dir: Path, res: RunResult) -> None:
         )
 
     total = np.zeros(3)
-    force_files = sorted(pp.glob("forces_*/*/force.dat"))
+    force_files = sorted(pp.glob(f"forces_*/{stage}/force.dat"))
     for f in force_files:
         group = f.parent.parent.name.removeprefix("forces_")
         _, d = read_dat(f)

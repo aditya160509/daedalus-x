@@ -17,12 +17,15 @@ from daedalus.fieldcache import latest_time
 from . import CAR_GROUPS, _reader
 from .vtkexport import _surface, _write
 
-FRAME_TEMPLATE = "daedalus-halfcar-v4"  # engineering frame in metres, symmetry y = 0
+FRAME_TEMPLATES = (
+    "daedalus-halfcar-v4",
+    "daedalus-halfcar-v5",
+)  # engineering frame in metres, symmetry y = 0
 
 
 def _source(case: Path) -> dict[str, Any]:
     manifest = json.loads((case / "daedalus_manifest.json").read_text())
-    if manifest.get("template") != FRAME_TEMPLATE:
+    if manifest.get("template") not in FRAME_TEMPLATES:
         raise ValueError(f"{case.name}: unsupported or unknown coordinate frame template")
     groups = manifest.get("car", {}).get("groups", [])
     if not groups or len(set(groups)) != len(groups) or any(g not in CAR_GROUPS for g in groups):

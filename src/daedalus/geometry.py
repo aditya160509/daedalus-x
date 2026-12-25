@@ -231,12 +231,20 @@ def import_car(
         translation_m=(float(shift[0]), float(shift[1]), float(shift[2])),
     )
 
-    from daedalus.forge_features import analytic_features, wing_sections
+    from daedalus.forge_features import WING_MESH_MM, analytic_features, wing_sections
 
     features = analytic_features(solids, rot, shift)
-    for label, group, mesh, _ in meshes:
-        if group in (ForceGroup.FRONT_WING, ForceGroup.REAR_WING):
-            features.setdefault(label, {}).update(wing_sections(mesh.vertices, mesh.faces))
+    wings = {
+        label
+        for label, group, _, _ in meshes
+        if group in (ForceGroup.FRONT_WING, ForceGroup.REAR_WING)
+    }
+    for label, solid in solids:
+        if label in wings:
+            fine = _tessellate(solid, WING_MESH_MM)
+            features.setdefault(label, {}).update(
+                wing_sections(transform.apply(fine.vertices), fine.faces)
+            )
 
     warnings: list[str] = []
     body_meshes = [m for _, g, m, _ in meshes if g is ForceGroup.BODY]
