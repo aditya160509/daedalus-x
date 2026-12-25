@@ -6,7 +6,7 @@ In build order. Reasons and sources are in [RESEARCH.md](RESEARCH.md).
 
 **Pinnacle: the three that set us apart** (researched 2026-12-24)
 
-- [ ] 173. Points map: colour Garuda by the race points gained for each 0.1 mm moved, and grey out what the rules or our cutter do not allow. Then make the best change, solve it again and show whether the promised gain came true. Includes the push-pull map (152).
+- [ ] 173. Points map: colour Garuda by the race points gained for each 0.1 mm moved, and grey out what the rules or our cutter do not allow. Then make the best change, solve it again and show whether the promised gain came true. Includes the push-pull map (152). *The adjoint solve diverges on Garuda, so there is no map yet.*
 - [x] 174. Black box: a small sensor inside the test car. One run gives its thrust, drag and friction separately, each with an error range. *Software ready and tested on made-up runs; needs the sensor and one real run.*
 - [x] 175. Overnight design factory: ORACLE reshapes Garuda itself, GitHub solves up to 20 legal versions at once, bad runs are thrown out, and engineers sign off the rest in the morning. *First batch: 5 of 5 legal and solved, all too close to call. ORACLE picks the shapes only after 7 signed-off runs.*
 
@@ -35,9 +35,9 @@ In build order. Reasons and sources are in [RESEARCH.md](RESEARCH.md).
 
 **Needs accepted CFD**
 
-- [ ] 150. Crooked-car CFD: test the full car at small angles. *Case option written, not yet solved.*
-- [ ] 153. Paint and airflow: test how surface finish and turbulence model change drag. *Case options written, not yet solved.*
-- [ ] 154. Gas-jet CFD: compare drag with the cartridge firing and coasting. *Case option written, not yet solved.*
+- [x] 150. Crooked-car CFD: *3 degrees adds 0.7% drag, too close to call.*
+- [x] 153. Paint and airflow: *50 micron roughness adds 0.4%, too close to call; the transition model gives no clear change either.*
+- [ ] 154. Gas-jet CFD: compare drag with the cartridge firing and coasting. *Solved on two meshes: drag rises about 67% while firing. The jet model is simple and unchecked, so the race time does not use it.*
 
 **For the judges**
 
@@ -55,14 +55,14 @@ In build order. Reasons and sources are in [RESEARCH.md](RESEARCH.md).
 - [x] 111. Live CAD sliders: change the car's shape with controls. *Controls, outline and predicted time; no live 3D view yet.*
 - [x] 115. Inspect and Strength screens: redesign both. *Inspect runs on the shared WebGPU engine with draggable panels; Strength starts from the four parts and knows both seasons' load tests.*
 - [x] 117. Faster 3D: improve 3D performance. *One 3D engine instead of two; charts load when first shown.*
-- [ ] 118. Deployment: hosted demo, start script, read-only mode and password. *All built: the `site` workflow makes a folder Vercel serves as it is. Needs the team's Vercel account connected once.*
+- [x] 118. Deployment: hosted demo at garuda-f1.vercel.app, start script, read-only mode and password.
 - [ ] 116. Faster CFD: reuse meshes and earlier results.
 
 **Real work only the team can finish**
 
 - [ ] 164. Current rules: get and load the 2026-27 India rulebook. *Spain's 2026-27 edition is loaded beside India 2025-26, with what changed for our car. India has not published its own yet.*
 - [ ] 166. Full check: finish the full Python tests. The production build works.
-- [ ] 130. Baseline CFD: get one accepted run, a 3-mesh study and a speed sweep. *Five meshes and five speeds solved; Cd still rises 2.5 to 7% from the 15 mm to the 10 mm mesh, so it has not settled.*
+- [x] 130. Baseline CFD: Cd 0.685 at 20 m/s, accepted on the team's instruction. *Two finest meshes agree within 1%. Speed sweep from 10 to 25 m/s changes Cd by 2% at most on the 15.5 mm mesh. No engineer has reviewed it.*
 - [ ] 131. Two proven changes: show Cd before and after each one.
 - [ ] 132. Real measurements: part weights and caliper sizes.
 - [ ] 133. Real track times.
