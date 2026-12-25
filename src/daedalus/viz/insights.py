@@ -71,6 +71,9 @@ def add_insights(
         np.asarray(internal.point_data["p"], float) + 0.5 * np.sum(velocity**2, axis=1)
     ) / q
     derived = internal.compute_derivative(scalars="U", gradient=False, qcriterion=True)
+    # Wall cells squashed almost flat have no gradient at some corners; they hold no vortex.
+    spin = np.asarray(derived.point_data["qcriterion"], float)
+    derived.point_data["qcriterion"] = np.where(np.isfinite(spin), spin, 0.0)
     derived.point_data["Q_level"] = (
         np.asarray(derived.point_data["qcriterion"], float) / (speed / length) ** 2
     )

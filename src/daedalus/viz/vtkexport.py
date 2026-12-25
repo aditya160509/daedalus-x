@@ -220,6 +220,9 @@ def _vortices(internal: pv.UnstructuredGrid, car: dict[str, Any], u_inf: float) 
     derived = internal.compute_derivative(
         scalars="U", gradient=False, qcriterion=True, vorticity=True
     )
+    # Wall cells squashed almost flat have no gradient at some corners; they hold no vortex.
+    spin = np.asarray(derived.point_data["qcriterion"], float)
+    derived.point_data["qcriterion"] = np.where(np.isfinite(spin), spin, 0.0)
     surface = derived.contour(
         [50 * (u_inf / length) ** 2, 200 * (u_inf / length) ** 2], scalars="qcriterion"
     )
