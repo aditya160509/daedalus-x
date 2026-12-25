@@ -1,5 +1,6 @@
 "use client";
 
+import { HOSTED } from "@/lib/hosted";
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Button, Metric, Panel, ProvenanceBadge } from "@/components/ui/primitives";
@@ -716,7 +717,7 @@ export function AeroAnalysis({ run }: { run: CfdRunDetail }) {
         />
       </div>
 
-      {run.state === "succeeded" && (
+      {run.state === "succeeded" && !HOSTED && (
         <CpProbe key={run.run_id} runId={run.run_id} lengthMm={1000 * run.manifest.car.length_m} />
       )}
 
