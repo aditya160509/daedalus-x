@@ -161,7 +161,7 @@ export function FloatingPanel({
       ref={panel}
       aria-label={title}
       className={cn(
-        "pointer-events-auto absolute z-10 flex max-h-[calc(100%-6.5rem)] flex-col rounded-panel bg-popover/95 text-sm shadow-float",
+        "pointer-events-auto absolute z-10 flex max-h-[calc(100%-9.5rem)] flex-col rounded-panel bg-popover/95 text-sm shadow-float",
         className,
       )}
       style={{

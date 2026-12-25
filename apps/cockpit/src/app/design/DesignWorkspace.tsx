@@ -74,7 +74,6 @@ export function DesignWorkspace({ designId }: { designId?: string }) {
   const snapshot = useRef<(() => string | null) | null>(null);
   const bus = useMemo(() => cameraBus(), []);
   const reducedMotion = useReducedMotion();
-  const parts = useFloatingPanel("design-parts");
   const cube = useFloatingPanel("design-cube");
 
   const compareOptions = useMemo(
@@ -82,6 +81,10 @@ export function DesignWorkspace({ designId }: { designId?: string }) {
     [designs.data, activeId],
   );
   const compareActive = compareOn && compareOptions.length > 0;
+  // Beside a second car the list starts closed, so it covers neither.
+  const partsAlone = useFloatingPanel("design-parts");
+  const partsComparing = useFloatingPanel("design-parts-comparing", false);
+  const parts = compareActive ? partsComparing : partsAlone;
   const effectiveCompareId = compareActive
     ? compareId && compareId !== activeId
       ? compareId

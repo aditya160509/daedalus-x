@@ -1,6 +1,6 @@
 # The public web copy. Builds the app and its saved results into one folder and puts it on the `site`
-# branch, which Vercel serves as it is (Production Branch: site). Results come from the release
-# `site-data`; refresh it with scripts/site-data.sh after new airflow runs.
+# branch, which Vercel serves as it is (Production Branch: site). The saved results are taken over from
+# the last site; after new airflow runs, build with scripts/site.py where the results are and push that.
 # With a VERCEL_TOKEN secret it is also deployed from here.
 name: site
 on:
@@ -26,16 +26,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Fetch the saved results
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          mkdir -p data
-          gh release download site-data --pattern "part-*" --dir parts
-          cat parts/part-* | tar -xz -C data
+      - uses: actions/checkout@v4
+        with:
+          ref: site
+          path: old
       - run: pnpm install --frozen-lockfile && NEXT_PUBLIC_HOSTED=1 pnpm build
         working-directory: apps/cockpit
-      - run: uv run python scripts/site.py site
+      - run: uv run python scripts/site.py site old
       - name: Publish the site branch
         run: |
           cd site

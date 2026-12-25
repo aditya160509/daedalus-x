@@ -97,7 +97,7 @@ export function applyCadRules(
   return new Promise((resolve, reject) => {
     const timer = window.setTimeout(
       () => finish(new Error("CAD did not answer the rule overlay")),
-      20_000,
+      60_000,
     );
     function finish(error?: Error, result?: CadRulesReply) {
       window.clearTimeout(timer);

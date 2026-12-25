@@ -60,7 +60,8 @@ export function DesignSidebar({
 
   return (
     <FloatingPanel
-      id="design-parts"
+      id={left ? "design-parts-comparing" : "design-parts"}
+      openAtFirst={!left}
       title="Parts"
       resizable
       className={cn("w-64 max-md:hidden", left ? "top-16 left-4" : "top-3 right-4")}

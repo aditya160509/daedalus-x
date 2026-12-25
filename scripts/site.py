@@ -2,6 +2,10 @@
 
     NEXT_PUBLIC_HOSTED=1 pnpm --dir apps/cockpit build && uv run python scripts/site.py site
 
+A second folder reuses the results of a site built before, for a change to the app alone:
+
+    uv run python scripts/site.py site old-site
+
 Vercel gives a small, short-lived computer with no CAD kernel, no solver and nowhere to save. So
 live answers (races, rules, points, strength) come from the normal API in one Python function, and
 everything big or slow is worked out here and saved as plain files:
@@ -94,7 +98,30 @@ def _copy(source: Path, target: Path, patterns: tuple[str, ...]) -> None:
                 shutil.copy2(path, out)
 
 
-def build(site: Path) -> None:
+def _results(site: Path) -> None:
+    """Work out and save everything Vercel cannot."""
+    public, data = site / "public", site / "data"
+    root = data_root()
+    client = TestClient(app, raise_server_exceptions=False)
+    for design in sorted(p.parent for p in root.glob("designs/*/geometry.json")):
+        _copy(design, data / "designs" / design.name, ("*.json", "pointsmap/*"))
+        for name in DESIGN_FILES:
+            _save(client, f"designs/{design.name}/{name}", public)
+    for run in sorted(p.parent for p in root.glob("runs/*/daedalus_result.json")):
+        _copy(run, data / "runs" / run.name, RUN_RECORDS)
+        for name in RUN_FILES:
+            _save(client, f"cfd/runs/{run.name}/{name}", public)
+    for route in FIXED:
+        _save(client, route, public)
+    for folder in ("f1", "stress", "factory", "studies"):
+        if (root / folder).is_dir():
+            shutil.copytree(root / folder, data / folder)
+    for store in ("evidence.sqlite3",):
+        if (root / store).is_file():
+            shutil.copy2(root / store, data / store)
+
+
+def build(site: Path, old: Path | None) -> None:
     if site.exists():
         if not (site / "vercel.json").is_file():
             raise SystemExit(f"{site} exists and is not a site folder")
@@ -106,27 +133,14 @@ def build(site: Path) -> None:
     shutil.copytree(REPO_ROOT / "rulebooks", site / "rulebooks")
     _copy(REPO_ROOT, site, ("LICENSE", "THIRD_PARTY.md"))
 
-    root = data_root()
-    client = TestClient(app, raise_server_exceptions=False)
-    rewrites = []
-    for design in sorted(p.parent for p in root.glob("designs/*/geometry.json")):
-        _copy(design, data / "designs" / design.name, ("*.json", "pointsmap/*"))
-        for name in DESIGN_FILES:
-            _save(client, f"designs/{design.name}/{name}", public)
-    for run in sorted(p.parent for p in root.glob("runs/*/daedalus_result.json")):
-        _copy(run, data / "runs" / run.name, RUN_RECORDS)
-        for name in RUN_FILES:
-            _save(client, f"cfd/runs/{run.name}/{name}", public)
-    for route in FIXED:
-        _save(client, route, public)
-        rewrites.append({"source": f"/api/v1/{route}", "destination": f"/hosted/{route}.json"})
-    for folder in ("f1", "stress", "factory", "studies"):
-        if (root / folder).is_dir():
-            shutil.copytree(root / folder, data / folder)
-    for store in ("evidence.sqlite3",):
-        if (root / store).is_file():
-            shutil.copy2(root / store, data / store)
-
+    if old:  # a new app over the results already published
+        shutil.copytree(old / "public/hosted", public / "hosted")
+        shutil.copytree(old / "data", data)
+    else:
+        _results(site)
+    rewrites = [
+        {"source": f"/api/v1/{route}", "destination": f"/hosted/{route}.json"} for route in FIXED
+    ]
     rewrites += [
         {
             "source": f"/api/v1/designs/:design/{name}",
@@ -168,4 +182,4 @@ def build(site: Path) -> None:
 
 
 if __name__ == "__main__":
-    build(Path(sys.argv[1] if len(sys.argv) > 1 else "site"))
+    build(Path(sys.argv[1]), Path(sys.argv[2]) if len(sys.argv) > 2 else None)

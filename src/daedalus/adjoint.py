@@ -450,6 +450,7 @@ def main(argv: list[str]) -> int:
             base_cell_m=args.base_cell,
             domain_cell_m=0.02,
             n_procs=args.procs,
+            startup_iterations=150,
         )
         write_primal(args.case, args.design, cfg)
         result = cfd.run_case(args.case, args.procs)

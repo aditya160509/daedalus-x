@@ -100,6 +100,17 @@ export function alignmentProblem(reference: TriangleMesh, candidate: TriangleMes
   return null;
 }
 
+/** Every part's points as one shape, for its overall size and place. */
+function merged(meshes: TriangleMesh[]): TriangleMesh {
+  const positions = new Float32Array(meshes.reduce((n, m) => n + m.positions.length, 0));
+  let at = 0;
+  for (const mesh of meshes) {
+    positions.set(mesh.positions, at);
+    at += mesh.positions.length;
+  }
+  return { label: "car", positions, indices: null };
+}
+
 interface Grid {
   cell: number;
   map: Map<string, number[]>;
@@ -369,23 +380,27 @@ export function compareParts(
   }
 
   const parts: PartDeviation[] = [];
+  // The whole car must sit in one frame; a single part may well have been moved on purpose.
+  const problem = alignmentProblem(
+    merged(labels.map((label) => refByLabel.get(label)!)),
+    merged(labels.map((label) => candByLabel.get(label)!)),
+  );
+  if (problem) {
+    return {
+      status: "rejected",
+      reason: problem,
+      rangeMm: 1,
+      toleranceMm,
+      parts: [],
+      referenceOnly,
+      candidateOnly,
+      sampledVertices: 0,
+      maxAbsMm: 0,
+    };
+  }
   for (const label of labels) {
     const a = refByLabel.get(label)!;
     const b = candByLabel.get(label)!;
-    const problem = alignmentProblem(a, b);
-    if (problem) {
-      return {
-        status: "rejected",
-        reason: `${label}: ${problem}`,
-        rangeMm: 1,
-        toleranceMm,
-        parts: [],
-        referenceOnly,
-        candidateOnly,
-        sampledVertices: 0,
-        maxAbsMm: 0,
-      };
-    }
     const perPart = Math.max(200, Math.floor(maxSamples / labels.length));
     parts.push(signedDeviation(a, b, perPart));
   }
@@ -415,6 +430,7 @@ export function deviationRender(report: DeviationReport): DeviationRender {
   for (const part of report.parts) {
     for (let i = 0; i < part.sampled; i++) {
       const mm = part.deviationMm[i];
+      if (Math.abs(mm) <= report.toleranceMm) continue; // the same surface, meshed again
       const [r, g, b] = deviationColor(mm, report.rangeMm);
       positions.push(part.samples[i * 3], part.samples[i * 3 + 1], part.samples[i * 3 + 2]);
       colors.push(r, g, b);
