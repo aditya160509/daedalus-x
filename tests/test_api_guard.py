@@ -7,6 +7,8 @@ from daedalus.api.guard import writes
 
 def test_read_only_refuses_writes_and_keeps_calculations(monkeypatch: pytest.MonkeyPatch) -> None:
     assert not writes("POST", "/api/v1/race/simulate")
+    assert not writes("POST", "/api/v1/f1/compare")
+    assert not writes("POST", "/v1/blackbox/separate")
     assert writes("POST", "/v1/jobs")
     assert writes("POST", "/v1/analysis/paired")
     monkeypatch.setenv("DAEDALUS_READ_ONLY", "1")

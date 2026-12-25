@@ -23,6 +23,8 @@ COMPUTE_ONLY = (
     "/v1/analysis/race-breakdown",
     "/v1/analysis/racing-points",
     "/v1/analysis/test-plan",
+    "/v1/blackbox/",
+    "/v1/f1/compare",
     "/v1/forge/measure",
     "/v1/forge/pass-probability",
     "/v1/lab/",  # the lab route itself refuses to save in read-only mode
