@@ -51,7 +51,8 @@ export interface DeviationRender {
 }
 
 const DEFAULT_SAMPLES = 20_000;
-const DEFAULT_TOLERANCE_MM = 0.05;
+/** Two exports of one surface differ by up to about this much, because each is meshed again. */
+const DEFAULT_TOLERANCE_MM = 0.2;
 
 function boundsOf(mesh: TriangleMesh): {
   min: Vec3;
