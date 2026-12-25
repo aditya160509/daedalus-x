@@ -35,6 +35,8 @@ def _variant_overrides(a: argparse.Namespace) -> dict[str, object]:
         out["transient_s"] = a.transient
     if a.first_layer_um is not None:
         out["first_layer_m"] = a.first_layer_um * 1e-6
+    if a.startup:
+        out["startup_iterations"] = a.startup
     if a.time_step_us is not None:
         out["time_step_s"] = a.time_step_us * 1e-6
     return out
@@ -104,6 +106,9 @@ def main(argv: list[str] | None = None) -> int:
         "--transient", type=float, metavar="SECONDS", help="solve the wheel wakes in real time"
     )
     cr.add_argument("--first-layer-um", type=float, help="height of the first wall layer, um")
+    cr.add_argument(
+        "--startup", type=int, metavar="N", help="gentle first iterations, for cells under 15 mm"
+    )
     cr.add_argument("--time-step-us", type=float, help="time step of the transient stage, us")
     cr.add_argument("--ground-offset", type=float, help="ground plane rise into the wheels, m")
     cr.add_argument(

@@ -1,8 +1,8 @@
-import * as THREE from "three";
+import * as THREE from "three/webgpu";
 import { smoothNormals } from "@/scene/smoothNormals";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 
-export interface PartNode {
+interface PartNode {
   uuid: string;
   name: string;
   label: string;

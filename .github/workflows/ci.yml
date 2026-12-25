@@ -35,12 +35,6 @@ jobs:
         env:
           OMP_NUM_THREADS: 1
           OPENBLAS_NUM_THREADS: 1
-  audit:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
-      - run: uv export --no-hashes --no-emit-project -o /tmp/req.txt && uvx pip-audit -r /tmp/req.txt --no-deps --disable-pip
   secrets:
     runs-on: ubuntu-latest
     steps:

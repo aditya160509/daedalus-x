@@ -355,6 +355,19 @@ def test_wall_layers_keep_one_height_on_every_mesh(tmp_path: Path, design: Path)
         assert "relativeSizes false" in text and "firstLayerThickness 3e-05" in text
 
 
+def test_gentle_start_hands_over_to_the_normal_settings(tmp_path: Path, design: Path) -> None:
+    case = tmp_path / "case"
+    write_case(case, design, CaseConfig(startup_iterations=50, max_iterations=300))
+    gentle = (case / "system/startup/fvSchemes").read_text()
+    assert "linearUpwind" not in gentle and "bounded Gauss upwind" in gentle
+    control = (case / "system/startup/controlDict").read_text()
+    assert "endTime         50;" in control and "forceCoeffs" not in control
+    assert "p 0.3" in (case / "system/startup/fvSolution").read_text()
+    for name in ("controlDict", "fvSchemes", "fvSolution"):
+        normal = (case / "system" / name).read_text()
+        assert (case / "system/steady" / name).read_text() == normal
+
+
 def test_transient_stage_continues_from_the_steady_one(tmp_path: Path, design: Path) -> None:
     case = tmp_path / "case"
     cfg = CaseConfig(transient_s=0.05, settle_s=0.02, max_iterations=300)

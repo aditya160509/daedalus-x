@@ -35,12 +35,9 @@ OUTDATED_M = 14.0  # a survey further than this from where the cars drive is not
 CIRCUITS: dict[str, tuple[str, str | None, str, str, str, int, bool]] = {
     "Melbourne": ("Melbourne", "Melbourne", "Albert Park", "Melbourne", "Australia", 14, False),
     "Shanghai": ("Shanghai", "Shanghai", "Shanghai International", "Shanghai", "China", 16, False),
-    "Suzuka": ("Suzuka", "Suzuka", "Suzuka", "Suzuka", "Japan", 18, False),
-    "Sakhir": ("Sakhir", "Sakhir", "Bahrain International", "Sakhir", "Bahrain", 15, True),
     "Jeddah": ("Jeddah", None, "Jeddah Corniche", "Jeddah", "Saudi Arabia", 27, True),
     "Miami": ("Miami", None, "Miami International", "Miami", "United States", 19, False),
     "Imola": ("Imola", None, "Imola", "Imola", "Italy", 19, False),
-    "Monaco": ("Monte Carlo", None, "Monaco", "Monte Carlo", "Monaco", 19, False),
     "Catalunya": ("Catalunya", "Catalunya", "Barcelona-Catalunya", "Barcelona", "Spain", 14, False),
     "Montreal": ("Montreal", "Montreal", "Gilles Villeneuve", "Montreal", "Canada", 14, False),
     "Spielberg": ("Spielberg", "Spielberg", "Spielberg", "Spielberg", "Austria", 10, False),
@@ -53,7 +50,6 @@ CIRCUITS: dict[str, tuple[str, str | None, str, str, str, int, bool]] = {
         18,
         False,
     ),
-    "Spa": ("Spa-Francorchamps", "Spa", "Spa-Francorchamps", "Stavelot", "Belgium", 19, False),
     "Budapest": ("Hungaroring", "Budapest", "Hungaroring", "Budapest", "Hungary", 14, False),
     "Zandvoort": ("Zandvoort", "Zandvoort", "Zandvoort", "Zandvoort", "Netherlands", 14, False),
     "Monza": ("Monza", "Monza", "Monza", "Monza", "Italy", 11, False),
@@ -262,12 +258,12 @@ def centreline(key: str) -> tuple[Array, Array, Array, dict[str, object]]:
 
 # --- export --------------------------------------------------------------------------------------
 
-STREET = ("Monaco", "Singapore", "Baku", "Jeddah", "LasVegas", "Miami", "Madring")
-DESERT = ("Sakhir", "Lusail", "YasMarina")
-FOREST = ("Spa", "Spielberg", "Monza", "Suzuka", "Budapest", "Imola")
+STREET = ("Singapore", "Baku", "Jeddah", "LasVegas", "Miami", "Madring")
+DESERT = ("Lusail", "YasMarina")
+FOREST = ("Spielberg", "Monza", "Budapest", "Imola")
 COAST = ("Zandvoort", "Melbourne", "Montreal")
-HOURS = {"Sakhir": 20.5, "Jeddah": 21, "Singapore": 21, "LasVegas": 22, "Lusail": 20.5}
-HOURS |= {"YasMarina": 18.4, "Zandvoort": 16.5, "Monza": 15.5, "Monaco": 15, "Austin": 15}
+HOURS = {"Jeddah": 21, "Singapore": 21, "LasVegas": 22, "Lusail": 20.5}
+HOURS |= {"YasMarina": 18.4, "Zandvoort": 16.5, "Monza": 15.5, "Austin": 15}
 PIT_BEFORE_M, PIT_AFTER_M = 330.0, 260.0
 SPACING_M = 12.0
 START_WIDTH_M = 15.0  # the pit wall stands close to the road here, as on the real ones

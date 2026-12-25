@@ -37,7 +37,7 @@ export class TitleScreen implements Screen {
     });
     word.append(w1, w2);
     const rule = div('af-title-rule');
-    const tag = div('af-tagline', 'GARUDA AGAINST NINETEEN ON ALL 25 F1 CIRCUITS.');
+    const tag = div('af-tagline', 'GARUDA AGAINST NINETEEN ON 21 REAL F1 CIRCUITS.');
     const press = div('af-press');
     press.appendChild(span('af-press-key', 'PRESS'));
     press.appendChild(span('af-press-glyph', ctx.gamepad ? 'A' : 'ENTER'));

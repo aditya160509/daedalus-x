@@ -39,12 +39,12 @@ interface Pick {
 /** apps/race names circuits by id; OpenF1 by town. Both come from racing/circuits.py. */
 const squash = (name: string) => name.toLowerCase().replace(/[^a-z]/g, "");
 const ALIAS: Record<string, string> = {
-  montecarlo: "monaco",
   hungaroring: "budapest",
-  spafrancorchamps: "spa",
   interlagos: "saopaulo",
   yasmarinacircuit: "yasmarina",
 };
+/** Real sessions exist for these, but the game does not have the circuit. */
+const NOT_IN_GAME = new Set(["montecarlo", "spafrancorchamps", "suzuka", "sakhir"]);
 const gameId = (circuit: string) => ALIAS[squash(circuit)] ?? squash(circuit);
 
 export function LapBattle({ session }: { session: F1SessionDetail }) {
@@ -161,33 +161,35 @@ export function LapBattle({ session }: { session: F1SessionDetail }) {
             Add a driver
           </button>
         )}
-        <div className="flex items-center gap-3 rounded-panel bg-card py-2 pr-3 pl-3">
-          <span className="h-9 w-1 rounded-full" style={{ background: OUR_COLOUR }} />
-          {ours.length ? (
-            <label className="grid gap-1 text-xs text-muted-foreground">
-              Your lap in Garuda
-              <select
-                value={ourLap}
-                onChange={(e) => setOurLap(e.target.value)}
-                className="h-7 px-2 text-sm"
+        {!NOT_IN_GAME.has(squash(session.circuit)) && (
+          <div className="flex items-center gap-3 rounded-panel bg-card py-2 pr-3 pl-3">
+            <span className="h-9 w-1 rounded-full" style={{ background: OUR_COLOUR }} />
+            {ours.length ? (
+              <label className="grid gap-1 text-xs text-muted-foreground">
+                Your lap in Garuda
+                <select
+                  value={ourLap}
+                  onChange={(e) => setOurLap(e.target.value)}
+                  className="h-7 px-2 text-sm"
+                >
+                  <option value="">Not shown</option>
+                  {ours.map((l) => (
+                    <option key={l.id} value={l.id}>
+                      {lapTime(l.lapTime)}, {new Date(l.savedAt).toLocaleDateString()}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : (
+              <a
+                href={`/drive/?circuit=${gameId(session.circuit)}`}
+                className="text-sm underline-offset-4 hover:underline"
               >
-                <option value="">Not shown</option>
-                {ours.map((l) => (
-                  <option key={l.id} value={l.id}>
-                    {lapTime(l.lapTime)}, {new Date(l.savedAt).toLocaleDateString()}
-                  </option>
-                ))}
-              </select>
-            </label>
-          ) : (
-            <a
-              href={`/drive/?circuit=${gameId(session.circuit)}`}
-              className="text-sm underline-offset-4 hover:underline"
-            >
-              Drive this circuit to add your lap
-            </a>
-          )}
-        </div>
+                Drive this circuit to add your lap
+              </a>
+            )}
+          </div>
+        )}
       </div>
       {query.error && (
         <p role="alert" className="text-sm text-destructive">

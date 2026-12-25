@@ -84,6 +84,10 @@ class CaseConfig:
     # settles. 30 um puts the first cell centre near y+ = 1 at 20 m/s.
     first_layer_m: float | None = 30e-6
     layer_growth: float = 1.25
+    # Gentle first iterations: first-order air and a damped pressure. Below about 15 mm cells the
+    # normal settings overshoot from the potential-flow start and blow up within ten iterations.
+    # They only shape the starting point; the normal settings still have to converge from there.
+    startup_iterations: int = 0
     # Physical time to solve after the steady start, and how much of it to throw away. The wheel
     # wakes shed, and a steady solver only wanders around them. None = steady only.
     transient_s: float | None = None
@@ -125,6 +129,8 @@ class CaseConfig:
             raise ValueError("layer_growth must be in (1, 1.5]")
         if self.transient_s is not None and not 0 < self.settle_s < self.transient_s <= 2:
             raise ValueError("transient_s must be longer than settle_s and at most 2 s")
+        if not 0 <= self.startup_iterations < self.max_iterations:
+            raise ValueError("startup_iterations must be below max_iterations")
         if not 1e-6 <= self.time_step_s <= 1e-3:
             raise ValueError("time_step_s must be between 1 microsecond and 1 ms")
         if self.transient_s is not None and self.steps_averaged < 10 * CD_BATCHES:
@@ -377,6 +383,10 @@ def write_case(case_dir: Path, design_dir: Path, cfg: CaseConfig) -> dict[str, o
         _add_transition(files, car, cfg)
     if cfg.jet:
         files["system/fvOptions"] = _jet(cfg)
+    if cfg.startup_iterations:
+        files.update(_startup(files, cfg))
+        (case_dir / "system/startup").mkdir()
+        (case_dir / "system/steady").mkdir()
     if cfg.transient_s is not None:
         files.update(_transient(files, cfg))
         (case_dir / "system/transient").mkdir()
@@ -528,6 +538,34 @@ def _jet(cfg: CaseConfig) -> str:
         f"    points ({points});\n    volumeMode absolute;\n"
         f"    sources {{ U (({_v(share)} 0 0) 0); }}\n}}\n"
     )
+
+
+def _startup(files: dict[str, str], cfg: CaseConfig) -> dict[str, str]:
+    """Dictionaries for the gentle first iterations, and copies of the normal ones to go back to."""
+    control = files["system/controlDict"]
+    control = control[: control.index("functions\n{")]
+    schemes = files["system/fvSchemes"]
+    solution = files["system/fvSolution"]
+    for old, new in (
+        (f"endTime         {cfg.max_iterations};", f"endTime         {cfg.startup_iterations};"),
+        (f"writeInterval   {cfg.max_iterations};", f"writeInterval   {cfg.startup_iterations};"),
+    ):
+        if old not in control:
+            raise CfdError(f"startup control template no longer matches: {old!r}")
+        control = control.replace(old, new, 1)
+    schemes = schemes.replace("linearUpwindV grad(U)", "upwind").replace(
+        "limitedLinear 1", "upwind"
+    )
+    solution = solution.replace("consistent yes;", "consistent no;")
+    solution = solution[: solution.index("relaxationFactors")] + (
+        'relaxationFactors\n{\n    fields { p 0.3; }\n    equations { U 0.5; ".*" 0.4; }\n}\n'
+        "cache { grad(U); }\n"
+    )
+    gentle = {"controlDict": control, "fvSchemes": schemes, "fvSolution": solution}
+    return {
+        **{f"system/startup/{name}": text for name, text in gentle.items()},
+        **{f"system/steady/{name}": files[f"system/{name}"] for name in gentle},
+    }
 
 
 def _transient(files: dict[str, str], cfg: CaseConfig) -> dict[str, str]:
@@ -991,6 +1029,17 @@ def run_case(
             "for d in processor*; do rm -rf $d/0; cp -r 0 $d/0; done" if n_procs > 1 else "true",
         ),
         ("potentialFoam", f"{par} potentialFoam -writephi {pflag}"),
+        *(
+            [
+                (
+                    "startup",
+                    f"cp system/startup/* system/ && {par} simpleFoam {pflag} "
+                    "&& cp system/steady/* system/",
+                )
+            ]
+            if (case_dir / "system/startup").is_dir()
+            else []
+        ),
         ("simpleFoam", f"{par} simpleFoam {pflag}"),
         *(
             [("pimpleFoam", f"cp system/transient/* system/ && {par} pimpleFoam {pflag}")]

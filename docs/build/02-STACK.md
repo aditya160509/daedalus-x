@@ -16,7 +16,7 @@ Everything here is free and open source. Pin to these versions or newer compatib
 | Package manager | **pnpm 12** (Rust rewrite) | `pnpm install` about 28 s cold. Bun was not chosen because it swaps the Node runtime under Next. `packageManager` is pinned in `package.json`. |
 | Frontend | **Next.js 16.4** (Turbopack), **React 19.3**, Tailwind 4.3 | `apps/cockpit`; `pnpm build` about 6 s. Next 16 runs the TS 7 `tsc` CLI itself, so no TypeScript 5 remains. |
 | UI kit | shadcn/ui (new-york), radix-ui 1.8, lucide-react 1.x, cva, tailwind-merge 3.7 | add components with `pnpm dlx shadcn@latest add <name>` |
-| 3D | three 0.187, @react-three/fiber 9.8, @react-three/drei 10.7.9 | |
+| 3D | three 0.187 (WebGPU, one shared stage in `src/scene`) | |
 | Charts | ECharts 6.1 | via `useECharts` |
 | Data | TanStack Query 5.105, Zod 4.6 | |
 | Type check | **tsrs** (Rust port of TS 7) via `pnpm typecheck`, about 0.07 s. **TypeScript 7.0.2** via `pnpm typecheck:ref` is the reference (also used by `next build`) | Benchmarked 2026-11-01: tsc 5.9 1.26 s, TS 7 0.17 s, tsrs 0.07 s, with identical diagnostics. tsrs is pre-1.0, so the reviewer runs `typecheck:ref` before accepting. |

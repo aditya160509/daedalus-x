@@ -1,6 +1,6 @@
 # Racing data
 
-- `circuits.py` turns open data into the 25 real circuits of the race game (`apps/race`).
+- `circuits.py` turns open data into the 21 real circuits of the race game (`apps/race`).
 - `car.py` turns one of our designs into a full-size body for the game.
 - `gps/` holds four fast qualifying laps per circuit and the official corner positions.
 

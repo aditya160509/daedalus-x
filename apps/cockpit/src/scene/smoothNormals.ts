@@ -1,4 +1,4 @@
-import { BufferAttribute, BufferGeometry } from "three";
+import { BufferAttribute, BufferGeometry } from "three/webgpu";
 
 /** Corners closer than this are one vertex. CAD exports split every face, so they must be welded. */
 const WELD_M = 1e-5;
