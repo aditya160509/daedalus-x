@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/primitives";
 import { getForgeClasses, type ForgeClasses } from "@/lib/api/forge";
 import { fmt, fmtPct } from "@/lib/format";
+import { useSeason } from "@/lib/season";
 import { cn } from "@/lib/utils";
 
 type Row = ForgeClasses["summary"]["rows"][number];
@@ -167,9 +168,10 @@ export function ClassPanel({ design }: { design?: string }) {
   const sigmaMm = useDeferredValue(
     Number.isFinite(sigma) && sigma > 0 && sigma <= 1 ? sigma : 0.05,
   );
+  const [season] = useSeason();
   const q = useQuery({
-    queryKey: ["forge-classes", design, guardMm, sigmaMm, cars],
-    queryFn: () => getForgeClasses(design!, guardMm, sigmaMm, Number(cars)),
+    queryKey: ["forge-classes", design, season, guardMm, sigmaMm, cars],
+    queryFn: () => getForgeClasses(design!, season, guardMm, sigmaMm, Number(cars)),
     enabled: !!design,
     staleTime: 30_000,
   });
@@ -181,7 +183,7 @@ export function ClassPanel({ design }: { design?: string }) {
 
   return (
     <Panel
-      title="Rule classes · FORGE"
+      title="Points by class of rule"
       description="General, Safety and Performance rules, charged per wheel and per car."
       actions={
         <ProvenanceBadge

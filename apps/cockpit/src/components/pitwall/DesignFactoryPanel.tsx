@@ -79,8 +79,8 @@ function NextBatch({ baseline }: { baseline: string }) {
       title="Next 18 versions"
       aside={
         source === "oracle"
-          ? `Picked by ORACLE from ${accepted_runs} accepted runs`
-          : `Evenly spread, ORACLE needs ${needed_runs - accepted_runs} more accepted runs`
+          ? `Picked by the optimiser from ${accepted_runs} accepted runs`
+          : `Evenly spread; the optimiser needs ${needed_runs - accepted_runs} more accepted runs`
       }
     >
       <pre className="max-h-40 overflow-auto rounded-lg bg-input p-3 text-xs whitespace-pre-wrap">

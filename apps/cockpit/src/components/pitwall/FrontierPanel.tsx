@@ -14,6 +14,7 @@ import {
   type RuleCheck,
 } from "@/lib/api/forge";
 import { plainNote } from "@/lib/names";
+import { useSeason } from "@/lib/season";
 import { cn } from "@/lib/utils";
 
 type Row = ForgeFrontier["rows"][number] & { check: RuleCheck };
@@ -77,14 +78,15 @@ export function FrontierPanel({
   onFocus: (parts: string[]) => void;
 }) {
   const [selectedUnit, setSelectedUnit] = useState<string | null>(null);
+  const [season] = useSeason();
   const frontier = useQuery({
-    queryKey: ["forge-frontier", design],
-    queryFn: () => getForgeFrontier(design!),
+    queryKey: ["forge-frontier", design, season],
+    queryFn: () => getForgeFrontier(design!, season),
     enabled: !!design,
   });
   const checks = useQuery({
-    queryKey: ["forge", design],
-    queryFn: () => getForgeChecks(design!),
+    queryKey: ["forge", design, season],
+    queryFn: () => getForgeChecks(design!, season),
     enabled: !!design,
   });
   const rows: Row[] = (frontier.data?.rows ?? []).flatMap((row) => {

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { Season } from "@/lib/season";
 import { request } from "./client";
 
 // FORGE (T11)
@@ -91,8 +92,20 @@ export const recordForgeInspection = (
     body: JSON.stringify(data),
   });
 
-export const getForgeChecks = (design: string) =>
-  request(`/v1/forge/checks?design=${encodeURIComponent(design)}`, ForgeChecks);
+export const getForgeChecks = (design: string, season: Season) =>
+  request(`/v1/forge/checks?design=${encodeURIComponent(design)}&rulebook=${season}`, ForgeChecks);
+
+const RuleChanges = z.object({
+  season: z.string(),
+  since: z.string(),
+  rows: z.array(
+    z.object({ rule_id: z.string(), old: RuleCheck.nullable(), new: RuleCheck.nullable() }),
+  ),
+});
+
+/** What a season changed since the India 2025-26 rulebook, with this car checked against both. */
+export const getRuleChanges = (design: string, season: Season) =>
+  request(`/v1/forge/changes?design=${encodeURIComponent(design)}&season=${season}`, RuleChanges);
 
 const ForgeFrontier = z.object({
   rows: z.array(
@@ -109,8 +122,11 @@ const ForgeFrontier = z.object({
 
 export type ForgeFrontier = z.infer<typeof ForgeFrontier>;
 
-export const getForgeFrontier = (design: string) =>
-  request(`/v1/forge/frontier?design=${encodeURIComponent(design)}`, ForgeFrontier);
+export const getForgeFrontier = (design: string, season: Season) =>
+  request(
+    `/v1/forge/frontier?design=${encodeURIComponent(design)}&rulebook=${season}`,
+    ForgeFrontier,
+  );
 
 export const measureForge = (design: string) =>
   request(
@@ -152,10 +168,10 @@ const ForgeRisk = z.object({
 
 export type ForgeRisk = z.infer<typeof ForgeRisk>;
 
-export const getForgeRisk = (design: string, sigma_mm: number) =>
+export const getForgeRisk = (design: string, season: Season, sigma_mm: number) =>
   request(`/v1/forge/pass-probability`, ForgeRisk, {
     method: "POST",
-    body: JSON.stringify({ design, sigma_mm }),
+    body: JSON.stringify({ design, rulebook: season, sigma_mm }),
   });
 
 const RuleClass = z.enum(["general", "safety", "performance"]);
@@ -228,8 +244,14 @@ const ForgeClasses = z.object({
     .nullable(),
 });
 export type ForgeClasses = z.infer<typeof ForgeClasses>;
-export const getForgeClasses = (design: string, guardMm: number, sigmaMm: number, cars: number) =>
+export const getForgeClasses = (
+  design: string,
+  season: Season,
+  guardMm: number,
+  sigmaMm: number,
+  cars: number,
+) =>
   request(
-    `/v1/forge/classes?design=${encodeURIComponent(design)}&guard_mm=${guardMm}&sigma_mm=${sigmaMm}&cars=${cars}`,
+    `/v1/forge/classes?design=${encodeURIComponent(design)}&rulebook=${season}&guard_mm=${guardMm}&sigma_mm=${sigmaMm}&cars=${cars}`,
     ForgeClasses,
   );

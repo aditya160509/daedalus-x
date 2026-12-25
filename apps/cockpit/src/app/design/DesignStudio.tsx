@@ -9,9 +9,12 @@ import { LegalPanel } from "@/components/pitwall/LegalPanel";
 import { ClassPanel } from "@/components/pitwall/ClassPanel";
 import { FrontierPanel } from "@/components/pitwall/FrontierPanel";
 import { StrengthPanel } from "@/components/strength/StrengthPanel";
+import { SegmentedControl } from "@/components/ui/primitives";
 import { useTab, WorkspaceTabs } from "@/components/shell/WorkspaceTabs";
 import { importCadStep, listDesigns } from "@/lib/api/design";
 import { getForgeChecks, type RuleCheck } from "@/lib/api/forge";
+import { HOSTED } from "@/lib/hosted";
+import { SEASONS, useSeason } from "@/lib/season";
 import { CadFrame, type FocusRequest } from "./CadFrame";
 import { DesignWorkspace } from "./DesignWorkspace";
 import { OutputsPanel } from "./OutputsPanel";
@@ -25,6 +28,9 @@ const TABS = [
   { id: "classes", label: "Classes" },
   { id: "strength", label: "Strength" },
 ] as const;
+
+/** Tabs whose answers depend on which season's rules apply */
+const SEASON_TABS = new Set<string>(["outputs", "cad", "rules", "frontier", "classes"]);
 
 const BLANK = "__blank";
 
@@ -82,6 +88,7 @@ function Studio({
   initialParts: string[] | null;
 }) {
   const [tab, setTab] = useTab(TABS);
+  const [season, setSeason] = useSeason();
   const qc = useQueryClient();
   const designs = useQuery({ queryKey: ["designs"], queryFn: listDesigns, staleTime: 60_000 });
   const [design, setDesign] = useState<string | undefined>(initialDesign);
@@ -104,8 +111,8 @@ function Studio({
   const frame = useRef<HTMLIFrameElement>(null);
   const current = design ?? designs.data?.[0]?.design_id;
   const forge = useQuery({
-    queryKey: ["forge-checks", current],
-    queryFn: () => getForgeChecks(current!),
+    queryKey: ["forge", current, season],
+    queryFn: () => getForgeChecks(current!, season),
     enabled: Boolean(current) && current !== BLANK && (tab === "cad" || cadOpened),
     staleTime: 30_000,
   });
@@ -163,6 +170,14 @@ function Studio({
         onChange={selectTab}
         right={
           <div className="flex items-center gap-2">
+            {SEASON_TABS.has(tab) && (
+              <SegmentedControl
+                label="Rulebook"
+                options={SEASONS}
+                value={season}
+                onChange={setSeason}
+              />
+            )}
             <label className="sr-only" htmlFor="design-pick">
               Design
             </label>
@@ -179,7 +194,7 @@ function Studio({
               ))}
               {tab === "cad" && <option value={BLANK}>New blank design</option>}
             </select>
-            {tab === "cad" && (
+            {tab === "cad" && !HOSTED && (
               <button
                 type="button"
                 onClick={save}

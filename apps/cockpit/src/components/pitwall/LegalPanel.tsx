@@ -10,12 +10,14 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import {
   getForgeChecks,
   getForgeRisk,
+  getRuleChanges,
   measureForge,
   type ForgeRisk,
   type RuleCheck,
 } from "@/lib/api/forge";
 import { chartTheme, chartTooltip, useECharts } from "@/components/charts/useECharts";
 import { DataTable, type DataColumn } from "@/components/ui/data-table";
+import { Input } from "@/components/ui/input";
 import { Fold, Notes } from "@/components/ui/fold";
 import {
   NumberField,
@@ -34,6 +36,8 @@ import {
   type MarginBand,
   type RiskOrder,
 } from "@/lib/forgeMargin";
+import { HOSTED } from "@/lib/hosted";
+import { SEASONS, useSeason } from "@/lib/season";
 import { cn } from "@/lib/utils";
 
 const DOT: Record<RuleCheck["state"], string> = {
@@ -284,9 +288,10 @@ function MakingRisk({ design, checks }: { design: string; checks: RuleCheck[] })
   const [sigma, setSigma] = useState(0.05);
   const [order, setOrder] = useState<RiskOrder>("expected");
   const usable = useDeferredValue(Number.isFinite(sigma) && sigma > 0 ? sigma : 0.05);
+  const [season] = useSeason();
   const risk = useQuery({
-    queryKey: ["forge-risk", design, usable],
-    queryFn: () => getForgeRisk(design, usable),
+    queryKey: ["forge-risk", design, season, usable],
+    queryFn: () => getForgeRisk(design, season, usable),
     staleTime: 30_000,
     placeholderData: (previous) => previous,
   });
@@ -396,67 +401,166 @@ const inFilter = (state: RuleCheck["state"], filter: Filter) =>
   (filter === "pass" && state === "pass_cad_only") ||
   (filter === "act" && (state === "fail_cad" || state === "at_risk"));
 
+/** Room left before the limit. A full bar is 2 mm or more, which no workshop error uses up. */
+function Room({ check }: { check: RuleCheck }) {
+  if (check.margin == null) return null;
+  const share = Math.min(1, Math.abs(check.margin) / 2);
+  return (
+    <span aria-hidden className="mt-1.5 ml-auto block h-1 w-20 rounded-full bg-secondary">
+      <span
+        className={cn(
+          "block h-full rounded-full",
+          check.margin < 0 ? "bg-destructive" : DOT[check.state],
+        )}
+        style={{ width: `${Math.max(4, 100 * share)}%` }}
+      />
+    </span>
+  );
+}
+
+const measured = (check: RuleCheck) =>
+  check.value == null
+    ? "Not measured"
+    : check.unit === "check"
+      ? check.value >= 1
+        ? "Yes"
+        : "No"
+      : `${check.value.toFixed(check.value < 10 ? 2 : 1)} ${check.unit}`;
+
 function RuleRow({ check, onFocus }: { check: RuleCheck; onFocus?: (parts: string[]) => void }) {
   const range = limit(check);
-  const body = (
-    <>
-      {check.name}
-      <span className="mt-0.5 block text-xs text-text-3">
-        {check.rule_id}, page {check.page}
-        {check.note && `. ${plainNote(check.note)}`}
-      </span>
-    </>
-  );
+  const cad = onFocus && check.parts.length > 0 ? onFocus : null;
   return (
     <tr className="border-t border-border align-top">
       <td className="w-6 pt-[1.05rem]">
         <span className={cn("block size-1.5 rounded-full", DOT[check.state])} aria-hidden />
-        <span className="sr-only">{check.state}</span>
+        <span className="sr-only">{RULE_STATE[check.state]}</span>
       </td>
       <td className="max-w-prose py-3 pr-4">
-        {onFocus && check.parts.length > 0 ? (
+        {cad ? (
           <button
             type="button"
             title="Show in CAD"
-            onClick={() => onFocus(check.parts)}
+            onClick={() => cad(check.parts)}
             className="rounded text-left outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
           >
-            {body}
+            {check.name}
           </button>
         ) : (
-          body
+          check.name
         )}
+        <span
+          className="ml-2 text-xs whitespace-nowrap text-text-3"
+          title={plainNote(check.note) || undefined}
+        >
+          {check.rule_id}, p.{check.page}
+        </span>
       </td>
-      <td className="py-3 pr-4 text-right whitespace-nowrap">
-        {check.value == null ? (
-          <span className="text-text-3">not measured</span>
-        ) : (
-          <>
-            {check.value.toFixed(1)}{" "}
-            <span className="text-xs text-muted-foreground">{check.unit}</span>
-          </>
-        )}
-        {range && <span className="mt-0.5 block text-xs text-text-3">allowed {range}</span>}
+      <td className="py-3 pr-4 text-right whitespace-nowrap tabular">
+        <span className={cn(check.value == null && "text-text-3")}>{measured(check)}</span>
+        {range && <span className="ml-2 text-xs text-text-3">{range}</span>}
       </td>
       <td
         className={cn(
-          "w-32 py-3 text-right whitespace-nowrap",
+          "w-36 py-3 text-right whitespace-nowrap tabular",
           check.state === "fail_cad" && "text-destructive",
           check.state === "at_risk" && "text-risk",
           check.state === "manual_review" && "text-muted-foreground",
         )}
       >
-        {check.state === "at_risk" && (check.margin ?? 0) < 0
-          ? "Looks over"
-          : RULE_STATE[check.state]}
-        {check.margin != null && (
-          <span className="mt-0.5 block text-xs">
-            {Math.abs(check.margin).toFixed(1)} {check.unit}{" "}
-            {check.margin < 0 ? "outside" : "to spare"}
-          </span>
-        )}
+        {check.margin == null
+          ? RULE_STATE[check.state]
+          : `${Math.abs(check.margin).toFixed(2)} ${check.unit} ${check.margin < 0 ? "outside" : "to spare"}`}
+        <Room check={check} />
+      </td>
+      <td className="w-24 py-3 pl-4 text-right text-xs whitespace-nowrap text-text-3">
+        {/^\d/.test(check.penalty) ? check.penalty.replace(/ PP$/, "") : ""}
       </td>
     </tr>
+  );
+}
+
+const allows = (check: RuleCheck | null) =>
+  check === null ? "" : limit(check) ? `${limit(check)} ${check.unit}` : check.name;
+
+/** What the newer rulebook changed, and what each change does to this car. */
+function SeasonChanges({
+  design,
+  onFocus,
+}: {
+  design: string;
+  onFocus?: (parts: string[]) => void;
+}) {
+  const [season] = useSeason();
+  const changes = useQuery({
+    queryKey: ["rule-changes", design, season],
+    queryFn: () => getRuleChanges(design, season),
+    enabled: season !== SEASONS[0].value,
+    staleTime: 60_000,
+  });
+  if (!changes.data?.rows.length) return null;
+  const rows = changes.data.rows.toSorted(
+    (a, b) =>
+      ORDER.indexOf(a.new?.state ?? "pass_cad_only") -
+      ORDER.indexOf(b.new?.state ?? "pass_cad_only"),
+  );
+  return (
+    <Panel
+      title={`What changed since ${SEASONS[0].label}`}
+      description="Read from Spain's 2026-27 edition, because India has not published its own yet. India's can differ, so check it before you cut parts to these limits."
+      bodyClassName="overflow-x-auto px-4 pb-3"
+    >
+      <table aria-label="Rule changes" className="w-full text-sm">
+        <thead className="text-left text-xs text-muted-foreground">
+          <tr>
+            <th className="py-2 font-normal">Rule</th>
+            <th className="py-2 font-normal">Before</th>
+            <th className="py-2 font-normal">Now</th>
+            <th className="py-2 text-right font-normal">Our car</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map(({ rule_id, old, new: now }) => {
+            const check = now ?? old;
+            const parts = now?.parts ?? [];
+            return (
+              <tr key={rule_id} className="border-t border-border align-top">
+                <td className="py-2.5 pr-4">
+                  {onFocus && parts.length > 0 ? (
+                    <button
+                      type="button"
+                      title="Show in CAD"
+                      onClick={() => onFocus(parts)}
+                      className="rounded text-left outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      {check?.name}
+                    </button>
+                  ) : (
+                    check?.name
+                  )}
+                  <span className="ml-2 text-xs text-text-3">{rule_id}</span>
+                </td>
+                <td className="py-2.5 pr-4 text-text-2">{old ? allows(old) : "New rule"}</td>
+                <td className="py-2.5 pr-4">{now ? allows(now) : "Removed"}</td>
+                <td
+                  className={cn(
+                    "py-2.5 text-right whitespace-nowrap",
+                    now?.state === "fail_cad" && "text-destructive",
+                    now?.state === "at_risk" && "text-risk",
+                    now?.state === "pass_cad_only" && "text-ok",
+                  )}
+                >
+                  {now &&
+                    (now.value == null
+                      ? RULE_STATE[now.state]
+                      : `${measured(now)}, ${{ fail_cad: "fails", at_risk: "at risk", pass_cad_only: "passes", manual_review: "check by hand" }[now.state]}`)}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </Panel>
   );
 }
 
@@ -469,9 +573,12 @@ export function LegalPanel({
   onFocus?: (parts: string[]) => void;
 }) {
   const [picked, setPicked] = useState<Filter | null>(null);
+  const [search, setSearch] = useState("");
+  const [season] = useSeason();
   const q = useQuery({
-    queryKey: ["forge", design],
-    queryFn: () => getForgeChecks(design!),
+    queryKey: ["forge", design, season],
+    queryFn: () => getForgeChecks(design!, season),
+    placeholderData: (previous) => previous,
     enabled: !!design,
   });
   const measurement = useMutation({
@@ -479,7 +586,7 @@ export function LegalPanel({
     onSuccess: async (result) => {
       await q.refetch();
       toast.success(`Measured ${result.parts_measured} parts`, {
-        description: "Wing sections and wheel contact widths still need checking by hand.",
+        description: "The wheel, wing and chamber gauges were held against the CAD again.",
       });
     },
     onError: (error) => toast.error("Could not measure the CAD", { description: error.message }),
@@ -503,7 +610,11 @@ export function LegalPanel({
   const risks = count("at_risk");
   const points = q.data?.points_at_risk;
   const filter = picked ?? (fails + risks > 0 ? "act" : "manual");
-  const shown = checks.filter((c) => inFilter(c.state, filter));
+  const words = search.trim().toLowerCase();
+  const shown = checks.filter((c) =>
+    words ? `${c.rule_id} ${c.name}`.toLowerCase().includes(words) : inFilter(c.state, filter),
+  );
+  const measuredCount = checks.filter((c) => c.value != null).length;
 
   return (
     <div className="space-y-3">
@@ -514,15 +625,17 @@ export function LegalPanel({
           `${rulebookName(q.data.revision)}. Sizes come from CAD, so a pass here still has to be measured on the real car.`
         }
         actions={
-          <Button
-            size="sm"
-            variant="secondary"
-            disabled={measurement.isPending || !q.data}
-            onClick={() => measurement.mutate()}
-            title="Read wing thickness, notch height and similar sizes from the CAD solids"
-          >
-            {measurement.isPending ? "Measuring…" : "Measure from CAD"}
-          </Button>
+          !HOSTED && (
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={measurement.isPending || !q.data}
+              onClick={() => measurement.mutate()}
+              title="Hold every gauge against the CAD again"
+            >
+              {measurement.isPending ? "Measuring…" : "Measure from CAD"}
+            </Button>
+          )
         }
         bodyClassName="space-y-6 p-4 pt-3"
       >
@@ -542,6 +655,7 @@ export function LegalPanel({
               <Stat label="At risk" value={risks} tone={risks ? "risk" : "default"} />
               <Stat label="Check by hand" value={count("manual_review")} />
               <Stat label="Pass in CAD" value={count("pass_cad_only")} />
+              <Stat label="Measured for you" value={measuredCount} unit={`of ${checks.length}`} />
               {points && (
                 <Stat
                   label="Points at stake"
@@ -551,12 +665,22 @@ export function LegalPanel({
               )}
             </StatRow>
             <div>
-              <SegmentedControl
-                label="Show rules"
-                value={filter}
-                onChange={setPicked}
-                options={FILTERS}
-              />
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <SegmentedControl
+                  label="Show rules"
+                  value={filter}
+                  onChange={setPicked}
+                  options={FILTERS}
+                />
+                <Input
+                  type="search"
+                  aria-label="Search the rules"
+                  placeholder="Search"
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                  className="h-8 w-48 text-sm"
+                />
+              </div>
               {shown.length === 0 ? (
                 <p className="pt-4 text-sm text-muted-foreground">Nothing in this group.</p>
               ) : (
@@ -574,6 +698,7 @@ export function LegalPanel({
           </>
         )}
       </Panel>
+      <SeasonChanges design={design} onFocus={onFocus} />
       {q.data && (
         <>
           <MakingRisk key={`risk-${design}`} design={design} checks={checks} />

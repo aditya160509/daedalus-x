@@ -55,4 +55,5 @@ export const unitLabel = (unit: string) => (unit === "deg" ? "°" : unit === "1"
 export const rulebookName = (revision: string) =>
   revision
     .replace(/^stem-racing-india-nf-/i, "STEM Racing India NF ")
+    .replace(/^stem-racing-(\d{4}-\d{2})-spain$/i, "STEM Racing $1, Spain edition")
     .replace(/^(?!STEM Racing)(.)/, (first) => first.toUpperCase());

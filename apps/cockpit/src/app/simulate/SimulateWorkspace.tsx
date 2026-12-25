@@ -1,5 +1,6 @@
 "use client";
 
+import { HOSTED } from "@/lib/hosted";
 import { useQuery } from "@tanstack/react-query";
 import {
   Warning as AlertTriangle,
@@ -106,8 +107,12 @@ function RunActions() {
   return (
     <>
       <RunPicker />
-      <JobsDrawer />
-      <NewRunDialog />
+      {!HOSTED && (
+        <>
+          <JobsDrawer />
+          <NewRunDialog />
+        </>
+      )}
     </>
   );
 }

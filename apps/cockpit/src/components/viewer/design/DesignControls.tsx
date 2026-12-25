@@ -8,8 +8,10 @@ import {
   ArrowsOutLineHorizontal,
   Camera,
   Crosshair,
+  Cube,
   GitDiff,
   type Icon,
+  ListBullets,
   Ruler,
   Scan,
   Scissors,
@@ -20,6 +22,10 @@ import type { ViewMode } from "./types";
 
 /** Every viewport tool in one floating dock. A tool with an amount opens its slider above the dock. */
 export function DesignControls({
+  partsOn,
+  onParts,
+  cubeOn,
+  onCube,
   mode,
   onMode,
   preset,
@@ -44,6 +50,10 @@ export function DesignControls({
   compareOptions,
   busy,
 }: {
+  partsOn: boolean;
+  onParts: () => void;
+  cubeOn: boolean;
+  onCube: () => void;
   mode: ViewMode;
   onMode: (mode: ViewMode) => void;
   preset: CameraPreset;
@@ -152,6 +162,8 @@ export function DesignControls({
           onClick={() => onMode(mode === "engineering" ? "studio" : "engineering")}
         />
         <Tool icon={ArrowClockwise} label="Turntable" on={turntable} onClick={onTurntable} />
+        <Tool icon={ListBullets} label="Parts" on={partsOn} onClick={onParts} />
+        <Tool icon={Cube} label="View cube" on={cubeOn} onClick={onCube} />
         <Divider />
         {CAMERA_PRESETS.map((option) => (
           <button

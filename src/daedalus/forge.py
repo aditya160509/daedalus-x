@@ -15,7 +15,10 @@ import yaml
 from daedalus.paths import REPO_ROOT
 
 RULEBOOK_DIR = REPO_ROOT / "rulebooks"
-RULEBOOKS = {"india-nf-2025-26": RULEBOOK_DIR / "stem-racing-india-nf-2025-26.yaml"}
+RULEBOOKS = {
+    "india-nf-2025-26": RULEBOOK_DIR / "stem-racing-india-nf-2025-26.yaml",
+    "stem-racing-2026-27": RULEBOOK_DIR / "stem-racing-2026-27.yaml",
+}
 DEFAULT_RULEBOOK = "india-nf-2025-26"
 RULEBOOK = RULEBOOKS[DEFAULT_RULEBOOK]
 
@@ -57,7 +60,29 @@ def load_rulebook(path: Path) -> dict[str, object]:
     book = yaml.safe_load(path.read_text())
     if not isinstance(book, dict):
         raise TypeError(f"{path} is not a rulebook mapping")
+    if "extends" in book:
+        book = _extend(load_rulebook(path.with_name(str(book["extends"]))), book)
     return {str(k): v for k, v in book.items()}
+
+
+def _extend(base: dict[str, object], season: dict[str, object]) -> dict[str, object]:
+    """A new season written as what changed: rules removed, altered or added by ID."""
+    old = cast("list[dict[str, object]]", base["rules"])
+    changes = {str(rule["id"]): rule for rule in cast("list[dict[str, object]]", season["rules"])}
+    removed = set(cast("list[str]", season.get("removed", [])))
+    pages = cast("dict[str, int]", season["pages"])
+    unknown = removed - {str(rule["id"]) for rule in old}
+    if unknown:
+        raise ValueError(f"{season['revision']} removes rules that do not exist: {sorted(unknown)}")
+    rules = []
+    for rule in old:
+        name = str(rule["id"])
+        if name not in removed:
+            page = pages[name.split("-")[0]]
+            rules.append({**rule, "page": page, **changes.pop(name, {})})
+    rules.extend(changes.values())
+    head = {k: v for k, v in season.items() if k not in ("extends", "removed", "pages")}
+    return {**base, **head, "rules": rules}
 
 
 def measures(geometry: dict[str, object]) -> Measures:
@@ -96,6 +121,9 @@ def measures(geometry: dict[str, object]) -> Measures:
             out[f"{g}_bottom"] = (w_lo[2] - lo[2], w_parts)
     out.update(_layout_measures(geometry, parts))
     out.update(_feature_measures(geometry, parts))
+    gauges = geometry.get("forge_gauges", {})
+    if isinstance(gauges, dict):
+        out.update((name, (float(g["value"]), tuple(g["parts"]))) for name, g in gauges.items())
     return out
 
 
@@ -392,6 +420,26 @@ def run_checks(rulebook: dict[str, object], geometry: dict[str, object]) -> list
             )
             continue
         v, parts = got
+        if r["unit"] == "check":  # a yes or no answer has no margin
+            checks.append(
+                Check(
+                    r["id"],
+                    r["name"],
+                    r["page"],
+                    r["unit"],
+                    v,
+                    None,
+                    None,
+                    None,
+                    "pass_cad_only" if v >= 1 else "fail_cad",
+                    r["penalty"],
+                    parts,
+                    r.get("note", ""),
+                    None,
+                    *_class_fields(r),
+                )
+            )
+            continue
         margin = min(
             v - lo if lo is not None else float("inf"), hi - v if hi is not None else float("inf")
         )
@@ -458,6 +506,7 @@ def check_design(design_dir: Path, rulebook_path: Path) -> list[Check]:
             and derived.get("source_sha256") == geometry.get("source_sha256")
         ):
             geometry["forge_features"] = derived["features"]
+            geometry["forge_gauges"] = derived.get("gauges", {})
     return run_checks(load_rulebook(rulebook_path), geometry)
 
 

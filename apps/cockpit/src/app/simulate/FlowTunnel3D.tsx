@@ -2,6 +2,7 @@
 
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { IconButton } from "@/components/ui/primitives";
+import { FloatingPanel } from "@/components/ui/floating-panel";
 import { Slider } from "@/components/ui/slider";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import {
@@ -391,77 +392,81 @@ export function FlowTunnel3D({
       </div>
 
       {inspector && (
-        <aside
-          aria-label="Tunnel settings"
-          className="absolute top-14 right-4 w-64 space-y-4 rounded-panel bg-popover/95 p-4 text-sm shadow-float"
+        <FloatingPanel
+          id="tunnel-settings"
+          title="Smoke and speed"
+          className="top-14 right-4 w-64"
+          onClose={() => setInspector(false)}
         >
-          <div className="space-y-2">
-            <p className="font-medium">Smoke rake</p>
-            <ToggleGroup
-              aria-label="Smoke rake shape"
-              value={[settings.rake]}
-              onValueChange={(next) => {
-                const picked = next.find((value) => value !== settings.rake);
-                if (picked) set({ rake: picked as RakeShape });
-              }}
-              className="w-full"
-            >
-              {RAKES.map((rake) => (
-                <ToggleGroupItem
-                  key={rake.value}
-                  value={rake.value}
-                  className="h-7 flex-1 rounded-md px-0 text-xs"
-                >
-                  {rake.label}
-                </ToggleGroupItem>
-              ))}
-            </ToggleGroup>
-          </div>
-          <Field
-            label="Height"
-            value={`${(settings.rakeZ * 1000).toFixed(0)} mm`}
-            min={2}
-            max={90}
-            step={1}
-            at={settings.rakeZ * 1000}
-            onChange={(v) => set({ rakeZ: v / 1000 })}
-          />
-          <Field
-            label="Side"
-            value={`${(settings.rakeY * 1000).toFixed(0)} mm`}
-            min={-60}
-            max={60}
-            step={1}
-            at={settings.rakeY * 1000}
-            onChange={(v) => set({ rakeY: v / 1000 })}
-          />
-          <Field
-            label="Smoke density"
-            value={`${Math.round(settings.smokeAmount * 100)}%`}
-            min={0.2}
-            max={2.5}
-            step={0.05}
-            at={settings.smokeAmount}
-            onChange={(v) => set({ smokeAmount: v })}
-          />
-          <Field
-            label="Slow motion"
-            value={`${slow.toFixed(0)}×`}
-            min={0.2}
-            max={3}
-            step={0.05}
-            at={settings.slowdown}
-            onChange={(v) => set({ slowdown: v })}
-          />
-          <label className="flex items-center justify-between gap-2">
-            Colour smoke by speed
-            <input
-              type="checkbox"
-              checked={settings.smokeBySpeed}
-              onChange={(e) => set({ smokeBySpeed: e.target.checked })}
+          <div className="space-y-4 overflow-y-auto px-4 pb-4">
+            <div className="space-y-2">
+              <p>Smoke shape</p>
+              <ToggleGroup
+                aria-label="Smoke rake shape"
+                value={[settings.rake]}
+                onValueChange={(next) => {
+                  const picked = next.find((value) => value !== settings.rake);
+                  if (picked) set({ rake: picked as RakeShape });
+                }}
+                className="w-full"
+              >
+                {RAKES.map((rake) => (
+                  <ToggleGroupItem
+                    key={rake.value}
+                    value={rake.value}
+                    className="h-7 flex-1 rounded-md px-0 text-xs"
+                  >
+                    {rake.label}
+                  </ToggleGroupItem>
+                ))}
+              </ToggleGroup>
+            </div>
+            <Field
+              label="Height"
+              value={`${(settings.rakeZ * 1000).toFixed(0)} mm`}
+              min={2}
+              max={90}
+              step={1}
+              at={settings.rakeZ * 1000}
+              onChange={(v) => set({ rakeZ: v / 1000 })}
             />
-          </label>
-        </aside>
+            <Field
+              label="Side"
+              value={`${(settings.rakeY * 1000).toFixed(0)} mm`}
+              min={-60}
+              max={60}
+              step={1}
+              at={settings.rakeY * 1000}
+              onChange={(v) => set({ rakeY: v / 1000 })}
+            />
+            <Field
+              label="Smoke density"
+              value={`${Math.round(settings.smokeAmount * 100)}%`}
+              min={0.2}
+              max={2.5}
+              step={0.05}
+              at={settings.smokeAmount}
+              onChange={(v) => set({ smokeAmount: v })}
+            />
+            <Field
+              label="Slow motion"
+              value={`${slow.toFixed(0)}×`}
+              min={0.2}
+              max={3}
+              step={0.05}
+              at={settings.slowdown}
+              onChange={(v) => set({ slowdown: v })}
+            />
+            <label className="flex items-center justify-between gap-2">
+              Colour smoke by speed
+              <input
+                type="checkbox"
+                checked={settings.smokeBySpeed}
+                onChange={(e) => set({ smokeBySpeed: e.target.checked })}
+              />
+            </label>
+          </div>
+        </FloatingPanel>
       )}
 
       <div className="pointer-events-none absolute inset-x-4 bottom-4 flex flex-col items-center gap-3">

@@ -8,6 +8,7 @@ import { Button, EmptyState, Panel, Skeleton } from "@/components/ui/primitives"
 import { Input } from "@/components/ui/input";
 import { listDesigns } from "@/lib/api/design";
 import { runTool, savedInputs, type LabField, type LabInputs, type LabTool } from "@/lib/api/lab";
+import { HOSTED } from "@/lib/hosted";
 import { useDebouncedValue } from "@/lib/useDebouncedValue";
 import { ReportView } from "./ReportView";
 import { VideoTracker } from "./VideoTracker";
@@ -135,7 +136,7 @@ function ToolForm({ tool, initial }: { tool: LabTool; initial: LabInputs }) {
         <Panel
           title="Inputs"
           description={tool.about}
-          actions={<Button onClick={() => void save()}>Save</Button>}
+          actions={!HOSTED && <Button onClick={() => void save()}>Save</Button>}
           bodyClassName="grid gap-3 p-4 pt-1"
         >
           {tool.fields.map(control)}

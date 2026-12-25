@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Design, DesignHandlers, DesignView } from "@/scene/design/createDesign";
 import type { DesignSceneProps } from "./types";
+import { useFloatingPanel } from "@/components/ui/floating-panel";
 import { ViewCube } from "./ViewCube";
 
 /**
@@ -13,6 +14,7 @@ export function DesignScene(props: DesignSceneProps) {
   const { id, model, frame, bus, onSnapshot, reducedMotion, preset, presetNonce } = props;
   const canvas = useRef<HTMLCanvasElement>(null);
   const cube = useRef<HTMLDivElement>(null);
+  const cubePanel = useFloatingPanel("design-cube");
   const [design, setDesign] = useState<Design | null>(null);
   const [error, setError] = useState<string | null>(null);
   const callbacks = useRef(props);
@@ -91,7 +93,7 @@ export function DesignScene(props: DesignSceneProps) {
         className="block size-full touch-none"
         style={{ cursor: props.measureOn ? "crosshair" : "grab" }}
       />
-      <ViewCube ref={cube} onView={look} />
+      <ViewCube ref={cube} shown={cubePanel.open} onView={look} />
       {error && (
         <p role="alert" className="absolute inset-0 grid place-items-center text-sm text-risk">
           The 3D view could not start: {error}

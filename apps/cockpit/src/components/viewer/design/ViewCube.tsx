@@ -17,12 +17,18 @@ const FACES: { view: DesignView; name: string; turn: string }[] = [
 export function ViewCube({
   ref,
   onView,
+  shown,
 }: {
   ref: Ref<HTMLDivElement>;
   onView: (view: DesignView) => void;
+  shown: boolean;
 }) {
   return (
-    <div className="absolute bottom-24 left-10 size-[52px]" style={{ perspective: 320 }}>
+    <div
+      hidden={!shown}
+      className="absolute bottom-24 left-10 size-[52px]"
+      style={{ perspective: 320 }}
+    >
       <div ref={ref} className="size-full" style={{ transformStyle: "preserve-3d" }}>
         {FACES.map((face) => (
           <button

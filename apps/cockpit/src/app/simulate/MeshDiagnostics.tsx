@@ -1,5 +1,6 @@
 "use client";
 
+import { HOSTED } from "@/lib/hosted";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { chartAxis, chartTheme, chartTooltip, useECharts } from "@/components/charts/useECharts";
 import { Button } from "@/components/ui/button";
@@ -115,14 +116,16 @@ export function MeshDiagnostics({ runId }: { runId: string }) {
               <p className="text-xs text-muted-foreground">
                 No saved cell-quality fields. Generate them with OpenFOAM checkMesh from this mesh.
               </p>
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={generate.isPending}
-                onClick={() => generate.mutate()}
-              >
-                {generate.isPending ? "Checking mesh…" : "Generate mesh quality fields"}
-              </Button>
+              {!HOSTED && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={generate.isPending}
+                  onClick={() => generate.mutate()}
+                >
+                  {generate.isPending ? "Checking mesh…" : "Generate mesh quality fields"}
+                </Button>
+              )}
               {generate.error && (
                 <p role="alert" className="text-xs text-destructive">
                   {generate.error.message}

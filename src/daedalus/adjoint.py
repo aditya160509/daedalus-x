@@ -218,18 +218,18 @@ def write_adjoint(case: Path) -> dict[str, str]:
         "grad(U) cellLimited Gauss linear 1;",
         "grad(U) cellLimited Gauss linear 1; gradUATC cellLimited Gauss linear 1;",
     )
-    solution = (
-        cfd._FV_SOLUTION.replace(
-            "    Phi { $p; }\n",
-            "    Phi { $p; }\n    pa { $p; }\n"
-            "    ma { solver PCG; preconditioner DIC; tolerance 1e-9; relTol 0.01; }\n",
-        )
-        .replace('"(U|k|omega)"', '"(U|k|omega|Ua|ka|wa|da)"')
-        .replace(
-            "relaxationFactors { equations { U 0.9; k 0.7; omega 0.7; } }",
-            "relaxationFactors\n{\n    fields { pa 0.3; }\n"
-            "    equations { U 0.9; k 0.7; omega 0.7; Ua 0.4; ka 0.4; wa 0.4; da 0.5; }\n}",
-        )
+    solution = cfd._FV_SOLUTION.replace(
+        "    Phi { $p; }\n",
+        "    Phi { $p; }\n    pa { $p; }\n"
+        "    ma { solver PCG; preconditioner DIC; tolerance 1e-9; relTol 0.01; }\n",
+    ).replace('"(U|k|omega)"', '"(U|k|omega|Ua|ka|wa|da)"')
+    normal = re.search(r"relaxationFactors \{ equations \{ (.*?) \} \}", solution)
+    if normal is None:
+        raise cfd.CfdError("the solver template has no relaxation to add the adjoint's to")
+    solution = solution.replace(
+        normal[0],
+        "relaxationFactors\n{\n    fields { pa 0.3; }\n"
+        f"    equations {{ {normal[1]} Ua 0.3; ka 0.3; wa 0.3; da 0.5; }}\n}}",
     )
     control = cfd._control_dict(cfg, car, car.frontal_area_m2 / 2)
     control = control[: control.index("functions\n")].replace(

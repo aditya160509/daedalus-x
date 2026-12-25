@@ -54,5 +54,6 @@ async def guard(request: Request, call_next: Callable[[Request], Awaitable[Respo
     if password and not password_ok(request.headers.get("authorization", ""), password):
         return Response(status_code=401, headers={"WWW-Authenticate": 'Basic realm="Daedalus X"'})
     if os.environ.get("DAEDALUS_READ_ONLY") and writes(request.method, request.url.path):
-        return JSONResponse({"detail": "This copy is read-only."}, status_code=403)
+        note = "This copy is read-only. Run the app on your computer to save or start things."
+        return JSONResponse({"detail": note}, status_code=403)
     return await call_next(request)

@@ -28,6 +28,7 @@ import {
   type MeasureState,
   type ViewMode,
 } from "@/components/viewer/design/types";
+import { useFloatingPanel } from "@/components/ui/floating-panel";
 import { useDesignModel } from "@/components/viewer/design/useDesignModel";
 import { listDesigns } from "@/lib/api/design";
 import { type LoadedModel, loadGlb } from "@/lib/gltf";
@@ -73,6 +74,8 @@ export function DesignWorkspace({ designId }: { designId?: string }) {
   const snapshot = useRef<(() => string | null) | null>(null);
   const bus = useMemo(() => cameraBus(), []);
   const reducedMotion = useReducedMotion();
+  const parts = useFloatingPanel("design-parts");
+  const cube = useFloatingPanel("design-cube");
 
   const compareOptions = useMemo(
     () => (designs.data ?? []).filter((design) => design.design_id !== activeId),
@@ -220,6 +223,7 @@ export function DesignWorkspace({ designId }: { designId?: string }) {
               turntable={turntable}
               dimensions={dimensions}
               deviationOn={deviationOn}
+              onDeviationClose={() => setDeviationOn(false)}
               measureOn={measureOn}
               measure={measureState}
               onMeasurePoint={addMeasurePoint}
@@ -277,7 +281,13 @@ export function DesignWorkspace({ designId }: { designId?: string }) {
           </EmptyState>
         )}
       </div>
-      {measureOn && <MeasureHud state={measureState} onClear={() => setMeasureState(null)} />}
+      {measureOn && (
+        <MeasureHud
+          state={measureState}
+          onClear={() => setMeasureState(null)}
+          onClose={toggleMeasure}
+        />
+      )}
 
       {compareActive && !comparison.model && (
         <div className="pointer-events-none absolute bg-popover/95 shadow-float top-16 right-3 z-10 rounded-lg px-2.5 py-1.5 text-xs text-muted-foreground">
@@ -339,18 +349,22 @@ export function DesignWorkspace({ designId }: { designId?: string }) {
       </div>
       {model && frame && (
         <>
-          <aside aria-label="Parts" className="absolute top-3 right-4 bottom-24 w-64 max-md:hidden">
-            <DesignSidebar
-              model={model}
-              geometry={geometry}
-              selected={selected}
-              onSelect={setSelected}
-              hidden={hidden}
-              onHiddenChange={setHidden}
-            />
-          </aside>
+          <DesignSidebar
+            key={compareActive ? "comparing" : "single"}
+            model={model}
+            geometry={geometry}
+            selected={selected}
+            onSelect={setSelected}
+            hidden={hidden}
+            onHiddenChange={setHidden}
+            left={compareActive}
+          />
           <div className="pointer-events-none absolute inset-x-4 bottom-4">
             <DesignControls
+              partsOn={parts.open}
+              onParts={parts.toggle}
+              cubeOn={cube.open}
+              onCube={cube.toggle}
               mode={mode}
               onMode={setMode}
               preset={preset}

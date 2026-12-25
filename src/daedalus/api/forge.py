@@ -50,6 +50,23 @@ def checks(design: str, rulebook: str = forge.DEFAULT_RULEBOOK) -> dict[str, obj
     }
 
 
+@router.get("/changes")
+def changes(design: str, season: str, since: str = forge.DEFAULT_RULEBOOK) -> dict[str, object]:
+    """What a new season changes, and what each change does to this car."""
+    folder = _design_dir(design)
+    before, after = (
+        {c.rule_id: c for c in forge.check_design(folder, _rulebook_path(name))}
+        for name in (since, season)
+    )
+    rows = []
+    for rule_id in [*after, *(before.keys() - after.keys())]:
+        old, new = before.get(rule_id), after.get(rule_id)
+        if old and new and (old.min, old.max, old.name) == (new.min, new.max, new.name):
+            continue
+        rows.append({"rule_id": rule_id, "old": old and asdict(old), "new": new and asdict(new)})
+    return {"season": season, "since": since, "rows": rows}
+
+
 @router.get("/frontier")
 def frontier(design: str, rulebook: str = forge.DEFAULT_RULEBOOK) -> dict[str, object]:
     """T29: measured rules ranked by headroom to the nearest limit, tightest first."""

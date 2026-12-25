@@ -7,7 +7,7 @@ In build order. Reasons and sources are in [RESEARCH.md](RESEARCH.md).
 **Pinnacle: the three that set us apart** (researched 2026-12-24)
 
 - [ ] 173. Points map: colour Garuda by the race points gained for each 0.1 mm moved, and grey out what the rules or our cutter do not allow. Then make the best change, solve it again and show whether the promised gain came true. Includes the push-pull map (152).
-- [ ] 174. Black box: a small sensor inside the test car. One run gives its thrust, drag and friction separately, each with an error range, so a real gain is not confused with a lucky canister.
+- [x] 174. Black box: a small sensor inside the test car. One run gives its thrust, drag and friction separately, each with an error range. *Software ready and tested on made-up runs; needs the sensor and one real run.*
 - [x] 175. Overnight design factory: ORACLE reshapes Garuda itself, GitHub solves up to 20 legal versions at once, bad runs are thrown out, and engineers sign off the rest in the morning. *First batch: 5 of 5 legal and solved, all too close to call. ORACLE picks the shapes only after 7 signed-off runs.*
 
 **No car needed**
@@ -41,9 +41,7 @@ In build order. Reasons and sources are in [RESEARCH.md](RESEARCH.md).
 
 **For the judges**
 
-- [ ] 159. Click for proof: click any number to see its source and how sure we are. *Partly: Test Lab numbers only.*
 - [x] 161. What we got wrong: list failed ideas and what each one changed.
-- [ ] 160. Publish it: a short paper and an open dataset.
 - [x] 162. AI challenger: argues against our decisions using only our stored evidence. *Built as fixed rules over stored evidence, not AI.*
 
 **If there is time**
@@ -55,14 +53,14 @@ In build order. Reasons and sources are in [RESEARCH.md](RESEARCH.md).
 - [x] 122. CalculiX: full 3D stress analysis. *Fine run on GitHub passed; loads and foam stiffness are assumed.*
 - [x] 114. Extra rule checks: chamber, wing chord and halo.
 - [x] 111. Live CAD sliders: change the car's shape with controls. *Controls, outline and predicted time; no live 3D view yet.*
-- [ ] 115. Inspect and Strength screens: redesign both.
-- [ ] 117. Faster 3D: improve 3D performance.
-- [ ] 118. Deployment: hosted demo, start script, read-only mode and password. *Start script, read-only mode and password done; no hosted demo.*
+- [x] 115. Inspect and Strength screens: redesign both. *Inspect runs on the shared WebGPU engine with draggable panels; Strength starts from the four parts and knows both seasons' load tests.*
+- [x] 117. Faster 3D: improve 3D performance. *One 3D engine instead of two; charts load when first shown.*
+- [ ] 118. Deployment: hosted demo, start script, read-only mode and password. *All built: the `site` workflow makes a folder Vercel serves as it is. Needs the team's Vercel account connected once.*
 - [ ] 116. Faster CFD: reuse meshes and earlier results.
 
 **Real work only the team can finish**
 
-- [ ] 164. Current rules: get and load the 2026-27 India rulebook.
+- [ ] 164. Current rules: get and load the 2026-27 India rulebook. *Spain's 2026-27 edition is loaded beside India 2025-26, with what changed for our car. India has not published its own yet.*
 - [ ] 166. Full check: finish the full Python tests. The production build works.
 - [ ] 130. Baseline CFD: get one accepted run, a 3-mesh study and a speed sweep. *Five meshes and five speeds solved; Cd still rises 2.5 to 7% from the 15 mm to the 10 mm mesh, so it has not settled.*
 - [ ] 131. Two proven changes: show Cd before and after each one.
@@ -113,7 +111,6 @@ Checked on 2026-12-23. Times are from our own Mac (M4) unless there is a link.
 | 108 Manufacturing panel | trimesh | Already installed. |
 | 112 Better Pareto chart | pymoo | Already installed. |
 | 155, 156 Driver and finish risk | SciPy | Already installed. |
-| 160 Publish it | [Zenodo](https://zenodo.org) | Free DOI. |
 | 162 AI challenger | [Pydantic AI](https://ai.pydantic.dev) | Fits our Python code. |
 
 Before adding any of these, check its licence and try it on one real case.
@@ -138,6 +135,9 @@ The code exists. The app has not been fully checked in a browser, and ORACLE sti
 - [x] 169. Night Grand Prix race replay: five-light start, seven cameras, motion blur, photo finish.
 - [x] 170. New run starts the solver from the app and shows its progress.
 - [x] 171. Custom boards: move, resize, expand and hide the panels.
+- [x] 176. Race game on 21 real circuits with our car, and lap battles against real F1 laps.
+- [x] 177. Every floating panel can be dragged, folded, closed and brought back; the layout is remembered.
+- [x] 178. Garuda with 15.3 mm rear wheels, which meets the 2026-27 rear gap rule.
 - [x] 172. 3D part viewer: pull apart, cut, measure and compare in one toolbar.
 - [x] 1. Score and status strip: best CdA, race time, next gain.
 - [x] 2. Aero response map with the next design marked.
@@ -161,7 +161,7 @@ The code exists. The app has not been fully checked in a browser, and ORACLE sti
 **FORGE (rules)**
 
 - [x] 21. India NF 2025-26 rulebook: 80 entries with page, limit, penalty and class.
-- [x] 22. Automatic CAD checks for 24 rules, with margins.
+- [x] 22. Automatic CAD checks for 42 rules, with margins: virtual versions of the judges' wheel blocks, 5 mm ball, chamber and tether gauges and lines of sight.
 - [x] 23. Pass, at-risk, fail or manual for each rule.
 - [x] 24. Manufacturing pass probability per rule. (core of the claim)
 - [x] 25. Margin bars ranked by points at risk.
@@ -215,7 +215,7 @@ The code exists. The app has not been fully checked in a browser, and ORACLE sti
 - [x] 65. 3D replay with broadcast cameras.
 - [x] 66. Timing tower and mini-sectors.
 - [x] 67. Ghost race.
-- [x] 68. Linked telemetry with event markers.
+- [x] 68. Linked telemetry: up to four versions of our car over the same 20 m, with splits, energy, part costs and win odds.
 - [x] 69. Monte Carlo time spread. (core of the claim)
 - [x] 71. Time budget: where the time goes.
 - [x] 72. Tornado and exchange rates (ms per gram, ms per cm²).

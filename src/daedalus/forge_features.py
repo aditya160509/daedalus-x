@@ -171,11 +171,14 @@ def measure_design(design_dir: Any, source: Any) -> dict[str, dict[str, object]]
             mesh = _tessellate(solid, WING_MESH_MM)
             vertices = (mesh.vertices @ rotation.T) * 0.001 + shift
             features.setdefault(label, {}).update(wing_sections(vertices, mesh.faces))
+    from daedalus.forge_gauges import measure_car
+
     payload = {
         "version": 1,
         "geometry_sha256": hashlib.sha256(geometry_bytes).hexdigest(),
         "source_sha256": geometry["source_sha256"],
         "features": features,
+        "gauges": measure_car(solids, geometry),
     }
     import tempfile
     from pathlib import Path

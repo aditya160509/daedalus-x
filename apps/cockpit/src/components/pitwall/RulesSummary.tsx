@@ -9,16 +9,18 @@ import { cadFocusHref } from "@/lib/cadFocus";
 import { listDesigns } from "@/lib/api/design";
 import { getForgeChecks } from "@/lib/api/forge";
 import { fmt } from "@/lib/format";
+import { useSeason } from "@/lib/season";
 import { designName } from "@/lib/names";
 
 /** The rules in one glance: what could cost points now, and where to look at it. */
 export function RulesSummary() {
+  const [season] = useSeason();
   const designs = useQuery({ queryKey: ["designs"], queryFn: listDesigns });
   const [picked, setPicked] = useState<string | null>(null);
   const design = picked ?? designs.data?.[0]?.design_id;
   const q = useQuery({
-    queryKey: ["forge", design],
-    queryFn: () => getForgeChecks(design!),
+    queryKey: ["forge", design, season],
+    queryFn: () => getForgeChecks(design!, season),
     enabled: !!design,
   });
   const checks = q.data?.checks ?? [];

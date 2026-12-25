@@ -156,8 +156,7 @@ export function GridStudyPanel() {
         <div className="h-40 animate-pulse rounded-lg bg-surface-2" />
       ) : !study ? (
         <p className="text-sm text-muted-foreground">
-          Create a study with <code>daedalus grid submit --design DESIGN --prefix STUDY</code>. Five
-          queued cases share the medium 20 m/s result. Run the worker only when the machine is free.
+          No study yet. It shows whether drag stops changing as the mesh gets finer.
         </p>
       ) : (
         <div className="space-y-4">

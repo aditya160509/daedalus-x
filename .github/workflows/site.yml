@@ -1,0 +1,52 @@
+# The public web copy. Builds the app and its saved results into one folder and puts it on the `site`
+# branch, which Vercel serves as it is (Production Branch: site). Results come from the release
+# `site-data`; refresh it with scripts/site-data.sh after new airflow runs.
+# With a VERCEL_TOKEN secret it is also deployed from here.
+name: site
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["apps/**", "src/**", "rulebooks/**", "scripts/site.py", ".github/workflows/site.yml"]
+permissions:
+  contents: write
+concurrency:
+  group: site
+  cancel-in-progress: true
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/python
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: apps/cockpit/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Fetch the saved results
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p data
+          gh release download site-data --pattern "part-*" --dir parts
+          cat parts/part-* | tar -xz -C data
+      - run: pnpm install --frozen-lockfile && NEXT_PUBLIC_HOSTED=1 pnpm build
+        working-directory: apps/cockpit
+      - run: uv run python scripts/site.py site
+      - name: Publish the site branch
+        run: |
+          cd site
+          git init -q -b site
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Site from ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" site
+      - name: Deploy to Vercel
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        if: env.VERCEL_TOKEN != ''
+        run: npx --yes vercel@latest deploy site --prod --yes --token "$VERCEL_TOKEN"

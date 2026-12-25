@@ -12,6 +12,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Field, selectClass } from "@/components/ui/field";
 import { Stat, StatRow } from "@/components/ui/stat";
+import { SEASONS, type Season, useSeason } from "@/lib/season";
 import { cn } from "@/lib/utils";
 import { DataTable, type DataColumn } from "@/components/ui/data-table";
 import { getBeamMaterials, solveBeam, type BeamRequest, type BeamResult } from "@/lib/api/analysis";
@@ -29,7 +30,8 @@ const PARTS: ReadonlyArray<{
   lengthMm: number;
   aMm: number;
   bMm: number;
-  loadG: number;
+  /** Grams hung on it in the India 2025-26 and the 2026-27 test */
+  tests: [number, number];
   rule: string;
 }> = [
   {
@@ -39,8 +41,8 @@ const PARTS: ReadonlyArray<{
     lengthMm: 8,
     aMm: 2,
     bMm: 0,
-    loadG: 200,
-    rule: "T6.3: 200 g on each guide",
+    tests: [200, 300],
+    rule: "T6.3, on each guide",
   },
   {
     value: "axle",
@@ -49,8 +51,8 @@ const PARTS: ReadonlyArray<{
     lengthMm: 12,
     aMm: 3,
     bMm: 0,
-    loadG: 100,
-    rule: "T7.13: 100 g on each wheel",
+    tests: [100, 300],
+    rule: "T7.13, on each wheel",
   },
   {
     value: "halo",
@@ -59,8 +61,8 @@ const PARTS: ReadonlyArray<{
     lengthMm: 25,
     aMm: 6,
     bMm: 3,
-    loadG: 1000,
-    rule: "T4.4.5: 1 kg on the notch (to be reviewed)",
+    tests: [2000, 2000],
+    rule: "T4.4.5, 1 kg hung so the notch feels 2 kg",
   },
   {
     value: "rear_wing",
@@ -69,11 +71,13 @@ const PARTS: ReadonlyArray<{
     lengthMm: 30,
     aMm: 20,
     bMm: 3,
-    loadG: 50,
-    rule: "No rule test; T9.3 says wings must stay rigid",
+    tests: [50, 50],
+    rule: "No load test, only an example",
   },
 ];
 const G = 9.80665;
+const testLoad = (part: (typeof PARTS)[number], season: Season) =>
+  part.tests[season === SEASONS[0].value ? 0 : 1];
 
 function tipLoad(
   lengthMm: number,
@@ -160,7 +164,9 @@ export function StrengthPanel() {
   const [lengthMm, setLengthMm] = useState(preset.lengthMm);
   const [aMm, setAMm] = useState(preset.aMm);
   const [bMm, setBMm] = useState(preset.bMm);
-  const [loadG, setLoadG] = useState(preset.loadG);
+  const [season, setSeason] = useSeason();
+  const [ownLoad, setLoadG] = useState<number | null>(null);
+  const loadG = ownLoad ?? testLoad(preset, season);
   const [captured, setCaptured] = useState<CapturedCase[]>([]);
 
   const choose = (id: PartId) => {
@@ -169,7 +175,7 @@ export function StrengthPanel() {
     setLengthMm(p.lengthMm);
     setAMm(p.aMm);
     setBMm(p.bMm);
-    setLoadG(p.loadG);
+    setLoadG(null);
     setLoadMode("proof");
   };
 
@@ -179,13 +185,14 @@ export function StrengthPanel() {
   const loadN = loadMode === "proof" ? (loadG * G) / 1000 : (effectiveMassG * acceleration) / 1000;
   const req = tipLoad(lengthMm, aMm, bMm, preset.shape, material, loadN);
   const presetResults = useQuery({
-    queryKey: ["beam-proof-presets", material],
+    queryKey: ["beam-proof-presets", material, season],
     queryFn: () =>
       Promise.all(
         PARTS.map(async (p) => ({
           ...p,
+          loadG: testLoad(p, season),
           result: await solveBeam(
-            tipLoad(p.lengthMm, p.aMm, p.bMm, p.shape, material, (p.loadG * G) / 1000),
+            tipLoad(p.lengthMm, p.aMm, p.bMm, p.shape, material, (testLoad(p, season) * G) / 1000),
           ),
         })),
       ),
@@ -310,29 +317,61 @@ export function StrengthPanel() {
   const force = loadMode === "proof" ? `${loadG} g` : `${loadN.toFixed(2)} N`;
   return (
     <div className="space-y-3">
+      <div role="group" aria-label="Part to test" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {PARTS.map((p) => {
+          const factor = presetResults.data?.find((r) => r.value === p.value)?.result.safety_factor;
+          const tone = factor == null ? null : verdict(factor).tone;
+          return (
+            <button
+              key={p.value}
+              type="button"
+              aria-pressed={part === p.value}
+              onClick={() => choose(p.value)}
+              className="rounded-panel bg-card p-4 text-left transition-colors outline-none hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring aria-pressed:bg-accent"
+            >
+              <span className="flex justify-between gap-2 text-sm">
+                {p.label}
+                <span className="text-text-3">{testLoad(p, season)} g</span>
+              </span>
+              <span
+                className={cn(
+                  "figure mt-3 block text-2xl font-semibold",
+                  tone === "danger" && "text-destructive",
+                  tone === "risk" && "text-risk",
+                )}
+              >
+                {factor == null ? "…" : `${factor.toFixed(1)}×`}
+              </span>
+              <span aria-hidden className="mt-2 block h-1 rounded-full bg-surface-3">
+                <span
+                  className={cn(
+                    "block h-full rounded-full",
+                    tone === "danger" ? "bg-destructive" : tone === "risk" ? "bg-risk" : "bg-ok",
+                  )}
+                  style={{ width: `${Math.min(100, (100 * (factor ?? 0)) / 4)}%` }}
+                />
+              </span>
+            </button>
+          );
+        })}
+      </div>
       <Panel
         title="Will it survive?"
         description="Treats the part as a bar fixed at one end with the load at the tip. It leaves out joints, weak print layers and sudden impacts, so test the real part."
-        actions={<ProvenanceBadge value="estimated" />}
+        actions={
+          <>
+            <SegmentedControl
+              label="Rulebook"
+              options={SEASONS}
+              value={season}
+              onChange={setSeason}
+            />
+            <ProvenanceBadge value="estimated" />
+          </>
+        }
         bodyClassName="grid gap-x-12 gap-y-8 p-4 pt-3 lg:grid-cols-[minmax(260px,320px)_minmax(0,1fr)]"
       >
         <div className="min-w-0 space-y-5">
-          <Field label="Part">
-            <select
-              className={selectClass}
-              value={part}
-              onChange={(e) => {
-                const next = PARTS.find((p) => p.value === e.target.value);
-                if (next) choose(next.value);
-              }}
-            >
-              {PARTS.map((p) => (
-                <option key={p.value} value={p.value}>
-                  {p.label}
-                </option>
-              ))}
-            </select>
-          </Field>
           <Field label="Material">
             <select
               className={selectClass}
@@ -469,53 +508,7 @@ export function StrengthPanel() {
           )}
         </div>
       </Panel>
-      <div className="grid items-start gap-3 xl:grid-cols-2">
-        <Panel
-          title="Which part is weakest?"
-          description="All four parts at their starting sizes, in the material chosen above. The rear wing has no rule test; its load is only an example."
-          bodyClassName="p-4 pt-2"
-        >
-          {presetResults.isError ? (
-            <p role="alert" className="text-sm text-destructive">
-              {presetResults.error.message}
-            </p>
-          ) : presetResults.data ? (
-            <table className="w-full text-sm">
-              <tbody>
-                {presetResults.data
-                  .toSorted(
-                    (a, b) =>
-                      (a.result.safety_factor ?? Infinity) - (b.result.safety_factor ?? Infinity),
-                  )
-                  .map((row) => {
-                    const factor = row.result.safety_factor;
-                    return (
-                      <tr key={row.value} className="border-t border-border first:border-0">
-                        <th scope="row" className="py-2.5 text-left font-normal">
-                          {row.label}
-                          <span className="block text-xs text-text-3">{row.rule}</span>
-                        </th>
-                        <td className="py-2.5 pl-4 text-right whitespace-nowrap text-muted-foreground">
-                          {row.loadG} g
-                        </td>
-                        <td
-                          className={cn(
-                            "py-2.5 pl-4 text-right whitespace-nowrap",
-                            factor != null && factor < 1 && "text-destructive",
-                            factor != null && factor >= 1 && factor < 2 && "text-risk",
-                          )}
-                        >
-                          {factor?.toFixed(1) ?? "—"}×
-                        </td>
-                      </tr>
-                    );
-                  })}
-              </tbody>
-            </table>
-          ) : (
-            <Skeleton className="h-40" />
-          )}
-        </Panel>
+      <div className="grid items-start gap-3">
         {result.data && loadN > 0 && !inputsDirty && (
           <LoadComparison
             key={`${part}-${JSON.stringify(req)}`}

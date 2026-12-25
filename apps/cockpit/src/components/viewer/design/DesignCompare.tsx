@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import type { CameraPreset } from "../types";
 import { compareParts, deviationRender, deviationColor, modelPartMeshes } from "./deviation";
+import { FloatingPanel } from "@/components/ui/floating-panel";
 import { DesignScene } from "./DesignScene";
 import type { CameraBus, Frame, MeasurePoint, MeasureState, ViewMode } from "./types";
 import type { LoadedModel } from "@/lib/gltf";
@@ -23,6 +24,7 @@ export function DesignCompare({
   turntable,
   dimensions,
   deviationOn,
+  onDeviationClose,
   measureOn,
   measure,
   onMeasurePoint,
@@ -44,6 +46,7 @@ export function DesignCompare({
   turntable: boolean;
   dimensions: boolean;
   deviationOn: boolean;
+  onDeviationClose: () => void;
   measureOn: boolean;
   measure: MeasureState | null;
   onMeasurePoint: (point: MeasurePoint) => void;
@@ -106,13 +109,19 @@ export function DesignCompare({
           reducedMotion={reducedMotion}
         />
         <StageTag label="B" name={comparisonLabel} />
-        {report && <DeviationLegend report={report} />}
+        {report && <DeviationLegend report={report} onClose={onDeviationClose} />}
       </div>
     </div>
   );
 }
 
-function DeviationLegend({ report }: { report: ReturnType<typeof compareParts> }) {
+function DeviationLegend({
+  report,
+  onClose,
+}: {
+  report: ReturnType<typeof compareParts>;
+  onClose: () => void;
+}) {
   if (report.status === "rejected") {
     return (
       <div className="pointer-events-none absolute top-3 right-3 z-10 max-w-64 rounded-lg border border-risk/40 bg-card/90 p-2.5 text-xs text-risk backdrop-blur">
@@ -130,37 +139,40 @@ function DeviationLegend({ report }: { report: ReturnType<typeof compareParts> }
   });
   const unmatched = report.referenceOnly.length + report.candidateOnly.length;
   return (
-    <div className="pointer-events-none absolute top-3 right-3 z-10 w-64 rounded-lg border bg-card/90 p-2.5 text-xs backdrop-blur">
-      <div className="flex items-center justify-between">
-        <span className="font-medium text-foreground">CAD deviation B − A</span>
-        <span className="font-mono text-text-2">±{report.rangeMm} mm</span>
-      </div>
-      <div
-        className="mt-1.5 h-2 rounded-sm"
-        style={{ background: `linear-gradient(90deg, ${stops.join(", ")})` }}
-        aria-hidden
-      />
-      <div className="mt-0.5 flex justify-between font-mono text-muted-foreground">
-        <span>−{report.rangeMm} removed</span>
-        <span>0</span>
-        <span>+{report.rangeMm} added</span>
-      </div>
-      <p className="mt-1.5 text-text-2">
-        Signed distance to A along A&apos;s triangle normals.{" "}
-        {report.sampledVertices.toLocaleString()} sampled display-mesh vertices · tolerance{" "}
-        {report.toleranceMm} mm.
-      </p>
-      <p className="mt-1 text-muted-foreground">
-        CAD tessellation deviation, not measured manufacturing deviation. A stays visible as the
-        reference.
-      </p>
-      {unmatched > 0 && (
-        <p className="mt-1 text-risk">
-          {report.referenceOnly.length} A-only · {report.candidateOnly.length} B-only component
-          {unmatched === 1 ? "" : "s"} not compared.
+    <FloatingPanel
+      id="design-deviation"
+      title="Difference, B against A"
+      className="top-3 right-3 w-64 text-xs"
+      onClose={onClose}
+    >
+      <div className="px-4 pb-4">
+        <div
+          className="mt-1.5 h-2 rounded-sm"
+          style={{ background: `linear-gradient(90deg, ${stops.join(", ")})` }}
+          aria-hidden
+        />
+        <div className="mt-0.5 flex justify-between font-mono text-muted-foreground">
+          <span>−{report.rangeMm} removed</span>
+          <span>0</span>
+          <span>+{report.rangeMm} added</span>
+        </div>
+        <p className="mt-1.5 text-text-2">
+          Signed distance to A along A&apos;s triangle normals.{" "}
+          {report.sampledVertices.toLocaleString()} sampled display-mesh vertices · tolerance{" "}
+          {report.toleranceMm} mm.
         </p>
-      )}
-    </div>
+        <p className="mt-1 text-muted-foreground">
+          CAD tessellation deviation, not measured manufacturing deviation. A stays visible as the
+          reference.
+        </p>
+        {unmatched > 0 && (
+          <p className="mt-1 text-risk">
+            {report.referenceOnly.length} A-only · {report.candidateOnly.length} B-only component
+            {unmatched === 1 ? "" : "s"} not compared.
+          </p>
+        )}
+      </div>
+    </FloatingPanel>
   );
 }
 

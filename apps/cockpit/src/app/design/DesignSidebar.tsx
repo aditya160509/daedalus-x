@@ -1,6 +1,7 @@
 "use client";
 
 import { CornersOut, Eye, EyeSlash } from "@phosphor-icons/react";
+import { FloatingPanel } from "@/components/ui/floating-panel";
 import { Button, IconButton } from "@/components/ui/primitives";
 import { matchCadPart } from "@/components/viewer/design/designMath";
 import type { DesignGeometry } from "@/lib/api/design";
@@ -24,6 +25,7 @@ export function DesignSidebar({
   onSelect,
   hidden,
   onHiddenChange,
+  left = false,
 }: {
   model: LoadedModel;
   geometry: DesignGeometry | null;
@@ -31,6 +33,8 @@ export function DesignSidebar({
   onSelect: (uuid: string | null) => void;
   hidden: ReadonlySet<string>;
   onHiddenChange: (next: ReadonlySet<string>) => void;
+  /** Start on the left, clear of what a comparison shows on the right. */
+  left?: boolean;
 }) {
   const source = geometry?.source_file ?? model.fileName;
   const toggle = (uuid: string) => {
@@ -55,15 +59,19 @@ export function DesignSidebar({
   const cad = part && geometry ? matchCadPart(part.label, part.centroid, geometry.parts) : null;
 
   return (
-    <div className="flex max-h-full min-h-0 flex-col rounded-panel bg-popover/95 text-sm shadow-float">
-      <div className="flex h-11 shrink-0 items-center justify-between pr-2 pl-4">
-        <h2 className="font-medium">Parts</h2>
-        {hidden.size > 0 && (
+    <FloatingPanel
+      id="design-parts"
+      title="Parts"
+      resizable
+      className={cn("w-64 max-md:hidden", left ? "top-16 left-4" : "top-3 right-4")}
+      actions={
+        hidden.size > 0 && (
           <Button variant="ghost" onClick={() => onHiddenChange(new Set())}>
             Show all
           </Button>
-        )}
-      </div>
+        )
+      }
+    >
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-2">
         {groups.map((group) => (
           <section key={group.id} aria-label={group.title}>
@@ -148,6 +156,6 @@ export function DesignSidebar({
           </dd>
         </dl>
       )}
-    </div>
+    </FloatingPanel>
   );
 }

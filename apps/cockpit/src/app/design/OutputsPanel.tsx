@@ -13,6 +13,7 @@ import { getDesignGeometry, type DesignGeometry } from "@/lib/api/design";
 import { getForgeChecks, type RuleCheck } from "@/lib/api/forge";
 import { getOracleState } from "@/lib/api/oracle";
 import { listPredictions } from "@/lib/api/predictions";
+import { useSeason } from "@/lib/season";
 import { cn } from "@/lib/utils";
 import { fmt } from "@/lib/format";
 
@@ -163,9 +164,10 @@ export function OutputsPanel({
     queryFn: () => getDesignGeometry(design!),
     enabled: !!design,
   });
+  const [season] = useSeason();
   const forge = useQuery({
-    queryKey: ["forge-checks", design],
-    queryFn: () => getForgeChecks(design!),
+    queryKey: ["forge", design, season],
+    queryFn: () => getForgeChecks(design!, season),
     enabled: !!design,
   });
   const oracle = useQuery({ queryKey: ["oracle-state"], queryFn: getOracleState });
