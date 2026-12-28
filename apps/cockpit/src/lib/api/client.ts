@@ -1,6 +1,7 @@
 /** Typed client for the Daedalus X API (proxied at /api by next.config.ts). */
 
 import { z } from "zod";
+import { savedAnswer } from "./answers";
 
 export const Provenance = z.enum(["measured", "simulated", "predicted", "estimated", "synthetic"]);
 export type Provenance = z.infer<typeof Provenance>;
@@ -20,6 +21,11 @@ export async function request<T>(
   schema: z.ZodType<T>,
   init?: RequestInit,
 ): Promise<T> {
+  const { method = "GET", body: sent = "" } = init ?? {};
+  if (typeof sent === "string") {
+    const saved = schema.safeParse(await savedAnswer(method, path, sent));
+    if (saved.success) return saved.data;
+  }
   let res: Response;
   try {
     const headers = new Headers(init?.headers);

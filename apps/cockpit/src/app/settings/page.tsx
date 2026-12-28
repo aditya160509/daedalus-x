@@ -1,7 +1,6 @@
-import { SettingsPanel } from "./SettingsPanel";
-
 export const metadata = { title: "Settings · Garuda" };
 
-export default function SettingsPage() {
-  return <SettingsPanel />;
+/** Drawn by components/shell/Pages, which keeps it open between visits. */
+export default function Page() {
+  return null;
 }

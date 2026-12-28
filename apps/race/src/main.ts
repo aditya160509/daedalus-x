@@ -124,6 +124,14 @@ class Game {
 
     events.on('input:gamepad', ({ connected }) => this.ui.setGamepadConnected(connected));
 
+    // The cockpit keeps the game open behind its other pages: pause and go quiet there.
+    window.addEventListener('message', (event) => {
+      if (event.origin !== window.location.origin || event.data?.type !== 'garuda:shown') return;
+      const shown = event.data.shown === true;
+      this.audio.setHidden(!shown);
+      if (!shown) this.pause(true);
+    });
+
     this.enterMenu('title');
     this.startFromLink();
     requestAnimationFrame((t) => this.frame(t));
@@ -665,6 +673,7 @@ class Game {
   }
 
   private onResize(): void {
+    if (!window.innerWidth || !window.innerHeight) return; // hidden behind another page
     const w = window.innerWidth;
     const h = window.innerHeight;
     this.render.resize(w, h);

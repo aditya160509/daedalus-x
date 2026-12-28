@@ -77,9 +77,14 @@ export class AudioSystem implements IAudioSystem {
   private meterBuf: Float32Array<ArrayBuffer> | null = null;
 
   private readonly onVisibility = (): void => {
-    this.hidden = typeof document !== 'undefined' && document.hidden;
-    this.applyMute();
+    this.setHidden(typeof document !== 'undefined' && document.hidden);
   };
+
+  /** Silent while nobody can see the game: another browser tab, or another page of the cockpit. */
+  setHidden(hidden: boolean): void {
+    this.hidden = hidden;
+    this.applyMute();
+  }
 
   constructor() {
     this.subscribe();

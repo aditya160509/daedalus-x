@@ -1,7 +1,6 @@
-import { DriveWorkspace } from "./DriveWorkspace";
-
 export const metadata = { title: "Drive · Garuda" };
 
-export default function DrivePage() {
-  return <DriveWorkspace />;
+/** Drawn by components/shell/Pages, which keeps it open between visits. */
+export default function Page() {
+  return null;
 }

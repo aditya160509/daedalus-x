@@ -1,5 +1,6 @@
 "use client";
 
+import { setHash, usePage } from "@/lib/navigation";
 import { useQuery } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
 import { Button } from "@/components/ui/button";
@@ -45,32 +46,11 @@ const RACE_TABS = [
 type RaceTab = (typeof RACE_TABS)[number]["id"];
 
 function useRaceNavigation() {
-  const [tab, setTab] = useState<RaceTab>("replay");
-  const [trainerOpen, setTrainerOpen] = useState(false);
-  useEffect(() => {
-    const read = () => {
-      const hash = window.location.hash.slice(1);
-      if (hash === "start") {
-        setTab("replay");
-        setTrainerOpen(true);
-      } else if (RACE_TABS.some((item) => item.id === hash)) {
-        setTab(hash as RaceTab);
-        setTrainerOpen(false);
-      }
-    };
-    read();
-    window.addEventListener("hashchange", read);
-    return () => window.removeEventListener("hashchange", read);
-  }, []);
-  const selectTab = (next: RaceTab) => {
-    setTab(next);
-    setTrainerOpen(false);
-    history.replaceState(null, "", `#${next}`);
-  };
-  const selectTrainer = (open: boolean) => {
-    setTrainerOpen(open);
-    history.replaceState(null, "", `#${open ? "start" : "replay"}`);
-  };
+  const { hash } = usePage();
+  const trainerOpen = hash === "start";
+  const tab: RaceTab = RACE_TABS.find((item) => item.id === hash)?.id ?? "replay";
+  const selectTab = (next: RaceTab) => setHash(next);
+  const selectTrainer = (open: boolean) => setHash(open ? "start" : "replay");
   return { tab, trainerOpen, selectTab, selectTrainer };
 }
 import { TryToBreakIt } from "@/components/race/TryToBreakIt";

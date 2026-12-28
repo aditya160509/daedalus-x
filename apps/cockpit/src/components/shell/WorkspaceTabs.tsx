@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { setHash, usePage } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 
 export interface TabDef<T extends string> {
@@ -10,22 +10,8 @@ export interface TabDef<T extends string> {
 
 /** Tab state mirrored in the URL hash (#tab) so a view survives reload and can be shared. */
 export function useTab<T extends string>(tabs: readonly TabDef<T>[]): [T, (t: T) => void] {
-  const [tab, setTab] = useState<T>(tabs[0].id);
-  useEffect(() => {
-    const read = () => {
-      const h = window.location.hash.slice(1);
-      const hit = tabs.find((t) => t.id === h);
-      if (hit) setTab(hit.id);
-    };
-    read();
-    window.addEventListener("hashchange", read);
-    return () => window.removeEventListener("hashchange", read);
-  }, [tabs]);
-  const select = (t: T) => {
-    setTab(t);
-    history.replaceState(null, "", `#${t}`);
-  };
-  return [tab, select];
+  const { hash } = usePage();
+  return [tabs.find((t) => t.id === hash)?.id ?? tabs[0].id, setHash];
 }
 
 /**

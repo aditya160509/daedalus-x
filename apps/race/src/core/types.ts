@@ -831,6 +831,7 @@ export interface IAudioSystem {
   /** Per frame: engines (player + spatialised AI cars via camera position), tyres, wind, kerbs, surfaces, crowd, rain, radio. */
   update(world: World | null, camera: THREE.PerspectiveCamera, dt: number): void;
   setMuted(muted: boolean): void;
+  setHidden(hidden: boolean): void;
   setMasterVolume(v: number): void;
   playUI(sound: UISound): void;
   /** Procedural menu music / ambience. */

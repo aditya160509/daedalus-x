@@ -13,6 +13,7 @@ import {
   vizBinUrl,
   vizMetaUrl,
 } from "@/lib/api/viz";
+import { HOSTED } from "@/lib/hosted";
 import { designGlbUrl, listDesigns } from "@/lib/api/design";
 import { sample } from "@/lib/colormap";
 import { createPersistedStore } from "@/lib/persistedStore";
@@ -150,7 +151,7 @@ const RAKES: { value: RakeShape; label: string }[] = [
 ];
 
 async function get(url: string, signal: AbortSignal) {
-  const response = await fetch(url, { cache: "no-cache", signal });
+  const response = await fetch(url, { cache: HOSTED ? "default" : "no-cache", signal });
   if (!response.ok) throw new Error(`${response.status} ${await response.text()}`);
   return response;
 }

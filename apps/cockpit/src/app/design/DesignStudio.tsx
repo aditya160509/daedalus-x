@@ -1,7 +1,7 @@
 "use client";
 
+import { usePage } from "@/lib/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useSearchParams } from "next/navigation";
 import { FloppyDisk as Save } from "@phosphor-icons/react";
 import { useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -72,7 +72,7 @@ function nearestLimit(check: RuleCheck): number | null {
 }
 
 export function DesignStudio() {
-  const query = useSearchParams();
+  const query = new URLSearchParams(usePage().query);
   const initialDesign = query.get("design") ?? undefined;
   const parts = query.has("focus") ? query.getAll("part") : null;
   return (

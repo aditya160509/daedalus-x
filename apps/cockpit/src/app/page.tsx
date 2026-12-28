@@ -1,7 +1,6 @@
-import { PitWall } from "./PitWall";
-
 export const metadata = { title: "Pit Wall · Garuda" };
 
-export default function Home() {
-  return <PitWall />;
+/** Drawn by components/shell/Pages, which keeps it open between visits. */
+export default function Page() {
+  return null;
 }

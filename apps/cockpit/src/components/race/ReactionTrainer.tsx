@@ -1,5 +1,6 @@
 "use client";
 
+import { usePage } from "@/lib/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Stat, StatRow } from "@/components/ui/stat";
 import { reactionStats, recordReaction, useReactionHistory } from "@/lib/reactionHistory";
@@ -56,7 +57,9 @@ export function ReactionTrainer() {
     setStorageError(!recordReaction("reaction", ms));
   }, [clear, start, transition]);
 
+  const { active } = usePage();
   useEffect(() => {
+    if (!active) return undefined;
     const onKey = (e: KeyboardEvent) => {
       if (
         e.code !== "KeyR" ||
@@ -72,7 +75,7 @@ export function ReactionTrainer() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [react]);
+  }, [active, react]);
   useEffect(() => {
     const pause = () => {
       if (document.hidden) {

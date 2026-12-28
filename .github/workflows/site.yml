@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ["apps/**", "src/**", "rulebooks/**", "scripts/site.py", ".github/workflows/site.yml"]
+    paths: ["apps/**", "src/**", "rulebooks/**", "scripts/site*", ".github/workflows/site.yml"]
 permissions:
   contents: write
 concurrency:

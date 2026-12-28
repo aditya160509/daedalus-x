@@ -84,6 +84,8 @@
 }
 
 @theme inline {
+  /* Placeholders do not pulse, and show only when the wait is long enough to need one. */
+  --animate-pulse: appear 0.2s ease-out 0.35s both;
   --color-error: var(--error);
   --color-error-foreground: var(--error-foreground);
   --color-error-surface: var(--error-surface);
@@ -236,6 +238,11 @@
   }
 }
 
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
 /* Timing-board figures and page titles: the wide cut of Archivo. */
 @utility figure {
   font-family: var(--font-display);

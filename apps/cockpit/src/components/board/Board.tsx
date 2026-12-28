@@ -1,5 +1,6 @@
 "use client";
 
+import { usePage } from "@/lib/navigation";
 import {
   closestCenter,
   DndContext,
@@ -58,6 +59,7 @@ export function Board({ id, items }: { id: string; items: readonly BoardItem[] }
   const store = storeFor(id);
   const raw = store.useValue();
   const layout = useMemo(() => mergeLayout(items, raw), [items, raw]);
+  const { active } = usePage();
   const [expanded, setExpanded] = useState<string | null>(null);
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
@@ -71,7 +73,7 @@ export function Board({ id, items }: { id: string; items: readonly BoardItem[] }
   const titleOf = (panel: string) => items.find((item) => item.id === panel)?.title ?? panel;
 
   useEffect(() => {
-    if (!expanded) return undefined;
+    if (!expanded || !active) return undefined;
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape" && !event.defaultPrevented) setExpanded(null);
     };
@@ -81,7 +83,7 @@ export function Board({ id, items }: { id: string; items: readonly BoardItem[] }
       window.removeEventListener("keydown", onKey);
       document.documentElement.style.overflow = "";
     };
-  }, [expanded]);
+  }, [active, expanded]);
 
   const onDragEnd = ({ active, over }: DragEndEvent) => {
     if (!over || active.id === over.id) return;

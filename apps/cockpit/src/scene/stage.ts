@@ -50,15 +50,25 @@ export async function createStage(canvas: HTMLCanvasElement): Promise<Stage> {
   controls.dampingFactor = 0.08;
 
   let still = 0;
+  let draw: (() => void) | null = null;
+  let running = false;
+  let sized = "";
   let pixelRatio = Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO);
   const resize = () => {
     const box = canvas.parentElement?.getBoundingClientRect();
     if (!box || box.width < 2 || box.height < 2) return;
+    // Coming back to a page changes nothing here, and setting a size again would blank the picture.
+    const size = `${box.width}x${box.height}@${pixelRatio}`;
+    if (size === sized) return;
+    sized = size;
     renderer.setPixelRatio(pixelRatio);
     renderer.setSize(box.width, box.height, false);
     camera.aspect = box.width / box.height;
     camera.updateProjectionMatrix();
     still = 0;
+    // A new size blanks the canvas, so fill it before the browser paints: no black flash while a
+    // window or panel is resized. A page being opened is shown first and drawn on the next frame.
+    if (running) draw?.();
   };
   const sizes = new ResizeObserver(resize);
   if (canvas.parentElement) sizes.observe(canvas.parentElement);
@@ -88,7 +98,6 @@ export async function createStage(canvas: HTMLCanvasElement): Promise<Stage> {
   });
 
   let visible = true;
-  let running = false;
   const seen = new IntersectionObserver(([entry]) => {
     visible = entry?.isIntersecting ?? true;
     sync();
@@ -97,7 +106,6 @@ export async function createStage(canvas: HTMLCanvasElement): Promise<Stage> {
   document.addEventListener("visibilitychange", sync);
 
   let step: ((dt: number, elapsed: number) => boolean) | null = null;
-  let draw: (() => void) | null = null;
   let last = 0;
   let elapsed = 0;
   let restRate = 60;
@@ -157,6 +165,11 @@ export async function createStage(canvas: HTMLCanvasElement): Promise<Stage> {
       step = frame;
       draw = render;
       sync();
+      // Made behind another page: draw once now, so the shaders are ready when the page is shown.
+      if (!running && !document.hidden) {
+        frame(0, 0);
+        render();
+      }
     },
     redraw() {
       still = 0;

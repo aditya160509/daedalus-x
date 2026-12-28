@@ -1,7 +1,6 @@
-import { RaceWorkspace } from "./RaceWorkspace";
-
 export const metadata = { title: "Race · Garuda" };
 
-export default function RacePage() {
-  return <RaceWorkspace />;
+/** Drawn by components/shell/Pages, which keeps it open between visits. */
+export default function Page() {
+  return null;
 }

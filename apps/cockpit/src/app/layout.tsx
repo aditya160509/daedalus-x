@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Archivo, Geist } from "next/font/google";
 import { AppShell } from "@/components/shell/AppShell";
+import { ANSWERS_URL } from "@/lib/api/answers";
+import { HOSTED } from "@/lib/hosted";
 import { Providers } from "./providers";
 import "./globals.css";
 
@@ -22,6 +24,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en" className={`${inter.variable} ${archivo.variable}`}>
+      {HOSTED && <link rel="preload" as="fetch" href={ANSWERS_URL} crossOrigin="anonymous" />}
       <body>
         <Providers>
           <AppShell>{children}</AppShell>

@@ -18,7 +18,7 @@ import {
   Wind,
 } from "@phosphor-icons/react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Toaster } from "sonner";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -32,6 +32,8 @@ import { useMediaQuery } from "@/lib/useMediaQuery";
 import { cn } from "@/lib/utils";
 import { StatusBadge } from "./StatusBadge";
 import { pollMs } from "@/lib/hosted";
+import { goTo, pagePath, usePlace } from "@/lib/navigation";
+import { Pages } from "./Pages";
 
 interface Workspace {
   href: string;
@@ -66,8 +68,8 @@ function isTyping(target: EventTarget | null): boolean {
 }
 
 export function AppShell({ children }: { children: React.ReactNode }) {
-  const pathname = usePathname();
-  const router = useRouter();
+  const address = pagePath(usePathname());
+  const pathname = usePlace().path ?? address;
   // Longest match wins, so /race/day selects Race day rather than its parent Race.
   const active = ALL.filter((w) =>
     w.href === "/" ? pathname === "/" : pathname === w.href || pathname.startsWith(`${w.href}/`),
@@ -83,11 +85,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     const onKey = (event: KeyboardEvent) => {
       if (event.metaKey || event.ctrlKey || event.altKey || isTyping(event.target)) return;
       const target = ALL[Number(event.key) - 1];
-      if (target) router.push(target.href);
+      if (target) goTo(target.href);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [router]);
+  }, []);
 
   // ? opens the shortcut sheet; never while typing in a field.
   useEffect(() => {
@@ -203,7 +205,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           tabIndex={-1}
           className="my-2 mr-2 flex min-w-0 flex-1 flex-col rounded-xl bg-sheet outline-none"
         >
-          {children}
+          <Pages>{children}</Pages>
         </main>
       </div>
       <CommandPalette items={ALL} />
@@ -240,9 +242,8 @@ function NavRow({
   shortcut?: string;
   onClick?: () => void;
 }) {
-  const router = useRouter();
   const className = cn(
-    "group flex h-8 w-full items-center rounded-lg text-sm transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+    "group flex h-8 w-full items-center rounded-lg text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
     collapsed ? "justify-center" : "gap-2.5 px-2",
     active
       ? "bg-accent text-foreground"
@@ -262,10 +263,8 @@ function NavRow({
   const row = href ? (
     <Link
       href={href}
-      // Fetched when pointed at or focused, so a page does not load the other eight first.
+      // Pages are kept open by the shell, so the router has nothing to fetch.
       prefetch={false}
-      onPointerEnter={() => router.prefetch(href)}
-      onFocus={() => router.prefetch(href)}
       className={className}
       aria-current={active ? "page" : undefined}
       aria-keyshortcuts={shortcut}

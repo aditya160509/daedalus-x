@@ -1,8 +1,9 @@
 "use client";
 
+import { usePage } from "@/lib/navigation";
 import { useQuery } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
-import { useState, useSyncExternalStore } from "react";
+import { useState } from "react";
 import { useTab, WorkspaceTabs } from "@/components/shell/WorkspaceTabs";
 import { Skeleton } from "@/components/ui/primitives";
 import { getF1Session, listF1Sessions } from "@/lib/api/f1";
@@ -30,11 +31,7 @@ export function F1Workspace() {
   const [year, setYear] = useState(now);
   const [picked, setPicked] = useState<number | null>(null);
   // The race game links here with the circuit just driven: /f1/?circuit=Silverstone#laps
-  const circuit = useSyncExternalStore(
-    () => () => {},
-    () => new URLSearchParams(window.location.search).get("circuit"),
-    () => null,
-  );
+  const circuit = new URLSearchParams(usePage().query).get("circuit");
 
   const battle = tab === "laps";
   const sessions = useQuery({

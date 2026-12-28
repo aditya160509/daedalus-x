@@ -1,7 +1,6 @@
-import { LabWorkspace } from "./LabWorkspace";
-
 export const metadata = { title: "Test Lab · Garuda" };
 
-export default function LabPage() {
-  return <LabWorkspace />;
+/** Drawn by components/shell/Pages, which keeps it open between visits. */
+export default function Page() {
+  return null;
 }

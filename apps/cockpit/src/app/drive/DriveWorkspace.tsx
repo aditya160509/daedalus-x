@@ -2,22 +2,32 @@
 
 import { ArrowsOut } from "@phosphor-icons/react";
 import Link from "next/link";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState } from "react";
 import { PageBar } from "@/components/shell/WorkspaceTabs";
 import { lapTime } from "@/components/f1/format";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { drivenLaps } from "@/lib/api/f1";
+import { usePage } from "@/lib/navigation";
+import { useHydrated } from "@/lib/useHydrated";
 
-/** The race game (apps/race, built into public/race-game), in a frame of its own so it sleeps when closed. */
+/** The race game (apps/race, built into public/race-game), in a frame of its own kept open and asleep behind other pages. */
 export function DriveWorkspace() {
   const frame = useRef<HTMLIFrameElement>(null);
   const [last, setLast] = useState<number | null>(null);
   // /drive/?circuit=monza goes straight to a flying start there. The prerendered page has no address yet.
-  const src = useSyncExternalStore(
-    () => () => {},
-    () => `/race-game/index.html${window.location.search}`,
-    () => null,
-  );
+  const { active, query } = usePage();
+  // A link with a circuit starts that race; coming back without one keeps the race that is open.
+  const [asked, setAsked] = useState(query);
+  if (query && query !== asked) setAsked(query);
+  const src = useHydrated() ? `/race-game/index.html${asked}` : null;
+  useEffect(() => {
+    const game = frame.current;
+    game?.contentWindow?.postMessage(
+      { type: "garuda:shown", shown: active },
+      window.location.origin,
+    );
+    if (active) game?.focus();
+  }, [active]);
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {
       if (event.origin !== window.location.origin || event.source !== frame.current?.contentWindow)

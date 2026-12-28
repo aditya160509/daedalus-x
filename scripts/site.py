@@ -19,8 +19,10 @@ everything big or slow is worked out here and saved as plain files:
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import sys
+import tempfile
 from pathlib import Path
 
 import numpy as np
@@ -173,6 +175,31 @@ def _results(site: Path) -> None:
             shutil.copy2(root / store, data / store)
 
 
+def _answers(site: Path) -> None:
+    """Ask everything the pages ask when they open, and save it as one file.
+
+    scripts/site_questions.json lists the questions exactly as the browser sends them. One that no
+    longer matches is only slower: the page asks the live server instead.
+    """
+    kept: dict[str, object] = {}
+    with tempfile.TemporaryDirectory() as folder:
+        shutil.copytree(site / "data", folder, dirs_exist_ok=True)
+        os.environ |= {"DAEDALUS_DATA": folder, "DAEDALUS_READ_ONLY": "1"}
+        client = TestClient(app, raise_server_exceptions=False)
+        for ask in json.loads((REPO_ROOT / "scripts/site_questions.json").read_text()):
+            method, path, body = ask["method"], ask["path"], ask["body"]
+            answer = client.request(
+                method, path, content=body or None, headers={"content-type": "application/json"}
+            )
+            if answer.status_code == 200:
+                kept[f"{method} {path} {body}"] = answer.json()
+            else:
+                print(f"  no saved answer for {method} {path}: {answer.status_code}")
+    out = site / "public/hosted/answers.json"
+    out.write_text(json.dumps(kept, separators=(",", ":")))
+    print(f"  {len(kept)} saved answers, {out.stat().st_size / 1e6:.1f} MB")
+
+
 def build(site: Path, old: Path | None) -> None:
     if site.exists():
         if not (site / "vercel.json").is_file():
@@ -192,6 +219,7 @@ def build(site: Path, old: Path | None) -> None:
         _results(site)
     for run in sorted(p.parent for p in public.glob("hosted/cfd/runs/*/viz.bin")):
         _scene(run, data / "runs" / run.name / "viz/viz.json")
+    _answers(site)
     rewrites = [
         {
             "source": f"/api/v1/cfd/runs/:run/{name}",
@@ -233,7 +261,12 @@ def build(site: Path, old: Path | None) -> None:
             # These names change with their content, so browsers never need to ask again.
             *(
                 {"source": source, "headers": [{"key": "Cache-Control", "value": FOREVER}]}
-                for source in ("/_next/static/(.*)", "/race-game/assets/(.*)", "/cad/(.*).wasm")
+                for source in (
+                    "/_next/static/(.*)",
+                    "/race-game/assets/(.*)",
+                    "/cad/(.*).wasm",
+                    "/hosted/answers.json",
+                )
             ),
         ],
     }

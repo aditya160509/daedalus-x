@@ -1,12 +1,6 @@
-import { Suspense } from "react";
-import { DesignStudio } from "./DesignStudio";
+export const metadata = { title: "Design Studio · Garuda" };
 
-export const metadata = { title: "Design · Garuda" };
-
-export default function DesignPage() {
-  return (
-    <Suspense fallback={<div className="h-full animate-pulse bg-surface-2" />}>
-      <DesignStudio />
-    </Suspense>
-  );
+/** Drawn by components/shell/Pages, which keeps it open between visits. */
+export default function Page() {
+  return null;
 }

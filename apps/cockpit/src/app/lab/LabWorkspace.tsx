@@ -1,7 +1,7 @@
 "use client";
 
+import { setHash, usePage } from "@/lib/navigation";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
 import { ToolView } from "@/components/lab/ToolView";
 import { DesignFactoryPanel } from "@/components/pitwall/DesignFactoryPanel";
 import { PointsMapPanel } from "@/components/pointsmap/PointsMapPanel";
@@ -24,17 +24,8 @@ const OWN = [
 /** One tab per group, one switch per tool; the URL hash is the tool, so a view can be shared. */
 export function LabWorkspace() {
   const tools = useQuery({ queryKey: ["lab-tools"], queryFn: listTools, staleTime: 60_000 });
-  const [picked, setPicked] = useState("");
-  useEffect(() => {
-    const read = () => setPicked(window.location.hash.slice(1));
-    read();
-    window.addEventListener("hashchange", read);
-    return () => window.removeEventListener("hashchange", read);
-  }, []);
-  const select = (id: string) => {
-    setPicked(id);
-    history.replaceState(null, "", `#${id}`);
-  };
+  const { hash: picked } = usePage();
+  const select = setHash;
 
   const own = OWN.some((page) => page.id === picked);
   const designs = useQuery({

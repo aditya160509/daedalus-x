@@ -1,5 +1,6 @@
 "use client";
 
+import { usePage } from "@/lib/navigation";
 import { IconButton } from "@/components/ui/primitives";
 import { Slider } from "@/components/ui/slider";
 import { designGlbUrl } from "@/lib/api/design";
@@ -234,6 +235,7 @@ export function RaceReplay({
     live.current.write(t);
     onCursor(t);
   };
+  const { active } = usePage();
   const toggle = () => {
     if (playing) {
       race.current?.pause();
@@ -256,6 +258,7 @@ export function RaceReplay({
 
   // Space plays or pauses, unless a button or a text field would use it. The time slider would not.
   useEffect(() => {
+    if (!active) return undefined;
     const onKey = (event: KeyboardEvent) => {
       if (event.code !== "Space" || event.metaKey || event.ctrlKey || event.altKey) return;
       const on = event.target;
