@@ -71,7 +71,8 @@ export interface TunnelSettings {
 
 export interface TunnelInput {
   viz: VizMeta;
-  bin: ArrayBuffer;
+  /** The solved skin of the car, the largest file here: asked for when something shows it. */
+  skin: () => Promise<ArrayBuffer>;
   velocity: VelocityMeta;
   velocityData: ArrayBuffer;
   /** Display mesh of the same car, when the design is still in the library. */
@@ -124,12 +125,17 @@ function rakeNozzles(shape: RakeShape, y: number, z: number): Point[] {
   return points.map(([px, py, pz]) => [px, py, Math.max(0.002, pz)] as Point).slice(0, MAX_NOZZLES);
 }
 
-function carMeshes(input: TunnelInput, pressure: { value: number }, primer: { value: number }) {
-  const layer = input.viz.layers.surface;
-  const positions = readF32(input.bin, layer.positions);
-  const indices = readU32(input.bin, layer.indices);
-  const cp = readF32(input.bin, layer.scalar);
-  const groupIds = layer.group ? readU8(input.bin, layer.group) : null;
+function carMeshes(
+  viz: VizMeta,
+  bin: ArrayBuffer,
+  pressure: { value: number },
+  primer: { value: number },
+) {
+  const layer = viz.layers.surface;
+  const positions = readF32(bin, layer.positions);
+  const indices = readU32(bin, layer.indices);
+  const cp = readF32(bin, layer.scalar);
+  const groupIds = layer.group ? readU8(bin, layer.group) : null;
   const names = layer.groups ?? ["body"];
   const extent = Math.max(Math.abs(layer.range[0]), Math.abs(layer.range[1]), 1e-6);
   const colors = pressureColors(cp, extent);
@@ -268,18 +274,35 @@ export async function createTunnel(canvas: HTMLCanvasElement, input: TunnelInput
   const primer = uniform(0);
   // Paint is shown on the clean CAD; pressure on the surface the solver used, where it is defined.
   let solved: THREE.Group | null = null;
-  const showSolved = () => {
-    solved ??= carMeshes(input, pressure, primer);
-    model.add(solved);
-  };
+  let oil: THREE.Mesh | null = null;
+  let settings: TunnelSettings | null = null;
+  let disposed = false;
   let cad: CadCar | null = null;
+  let asked: Promise<void> | null = null;
+  const showSolved = () =>
+    (asked ??= input.skin().then((bin) => {
+      if (disposed) return;
+      solved = carMeshes(input.viz, bin, pressure, primer);
+      solved.visible = !cad;
+      oil = flowVisPaint(input.viz, bin);
+      if (oil) {
+        oil.visible = settings?.paint ?? false;
+        model.add(oil);
+      }
+      model.add(solved);
+      stage.redraw();
+    }));
+  /** The clean car stays until the skin is here; a failed download is tried again when next asked. */
+  const wantSolved = () => {
+    showSolved().catch(() => {
+      asked = null;
+    });
+  };
   if (input.cadUrl) {
     cad = await loadCadCar(input.cadUrl).catch(() => null);
     if (cad) model.add(cad.object);
   }
-  if (!cad) showSolved();
-  const oil = flowVisPaint(input.viz, input.bin);
-  if (oil) model.add(oil);
+  if (!cad) await showSolved();
   const smoke = smokeSystem(field, 60_000, END_X);
   model.add(smoke.object);
   // The floor blurs its mirror image, so drawing every puff twice bought almost nothing.
@@ -357,7 +380,6 @@ export async function createTunnel(canvas: HTMLCanvasElement, input: TunnelInput
   };
   view("hero", 0);
 
-  let settings: TunnelSettings | null = null;
   let cloudGoal = 0;
   let spinGoal = 0;
   const axisIndex = { x: 0, y: 1, z: 2 };
@@ -366,7 +388,7 @@ export async function createTunnel(canvas: HTMLCanvasElement, input: TunnelInput
   const apply = (next: TunnelSettings) => {
     settings = next;
     stage.redraw();
-    if ((next.pressure || next.paint) && !solved) showSolved();
+    if ((next.pressure || next.paint) && !solved) wantSolved();
     if (oil) oil.visible = next.paint;
     primer.value = next.paint && !next.pressure ? 1 : 0;
     room.group.visible = !next.lab;
@@ -408,7 +430,7 @@ export async function createTunnel(canvas: HTMLCanvasElement, input: TunnelInput
       pressure.value += ((settings.pressure ? 1 : 0) - pressure.value) * Math.min(1, dt * 5);
       if (cad) {
         const painted = pressure.value < 0.02 && !settings.paint;
-        cad.object.visible = painted;
+        cad.object.visible = painted || !solved;
         if (solved) solved.visible = !painted;
         cad.roll(-travelled.value);
       }
@@ -454,10 +476,9 @@ export async function createTunnel(canvas: HTMLCanvasElement, input: TunnelInput
       );
       const ray = new THREE.Raycaster();
       ray.setFromCamera(pointer, camera);
-      solved ??= carMeshes(input, pressure, primer);
-      if (!solved.parent) {
-        solved.visible = false;
-        model.add(solved);
+      if (!solved) {
+        wantSolved();
+        return null;
       }
       solved.updateWorldMatrix(true, true);
       const [skin] = ray.intersectObject(solved, true);
@@ -479,6 +500,7 @@ export async function createTunnel(canvas: HTMLCanvasElement, input: TunnelInput
       return new Promise((resolve) => canvas.toBlob(resolve));
     },
     dispose() {
+      disposed = true;
       room.dispose();
       cad?.dispose();
       field.texture.dispose();

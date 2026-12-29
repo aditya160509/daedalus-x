@@ -18,6 +18,7 @@ everything big or slow is worked out here and saved as plain files:
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import shutil
@@ -89,11 +90,18 @@ RUN_FILES = (
 )
 FIXED = ("oracle/pareto", "oracle/sensitivity")
 # The saved results this script makes itself: what the wind tunnel draws out of viz.bin.
-SCENE_FILES = {"viz.json": "scene.json", "viz.bin": "scene.bin"}
+SCENE_FILES = {
+    "viz.json": "scene.json",
+    "viz.bin": "scene.bin",
+    "vtk/velocity.json": "vtk/air.json",
+    "vtk/velocity.bin": "vtk/air.bin",
+}
 SCENE_PARTS = {
     "surface": ("positions", "indices", "scalar", "group"),
     "oilflow": ("positions", "offsets", "scalar"),
 }
+AIR_STEP = 2**-10  # of the free stream, what a half float keeps near full speed
+LARGE_ANSWER = 8_000  # bytes; larger ones get a file of their own
 FOREVER = "public, max-age=31536000, immutable"
 RUN_RECORDS = ("*.json", "postProcessing/**/*.dat", "viz/*.json")
 
@@ -120,9 +128,35 @@ def _copy(source: Path, target: Path, patterns: tuple[str, ...]) -> None:
                 shutil.copy2(path, out)
 
 
-def _round(values: np.ndarray, step: float) -> np.ndarray:
-    """Drop digits nobody can see. A power of two leaves zero bits, which pack away."""
-    return (np.round(values.astype(np.float64) / step) * step).astype("<f4")
+def _pack(whole: np.ndarray, stride: int) -> bytes:
+    """Whole numbers as changes, zigzagged, with the bytes sorted by weight: these compress well.
+
+    apps/cockpit/src/scene/tunnel/packed.ts reads them back.
+    """
+    rows = whole.astype(np.int64).reshape(-1, stride)
+    change = np.diff(rows, axis=0, prepend=np.zeros((1, stride), np.int64)).ravel()
+    zigzag = ((change << 1) ^ (change >> 63)).astype("<u4")
+    return zigzag.view("u1").reshape(-1, 4).T.tobytes()
+
+
+def _air(run: Path) -> None:
+    """velocity.bin in steps of AIR_STEP, a tenth of the download."""
+    meta = json.loads((run / "vtk/velocity.json").read_text())
+    nx, ny, nz = meta["dims"]
+    half = np.fromfile(run / "vtk/velocity.bin", "<f2").astype(np.float64)
+    whole = np.round(half / AIR_STEP)
+    if not np.isfinite(whole).all() or np.abs(whole).max() >= 2**15:
+        raise SystemExit(f"{run}: the airflow does not fit the packed form")
+    points = nx * ny * nz
+    channels = [*whole[: 4 * points].reshape(-1, 4).T, whole[4 * points :]]
+    packed = b""
+    for channel in channels:
+        rows = channel.astype(np.int32).reshape(-1, nx)
+        change = np.diff(rows, axis=1, prepend=0).astype("<i2").astype(np.int32)
+        zigzag = ((change << 1) ^ (change >> 15)).astype("<u2").ravel()
+        packed += zigzag.view("u1").reshape(-1, 2).T.tobytes()
+    (run / "vtk/air.bin").write_bytes(packed)
+    (run / "vtk/air.json").write_text(json.dumps({**meta, "packed_step": AIR_STEP}))
 
 
 def _scene(run: Path, meta_path: Path) -> None:
@@ -130,7 +164,8 @@ def _scene(run: Path, meta_path: Path) -> None:
     meta = json.loads(meta_path.read_text())
     data = (run / "viz.bin").read_bytes()
     chunks: list[bytes] = []
-    size = 0
+    packed: list[dict[str, object]] = []
+    size = at = 0
     for name, layer in meta["layers"].items():
         for key, ref in list(layer.items()):
             if not (isinstance(ref, dict) and "offset" in ref):
@@ -140,14 +175,23 @@ def _scene(run: Path, meta_path: Path) -> None:
                 continue
             kind = {"f32": "<f4", "u32": "<u4", "u8": "u1"}[ref["type"]]
             part = np.frombuffer(data, kind, ref["length"], ref["offset"])
-            if ref["type"] == "f32":  # a micrometre, or a ten-thousandth of the value shown
-                part = _round(part, 2**-20 if key == "positions" else 2**-13)
-            raw = part.tobytes()
+            stride = 3 if key == "positions" else 1
+            step = 1.0
+            if ref["type"] == "f32":  # micrometres, or a thousandth of the value shown
+                fine = 2**-20 if name == "surface" else 2**-17
+                step = fine if key == "positions" else 2**-10
+                part = np.round(part.astype(np.float64) / step)
+            raw = part.tobytes() if ref["type"] == "u8" else _pack(part, stride)
             layer[key] = {**ref, "offset": size}
-            chunks.append(raw + bytes(-len(raw) % 4))
-            size += len(chunks[-1])
+            packed.append(
+                {"at": at, "offset": size, "count": ref["length"], "type": ref["type"]}
+                | {"stride": stride, "step": step}
+            )
+            chunks.append(raw)
+            at += len(raw)
+            size += len(raw) + -len(raw) % 4
         layer.pop("scalars", None)
-    meta["bytes"] = size
+    meta |= {"bytes": size, "packed": packed}
     (run / "scene.bin").write_bytes(b"".join(chunks))
     (run / "scene.json").write_text(json.dumps(meta))
 
@@ -182,6 +226,9 @@ def _answers(site: Path) -> None:
     longer matches is only slower: the page asks the live server instead.
     """
     kept: dict[str, object] = {}
+    own = site / "public/hosted/answers"
+    shutil.rmtree(own, ignore_errors=True)
+    own.mkdir()
     with tempfile.TemporaryDirectory() as folder:
         shutil.copytree(site / "data", folder, dirs_exist_ok=True)
         os.environ |= {"DAEDALUS_DATA": folder, "DAEDALUS_READ_ONLY": "1"}
@@ -192,7 +239,13 @@ def _answers(site: Path) -> None:
                 method, path, content=body or None, headers={"content-type": "application/json"}
             )
             if answer.status_code == 200:
-                kept[f"{method} {path} {body}"] = answer.json()
+                value: object = answer.json()
+                text = json.dumps(value, separators=(",", ":"))
+                if len(text) > LARGE_ANSWER:
+                    name = f"{hashlib.sha256(text.encode()).hexdigest()[:16]}.json"
+                    (own / name).write_text(text)
+                    value = f"/hosted/answers/{name}"
+                kept[f"{method} {path} {body}"] = value
             else:
                 print(f"  no saved answer for {method} {path}: {answer.status_code}")
     out = site / "public/hosted/answers.json"
@@ -219,6 +272,7 @@ def build(site: Path, old: Path | None) -> None:
         _results(site)
     for run in sorted(p.parent for p in public.glob("hosted/cfd/runs/*/viz.bin")):
         _scene(run, data / "runs" / run.name / "viz/viz.json")
+        _air(run)
     _answers(site)
     rewrites = [
         {
@@ -266,6 +320,7 @@ def build(site: Path, old: Path | None) -> None:
                     "/race-game/assets/(.*)",
                     "/cad/(.*).wasm",
                     "/hosted/answers.json",
+                    "/hosted/answers/(.*)",
                 )
             ),
         ],

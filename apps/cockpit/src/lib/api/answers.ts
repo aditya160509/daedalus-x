@@ -6,6 +6,9 @@ import { HOSTED } from "@/lib/hosted";
 
 export const ANSWERS_URL = `/hosted/answers.json?v=${process.env.NEXT_PUBLIC_BUILD}`;
 
+/** A large answer is a file of its own, and its address stands in its place. */
+const LARGE = "/hosted/answers/";
+
 type Answers = Readonly<Record<string, unknown>>;
 let file: Promise<Answers> | null = null;
 
@@ -15,5 +18,9 @@ export async function savedAnswer(method: string, path: string, body: string): P
   file ??= fetch(ANSWERS_URL)
     .then((r): Promise<Answers> | Answers => (r.ok ? r.json() : {}))
     .catch(() => ({}));
-  return (await file)[`${method} ${path} ${body}`];
+  const answer = (await file)[`${method} ${path} ${body}`];
+  if (typeof answer !== "string" || !answer.startsWith(LARGE)) return answer;
+  return fetch(answer)
+    .then((r): unknown => (r.ok ? r.json() : undefined))
+    .catch(() => undefined);
 }

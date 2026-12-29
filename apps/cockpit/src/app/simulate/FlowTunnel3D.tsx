@@ -159,18 +159,20 @@ async function get(url: string, signal: AbortSignal) {
 async function loadAir(runId: string, signal: AbortSignal) {
   // The metadata request builds the flow file, so it goes before the file itself.
   const velocity = VelocityMeta.parse(await (await get(velocityMetaUrl(runId), signal)).json());
-  const velocityData = await (await get(velocityTextureUrl(runId), signal)).arrayBuffer();
-  return { velocity, velocityData };
+  const [file, { unpackAir }] = await Promise.all([
+    get(velocityTextureUrl(runId), signal).then((r) => r.arrayBuffer()),
+    import("@/scene/tunnel/packed"),
+  ]);
+  return { velocity, velocityData: unpackAir(velocity, file) };
 }
 
 async function loadRun(runId: string, signal: AbortSignal): Promise<TunnelInput> {
-  const [air, viz, bin] = await Promise.all([
+  const [air, viz, designs] = await Promise.all([
     loadAir(runId, signal),
     get(vizMetaUrl(runId), signal).then(async (r) => VizMeta.parse(await r.json())),
-    get(vizBinUrl(runId), signal).then((r) => r.arrayBuffer()),
+    listDesigns().catch(() => []),
   ]);
   // Runs do not name their design, so match the car by its exact outer size.
-  const designs = await listDesigns().catch(() => []);
   const same = designs.find(
     (d) =>
       Math.abs(d.length_m - viz.car.length_m) < 1e-6 &&
@@ -179,7 +181,13 @@ async function loadRun(runId: string, signal: AbortSignal): Promise<TunnelInput>
   );
   return {
     viz,
-    bin,
+    skin: async () => {
+      const [file, { unpackSkin }] = await Promise.all([
+        get(vizBinUrl(runId), signal).then((r) => r.arrayBuffer()),
+        import("@/scene/tunnel/packed"),
+      ]);
+      return unpackSkin(viz, file);
+    },
     ...air,
     cadUrl: same ? designGlbUrl(same.design_id) : null,
   };

@@ -47,6 +47,17 @@ export const VizMeta = z.object({
   reasons: z.array(z.string()),
   iterations: z.number().nullable(),
   bytes: z.number(),
+  /** Only in the web copy: how the file is packed. See scene/tunnel/packed. */
+  packed: z
+    .array(
+      BufRef.pick({ offset: true, type: true }).extend({
+        at: z.number().int().nonnegative(),
+        count: z.number().int().nonnegative(),
+        stride: z.number().int().positive(),
+        step: z.number().positive(),
+      }),
+    )
+    .optional(),
   layers: z.object({
     surface: MeshLayer,
     streamlines: LineLayer,
@@ -105,6 +116,8 @@ export const VelocityMeta = z.object({
   spacing_m: z.tuple([z.number(), z.number(), z.number()]),
   bounds_m: z.array(z.number()).length(6),
   U_m_s: z.number().positive(),
+  /** Only in the web copy: the file is packed in whole numbers of this step. */
+  packed_step: z.number().positive().optional(),
   valid_fraction: z.number().min(0).max(1),
   speed_ratio_range: z.tuple([z.number(), z.number()]),
   bytes: z.number().int().nonnegative(),

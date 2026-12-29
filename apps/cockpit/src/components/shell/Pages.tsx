@@ -43,8 +43,10 @@ const PAGES: Record<string, Page> = {
   ),
   "/drive": page("Drive", () => import("@/app/drive/DriveWorkspace").then((m) => m.DriveWorkspace)),
 };
-/** Opened in the background, in the order people use them. The race game waits for a visit. */
-const AHEAD = Object.keys(PAGES).filter((path) => path !== "/drive");
+/** Pages with megabytes of 3D: they open when a link to them is pointed at, never unasked. */
+const HEAVY = new Set(["/simulate", "/design", "/race", "/drive"]);
+/** Opened in the background, in the order people use them. */
+const AHEAD = Object.keys(PAGES).filter((path) => !HEAVY.has(path));
 
 /** Data saver or little memory: fetch the code ahead, but open pages only when asked. */
 function light(): boolean {
@@ -94,13 +96,30 @@ export function Pages({ children }: { children: ReactNode }) {
     return () => document.removeEventListener("click", onClick, true);
   }, []);
 
+  // Pointing at a link, or reaching it by keyboard, opens its page a moment before the press.
+  useEffect(() => {
+    const onPoint = (event: Event) => {
+      const link = event.target instanceof Element ? event.target.closest("a") : null;
+      if (!link || link.target || link.origin !== window.location.origin) return;
+      const to = pagePath(link.pathname);
+      if (!(to in PAGES) || to === "/drive") return;
+      startTransition(() => setOpened((now) => (now.includes(to) ? now : [...now, to])));
+    };
+    document.addEventListener("pointerover", onPoint, { passive: true });
+    document.addEventListener("focusin", onPoint);
+    return () => {
+      document.removeEventListener("pointerover", onPoint);
+      document.removeEventListener("focusin", onPoint);
+    };
+  }, []);
+
   // One page at a time, in quiet moments after the first page has settled.
   const next = AHEAD.find((ahead) => !opened.includes(ahead));
   useEffect(() => {
     let cancel = () => {};
     const start = () => {
       cancel = whenIdle(() => {
-        void PAGES["/drive"]?.load();
+        for (const heavy of HEAVY) void PAGES[heavy]?.load();
         if (light()) for (const ahead of AHEAD) void PAGES[ahead]?.load();
         else if (next)
           startTransition(() => setOpened((now) => (now.includes(next) ? now : [...now, next])));
