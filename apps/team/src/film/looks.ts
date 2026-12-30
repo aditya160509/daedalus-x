@@ -59,7 +59,7 @@ function make(look: Look): THREE.MeshPhysicalNodeMaterial {
       const flake = mx_noise_float(positionLocal.mul(95)).mul(smoothstep(0.02, 0.004, (TSL.fwidth as Node)(positionLocal.x).add((TSL.fwidth as Node)(positionLocal.y))));
       n.colorNode = mix(vec3(0.98, 0.58, 0.2), vec3(1, 0.64, 0.25), leaf);
       m.metalness = 1;
-      n.roughnessNode = mix(float(0.18), float(0.215), leaf).add(flake.mul(0.035));
+      n.roughnessNode = mix(float(0.185), float(0.205), leaf).add(flake.mul(0.012));
       m.clearcoat = 0.4;
       m.clearcoatRoughness = 0.06;
       if (pressure) {

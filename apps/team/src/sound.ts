@@ -19,7 +19,24 @@ export class Sound {
   private loops = new Map<Loop, { gain: GainNode; source: AudioBufferSourceNode; cut: BiquadFilterNode }>();
   private last = new Map<string, number>();
 
+  /** The team's track is fetched as soon as there is a choice to be made, so that it is there on the first beat. */
+  private early = new Map<string, Promise<ArrayBuffer>>();
+  private began = new Map<Loop, number>();
+
   constructor(private base: string) {}
+
+  fetch(name: Loop | Once): Promise<ArrayBuffer> {
+    let file = this.early.get(name);
+    if (!file) this.early.set(name, (file = fetch(`${this.base}sound/${name}.mp3`).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(name))))));
+    return file;
+  }
+
+  /** Seconds since a loop was dropped, as it is heard, or null if it cannot be heard now. */
+  time(name: Loop): number | null {
+    const from = this.began.get(name);
+    if (!this.on || !this.ctx || this.ctx.state !== "running" || from === undefined) return null;
+    return Math.max(0, this.ctx.currentTime - from - (this.ctx.outputLatency || 0));
+  }
 
   toggle(): boolean {
     this.on = !this.on;
@@ -30,7 +47,13 @@ export class Sound {
   }
 
   private build(): void {
+    // On an iPhone the switch on the side would silence us; this is a film, so it plays as one.
+    const session = (navigator as { audioSession?: { type: string } }).audioSession;
+    if (session) session.type = "playback";
     const c = (this.ctx = new AudioContext());
+    // Nobody wants music from a tab they cannot see. Some phones also need a second push to begin.
+    document.addEventListener("visibilitychange", () => void (document.hidden ? c.suspend() : this.on && c.resume()));
+    for (const e of ["pointerdown", "keydown", "touchend"]) addEventListener(e, () => this.on && c.state !== "running" && !document.hidden && void c.resume(), { passive: true });
     const guard = new DynamicsCompressorNode(c, { threshold: -10, knee: 8, ratio: 8, attack: 0.003, release: 0.15 });
     this.master = new GainNode(c, { gain: 0 });
     this.master.connect(guard).connect(c.destination);
@@ -51,8 +74,7 @@ export class Sound {
     this.wet = new GainNode(c, { gain: 0.5 });
     this.wet.connect(new ConvolverNode(c, { buffer: room })).connect(this.master);
     for (const name of [...LOOPS, ...ONCE])
-      void fetch(`${this.base}sound/${name}.mp3`)
-        .then((r) => r.arrayBuffer())
+      void this.fetch(name)
         .then((b) => c.decodeAudioData(b))
         .then((b) => {
           this.buffers.set(name, b);
@@ -110,6 +132,7 @@ export class Sound {
     v.cut.frequency.cancelScheduledValues(c.currentTime);
     v.cut.frequency.setValueAtTime(18000, c.currentTime);
     v.source.start(0, lead);
+    this.began.set(name, c.currentTime);
   }
 
   /** A lamp goes over: a breath of filtered air, from one side to the other. Quicker and brighter with speed. */

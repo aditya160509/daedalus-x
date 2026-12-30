@@ -89,17 +89,46 @@ export const FLOORS: { scene: string; at: number; dark: number }[] = [
 /** One beat of the team's track, in seconds. The opening is cut to it. */
 export const BEAT = 60 / 87.4;
 
+type P3 = [number, number, number];
+type Move = [from: P3, over: P3, to: P3];
+
+/** A detail in the dark. The camera and the light each travel on a curve, and never at the same pace. */
+export interface Detail {
+  from: number;
+  to: number;
+  eye: Move;
+  look: Move;
+  fov: [number, number];
+  near: number;
+  blur: number;
+  light: { at: Move; to: P3; up: P3; size: [number, number]; power: number; edge: number };
+}
+
 /**
- * The opening in beats, cut on the snare. Three details in the dark, so close that you cannot tell how
- * small the car is, with one light gliding over them. Then from behind: a door goes up in front of the
- * car and turns it black. Then the other side: it comes out, and becomes the crest.
+ * The opening in beats, every cut on a snare. Two lines of light in a black room. Four details, each so
+ * close that you cannot tell how small the car is. The door, and a black shape. The crest, and the flash.
+ * Then the whole house.
  */
-export const CLOSE: { from: number; to: number; a: Partial<Pose>; b: Partial<Pose>; light: [number, number] }[] = [
-  { from: 0.5, to: 4.5, a: { p: [-0.9, 0.14, 0.545], t: [0.45, 0.25, 0.02], fov: 58, near: -0.95, blur: 1.1 }, b: { p: [-0.95, 0.155, 0.57], t: [0.42, 0.26, 0.02] }, light: [0.15, 0.62] },
-  { from: 4.5, to: 8.5, a: { p: [-0.7, 0.6, 0.78], t: [0.3, 0.4, 0.05], fov: 30 }, b: { p: [-0.42, 0.57, 0.86], t: [0.42, 0.41, 0.05] }, light: [0.1, 0.85] },
-  { from: 8.5, to: 12.5, a: { p: [-1.62, 0.32, 0.5], t: [-0.74, 0.15, 0], fov: 27 }, b: { p: [-1.5, 0.27, 0.62], t: [-0.66, 0.16, 0] }, light: [0.85, 0.2] },
+export const LINES = { from: 0.6, to: 4.5 };
+export const DETAILS: Detail[] = [
+  // The spine: only the upper edge of the car, against nothing.
+  { from: 4.5, to: 8.5, fov: [24, 22], near: 0, blur: 1.3,
+    eye: [[-0.62, 0.5, 1.12], [-0.2, 0.46, 1.2], [0.28, 0.44, 1.14]], look: [[0.08, 0.5, 0], [0.4, 0.51, 0], [0.74, 0.52, 0]],
+    light: { at: [[-1.6, 1.15, -0.75], [0, 1.3, -0.7], [1.3, 1.1, -0.65]], to: [0.4, 0.4, 0], up: [0, 1, 0], size: [1.5, 0.12], power: 34, edge: 5 } },
+  // Along the flank, past a front wheel that is as tall as a house.
+  { from: 8.5, to: 12.5, fov: [44, 36], near: -0.12, blur: 1.5,
+    eye: [[-1.42, 0.13, 0.6], [-1.05, 0.12, 0.78], [-0.5, 0.15, 0.82]], look: [[-0.5, 0.19, 0.28], [-0.25, 0.2, 0.24], [0.35, 0.23, 0.14]],
+    light: { at: [[-1.9, 0.5, 1.2], [-0.8, 0.75, 1.75], [0.7, 0.8, 1.6]], to: [-0.1, 0.2, 0.2], up: [0, 1, 0], size: [1.7, 0.14], power: 30, edge: 3 } },
+  // Straight down, nose to tail, while the light crosses from one side to the other.
+  { from: 12.5, to: 16.5, fov: [27, 27], near: 0, blur: 0.9,
+    eye: [[-0.82, 1.75, 0.16], [-0.1, 1.7, 0.16], [0.55, 1.75, 0.16]], look: [[-0.82, 0.25, 0], [-0.1, 0.25, 0], [0.55, 0.25, 0]],
+    light: { at: [[-0.4, 1.25, -1.5], [0, 1.7, 0], [0.4, 1.1, 1.4]], to: [0, 0.25, 0], up: [0, 1, 0.01], size: [3.6, 0.16], power: 30, edge: 0 } },
+  // The one small hole that all the power comes out of.
+  { from: 16.5, to: 18.5, fov: [21, 17], near: 0, blur: 1.6,
+    eye: [[1.95, 0.5, 0.62], [1.95, 0.46, 0.52], [1.92, 0.43, 0.42]], look: [[1, 0.35, 0], [1, 0.35, 0], [1, 0.35, 0]],
+    light: { at: [[2.7, 0.9, -1], [2.7, 1.1, -0.2], [2.5, 1, 0.7]], to: [1, 0.35, 0], up: [0, 1, 0], size: [1.1, 0.16], power: 34, edge: 9 } },
 ];
-/** The door: a black breath before it, the cut to the outside, the lamps, and when everything stands still. */
-export const DOOR = { bang: 13.5, open: 19.8, reverse: 20.5 };
-export const STRIKES = [24.5, 26.5, 28.5, 30.5, 32.5];
-export const REST = 34.5;
+/** The door begins to sink; the cut to the crest; the flash on it; the cut to the arena. */
+export const DOOR = { bang: 18.5, crest: 22.5, flash: 24.5, arena: 26.5 };
+export const STRIKES = [30.5, 32.5, 34.5, 36.5, 38.5];
+export const REST = 42.5;
