@@ -1,6 +1,6 @@
-"""Blender: turn the CAD display mesh into the web car, its contact shadow and the stand-in pictures.
+"""Blender: turn the CAD display mesh into the web car, its shade and contact shadow.
 
-    uv run --no-project --python 3.13 --with bpy python car.py <display.glb> <out folder>
+uv run --no-project --python 3.13 --with bpy python car.py <display.glb> <out folder>
 """
 
 import math
@@ -51,7 +51,7 @@ def load() -> list[bpy.types.Object]:
     for o in list(scene.objects):
         if o.parent is None and o is not root:
             o.parent = root
-    # The file is z-up already; undo the importer's turn. Ten units to the metre suits the web camera.
+    # The file is z-up already; undo the importer's turn. Ten units to the metre.
     root.rotation_euler = (-math.pi / 2, 0, 0)
     root.scale = (10, 10, 10)
     bpy.context.view_layer.update()

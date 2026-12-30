@@ -10,6 +10,19 @@ Branch: all work stays on the working branch. `main` feeds the live engineering 
 
 One small car, treated like the most serious machine on earth. One canvas, one camera, one unbroken shot from the first frame to the last. The car is our CAD, the air is our CFD, the run is our simulation.
 
+## Where it stands, 30 December 2026
+
+The first full version is in `apps/team`. Run it with `npm install` and `npm run dev`.
+
+| Done and tested here | Still open |
+|---|---|
+| All scenes from X-ray to partners, forwards and backwards | Speed on a real laptop and phone: no graphics card here |
+| Real-speed run, actual size, name on the car, take-off, fingerprint check | WebGPU: this machine cannot show it, so WebGL2 is the default and `?webgpu` tries the other |
+| Phone layout, reduced motion, pictures when 3D is missing | The hand video, portraits, names, failed versions, contact, sponsors |
+| About 1.3 MB to load once the host compresses the code | Recorded sounds (today they are made in the browser), launch film |
+
+Changed from the plan: chips are made in the shader and not pre-broken in a tool, focus blur is used only for close-ups, and an orange and ink livery was added as a suggestion. All words, names and photos live in `apps/team/content/site.json`; empty sections stay hidden.
+
 ## 1. The film, end to end
 
 No scene ends with a cut. The last thing you see in one is the first thing you need in the next.

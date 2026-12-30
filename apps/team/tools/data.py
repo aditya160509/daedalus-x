@@ -6,6 +6,7 @@
 
 import json
 import sys
+from itertools import pairwise
 from pathlib import Path
 
 import numpy as np
@@ -41,7 +42,7 @@ def race() -> dict:
 
 
 def air(points: int = 56, most: int = 150) -> bytes:
-    """The air lines nearest the car, each cut to the same number of points: x, y, z, speed as int16."""
+    """The air lines nearest the car, all cut to the same number of points: x, y, z, speed."""
     meta = json.loads((SITE / f"data/runs/{RUN}/viz/viz.json").read_text())["layers"]["streamlines"]
     raw = (SITE / f"public/hosted/cfd/runs/{RUN}/viz.bin").read_bytes()
 
@@ -52,14 +53,14 @@ def air(points: int = 56, most: int = 150) -> bytes:
     speed, ends = read(meta["scalar"], "<f4"), read(meta["offsets"], "<u4")
     rng = np.random.default_rng(4)
     lines = []
-    for a, b in zip(ends[:-1], ends[1:], strict=True):
+    for a, b in pairwise(ends):
         p, s = xyz[a:b], speed[a:b]
         keep = (p[:, 0] > -0.3) & (p[:, 0] < 4.6)
         p, s = p[keep], s[keep]
         if len(p) < 30 or p[-1, 0] < 1.2:
             continue
         near = p[np.abs(p[:, 0] - 0.9).argmin()]
-        if abs(near[1]) < 0.36 and near[2] < 0.64 or rng.random() < 0.08:
+        if (abs(near[1]) < 0.36 and near[2] < 0.64) or rng.random() < 0.08:
             lines.append((abs(near[1]) + near[2] * 0.3 + rng.random() * 0.25, p, s))
     lines.sort(key=lambda item: item[0])
     out = []
@@ -107,7 +108,9 @@ def profile() -> str:
 OUT.mkdir(parents=True, exist_ok=True)
 (OUT / "air.bin").write_bytes(air())
 (OUT / "film.json").write_text(
-    json.dumps({"race": race(), "word": letters("GARUDA"), "profile": profile()}, separators=(",", ":"))
+    json.dumps(
+        {"race": race(), "word": letters("GARUDA"), "profile": profile()}, separators=(",", ":")
+    )
 )
 for f in ("air.bin", "film.json"):
     print(f, (OUT / f).stat().st_size)
