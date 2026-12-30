@@ -2,6 +2,12 @@
 
 The plan for the next build. It keeps the story, the gold, the crest and the length, and replaces how every scene is lit, shot and moved. It wins over `PLAN.md` wherever they differ.
 
+## Where it stands
+
+Built: the film curve, lens blur and light bleed, the polished floor, First light, the sheet of light through the car, the run in three shots under passing lamps, a volumetric gas cloud, the air traced through all solved cells (`apps/team/tools/air.py`), metal feathers with one beat, lamp sounds and the silence at the line.
+
+Not built: gas hanging in the frozen white scene, pressure on the gold under the hand, per-pixel motion blur (the shutter is worked out for lamps and floor instead), and any test on a real phone or graphics card.
+
 ## The rule that makes it film
 
 Every frame has one light with a reason, one lens with a focus distance, and one thing that moves. Everything is a pure function of the clock, so scrolling back plays it backwards.

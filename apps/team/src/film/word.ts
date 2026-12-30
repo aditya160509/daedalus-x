@@ -1,7 +1,9 @@
 import * as THREE from "three/webgpu";
 import { SVGLoader } from "three/addons/loaders/SVGLoader.js";
-import { uniform } from "three/tsl";
+import * as TSL from "three/tsl";
 import type { Node } from "./looks";
+
+const { positionWorld, uniform, vec3 } = TSL as Record<string, Node>;
 
 export interface WordData {
   width: number;
@@ -12,13 +14,15 @@ export interface WordData {
 /** GARUDA as flat shapes standing behind the car, one mesh a letter. */
 export class Word {
   readonly object = new THREE.Group();
-  readonly color = uniform(new THREE.Color("#f26a12")) as Node;
-  private letters: THREE.Mesh[] = [];
+  private lamp = uniform(0) as Node;
+  private power = uniform(0) as Node;
 
   constructor(data: WordData, width: number, tall: number) {
     const k = width / data.width;
     const m = new THREE.MeshBasicNodeMaterial();
-    (m as Node).colorNode = this.color;
+    // Lit like a wall: bright under the lamp, fading along it, never quite gone.
+    const far = positionWorld.x.sub(this.lamp.mul(1.35)).div(1.25);
+    (m as Node).colorNode = vec3(1, 0.94, 0.86).mul(far.mul(far).negate().exp().mul(1.05).add(0.085)).mul(this.power);
     const loader = new SVGLoader();
     for (const letter of data.letters) {
       const { paths } = loader.parse(`<svg xmlns="http://www.w3.org/2000/svg"><path d="${letter.d}"/></svg>`);
@@ -27,15 +31,12 @@ export class Word {
       mesh.scale.set(k, k * tall, 1);
       mesh.position.x = (letter.x - data.width / 2) * k;
       this.object.add(mesh);
-      this.letters.push(mesh);
     }
   }
 
-  /** 0 below the floor, 1 standing, each letter a moment after the last. */
-  rise(amount: number, height: number): void {
-    this.letters.forEach((m, i) => {
-      const t = THREE.MathUtils.clamp(amount * 1.6 - i * 0.12, 0, 1);
-      m.position.y = -height * (1 - t) ** 4;
-    });
+  /** Where the lamp hangs, and how bright it burns. */
+  light(x: number, power: number): void {
+    this.lamp.value = x;
+    this.power.value = power;
   }
 }

@@ -36,8 +36,8 @@ let pageTop = 0;
 let pageEnd = 0;
 
 // ---- the camera path: one smooth curve through every pose, which never overshoots a hold ----
-const CHANNELS = 10;
-const toRow = (p: Pose): number[] => [...p.p, ...p.t, p.fov, p.shift, p.studio, p.lamp];
+const CHANNELS = 12;
+const toRow = (p: Pose): number[] => [...p.p, ...p.t, p.fov, p.shift, p.studio, p.lamp, p.near, p.blur];
 let held = { ...START };
 const rows = KEYS.map((k) => toRow((held = { ...held, ...k.pose })));
 let at: number[] = [];
@@ -80,7 +80,7 @@ function poseAt(y: number): Pose {
     const t3 = t2 * t;
     return (2 * t3 - 3 * t2 + 1) * a + (t3 - 2 * t2 + t) * h * slopes[i][c] + (3 * t2 - 2 * t3) * rows[i + 1][c] + (t3 - t2) * h * slopes[i + 1][c];
   });
-  return { p: [v[0], v[1], v[2]], t: [v[3], v[4], v[5]], fov: v[6], shift: v[7], studio: v[8], lamp: v[9] };
+  return { p: [v[0], v[1], v[2]], t: [v[3], v[4], v[5]], fov: v[6], shift: v[7], studio: v[8], lamp: v[9], near: v[10], blur: v[11] };
 }
 
 const progress = (name: string, y: number) => {
@@ -118,13 +118,17 @@ function shotAt(y: number, race: Race, live: number | null): Shot & { clock: num
   const last = y > pageTop;
   return {
     pose: poseAt(y),
-    window: h < 0.62 ? 1 : 0,
-    flood: 0,
+    lampX: 0,
+    lampY: 0,
+    power: 1,
+    alone: a > 0 && !last ? 0 : last ? 0.25 : 1 - 0.55 * soft(ramp(h, 0.5, 1)),
+    scan: a > 0 && a < 0.2 ? -0.2 + 1.4 * ramp(a, 0.07, 0.19) : -1,
     word: 1 - soft(ramp(h, 0.42, 0.78)),
-    apart: soft(ramp(a, 0.05, 0.27)) * (1 - soft(ramp(a, 0.86, 0.99))),
+    apart: soft(ramp(a, 0.17, 0.33)) * (1 - soft(ramp(a, 0.86, 0.99))),
     laid: soft(ramp(a, 0.42, 0.64)) * (1 - soft(ramp(a, 0.84, 0.95))),
     air: last ? 0 : Math.max(ramp(w, 0.08, 0.22) * (1 - ramp(l, 0.0, 0.1)), ramp(l, 0.86, 1)),
-    wing: last ? 0 : ramp(g, 0.06, 0.5),
+    wing: last ? 0 : ramp(g, 0.06, 0.46),
+    beat: last ? 0 : Math.sin(Math.PI * soft(ramp(g, 0.47, 0.66))) * 0.85,
     touch: w > 0.1 && l < 0.05 ? 1 : 0,
     track: ramp(l, 0.0, 0.1) * (1 - ramp(l, 0.86, 0.97)),
     distance: lerpAt(clock, race.t, race.x) * 10,
@@ -189,7 +193,6 @@ async function start(): Promise<void> {
     open();
     return;
   }
-  film.window.wander = !calm;
   run(film, race);
   await new Promise((r) => setTimeout(r, 250));
   open();
@@ -217,9 +220,9 @@ function flat(): void {
 function run(film: Film, race: Race): void {
   const type = rises(calm);
   let started = false;
-  const intro = { flood: calm ? 2 : 1 };
+  const intro = { power: calm || new URLSearchParams(location.search).has("lit") ? 1 : 0 };
   addEventListener("film-ready", () => {
-    gsap.to(intro, { flood: 2, duration: 1.7, delay: 0.3, ease: "power3.inOut" });
+    gsap.to(intro, { power: 1, duration: 2.6, delay: 0.25, ease: "power2.inOut" });
     setTimeout(() => (started = true), calm ? 0 : 1100);
   });
   let before: ReturnType<typeof shotAt> | null = null;
@@ -248,6 +251,13 @@ function run(film: Film, race: Race): void {
       const k = Math.floor(s.laid * 8);
       if (k !== Math.floor(b.laid * 8)) sound.play(k % 2 ? "set0" : "latch1", 0.4, 0.9 + (k % 4) * 0.08, ((k * 3) % 5) / 2.5 - 1);
     }
+    // Every lamp over the track (one every 13 units, GAP in film/lights.ts) is heard, and the finish is heard as silence.
+    if (s.track > 0.3 && Math.floor(s.distance / 13 + 0.5) !== Math.floor(b.distance / 13 + 0.5)) sound.lamp(s.speed);
+    if (s.clock >= race.time_s && b.clock < race.time_s) {
+      sound.play("hit", 0.9, 0.7);
+      sound.hush();
+    }
+    if (s.beat > 0.5 && b.beat <= 0.5) sound.play("pass", 0.5, 0.55, 0, 1);
     if (s.clock > 0 && b.clock === 0) {
       sound.play("burst", 1.4);
       sound.play("hit", 0.9);
@@ -256,15 +266,21 @@ function run(film: Film, race: Race): void {
     void y;
   };
   const lenis = calm ? null : new Lenis({ lerp: 0.1, anchors: true });
-  let mouseX = 0.5, mouseY = 0.5, leanX = 0, leanY = 0;
+  let mouseX = 0.5, mouseY = 0.5, leanX = 0, leanY = 0, lampX = -0.75, lampY = 0, touched = -1e9;
   const point = (e: PointerEvent) => {
     mouseX = e.clientX / innerWidth;
     mouseY = e.clientY / innerHeight;
+    touched = performance.now();
     film.aim(mouseX, mouseY);
   };
   addEventListener("pointermove", point, { passive: true });
   addEventListener("pointerdown", point, { passive: true });
-  addEventListener("touchmove", (e) => film.aim(e.touches[0].clientX / innerWidth, e.touches[0].clientY / innerHeight), { passive: true });
+  addEventListener("touchmove", (e) => {
+    mouseX = e.touches[0].clientX / innerWidth;
+    mouseY = e.touches[0].clientY / innerHeight;
+    touched = performance.now();
+    film.aim(mouseX, mouseY);
+  }, { passive: true });
 
   let live: number | null = null; // seconds into a run at true speed
   let wait = 0;
@@ -323,7 +339,7 @@ function run(film: Film, race: Race): void {
     return e;
   });
   let last = performance.now();
-  let slow = 0, quick = 0, behind = "", head = "";
+  let slow = 0, quick = 0, behind = "";
   // For checks: ?at=apart:.2 opens the film at one place.
   const jump = new URLSearchParams(location.search).get("at")?.split(":");
   if (jump) requestAnimationFrame(() => {
@@ -357,9 +373,16 @@ function run(film: Film, race: Race): void {
       if (live > race.time_s + 1.4 || progress("run", y) > 0.84 || progress("run", y) < 0.1) live = null;
     }
     const shot = shotAt(y, race, live === null ? null : Math.min(live, race.time_s));
-    if (intro.flood < 2 && y < innerHeight) (shot.flood = intro.flood), (shot.window = 0);
-    const over = document.elementsFromPoint(innerWidth / 2, 46).some((e) => e.matches(".page, .page *")) ? "#0d0d0d" : "var(--fg)";
-    if (over !== head) document.documentElement.style.setProperty("--head", (head = over));
+    if (y < innerHeight * 2) shot.power = intro.power;
+    // The visitor holds the lamp. Left alone, it makes a slow pass over the car by itself.
+    const alone = now - touched > 2600;
+    const wantX = calm ? -0.35 : alone ? Math.sin(now * 0.00042 - 0.9) * 0.95 : (mouseX - 0.5) * 2.2;
+    const wantY = calm || alone ? 0 : (0.5 - mouseY) * 1.4;
+    lampX += (wantX - lampX) * (1 - Math.exp(-dt * (alone ? 1.4 : 5)));
+    lampY += (wantY - lampY) * (1 - Math.exp(-dt * 4));
+    const held = 1 - ramp(progress("hero", y), 0.6, 1.1);
+    shot.lampX = lampX * held;
+    shot.lampY = lampY * held;
     if (covered) {
       if (sound.on) for (const l of ["pulse", "air", "roll"] as const) sound.layer(l, 0);
       return;

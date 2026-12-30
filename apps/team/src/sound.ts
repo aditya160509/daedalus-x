@@ -84,6 +84,37 @@ export class Sound {
     v.cut.frequency.setTargetAtTime(bright, t, 0.1);
   }
 
+  /** A lamp goes over: a breath of filtered air, from one side to the other. Quicker and brighter with speed. */
+  lamp(speed: number): void {
+    const c = this.ctx;
+    if (!c || !this.on || c.currentTime - (this.last.get("lamp") ?? -9) < 0.06) return;
+    this.last.set("lamp", c.currentTime);
+    const long = 0.34 - 0.2 * speed;
+    const buffer = c.createBuffer(1, Math.ceil(c.sampleRate * long), c.sampleRate);
+    const d = buffer.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.sin((Math.PI * i) / d.length) ** 2;
+    const t = c.currentTime;
+    const band = new BiquadFilterNode(c, { type: "bandpass", frequency: 500 + 900 * speed, Q: 1.1 });
+    band.frequency.exponentialRampToValueAtTime(260 + 300 * speed, t + long);
+    const pan = new StereoPannerNode(c, { pan: -0.6 });
+    pan.pan.linearRampToValueAtTime(0.7, t + long);
+    const gain = new GainNode(c, { gain: 0.5 + 0.5 * speed });
+    const source = new AudioBufferSourceNode(c, { buffer });
+    source.connect(band).connect(pan).connect(gain).connect(this.dry);
+    gain.connect(this.wet);
+    source.start();
+  }
+
+  /** The finish: everything stops, and the room comes back slowly. */
+  hush(): void {
+    const c = this.ctx;
+    if (!c || !this.on) return;
+    const g = this.dry.gain;
+    g.cancelScheduledValues(c.currentTime);
+    g.setTargetAtTime(0, c.currentTime + 0.03, 0.02);
+    g.setTargetAtTime(1, c.currentTime + 1.1, 0.7);
+  }
+
   /** Plays a sound once. `pan` runs from -1 to 1; `gap` stops the same sound from stuttering. */
   play(name: Once, level = 1, rate = 1, pan = 0, gap = 0.05): void {
     const c = this.ctx;

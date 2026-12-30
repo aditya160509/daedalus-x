@@ -3,7 +3,7 @@ import * as TSL from "three/tsl";
 import { MIDDLE } from "./car";
 import type { Node } from "./looks";
 
-const { abs, attribute, float, floor, fract, max, mix, mod, positionLocal, positionWorld, smoothstep, step, uniform, uv, vec3 } =
+const { abs, float, floor, fract, max, mix, mod, mx_noise_float, positionWorld, smoothstep, step, uniform, uv, vec3 } =
   TSL as Record<string, Node>;
 
 /** Twenty metres, at the car's scale: ten units to the metre. */
@@ -15,20 +15,26 @@ export class Track {
   readonly travelled = uniform(0) as Node;
   readonly speed = uniform(0) as Node;
   readonly show = uniform(0) as Node;
+  /** How far the world moves while the shutter is open, in stage units. */
+  readonly blur = uniform(0) as Node;
   private gate: THREE.Mesh;
 
-  constructor(streaks: number) {
-    const lane = new THREE.Mesh(new THREE.PlaneGeometry(90, 2.6), new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false }));
+  constructor() {
+    const lane = new THREE.Mesh(new THREE.PlaneGeometry(90, 14), new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false }));
     const n: Node = lane.material;
     const x = positionWorld.x.sub(this.travelled);
     const z = positionWorld.z;
     const edge = smoothstep(0.026, 0.02, abs(abs(z).sub(1.12)));
-    // One mark for every metre, melting into a line as the speed rises.
+    // One mark for every metre, drawn out by the shutter; the same paint over a longer way is fainter.
     const near = abs(fract(x.div(10)).sub(0.5)).mul(10);
-    const thin = float(1).sub(smoothstep(0.03, 0.4, this.speed)).mul(0.03);
-    const mark = smoothstep(thin.add(0.004), thin.sub(0.004), near).mul(step(abs(z), 1.12));
-    n.colorNode = vec3(1);
-    n.opacityNode = max(edge, mark).mul(0.85).mul(this.show).mul(smoothstep(40, 12, abs(positionWorld.x)));
+    const half = this.blur.mul(0.5).add(0.03);
+    const mark = smoothstep(half.add(0.01), half.sub(0.01).mul(0.6), near).mul(step(abs(z), 1.12)).mul(float(0.06).div(half.mul(2)).pow(1.25));
+    // The floor itself: worn paint and dust, drawn into long threads by the shutter.
+    const long = this.blur.mul(1.6).add(0.5);
+    const wear = (at: number, wide: number): Node => mx_noise_float(vec3(x.div(long.mul(at)), z.mul(wide), at)).mul(0.5).add(0.5);
+    const dust = smoothstep(0.56, 0.86, wear(1, 21).mul(0.6).add(wear(2.3, 47).mul(0.4))).mul(0.05).mul(smoothstep(3, 1.2, abs(z)));
+    n.colorNode = vec3(1.5, 1.42, 1.3);
+    n.opacityNode = max(edge.mul(0.85), mark, dust).mul(this.show).mul(smoothstep(26, 5, abs(positionWorld.x)));
     lane.rotation.x = -Math.PI / 2;
     lane.position.y = 0.0008;
     lane.renderOrder = 1;
@@ -41,32 +47,11 @@ export class Track {
     this.gate.rotation.x = -Math.PI / 2;
     this.gate.position.y = 0.0009;
     this.gate.renderOrder = 2;
-    this.object.add(lane, this.gate, this.streaks(streaks));
+    this.object.add(lane, this.gate);
   }
 
-  private streaks(count: number): THREE.InstancedMesh {
-    const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false });
-    const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), m, count);
-    const from = new Float32Array(count * 4);
-    for (let i = 0; i < count; i++) {
-      const u = (k: number) => {
-        const s = Math.sin(i * 45.164 + k * 94.673) * 43758.5453;
-        return s - Math.floor(s);
-      };
-      from.set([u(2) * 40, 0.04 + 0.5 * u(3), -(1.35 + 1.5 * u(4)), 0.5 + 0.9 * u(5)], i * 4);
-      mesh.setMatrixAt(i, new THREE.Matrix4());
-    }
-    mesh.geometry.setAttribute("origin", new THREE.InstancedBufferAttribute(from, 4));
-    const a: Node = attribute("origin", "vec4");
-    const x = mod(a.x.add(this.travelled.mul(a.w.mul(0.35).add(0.75))), 40).sub(24);
-    (m as Node).positionNode = positionLocal.mul(vec3(this.speed.mul(a.w).mul(3.4).add(0.02), 0.0045, 0.0045)).add(vec3(x, a.y, a.z));
-    (m as Node).colorNode = mix(vec3(0.9, 0.52, 0.16), vec3(1, 0.86, 0.6), fract(a.w.mul(7)));
-    (m as Node).opacityNode = this.speed.mul(0.9).mul(smoothstep(float(20), 12, abs(x.add(2))));
-    mesh.frustumCulled = false;
-    return mesh;
-  }
-
-  set(distance: number, speed: number, show: number): void {
+  set(distance: number, speed: number, show: number, blur: number): void {
+    this.blur.value = blur;
     this.object.visible = show > 0.001;
     this.travelled.value = distance;
     this.speed.value = speed;

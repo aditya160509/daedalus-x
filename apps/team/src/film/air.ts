@@ -5,10 +5,10 @@ import type { Node } from "./looks";
 
 const {
   abs, attribute, cameraProjectionMatrix, cross, float, Fn, fract, length, max, mix, modelViewMatrix, normalize, sin,
-  smoothstep, uniform, varyingProperty, vec3, vec4,
+  smoothstep, step, uniform, varyingProperty, vec3, vec4,
 } = TSL as Record<string, Node>;
 
-const POINTS = 56;
+const POINTS = 64;
 
 /** The feathers of the team's crest, right half: root to tip, with the thickness in the middle (crest units). */
 const FEATHERS: { line: [number, number][]; thick: number; share: number }[] = [
@@ -31,6 +31,8 @@ export class Air {
   readonly clock = uniform(0) as Node;
   /** 0 is air, 1 is wings. */
   readonly wing = uniform(0) as Node;
+  /** One beat: 0 is at rest, 1 is all the way down. */
+  readonly beat = uniform(0) as Node;
   /** 1 on the black floor, 0 on white. */
   readonly dark = uniform(1) as Node;
   /** A hand in the wind: where it is and how strongly it is felt. */
@@ -38,15 +40,17 @@ export class Air {
   /** Size of one screen pixel at distance 1, so a line never gets too thin to draw. */
   readonly pixel = uniform(0.001) as Node;
 
-  constructor(file: ArrayBuffer) {
+  /** The lines are in random order, so a weak device takes only the first `most`. */
+  constructor(file: ArrayBuffer, most: number) {
     const raw = new Int16Array(file);
-    const lines = raw.length / (POINTS * 4);
+    const lines = Math.min(most, raw.length / (POINTS * 4));
     const n = lines * POINTS * 2;
     const position = new Float32Array(n * 3);
     const tangent = new Float32Array(n * 3);
     const info = new Float32Array(n * 4); // side, time from the start, speed, offset
     const goal = new Float32Array(n * 4); // place in the wing, and when this line sets off
     const lay = new Float32Array(n * 3);
+    const vane = new Float32Array(n * 2); // place on the feather: across, along
     const index: number[] = [];
     const at = (l: number, i: number, c: number) => raw[(l * POINTS + Math.min(POINTS - 1, Math.max(0, i))) * 4 + c] / 4096;
 
@@ -84,6 +88,7 @@ export class Air {
           info.set([side * 2 - 1, clock, at(l, i, 3), offset], k * 4);
           goal.set([0.28 + s.feather * 0.03, p.y + 0.5, p.z * s.side, 0.06 * s.feather + 0.14 * (1 - u) + 0.05 * offset], k * 4);
           lay.set([0, d3.y, d3.z * s.side], k * 3);
+          vane.set([s.off, u], k * 2);
         }
         if (i < POINTS - 1) {
           const k = (l * POINTS + i) * 2;
@@ -96,6 +101,7 @@ export class Air {
     g.setAttribute("tangent3", new THREE.BufferAttribute(tangent, 3));
     g.setAttribute("info", new THREE.BufferAttribute(info, 4));
     g.setAttribute("goal", new THREE.BufferAttribute(goal, 4));
+    g.setAttribute("vane", new THREE.BufferAttribute(vane, 2));
     g.setAttribute("lay", new THREE.BufferAttribute(lay, 3));
     g.setIndex(index);
     const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide });
@@ -112,12 +118,18 @@ export class Air {
       const push = smoothstep(0.42, 0, near).mul(0.2);
       air.addAssign(normalize(vec3(0, away.y, away.z).add(0.0001)).mul(push));
       // On the way they arc up and back, like something taking off.
-      const place = mix(air, end.xyz, t).add(vec3(0.5, 0.32, 0).mul(sin(t.mul(Math.PI)))).toVar();
+      // One beat turns each wing about its shoulder, the tips a moment after the rest.
+      const side = TSL.sign(end.z) as Node;
+      const arm = abs(end.z).sub(0.17);
+      const angle = this.beat.mul(arm.mul(0.42).add(0.55)).negate();
+      const rise = end.y.sub(0.42);
+      const wing = vec3(end.x, arm.mul(sin(angle)).add(rise.mul(TSL.cos(angle) as Node)).add(0.42), arm.mul(TSL.cos(angle) as Node).sub(rise.mul(sin(angle))).add(0.17).mul(side));
+      const place = mix(air, wing, t).add(vec3(0.5, 0.32, 0).mul(sin(t.mul(Math.PI)))).toVar();
       const view: Node = modelViewMatrix.mul(vec4(place, 1)).toVar();
       const way = mix(normalize(attribute("tangent3", "vec3") as Node), attribute("lay", "vec3") as Node, t);
       const along = modelViewMatrix.mul(vec4(way, 0)).xyz;
       const across = normalize(cross(along, view.xyz));
-      const true_ = mix(float(0.003), float(0.0058), t);
+      const true_ = mix(float(0.0022), float(0.0036), t);
       const wide = max(true_, view.z.negate().mul(this.pixel).mul(1.05));
       thin.assign(true_.div(wide));
       view.xyz.addAssign(across.mul(data.x).mul(wide));
@@ -127,12 +139,18 @@ export class Air {
     const head = smoothstep(0.35, 1, pulse);
     const fast = smoothstep(1.0, 1.1, data.z);
     // Light on black: pale gold air, bright where it is fastest. Ink on white.
-    const lit = mix(vec3(0.66, 0.5, 0.3), vec3(1, 0.66, 0.24), fast);
+    const lit = mix(vec3(0.72, 0.62, 0.5), vec3(1.7, 1.02, 0.36), fast);
     const ink = mix(vec3(0.004), vec3(0.62, 0.33, 0.06), fast);
-    const feather = mix(vec3(0.72, 0.42, 0.13), vec3(1, 0.82, 0.48), smoothstep(0.55, 1, fract(data.y.mul(0.3).sub(this.clock.mul(0.5)).add(data.w.mul(0.2)))));
+    // Feathers of polished metal: each is a shallow gutter, so a lamp draws one bright line along it.
+    const v: Node = attribute("vane", "vec2");
+    const line = sin(v.y.mul(2.6).add(this.clock.mul(0.9)).add(end.y.mul(1.6))).mul(0.55).sub(0.1);
+    const shine = v.x.sub(line).div(0.3);
+    const hot = shine.mul(shine).negate().exp();
+    const rim = smoothstep(0.82, 1, abs(v.x));
+    const feather = mix(vec3(0.3, 0.135, 0.028), vec3(2.5, 1.62, 0.78), hot).mul(rim.mul(-0.75).add(1)).mul(v.y.mul(0.5).add(0.6));
     node.colorNode = mix(mix(ink, lit, this.dark), feather, t);
     const ends = smoothstep(0, 0.12, data.y).mul(smoothstep(5.2, 4, data.y));
-    const strength = mix(head.mul(0.5).add(0.16), head.mul(0.45).add(0.55), fast).mul(ends);
+    const strength = mix(head.pow(2.5).mul(0.2).add(0.012), head.pow(2).mul(0.5).add(0.05), fast).mul(ends).mul(mix(float(2.6), float(1), step(0.25, fract(data.w.mul(7.3)))));
     node.opacityNode = smoothstep(1, 0.2, abs(data.x)).mul(mix(strength, float(0.95), t)).mul(thin).mul(this.show);
     m.toneMapped = false;
     this.object = new THREE.Mesh(g, m);

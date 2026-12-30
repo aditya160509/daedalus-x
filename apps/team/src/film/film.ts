@@ -1,16 +1,18 @@
 import * as THREE from "three/webgpu";
 import * as TSL from "three/tsl";
+import { bloom } from "three/addons/tsl/display/BloomNode.js";
+import { dof } from "three/addons/tsl/display/DepthOfFieldNode.js";
 import { DecalGeometry } from "three/addons/geometries/DecalGeometry.js";
 import { Air } from "./air";
 import { Car } from "./car";
 import { Burst } from "./burst";
 import type { Pose } from "./keys";
+import { Lights } from "./lights";
 import { COLOR, spin, whole, type Node } from "./looks";
 import { Track } from "./track";
 import { Word, type WordData } from "./word";
-import { Window } from "./xray";
 
-const { float, Fn, mix, pass, renderOutput, screenUV, sin, smoothstep, texture, time, uniform, uv, vec2, vec3, vec4 } =
+const { abs, float, Fn, luminance, max, mix, mx_noise_float, normalize, normalWorld, pass, positionWorld, positionViewDirection, reflector, renderOutput, screenUV, smoothstep, step, texture, uniform, uv, vec2, vec3, vec4 } =
   TSL as Record<string, Node>;
 
 export interface Race {
@@ -26,10 +28,14 @@ export interface Race {
 /** Everything the page can ask of the picture. */
 export interface Shot {
   pose: Pose;
-  /** 1 while the X-ray window follows the pointer. */
-  window: number;
-  /** The inside view over the whole screen: 1 covers it, 2 has drained away. */
-  flood: number;
+  /** The first lamp: where it hangs along the car and how high, -1 to 1, and how bright it burns. */
+  lampX: number;
+  lampY: number;
+  power: number;
+  /** 1 while that lamp is the only light. */
+  alone: number;
+  /** The sheet of light that shows the inside: where it is on the screen, 0 to 1, or outside of that. */
+  scan: number;
   word: number;
   apart: number;
   laid: number;
@@ -42,6 +48,8 @@ export interface Shot {
   burst: number;
   /** 0 is air, 1 is the crest's wings. */
   wing: number;
+  /** One beat of the wings: 0 is at rest, 1 is all the way down. */
+  beat: number;
   /** How much the hand in the wind is felt. */
   touch: number;
   lift: number;
@@ -60,7 +68,6 @@ type Rgb = [number, number, number];
 export class Film {
   readonly renderer: THREE.WebGPURenderer;
   readonly backend: string;
-  readonly window = new Window();
   car!: Car;
   readonly camera = new THREE.PerspectiveCamera(20, 1, 0.05, 160);
   private scene = new THREE.Scene();
@@ -73,15 +80,21 @@ export class Film {
   private plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), -0.12);
   private point = new THREE.Vector2();
   private word!: Word;
-  private ghost!: Word;
+  private lights!: Lights;
+  private isDark!: Node;
+  private scan = uniform(-1) as Node;
+  private focus = uniform(6) as Node;
+  private range = uniform(1.6) as Node;
+  private bokeh = uniform(0) as Node;
+  private gloss = uniform(1) as Node;
+  private rush = uniform(0) as Node;
+  private went = 0;
   private decal: THREE.Mesh | null = null;
   private plain!: THREE.RenderPipeline;
   private split!: THREE.RenderPipeline;
   private floor = uniform(1) as Node;
   private next = uniform(1) as Node;
   private wipe = uniform(0) as Node;
-  private flood = uniform(0) as Node;
-  private hole = uniform(1) as Node;
   private under = uniform(1) as Node;
   private lamp = new THREE.SpotLight("#ffffff", 60, 0, 0.34, 1, 1.6);
   private rooms: THREE.Texture[] = [];
@@ -100,7 +113,7 @@ export class Film {
     const force = !new URLSearchParams(location.search).has("webgpu");
     const renderer = new THREE.WebGPURenderer({ canvas, alpha: true, antialias: true, powerPreference: "high-performance", forceWebGL: force });
     await renderer.init();
-    // No film curve: the two floor colours must reach the screen exactly as they are written.
+    // The film curve is in finish(): only the dark scenes have one, so that the white floor stays exactly white.
     renderer.toneMapping = THREE.NoToneMapping;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -130,9 +143,10 @@ export class Film {
     // Which floor is under this point of the screen: 1 black, 0 white. The wipe is one straight, slanted cut.
     const cut = screenUV.x.add(screenUV.y.sub(0.5).mul(0.16));
     const isDark = mix(this.floor, this.next, smoothstep(0, 0.0012, this.wipe.mul(1.2).sub(0.1).sub(cut)));
+    this.isDark = isDark;
     // One lamp over a black floor: the light dies towards the edges. White stays white.
     const away = screenUV.sub(vec2(0.5, 0.62)).mul(vec2(0.8, 1.25)).length();
-    const black = mix(vec3(0.0125, 0.0108, 0.0088), vec3(0.0022, 0.0019, 0.0016), smoothstep(0.05, 0.85, away));
+    const black = mix(vec3(0.0052, 0.0046, 0.0039), vec3(0.0016, 0.0014, 0.0012), smoothstep(0.05, 0.85, away));
     (scene as Node).backgroundNode = mix(vec3(1), black, isDark);
     const shadow = mix(vec3(0.02), vec3(0), isDark);
 
@@ -168,45 +182,92 @@ export class Film {
     cast.renderOrder = 2;
     scene.add(cast);
 
-    this.word = new Word(word, 4.05, 1.62);
-    this.word.color.value.set(COLOR.white);
-    this.ghost = new Word(word, 4.05, 1.62);
-    this.ghost.color.value.set(COLOR.ink);
-    for (const w of [this.word, this.ghost]) {
-      w.object.position.set(0.47, 0.003, -1.45);
-      w.object.rotation.y = THREE.MathUtils.degToRad(-20);
-    }
+    // The letters stand behind the car, clear of it, and are lit by the same lamp.
+    this.word = new Word(word, 4.05, 1.42);
+    this.word.object.position.set(0.5, 0.62, -1.7);
+    this.word.object.rotation.y = THREE.MathUtils.degToRad(-20);
     scene.add(this.word.object);
-    inside.add(this.ghost.object);
     (inside as Node).backgroundNode = vec3(1);
 
-    this.air = new Air(air);
-    this.track = new Track(this.tier === "high" ? 200 : 90);
-    this.burst = new Burst(this.tier === "high" ? 260 : 120);
+    this.lights = new Lights();
+    scene.add(this.lights.object);
+    this.mirror();
+
+    this.air = new Air(air, this.tier === "high" ? 1200 : 360);
+    this.track = new Track();
+    this.burst = new Burst(...((this.tier === "high" ? [44, 3] : [20, 1]) as [number, number]));
     this.model.add(this.air.object);
     scene.add(this.track.object, this.burst.object);
 
     const options = { samples: 4 };
-    const color = pass(scene, this.camera, options).getTextureNode("output");
+    const taken = pass(scene, this.camera, options);
+    const color = taken.getTextureNode("output");
+    // A real lens on strong devices: what is not in focus melts, and very bright light bleeds a little.
+    const seen: Node = this.tier === "high" ? dof(color, taken.getViewZNode(), this.focus, this.range, this.bokeh) : color;
+    const light: Node = this.tier === "high" ? seen.rgb.add(bloom(seen, 0.06, 0.25, 1.4).rgb.mul(isDark)) : seen.rgb;
     const inner = pass(inside, this.camera, options).getTextureNode("output");
     this.plain = new THREE.RenderPipeline(this.renderer);
-    this.plain.outputNode = this.finish(color);
+    this.plain.outputNode = this.finish(light);
+    // The sheet of light: inside it you see through the car. Its two edges are thin and gold.
+    const side = abs(screenUV.x.add(screenUV.y.sub(0.5).mul(0.16)).sub(this.scan));
+    const within = step(side, 0.07);
+    const edge = smoothstep(0.0016, 0.0008, abs(side.sub(0.07)));
     this.split = new THREE.RenderPipeline(this.renderer);
-    const wave = sin(screenUV.x.mul(7).add(time.mul(1.4))).mul(0.022).add(sin(screenUV.x.mul(17).sub(time)).mul(0.008));
-    const up = screenUV.y.oneMinus().add(wave);
-    const line = (f: Node): Node => f.mul(1.12).sub(0.06);
-    const full = smoothstep(0, 0.004, line(this.flood.min(1)).sub(up)).mul(smoothstep(0, 0.004, up.sub(line(this.flood.sub(1).max(0)))));
-    this.split.outputNode = this.finish(mix(color, inner, this.window.mask.mul(this.hole).max(full)));
+    this.split.outputNode = this.finish(mix(mix(light, inner.rgb, within), vec3(0.86, 0.55, 0.16), edge));
     for (const p of [this.plain, this.split]) p.outputColorTransform = false;
   }
 
-  /** One level of noise, only so that the painted floor shows no steps. */
+  /** The dark floor is polished: it holds a soft, dim picture of the car, stronger the flatter you look at it. */
+  private mirror(): void {
+    const high = this.tier === "high";
+    const mirror: Node = reflector({ resolutionScale: high ? 0.5 : 0.25, bounces: false });
+    mirror.target.rotation.x = -Math.PI / 2;
+    this.scene.add(mirror.target);
+    const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+    const n: Node = m;
+    n.colorNode = Fn(() => {
+      const uneven = mx_noise_float(positionWorld.xz.mul(vec2(2.2, 5))).mul(0.0022);
+      const grain = (TSL.hash as Node)(TSL.screenCoordinate.x.add(TSL.screenCoordinate.y.mul(1571))).mul(6.283);
+      const sum = vec3(0).toVar();
+      const taps = high ? 10 : 4;
+      const wide = this.rush.mul(0.018).add(0.0045);
+      for (let i = 0; i < taps; i++) {
+        const a = grain.add(i * 2.4);
+        const r = Math.sqrt((i + 0.5) / taps);
+        const at = vec2((TSL.cos as Node)(a).mul(0.6), (TSL.sin as Node)(a).mul(1.7)).mul(r).mul(wide).add(uneven);
+        sum.addAssign(mirror.sample(mirror.uvNode.add(at)).rgb.sub(0.004).clamp(0, 2.4));
+      }
+      const flat = float(1).sub(abs(normalize(normalWorld).dot(positionViewDirection.transformDirection(TSL.cameraWorldMatrix)))).clamp(0, 1);
+      return sum.div(taps).mul(flat.pow(3).mul(0.5).add(0.05)).mul(this.isDark).mul(this.gloss).mul(smoothstep(26, 7, positionWorld.xz.length()));
+    })();
+    void max;
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(120, 40), m);
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.y = 0.0003;
+    floor.renderOrder = 1;
+    this.scene.add(floor);
+  }
+
+  /**
+   * From light to picture. Dark scenes get a film curve: a little more contrast around middle grey,
+   * straight in the middle, and a soft shoulder so that hot gold turns pale instead of flat yellow.
+   * The white floor is a printed page and is left alone.
+   */
   private finish(color: Node): Node {
     return Fn(() => {
-      const shown = renderOutput(color.clamp(0, 1));
+      const x = color.max(0).toVar();
+      const y = x.div(0.18).pow(1.14).mul(0.18).toVar();
+      const from = 0.5;
+      const white = 9;
+      const t = y.sub(from).div(1 - from).max(0);
+      const film = mix(y, t.mul(t.div(white * white).add(1)).div(t.add(1)).min(1).mul(1 - from).add(from), step(from, y)).toVar();
+      // Shadows lean a breath towards cold, so that the gold is the only warm thing.
+      const l = luminance(film);
+      const graded = film.mul(mix(vec3(0.93, 0.98, 1.1), vec3(1), smoothstep(0, 0.12, l)));
+      const shown = renderOutput(vec4(mix(x.clamp(0, 1), graded.clamp(0, 1), this.isDark), 1));
       const at = TSL.screenCoordinate.xy.floor() as Node;
       const n = (TSL.hash as Node)(at.x.add(at.y.mul(1973))).sub(0.5);
-      return vec4(shown.rgb.add(n.div(255)), 1);
+      return vec4(shown.rgb.add(n.mul(mix(1, 1.8, this.isDark)).div(255)), 1);
     })();
   }
 
@@ -262,7 +323,6 @@ export class Film {
     await this.renderer.compileAsync(this.scene, this.camera);
     await this.renderer.compileAsync(this.inside, this.camera);
     this.plain.render();
-    this.window.step(this.renderer, 0.016, 0, 1.7, false);
     this.split.render();
   }
 
@@ -312,7 +372,19 @@ export class Film {
     this.scene.environment = this.rooms[(s.wipe > 0.5 ? s.next : s.floor) > 0.5 ? 1 : 0];
     this.scene.environmentIntensity = pose.studio;
     this.scene.environmentRotation.y = s.leanX * 0.1;
-    this.lamp.intensity = 30 * pose.lamp;
+    this.lamp.intensity = 30 * pose.lamp * s.power;
+    this.scene.environmentIntensity *= 0.25 + 0.75 * s.power;
+    this.focus.value = this.camera.position.distanceTo(this.look) + pose.near;
+    this.bokeh.value = pose.blur;
+
+    // How far the world moves while the shutter is open: from the real movement, and never less than the run's own speed.
+    const step = Math.abs(s.distance - this.went) / Math.max(dt, 1e-3);
+    this.went = s.distance;
+    const blur = Math.min(12, Math.max(step * 0.02, s.speed * 1.5)) * Math.min(1, s.track);
+    this.rush.value = Math.min(1, blur / 4) * s.track;
+    if (s.track > 0.01) this.lights.passing(s.distance, blur, s.track);
+    else this.lights.single(s.lampX, s.lampY, s.alone * s.power);
+    const lit = this.lights.lamps[0].position;
 
     whole.value = 1 - s.apart;
     spin.value = THREE.MathUtils.smoothstep(s.speed, 0.12, 0.5);
@@ -327,6 +399,8 @@ export class Film {
     this.air.object.visible = s.air > 0.002;
     this.air.show.value = s.air;
     this.air.wing.value = s.wing;
+    this.air.beat.value = s.beat;
+    this.gloss.value = 1 - 0.7 * s.air * (1 - s.wing); // hundreds of thin lines would only make a noisy mirror
     this.air.dark.value = (s.wipe > 0.5 ? s.next : s.floor) > 0.5 ? 1 : 0;
     if (s.touch > 0) {
       this.ray.setFromCamera(this.point, this.camera);
@@ -334,29 +408,21 @@ export class Film {
     } else this.air.hand.value.set(0, -9, 0);
     this.air.clock.value = now * 0.5;
     this.air.pixel.value = (2 * Math.tan((pose.fov * Math.PI) / 360)) / (h * this.renderer.getPixelRatio());
-    this.track.set(s.distance, s.speed, s.track);
+    this.track.set(s.distance, s.speed, s.track, blur);
     this.burst.set(s.burst);
 
-    const words = s.word > 0.002;
-    this.word.object.visible = this.ghost.object.visible = words;
-    if (words)
-      for (const word of [this.word, this.ghost]) {
-        word.object.scale.set(tall ? 0.66 : 1, tall ? 0.9 : 1, 1);
-        word.rise(s.word, 0.95);
-      }
+    this.word.object.visible = s.word > 0.002;
+    this.word.light(lit.x, s.word * s.power);
+    this.word.object.scale.set(tall ? 0.6 : 1, tall ? 0.8 : 1, 1);
+    this.word.object.position.set(tall ? 0.32 : 0.8, tall ? 0.95 : 0.68, -1.7);
     if (this.decal) this.decal.visible = s.decal > 0.01;
-    this.flood.value = s.flood;
-    this.hole.value = s.window;
-
-    const both = s.window > 0 || (s.flood > 0 && s.flood < 2);
-    if (both) this.window.step(this.renderer, dt, now, aspect, s.window > 0);
-    (both ? this.split : this.plain).render();
+    this.scan.value = s.scan;
+    (s.scan > -0.1 && s.scan < 1.1 ? this.split : this.plain).render();
   }
 
   /** The pointer, 0 to 1 from the top left. */
   aim(x: number, y: number): void {
     this.point.set(x * 2 - 1, 1 - y * 2);
-    this.window.move(x, y);
   }
 
   /** Puts a picture on the side of the real bodywork. */
