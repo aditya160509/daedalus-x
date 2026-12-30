@@ -1,6 +1,6 @@
 # Sound
 
-The music (`ember`, `chase`, `wings`, `pad`, `pulse`, `spark`, `hit`, `rise`, `pass`) is our own. `tools/score.py` writes it.
+The music (`ember`, `wings`, `pad`, `pulse`, `spark`, `hit`, `rise`, `pass`) is our own. `tools/score.py` writes it.
 
 The recordings are CC0 1.0, cut and levelled by Leon Lin for "This House Doesn't Exist"
 (https://github.com/Leonxlnx/this-house-doesnt-exist), whose CREDITS.md lists every source:
@@ -9,6 +9,9 @@ The recordings are CC0 1.0, cut and levelled by Leon Lin for "This House Doesn't
 - `air`: Freesound 50751 by RutgerMuller
 - `burst`: Freesound 370339 by devilqube
 - `latch0`, `latch1`, `close`, `set0`, `roll`, `tick`: door, car door, drawer and key recordings from the same list
+
+`run` is the team's own remix with its drums taken out. `tools/beat.py` replaces them with drums made
+from sine waves, noise and the CC0 recordings above. Nothing of the original drum recording is in it.
 
 # The hand
 
