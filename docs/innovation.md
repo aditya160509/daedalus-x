@@ -43,7 +43,7 @@ After each run it uses **expected improvement**, the same method used to tune re
 
 ### C. FORGE: the rulebook built into the CAD
 
-FORGE checks the **STEM Racing India NF 2025-26** regulations: 80 rule entries, each linked to its source page. When a design is saved, it checks the dimensions supported by the CAD and marks each rule **CAD pass / at risk / CAD fail / manual review**, with its margin and units. Rules without a supported measurement stay manual.
+FORGE checks the **STEM Racing India NF 2025-26** regulations (80 rule entries) and the **World Finals 2026** technical regulations (82 entries: 48 g minimum mass, 34 mm rear wheel gap, 3 mm safety zone, the new halo test and the optional pit stop), each linked to its source page. When a design is saved, it checks the dimensions supported by the CAD and marks each rule **CAD pass / at risk / CAD fail / manual review**, with its margin and units. Rules without a supported measurement stay manual.
 
 On the imported **`orbit_v2` CAD**, FORGE reports a **33.00 mm gap between the front wheels**, below the **38.00 mm minimum** in **T7.2.1, page 29**: a **−5.00 mm CAD margin**. The rule lists 2.5 points per mm per axle, so this flags **12.5 points of potential penalty**. It needs checking on the manufactured car; it is not an official penalty or a measured result.
 
@@ -68,16 +68,22 @@ Everything is in one app and linked:
 
 Every design, CFD run, file and prediction is stored with a **hash** and a timestamp in an evidence log, and press **E** in the app to see it. Any number in the report can be traced back to the exact file and run that produced it. The app can re-check every hash to prove nothing was edited.
 
-## 3. How this scores points (STEM Racing, Professional class)
+## 3. How this scores points (World Finals 2026 judging, 1000 points)
 
-| Judging area | Points | How Daedalus X helps |
+The World Finals 2026 judging guide has no separate "innovation award" points: innovation is scored as the **Innovation** row (0–20) inside the Verbal Presentation, and the rest of the value shows up in the Design & Engineering portfolio rows. The discretionary awards (Innovative Thinking, Research and Development) come on top. So every feature below must point at a row.
+
+| Judging row (max) | What judges want | How Daedalus X backs it |
 |---|---|---|
-| Design & Engineering | 180 | A real optimisation method (ORACLE), real CFD, rules checked automatically |
-| Racing | 250 | Lower drag from smarter testing, and a reaction-time trainer |
-| Scrutineering | 160 | FORGE flags CAD compliance risks before manufacture, including the India NF front-wheel gap |
-| Verbal presentation | 140 | A live sealed-prediction reveal and presenter mode |
-| Project management | 90 | An evidence trail and timeline of every decision |
-| Innovation award | — | Sealed prediction plus a closed design loop: we haven't seen another team do this |
+| D&E · Computer Aided Analysis (20) | Design improvements proven by analysis, not just pictures | Two changes proven end to end: CFD drag and race time before and after (see `docs/proven-changes/`); independent second turbulence model as a check |
+| D&E · Research & Development (20) | A clear method for choosing what to try next | ORACLE picks the next CFD run; benchmark against random testing; becomes real once it learns from accepted Garuda runs |
+| D&E · Testing (20) | Virtual **and** physical testing, compared | Sealed prediction against the real race time; Test Lab data used to calibrate the race model |
+| D&E · Design Process Evaluation (20) | Honest look back at what worked and why | Design change history with the evidence log; FORGE findings that changed the car (rear wheel gap) |
+| D&E · 3D Modelling (20) | Real CAD of the whole car | In-browser CAD linked to every later number by hash |
+| Scrutineering (160) | A legal car | FORGE checks the **World Finals 2026** technical regulations (82 rules with page numbers), not only the India NF set |
+| Verbal · Innovation (20) | Something new, explained clearly | Sealed SHA-256 prediction and reveal, done live; the connected CAD → rules → CFD → race loop |
+| Project Management (90) | Evidence of planning and decisions | Evidence log and timeline of every decision |
+| Racing (250) | A fast car | Lower drag found with fewer runs |
+| All categories | **AI Assistance and Verification Log** is mandatory where AI was used; without it the affected categories are capped at 80% | `docs/AI_ASSISTANCE_LOG.md` |
 
 ## 4. What to say to a judge (30 seconds)
 

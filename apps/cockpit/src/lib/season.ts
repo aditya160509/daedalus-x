@@ -5,6 +5,7 @@ import { createPersistedStore } from "./persistedStore";
 export const SEASONS = [
   { value: "india-nf-2025-26", label: "India 2025-26" },
   { value: "stem-racing-2026-27", label: "2026-27" },
+  { value: "world-finals-2026", label: "World Finals 2026" },
 ] as const;
 export type Season = (typeof SEASONS)[number]["value"];
 

@@ -18,6 +18,7 @@ RULEBOOK_DIR = REPO_ROOT / "rulebooks"
 RULEBOOKS = {
     "india-nf-2025-26": RULEBOOK_DIR / "stem-racing-india-nf-2025-26.yaml",
     "stem-racing-2026-27": RULEBOOK_DIR / "stem-racing-2026-27.yaml",
+    "world-finals-2026": RULEBOOK_DIR / "stem-racing-world-finals-2026.yaml",
 }
 DEFAULT_RULEBOOK = "india-nf-2025-26"
 RULEBOOK = RULEBOOKS[DEFAULT_RULEBOOK]
