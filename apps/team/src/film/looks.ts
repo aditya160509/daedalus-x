@@ -57,9 +57,9 @@ function make(look: Look): THREE.MeshPhysicalNodeMaterial {
       const leaf = mx_noise_float(positionLocal.mul(5)).mul(0.5).add(0.5);
       // Grain only as fine as the screen can show, or it would crawl.
       const flake = mx_noise_float(positionLocal.mul(95)).mul(smoothstep(0.02, 0.004, (TSL.fwidth as Node)(positionLocal.x).add((TSL.fwidth as Node)(positionLocal.y))));
-      n.colorNode = mix(vec3(0.95, 0.52, 0.16), vec3(1, 0.65, 0.26), leaf);
+      n.colorNode = mix(vec3(0.98, 0.58, 0.2), vec3(1, 0.64, 0.25), leaf);
       m.metalness = 1;
-      n.roughnessNode = mix(float(0.19), float(0.29), leaf).add(flake.mul(0.035));
+      n.roughnessNode = mix(float(0.18), float(0.215), leaf).add(flake.mul(0.035));
       m.clearcoat = 0.4;
       m.clearcoatRoughness = 0.06;
       if (pressure) {

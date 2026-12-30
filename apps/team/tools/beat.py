@@ -4,11 +4,13 @@
 
 The parts folder holds other.wav, bass.wav and vocals.wav, split from the remix with Demucs. Its
 drums.wav came from somebody else's record and is not used. The new drums are made here from sine
-waves, noise and the CC0 door and metal recordings the site already has. The pattern is ours too.
+waves, noise and the CC0 door and metal recordings the site already has. They follow the groove of
+the remix: when it hits and how hard, but nothing of how it was recorded.
 """
 
 import subprocess
 import sys
+from itertools import pairwise
 from pathlib import Path
 
 import numpy as np
@@ -103,30 +105,53 @@ def hat(open_: float) -> np.ndarray:
     return crush(x, 2, 8) * 0.85
 
 
-def place(track: np.ndarray, hit: np.ndarray, beat: float, level: float) -> None:
-    """Off-beats come late and nothing is quite on time: that is where the weight is."""
-    late = 0.021 if round(beat * 4) % 2 else 0.0
-    at = int((beat * BEAT + late + abs(rng.normal(0, 0.0035))) * RATE)
-    np.add.at(track, np.arange(at, at + len(hit)) % len(track), hit * level)
+def groove() -> dict[str, list[tuple[float, float]]]:
+    """When the team's remix hits, and how hard: only times and strengths, never its sound."""
+    x = load(PARTS / "drums.wav").mean(1)
+    hop = 128
+    frame = np.lib.stride_tricks.sliding_window_view(np.pad(x, 512), 1024)[::hop] * np.hanning(1024)
+    power = np.abs(np.fft.rfft(frame, axis=1))
+    pitch = np.fft.rfftfreq(1024, 1 / RATE)
+    bands = (("kick", 30, 120, 0.13), ("snare", 700, 3500, 0.2), ("hat", 6000, 14000, 0.09))
+    found = {}
+    for name, low, high, wait in bands:
+        e = np.log1p(power[:, (pitch >= low) & (pitch < high)].sum(1))
+        rise = np.maximum(0, e - np.roll(e, 4))
+        hits: list[tuple[float, float]] = []
+        for k in np.argsort(rise)[::-1]:
+            t = k * hop / RATE - START
+            strength = rise[k] / rise.max()
+            if strength < 0.3:
+                break
+            if 0 <= t < N / RATE - 0.05 and all(abs(t - u) > wait for u, _ in hits):
+                hits.append((t, float(strength)))
+        found[name] = sorted(hits)
+    return found
+
+
+def tone(ours: np.ndarray, theirs: np.ndarray) -> np.ndarray:
+    """Gives our drums the same balance of low and high, in broad strokes: a tone control."""
+    f = np.fft.rfftfreq(len(ours), 1 / RATE)
+    edges = np.geomspace(35, 15000, 15)
+    middle = np.sqrt(edges[1:] * edges[:-1])
+
+    def shape(x: np.ndarray) -> np.ndarray:
+        p = np.abs(np.fft.rfft(x.mean(1), len(ours))) ** 2
+        return np.array([p[(f >= a) & (f < b)].mean() for a, b in pairwise(edges)])
+
+    gain = np.sqrt(shape(theirs) / (shape(ours) + 1e-9))
+    gain = np.clip(gain / np.median(gain), 0.25, 4)
+    curve = np.interp(np.log(np.maximum(f, 1)), np.log(middle), gain)
+    return np.fft.irfft(np.fft.rfft(ours, axis=0) * curve[:, None], len(ours), axis=0)
 
 
 drums = np.zeros((N, 2))
-K, S = kick(), snare()
-for beat, level in (
-    (0, 1),
-    (0.75, 0.72),
-    (2.5, 0.95),
-    (3.25, 0.6),
-    (4, 1),
-    (5.75, 0.8),
-    (6.5, 0.95),
-    (7.5, 0.66),
-):
-    place(drums, K, beat, level)
-for beat, level in ((1, 1), (3, 1), (5, 1), (7, 1), (4.75, 0.2), (7.75, 0.34)):
-    place(drums, S, beat, level)
-for i in range(BARS * 8):
-    place(drums, hat(0.8 if i in (7, 15) else 0.0), i / 2, 0.75 if i % 2 == 0 else 0.5)
+hits = groove()
+for name, sound, loud in (("kick", kick(), 0.85), ("snare", snare(), 1.5), ("hat", hat(0.0), 0.6)):
+    print(name, [(round(t / BEAT, 2), round(v, 1)) for t, v in hits[name]])
+    for t, strength in hits[name]:
+        at = int(t * RATE)
+        np.add.at(drums, np.arange(at, at + len(sound)) % N, sound * loud * strength**0.8)
 
 parts = {n: load(PARTS / f"{n}.wav") for n in ("other", "bass", "vocals")}
 first, fade = int(START * RATE), int(0.02 * RATE)
@@ -147,9 +172,13 @@ push = band(push, None, 9)
 room = 1 - 0.55 * np.clip(push / push.max(), 0, 1)
 rms = lambda x: float(np.sqrt((x**2).mean()))  # noqa: E731
 print("music", rms(music), "drums before", rms(drums))
-drums *= rms(music) / rms(drums) * 0.95
-mix = tape((music * room[:, None] + drums) * 1.05, 1.5)
-mix *= 0.89 / np.abs(mix).max()
+first_drums = load(PARTS / "drums.wav")[first : first + N]
+drums = tone(drums, first_drums)
+# As far above the music as in the remix, and a little more.
+drums *= rms(first_drums) / rms(drums) * 1.12
+mix = tape((music * room[:, None] + drums) * 1.05, 1.9)
+mix *= 0.26 / rms(mix)
+mix = np.clip(mix, -0.97, 0.97)
 
 
 def save(name: str, x: np.ndarray, times: int = 1) -> None:

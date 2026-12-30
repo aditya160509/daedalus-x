@@ -86,6 +86,12 @@ export class Sound {
     v.cut.frequency.setTargetAtTime(bright, t, 0.1);
   }
 
+  /** Waits until a loop can play, but never for long. */
+  async ready(name: Loop, most: number): Promise<void> {
+    const end = performance.now() + most;
+    while (!this.loops.has(name) && performance.now() < end) await new Promise((r) => setTimeout(r, 40));
+  }
+
   /** Starts a loop again from its first beat, so that it lands exactly on a moment in the picture. */
   drop(name: Loop): void {
     const c = this.ctx;
@@ -98,6 +104,7 @@ export class Sound {
     v.source.disconnect();
     v.source = new AudioBufferSourceNode(c, { buffer, loop: true, loopStart: lead, loopEnd: lead + long });
     v.source.connect(v.cut);
+    if (name === "run") v.cut.Q.value = 0.8;
     v.gain.gain.cancelScheduledValues(c.currentTime);
     v.gain.gain.setValueAtTime(0.85, c.currentTime);
     v.cut.frequency.cancelScheduledValues(c.currentTime);

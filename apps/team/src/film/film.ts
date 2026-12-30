@@ -7,6 +7,7 @@ import { Air } from "./air";
 import { Car } from "./car";
 import { Burst } from "./burst";
 import type { Pose } from "./keys";
+import { Garage } from "./garage";
 import { Lights } from "./lights";
 import { night, setPressure, spin, touch, whole, type Node } from "./looks";
 import { Track } from "./track";
@@ -38,6 +39,16 @@ export interface Shot {
   scan: number;
   /** How many of the five start lamps burn, or -1 when they are not there. */
   start: number;
+  /** The garage around the car: whether it is there, how far its door is up, how much light is behind it. */
+  garage: boolean;
+  door: number;
+  sun: number;
+  /** Whether we look from inside the garage. */
+  inside: boolean;
+  /** How far back the car still is as it rolls out. */
+  roll: number;
+  /** A single thin light that slides along the car, -1.4 to 1.4, or null. */
+  glint: number | null;
   /** The hand: how high it holds the car, how open it is, how far it has gone. */
   held: number;
   open: number;
@@ -91,6 +102,7 @@ export class Film {
   private plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), -0.12);
   private point = new THREE.Vector2();
   private hand!: Hand;
+  private garage!: Garage;
   private cartridge!: Cartridge;
   private black = uniform(0) as Node;
   private lights!: Lights;
@@ -207,7 +219,8 @@ export class Film {
     (inside as Node).backgroundNode = mix(vec3(1), vec3(0.004, 0.0034, 0.0026), night);
 
     this.lights = new Lights();
-    scene.add(this.lights.object);
+    this.garage = new Garage(this.tier === "high" ? 16 : 8);
+    scene.add(this.lights.object, this.garage.object, this.garage.sun);
     this.mirror();
 
     this.air = new Air(air, this.tier === "high" ? 1200 : 360);
@@ -336,6 +349,7 @@ export class Film {
     this.resize(true);
     this.track.object.visible = this.air.object.visible = this.burst.object.visible = true;
     this.lights.start(5);
+    this.garage.set(true, 0.5, 1, true);
     this.lights.bars.visible = true;
     this.cartridge.set(true, 0.5);
     this.camera.position.set(-2, 1, 6);
@@ -417,17 +431,20 @@ export class Film {
     this.went = s.distance;
     const blur = Math.min(12, Math.max(step * 0.02, s.speed * 1.5)) * Math.min(1, s.track);
     this.rush.value = Math.min(1, blur / 4) * s.track;
-    if (s.start >= 0) this.lights.start(s.start * s.power);
+    this.garage.set(s.garage, s.door, s.sun, s.inside);
+    this.model.position.x = s.roll;
+    if (s.glint !== null) this.lights.glint(s.glint);
+    else if (s.start >= 0) this.lights.start(s.start * s.power);
     else if (s.track > 0.01) this.lights.passing(s.distance, blur, s.track);
     else this.lights.single(s.lampX, s.lampY, s.alone * s.power);
     this.black.value = s.black;
     night.value = (s.wipe > 0.5 ? s.next : s.floor) > 0.5 ? 1 : 0;
-    this.hand.set(s.held, s.open, s.gone, s.held > 0.0005 || (s.gone < 6 && s.start >= 0 && s.gone > -1));
+    this.hand.set(s.held, s.open, s.gone, s.gone < 6);
     this.cartridge.set(s.apart < 0.01, s.pin);
 
     whole.value = 1 - s.apart;
     spin.value = THREE.MathUtils.smoothstep(s.speed, 0.12, 0.5);
-    this.car.arrange(s.apart, s.laid, s.apart * 0.42, s.distance);
+    this.car.arrange(s.apart, s.laid, s.apart * 0.42, s.distance - s.roll);
     const { solid, ink } = this.car;
     for (const g of [solid, ink]) {
       g.position.set(s.charge ? Math.sin(now * 80) * 0.003 * s.charge : -s.lift * 1.2, s.lift + s.held, 0);

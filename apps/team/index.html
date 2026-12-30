@@ -17,24 +17,24 @@
     <a class="skip" href="#team">Skip to the team</a>
     <canvas id="film" aria-hidden="true"></canvas>
     <img id="still" alt="" hidden />
-    <div id="gate" role="status" aria-label="Loading"><div class="crest" id="fill"></div></div>
+    <div id="gate" role="status" aria-label="Loading"><div class="crest" id="fill"></div><div id="choose" hidden><button id="loud" type="button">Play with sound</button><button id="quiet" type="button">Play without</button></div></div>
 
     <header>
       <a class="home" href="#top" aria-label="Garuda, back to the start"><span class="crest"></span><span class="mark"></span></a>
       <nav id="menu" aria-label="Main">
         <a href="#apart">The car</a><a href="#run">The run</a><a href="#team">Team</a><a href="#partners">Partners</a>
       </nav>
-      <p id="now" aria-hidden="true"><span id="small"></span><span id="frozen">Time stands still</span></p>
       <button id="open" type="button" aria-expanded="false" aria-controls="menu">Menu</button>
       <button id="sound" type="button" aria-pressed="false">Sound off</button>
     </header>
 
     <i class="mat top" aria-hidden="true"></i><i class="mat low" aria-hidden="true"></i>
+    <button id="skip" type="button">Skip</button>
     <main id="top">
       <section class="scene" data-scene="hero" style="--long: 1.35">
         <div class="stay">
           <h1 class="hidden">Garuda</h1>
-          <p class="lead bl" data-rise data-show="-1 .4">This page lasts<br />one second</p>
+          <p class="lead bl" data-rise data-show="-1 .4">The logo is missing<br />its wings</p>
           <p class="note br" data-show="-1 .4"><span class="fine">Scroll. The lights go out</span><span class="touch">Scroll. The lights go out</span></p>
         </div>
       </section>
@@ -64,11 +64,8 @@
       <section class="scene" data-scene="run" style="--long: 2.6">
         <i class="anchor" id="run" style="top: 2%"></i>
         <div class="stay">
-          <div class="clock" data-show=".02 .752">
-            <p class="time" id="time"></p>
-            <p class="body"><span id="speed">0</span> km/h <button class="link" id="real" type="button">Watch it at real speed</button></p>
-          </div>
-          <p class="body tl" data-show=".02 .4">Twenty metres. This is a prediction, tuned on seven real cars.</p>
+          <h2 class="big bl" data-rise data-show=".05 .5">Twenty metres,<br />1.07 seconds</h2>
+          <p class="body tl" data-show=".05 .5">That is our prediction, tuned on seven real cars.<br /><button class="link" id="real" type="button">Watch it at real speed</button></p>
         </div>
       </section>
 

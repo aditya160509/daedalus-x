@@ -85,3 +85,21 @@ export const FLOORS: { scene: string; at: number; dark: number }[] = [
   { scene: "apart", at: 0.52, dark: 0 },
   { scene: "wind", at: 0, dark: 1 },
 ];
+
+/** One beat of the team's track, in seconds. The opening is cut to it. */
+export const BEAT = 60 / 87.4;
+
+/**
+ * The opening in beats, cut on the snare. Three details in the dark, so close that you cannot tell how
+ * small the car is, with one light gliding over them. Then from behind: a door goes up in front of the
+ * car and turns it black. Then the other side: it comes out, and becomes the crest.
+ */
+export const CLOSE: { from: number; to: number; a: Partial<Pose>; b: Partial<Pose>; light: [number, number] }[] = [
+  { from: 0.5, to: 4.5, a: { p: [-0.9, 0.14, 0.545], t: [0.45, 0.25, 0.02], fov: 58, near: -0.95, blur: 1.1 }, b: { p: [-0.95, 0.155, 0.57], t: [0.42, 0.26, 0.02] }, light: [0.15, 0.62] },
+  { from: 4.5, to: 8.5, a: { p: [-0.7, 0.6, 0.78], t: [0.3, 0.4, 0.05], fov: 30 }, b: { p: [-0.42, 0.57, 0.86], t: [0.42, 0.41, 0.05] }, light: [0.1, 0.85] },
+  { from: 8.5, to: 12.5, a: { p: [-1.62, 0.32, 0.5], t: [-0.74, 0.15, 0], fov: 27 }, b: { p: [-1.5, 0.27, 0.62], t: [-0.66, 0.16, 0] }, light: [0.85, 0.2] },
+];
+/** The door: a black breath before it, the cut to the outside, the lamps, and when everything stands still. */
+export const DOOR = { bang: 13.5, open: 19.8, reverse: 20.5 };
+export const STRIKES = [24.5, 26.5, 28.5, 30.5, 32.5];
+export const REST = 34.5;
