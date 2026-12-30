@@ -86,7 +86,7 @@ p.br.body { width: 34ch; }
 #shelf { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 60px; } .fail img { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; }
 .seal { display: grid; grid-template-columns: 7fr 4fr; gap: 6vw; align-items: end; margin-top: clamp(48px, 7vw, 130px); }
 .figure { font-size: clamp(88px, 17vw, 330px); font-weight: 640; line-height: .76; letter-spacing: -.055em; margin-left: -.05em; }
-.figure + .body { margin-top: 1.6em; } .seal .quiet { margin: 18px 0; } #print { font: 450 14px/1.6 "Mona Sans Variable"; overflow-wrap: anywhere; margin-bottom: 18px; } #verdict { margin-left: 12px; font-weight: 450; }
+.figure + .body { margin-top: 1.6em; } .seal .quiet { margin: 18px 0; }
 footer { position: relative; z-index: 2; color: #f6f1e7; background: var(--black); padding: clamp(60px, 7vw, 120px) var(--edge) var(--edge); font-size: 18px; font-weight: 560; }
 .ends { display: flex; flex-wrap: wrap; gap: 24px 60px; justify-content: space-between; margin-bottom: clamp(70px, 11vw, 200px); } .ends nav { display: flex; flex-wrap: wrap; gap: 14px 28px; } .ends nav a { text-decoration: none; } .ends a:hover { text-decoration: underline; text-underline-offset: .28em; }
 #fly { display: block; width: 100%; color: var(--gold); }

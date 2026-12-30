@@ -52,18 +52,10 @@ export function fillPage(base: string): void {
 }
 
 async function data(base: string): Promise<void> {
-  const [film, seal] = await Promise.all(["film.json", "promise.json"].map((f) => fetch(`${base}film/${f}`).then((r) => r.json())));
-  const text: string = seal.text;
-  $("#note").textContent = text;
-  $("#print").textContent = seal.sha256;
+  const film = await fetch(`${base}film/film.json`).then((r) => r.json());
   $("#predicted").textContent = film.race.time_s.toFixed(2);
-  $("#range").textContent = `${film.race.low_s.toFixed(2)} to ${film.race.high_s.toFixed(2)}`;
+  $("#range").textContent = `${film.race.low_s.toFixed(2)} and ${film.race.high_s.toFixed(2)}`;
   lights(film.race);
-  $("#check").addEventListener("click", async () => {
-    const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
-    const code = [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
-    $("#verdict").textContent = code === seal.sha256 ? "It matches. Not one letter has changed." : "It does not match. This text was changed.";
-  });
 
   // Actual size: a bank card is 85.60 by 53.98 mm everywhere in the world.
   const dialog = $<HTMLDialogElement>("#real-size");

@@ -1,6 +1,6 @@
 """The race time on the site, calibrated on seven real STEM Racing cars.
 
-    uv run --no-project --with numpy --with scipy python race.py <film.json> <promise.json>
+    uv run --no-project --with numpy --with scipy python race.py <film.json>
 
 The cars, their 55 finish times and the cartridge masses are from E. Tatsis, PiSim dataset v1.0
 (CC BY 4.0, https://doi.org/10.5281/zenodo.24063810). Nobody has published the force of a cartridge
@@ -12,7 +12,6 @@ air simulation with a 5 % spread; our wheel inertia comes from the CAD volumes.
 """
 
 import csv
-import hashlib
 import json
 import sys
 from pathlib import Path
@@ -20,7 +19,7 @@ from pathlib import Path
 import numpy as np
 from scipy.optimize import minimize_scalar
 
-FILM, PROMISE = Path(sys.argv[1]), Path(sys.argv[2])
+FILM = Path(sys.argv[1])
 DATA = Path(__file__).resolve().parents[3] / "benchmarks" / "pisim"
 G, RHO, TRACK, STEP = 9.80665, 1.204, 20.0, 1e-3
 FULL = 0.2663 / 9  # a full cartridge, kg: nine were weighed together
@@ -150,14 +149,8 @@ film["race"] = {
     "v": np.interp(at, path[:, 0], path[:, 2]).round(3).tolist(),
 }
 FILM.write_text(json.dumps(film, separators=(",", ":")))
-text = (
-    f"Garuda, 30 December 2026. We expect our car to run 20 metres in {end:.2f} seconds, "
-    f"and between {low:.2f} and {high:.2f} seconds nine times out of ten."
-)
-PROMISE.write_text(json.dumps({"text": text, "sha256": hashlib.sha256(text.encode()).hexdigest()}))
 fine = fit(falls, jets, scales, STEP / 2)[0]
 fine_times = drive(BODY, area, 0.0246, OUR_SPIN, push, 0.2, 0.33, STEP / 2)
-print(text)
 print("median, 5th, 95th", middle, low, high, "peak", film["race"]["peak_m_s"])
 print("drag change", area / OUR_DRAG_AREA - 1, "impulse", push, "spin", OUR_SPIN)
 print("7-car rms error ms: best, median, worst", *np.percentile(errors * 1000, [0, 50, 100]))

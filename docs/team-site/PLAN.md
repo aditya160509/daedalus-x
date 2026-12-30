@@ -12,6 +12,8 @@ One small car, treated like the most serious machine on earth. One canvas, one c
 
 ## Where it stands: one second
 
+**The next version is planned in [FILM.md](FILM.md), which wins over this file.**
+
 This replaces every colour, font and scene choice further down that differs from it.
 
 **The idea.** The page lasts as long as the race. Scrolling moves the clock, not a page. Black is time running, white is time standing still. The team's crest is a race car with wings, so at the finish the solved air lets go of the real car and lies down as those wings.
@@ -25,7 +27,7 @@ This replaces every colour, font and scene choice further down that differs from
 | to 1.05 | The run |
 | after | The air becomes the wings |
 
-Then: what STEM Racing is, the start lights (your reaction against the car's distance), team, the sealed time, sponsor try-on.
+Then: what STEM Racing is, the start lights (your reaction against the car's distance), team, the expected time, sponsor try-on.
 
 **Look.** Gold metal car, black and white floors, Mona Sans in two weights, a drawn wordmark, the team's own crest redrawn.
 
