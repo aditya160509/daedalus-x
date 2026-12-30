@@ -28,7 +28,7 @@ export class Track {
     // One mark for every metre, drawn out by the shutter; the same paint over a longer way is fainter.
     const near = abs(fract(x.div(10)).sub(0.5)).mul(10);
     const half = this.blur.mul(0.5).add(0.03);
-    const mark = smoothstep(half.add(0.01), half.sub(0.01).mul(0.6), near).mul(step(abs(z), 1.12)).mul(float(0.06).div(half.mul(2)).pow(1.25));
+    const mark = smoothstep(half.add(0.01), half.sub(0.01).mul(0.6), near).mul(step(abs(z), 1.12)).mul(float(0.06).div(half.mul(2)).pow(2.2));
     // The floor itself: worn paint and dust, drawn into long threads by the shutter.
     const long = this.blur.mul(1.6).add(0.5);
     const wear = (at: number, wide: number): Node => mx_noise_float(vec3(x.div(long.mul(at)), z.mul(wide), at)).mul(0.5).add(0.5);

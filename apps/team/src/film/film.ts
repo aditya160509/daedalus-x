@@ -238,7 +238,7 @@ export class Film {
         sum.addAssign(mirror.sample(mirror.uvNode.add(at)).rgb.sub(0.004).clamp(0, 2.4));
       }
       const flat = float(1).sub(abs(normalize(normalWorld).dot(positionViewDirection.transformDirection(TSL.cameraWorldMatrix)))).clamp(0, 1);
-      return sum.div(taps).mul(flat.pow(3).mul(0.5).add(0.05)).mul(this.isDark).mul(this.gloss).mul(smoothstep(26, 7, positionWorld.xz.length()));
+      return sum.div(taps).mul(flat.pow(3).mul(0.55).add(0.012)).mul(this.isDark).mul(this.gloss).mul(smoothstep(26, 7, positionWorld.xz.length()));
     })();
     void max;
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(120, 40), m);
@@ -333,7 +333,9 @@ export class Film {
     if (!force && w === this.width && Math.abs(h - this.height) < 120) return;
     this.width = w;
     this.height = h;
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2) * this.ratio);
+    // Film light is worked out for every pixel, so there is a limit to how many: big screens do not get slower ones.
+    const most = Math.sqrt((this.tier === "high" ? 3.6e6 : 1.3e6) / (w * h));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2, most) * this.ratio);
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
   }

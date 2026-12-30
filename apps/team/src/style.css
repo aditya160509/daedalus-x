@@ -96,7 +96,6 @@ input[type="range"] { width: 100%; accent-color: var(--gold); height: 40px; }
 @media (hover: none) { .touch { display: inline; } .fine { display: none; } #people:hover li:not(:hover) { opacity: 1; } }
 @media (max-width: 760px), (max-aspect-ratio: 1) {
   #open { display: block; }
-  .aside { top: 112px; bottom: auto; }
   #now { left: var(--edge); top: 74px; translate: 0 0; }
   header nav { color: var(--ink); position: fixed; inset: 0; z-index: -1; flex-direction: column; justify-content: center; gap: 4px; padding: 0 var(--edge); background: #fff; visibility: hidden; opacity: 0; transition: opacity .3s, visibility 0s .3s; }
   header nav a { font-size: 12.5vw; font-weight: 640; letter-spacing: -.035em; line-height: 1.02; } .menu header { color: var(--ink); mix-blend-mode: normal; } .menu header nav { visibility: visible; opacity: 1; transition: opacity .3s; }
