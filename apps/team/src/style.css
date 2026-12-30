@@ -63,6 +63,7 @@ header a:hover, header button:hover { text-decoration: underline; text-underline
 .card p { font-size: clamp(17px, 1.45vw, 23px); line-height: 1.42; }
 .pill { display: inline-block; border: 0; border-radius: 99px; padding: 16px 26px; background: var(--orange); color: #1b0a00; font: 650 17px/1.1 "Instrument Sans Variable"; cursor: pointer; transition: background .3s; }
 .pill:hover { background: #ff8436; }
+#real { background: var(--ink); color: #fff; } #real:hover { background: var(--teal); }
 .pill.dark { background: var(--ink); color: #fff; } .pill.dark:hover { background: var(--teal); }
 #size .lead { margin-bottom: 20px; }
 .clock { position: absolute; left: var(--edge); top: 92px; font-variant-numeric: tabular-nums; }
