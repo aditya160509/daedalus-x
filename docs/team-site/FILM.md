@@ -8,17 +8,18 @@ The plan for the next build. It keeps the story, the gold, the crest and the len
 
 | Scene | Built |
 |---|---|
-| Opening, told in time | A gloved hand puts the car down against one lamp and lets go. Four more lamps strike. Scrolling puts them out |
+| Opening, told in time and cut on the beat of the team's track | Three details in the dark with one light gliding over them. From behind: a door goes up and turns the car black. From outside: it rolls out of the mist and five lamps strike. About 24 seconds, with a Skip button; scrolling hurries it. The set is `src/film/garage.ts`, the timing `CLOSE`, `DOOR`, `STRIKES` and `REST` in `src/film/keys.ts` |
 | The pin | Macro on the cartridge, the steel pin goes in, the gas takes the lens, cut to the side |
 | Time stands still | A sheet of light through the car, then a flight between the hanging parts in front of the frozen gas, then the flat lay on white |
 | The air | A ride along the car. Touching it shows the solved pressure on the gold (`tools/pressure.py`) |
 | The run | Six shots, each shorter than the last, the car always in the middle. Camera shake from the car's speed. Black and silence at the line |
 | The wings | The first frame again. The air becomes the wings, one beat puts the lamps out, the name appears |
 | The team | One feather falls beside each person |
+| Partners | The gloved hand puts the car down and lets go |
 
 **Scroll.** The camera follows the page on a critically damped spring. Big moments run on slowly by themselves once someone has scrolled into them (`SELF` in `src/main.ts`); any input takes over at once. Off for reduced motion.
 
-**Sound.** `ember` (one low note) and `wings` (the melody, in major) are written in `tools/score.py`. The run plays the team's own track, `run`: their remix without its sampled drums, with new ones from `tools/beat.py`. It starts on the launch and is cut dead at the line. Nobody has judged them by ear yet.
+**Sound.** The visitor chooses with or without before the film starts, because browsers stay quiet until then. In the opening the track is heard through the closed door and the door lets it out. There is no running clock any more. `ember` (one low note) and `wings` (the melody, in major) are written in `tools/score.py`. The run plays the team's own track, `run`: their remix without its sampled drums, with new ones from `tools/beat.py`. It starts on the launch and is cut dead at the line. Nobody has judged them by ear yet.
 
 **Checks.** `?t=2.3` holds the opening at a second, `?lit` skips it, `?keep` holds full quality and stops the self-moving scroll.
 

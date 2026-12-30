@@ -2,7 +2,7 @@ import gsap from "gsap";
 import Lenis from "lenis";
 import "lenis/dist/lenis.css";
 import type { Film, Race, Shot, Tier } from "./film/film";
-import { FLOORS, KEYS, START, type Pose } from "./film/keys";
+import { BEAT, CLOSE, DOOR, FLOORS, KEYS, REST, START, STRIKES, type Pose } from "./film/keys";
 import { CREST, MARK } from "./mark";
 import { fillPage } from "./page";
 import { Sound } from "./sound";
@@ -95,20 +95,49 @@ const lerpAt = (x: number, xs: number[], ys: number[]) => {
   return ys[ys.length - 1];
 };
 
-const LAMP_TIMES = [0, 4.3, 4.85, 5.4, 5.95];
-const READY = 6.3;
+const READY = REST * BEAT;
+const between = (a: number, b: number, t: number) => a + (b - a) * t;
 
-/** The first seconds, told in time and not in scroll: a hand puts the car down, and the lamps come on. */
-function opening(t: number) {
-  const down = ramp(t, 0.5, 2.9);
-  const gone = ramp(t, 3.35, 4.7);
-  // A lamp does not fade in: it strikes. The dip after it stays small, so that nothing here ever flashes.
-  const strike = (x: number) => (x <= 0 ? 0 : Math.min(1, x / 0.05) * (1 - 0.12 * Math.exp(-((x - 0.13) ** 2) / 0.0014)));
+/** The first seconds, told in time and not in scroll. */
+function opening(seconds: number): Partial<Shot> {
+  const t = seconds / BEAT;
+  const strike = (x: number) => (x <= 0 ? 0 : Math.min(1, x / 0.09));
+  const cut = CLOSE.find((c) => t < c.to);
+  if (cut) {
+    const k = ramp(t, cut.from, cut.to);
+    const a = { ...START, studio: 0.03, near: -0.1, blur: 1.5, ...cut.a };
+    const b = { ...a, ...cut.b };
+    const three = (u: number[], v: number[]) => u.map((x, i) => between(x, v[i], k)) as [number, number, number];
+    return {
+      pose: { ...a, p: three(a.p, b.p), t: three(a.t, b.t) },
+      glint: between(cut.light[0], cut.light[1], soft(k)),
+      black: 1 - ramp(t, cut.from, cut.from + 0.22) * (1 - ramp(t, cut.to - 0.16, cut.to - 0.02)),
+      garage: false, inside: false, start: 0, roll: 0, door: 0, sun: 0,
+    };
+  }
+  const lit = STRIKES.reduce((sum, at) => sum + strike(t - at), 0);
+  if (t < DOOR.reverse) {
+    // Behind the car, low. It waits, and the light comes in under the door first.
+    const k = ramp(t, DOOR.bang, DOOR.reverse);
+    return {
+      pose: { ...START, p: [between(8.7, 8.35, k), between(0.3, 0.36, k), 0.12], t: [4, between(0.4, 0.46, k), 0], fov: 25, studio: 0.015, near: 0.6, blur: 0.9 },
+      glint: null,
+      black: (1 - ramp(t, DOOR.bang, DOOR.bang + 0.05)) + ramp(t, DOOR.reverse - 0.06, DOOR.reverse),
+      garage: true, inside: true,
+      door: 0.03 + 0.97 * soft(ramp(t, DOOR.bang + 0.5, DOOR.open)),
+      sun: 1, roll: 5.8, start: 0,
+    };
+  }
+  const settle = soft(ramp(t, DOOR.reverse, REST));
   return {
-    held: 1.25 * (1 - soft(down)) ** 1.7,
-    open: soft(ramp(t, 2.95, 3.4)),
-    gone: 6 * gone * gone * gone,
-    start: LAMP_TIMES.reduce((sum, at, i) => sum + (i ? strike(t - at) : 0.62 * soft(ramp(t, 0, 1.4)) + 0.38 * strike(t - 4.3)), 0),
+    pose: { ...START, p: [between(-6.2, START.p[0], settle), between(0.26, START.p[1], settle), 0], t: [0, between(0.46, START.t[1], settle), 0], near: between(3, START.near, settle) },
+    glint: null,
+    black: 0,
+    garage: true, inside: false,
+    door: 1,
+    sun: between(1, 0.55, soft(ramp(t, 28, REST))),
+    roll: 5.8 * (1 - ramp(t, DOOR.reverse - 1.5, REST - 0.8) ** 1.25) ** 1.5, // slow, and slower
+    start: lit,
   };
 }
 
@@ -134,20 +163,31 @@ function shotAt(y: number, race: Race, live: number | null, since = 99): Shot & 
   }
   const last = y > pageTop;
   const first = opening(h < 0.6 ? since : 99);
+  const opens = h < 0.42;
   // The end is the first picture again. One beat of the wings, and its wind puts the lamps out.
   const beat = Math.sin(Math.PI * soft(ramp(g, 0.33, 0.46)));
   const ending = l > 0.79 && !last;
+  // At the partners, a hand puts the car down and lets go of it.
+  const q = ramp(p("partners"), -0.2, 0.42);
+  const put = 1 - soft(ramp(q, 0, 0.62));
+  const leave = ramp(q, 0.76, 1);
   return {
     pose: poseAt(y),
+    glint: null,
+    garage: (h < 0.6 && h <= 0.42) || (l > 0.79 && g < 0.47 && !last),
+    inside: false,
+    door: 1,
+    sun: ending ? 0.55 * ramp(l, 0.84, 0.95) * (1 - ramp(g, 0.385, 0.445)) : 0.55,
+    roll: 0,
     lampX: 0,
     lampY: 0,
     power: 1,
     alone: last ? 0.25 : l > 0.76 ? 0.75 : a > 0.5 && w < 0 ? 0 : 0.5,
     scan: a > 0 && a < 0.2 ? -0.2 + 1.4 * ramp(a, 0.03, 0.15) : -1,
-    start: h < 0.6 ? (h > 0.42 ? 0 : first.start) : ending && g < 0.47 ? 5 * soft(ramp(l, 0.84, 0.95)) - 5 * ramp(g, 0.385, 0.445) : -1,
-    held: h < 0.6 ? first.held : 0,
-    open: first.open,
-    gone: h < 0.6 ? first.gone : 99,
+    start: h < 0.6 ? (h > 0.42 ? 0 : 5) : ending && g < 0.47 ? 5 * soft(ramp(l, 0.84, 0.95)) - 5 * ramp(g, 0.385, 0.445) : -1,
+    held: last ? 1.1 * put ** 1.6 : 0,
+    open: soft(ramp(q, 0.64, 0.76)),
+    gone: last && q > 0 ? 6 * leave ** 3 : 99,
     pin: i > -0.4 && i < 0.6 ? soft(ramp(i, 0.02, 0.27)) * 1.0 - 1.4 * soft(ramp(i, 0.29, 0.36)) : 0,
     // Lights out; and at the line, nothing at all.
     black: Math.max(ramp(h, 0.42, 0.44) * (1 - ramp(i, -0.12, 0.05)), ramp(l, 0.752, 0.757) * (1 - ramp(l, 0.84, 0.95))),
@@ -170,6 +210,7 @@ function shotAt(y: number, race: Race, live: number | null, since = 99): Shot & 
     leanY: 0,
     clock,
     frozen,
+    ...(opens && since < READY ? first : {}),
   };
 }
 
@@ -180,16 +221,6 @@ const TAGS: { part: string; name: string; dx: number; dy: number; up: [number, n
   { part: "wheel_front_right", name: "Wheels", dx: -0.19, dy: 0.2, up: [0, 0.19] }, { part: "bearing_4", name: "Bearings", dx: 0.05, dy: 0.07, up: [0.02, 0.48] },
   { part: "ballast", name: "5.24 g of tungsten", dx: 0.0, dy: -0.12, up: [0, 0.15] },
 ];
-
-/** Every digit stands in a cell of its own, so a running number never shakes. */
-function digits(el: HTMLElement, text: string): void {
-  while (el.children.length < text.length) el.append(document.createElement("i"));
-  [...text].forEach((c, i) => {
-    const e = el.children[i] as HTMLElement;
-    if (e.textContent !== c) e.textContent = c;
-    e.className = c === "." ? "dot" : "";
-  });
-}
 
 async function start(): Promise<void> {
   for (const m of document.querySelectorAll(".mark")) m.innerHTML = MARK;
@@ -224,6 +255,24 @@ async function start(): Promise<void> {
   }
   run(film, race);
   await new Promise((r) => setTimeout(r, 250));
+  // Browsers keep quiet until someone presses something, and the opening is cut to music: so we ask, once.
+  const query = new URLSearchParams(location.search);
+  if (!calm && !["keep", "lit", "t", "at"].some((k) => query.has(k)) && !location.hash) {
+    const choose = $("#choose");
+    real = shown = 100;
+    gate.style.setProperty("--done", "1");
+    gate.setAttribute("aria-label", "Choose how to watch");
+    choose.hidden = false;
+    $("#loud").focus({ preventScroll: true });
+    const loud = await new Promise<boolean>((done) => {
+      $("#loud").addEventListener("click", () => done(true), { once: true });
+      $("#quiet").addEventListener("click", () => done(false), { once: true });
+    });
+    if (loud) {
+      $("#sound").click();
+      await sound.ready("run", 3500);
+    }
+  }
   open();
 }
 
@@ -256,6 +305,7 @@ function run(film: Film, race: Race): void {
   let since = fixed ? Number(fixed) : calm || query.has("lit") ? 99 : 0; // seconds of the opening
   addEventListener("film-ready", () => {
     started = true;
+    if (since < 1) sound.drop("run");
   });
   let before: ReturnType<typeof shotAt> | null = null;
   let wasRacing = false;
@@ -266,12 +316,16 @@ function run(film: Film, race: Race): void {
     const dark = 1 - s.black;
     const P = (n: string) => progress(n, y);
     // One low note from the start to the finish; the melody only when the wings are there.
-    sound.layer("ember", P("run") < 0 ? 0.8 * (0.35 + 0.65 * dark) : P("wings") > -0.1 && P("wings") < 0.1 ? 0.5 : 0);
+    sound.layer("ember", P("run") < 0 && (since > READY || P("hero") > 0.42) ? 0.8 * (0.35 + 0.65 * dark) : P("wings") > -0.1 && P("wings") < 0.1 ? 0.5 : 0);
     // The team's own track lands with the launch and is cut dead at the line.
     const racing = P("run") >= 0 && P("run") < 0.752;
     if (racing && !wasRacing) sound.drop("run");
     wasRacing = racing;
-    sound.layer("run", racing ? 0.85 : 0);
+    // In the opening the track is heard through the closed door, and the door lets it out. At rest it waits outside.
+    const at = since / BEAT;
+    const early = P("hero") < 0.42 && since < 60 && !calm;
+    const outside = at < DOOR.bang ? 300 + 40 * at : at < REST ? 600 + 15000 * ramp(at, DOOR.bang + 0.5, DOOR.open) ** 2 : 420;
+    sound.layer("run", racing ? 0.85 : early ? (at < DOOR.bang ? 0.6 : at < REST ? 0.85 : 0.3 * (1 - ramp(at, REST, REST + 24))) : 0, 1, early && !racing ? outside : 18000);
     sound.layer("wings", P("wings") > 0.05 && y < pageTop + innerHeight ? ramp(P("wings"), 0.05, 0.32) : 0, 1, 1200 + 14000 * ramp(P("wings"), 0.06, 0.36));
     sound.layer("pad", s.frozen || (P("wind") > 0 && P("run") < 0) ? 0.5 : 0, 1, 1800 + s.apart * 8000);
     sound.layer("spark", 0.3 * s.apart * (1 - hush));
@@ -283,6 +337,7 @@ function run(film: Film, race: Race): void {
       if (b.held > 0.01 && s.held <= 0.01) sound.play("set0", 0.8, 0.8);
       if (Math.floor(s.start + 0.3) > Math.floor(b.start + 0.3)) (sound.play("hit", 0.35, 1.5, 0, 0.1), sound.play("latch0", 0.5, 0.6));
       if (b.black < 0.5 && s.black >= 0.5 && P("hero") < 1) sound.play("latch1", 1, 0.5);
+      if (s.inside && !b.inside) (sound.play("hit", 0.9, 0.8), sound.play("close", 0.9, 0.6));
       if (s.pin > 0.3 && b.pin <= 0.3) sound.play("metal0", 0.35, 0.7);
     }
     before = s;
@@ -321,11 +376,11 @@ function run(film: Film, race: Race): void {
   // wheel, a key or a finger takes over at once.
   const SELF: { scene: string; from: number; to: number; pace: number }[] = [
     { scene: "hero", from: 0.43, to: 1, pace: 0.42 },
-    { scene: "fire", from: 0, to: 0.97, pace: 0.13 },
-    { scene: "apart", from: 0.02, to: 0.15, pace: 0.035 },
-    { scene: "wind", from: 0.05, to: 0.95, pace: 0.045 },
-    { scene: "run", from: 0, to: 1, pace: 0.105 },
-    { scene: "wings", from: 0, to: 0.62, pace: 0.06 },
+    { scene: "fire", from: 0, to: 0.97, pace: 0.094 },
+    { scene: "apart", from: 0.02, to: 0.15, pace: 0.025 },
+    { scene: "wind", from: 0.05, to: 0.95, pace: 0.032 },
+    { scene: "run", from: 0, to: 1, pace: 0.076 },
+    { scene: "wings", from: 0, to: 0.62, pace: 0.043 },
   ];
   let handsOff = 0;
   let owed = 0;
@@ -390,6 +445,8 @@ function run(film: Film, race: Race): void {
   $("#menu").addEventListener("click", () => toggle(false));
   addEventListener("keydown", (e) => e.key === "Escape" && toggle(false));
 
+  $("#skip").addEventListener("click", () => (since = READY));
+
   const button = $("#sound");
   button.addEventListener("click", () => {
     const on = sound.toggle();
@@ -409,7 +466,7 @@ function run(film: Film, race: Race): void {
   resize();
   void document.fonts.ready.then(measure);
 
-  const small = $("#small"), still = $("#frozen"), time = $("#time"), speed = $("#speed"), canvas = $("#film");
+  const canvas = $("#film");
   const tags = TAGS.map((t) => {
     const e = document.createElement("span");
     e.textContent = t.name;
@@ -435,7 +492,7 @@ function run(film: Film, race: Race): void {
 
     for (const w of words) {
       const p = progress(w.scene, film_y);
-      const on = started && (w.scene !== "hero" || since > READY - 0.4) && p >= w.from && p < w.to;
+      const on = started && (w.scene !== "hero" || since > READY - 0.2) && p >= w.from && p < w.to;
       if (on !== w.on) {
         w.on = on;
         w.el.classList.toggle("on", on);
@@ -490,14 +547,10 @@ function run(film: Film, race: Race): void {
       root.style.background = behind = ground;
       root.style.setProperty("--fg", dark ? "#f6f1e7" : "#0d0d0d");
     }
+    document.body.classList.toggle("opening", since < READY - 0.6 && y < 40);
     document.body.classList.toggle("film", dark && y < pageTop - innerHeight * 0.6);
-    small.parentElement?.classList.toggle("gone", y > pageTop - innerHeight * 0.9);
-    digits(small, shot.clock.toFixed(3));
-    still.classList.toggle("on", shot.frozen);
     film.render(shot, dt, now / 1000);
 
-    digits(time, shot.clock.toFixed(3));
-    speed.textContent = String(Math.round(lerpAt(shot.clock, race.t, race.v) * 3.6));
     score(shot, y);
 
     if (shot.laid > 0.5) {
@@ -521,7 +574,7 @@ function run(film: Film, race: Race): void {
   };
   requestAnimationFrame(frame);
   document.addEventListener("click", (e) => e.target instanceof Element && e.target.closest("a, button") && sound.play("tick", 0.6));
-  if (keep) Object.assign(window, { film, race, shotAt, lerpAt });
+  if (keep) Object.assign(window, { film, race, shotAt, lerpAt, hold: (t: number) => (since = t) });
 }
 
 void start();

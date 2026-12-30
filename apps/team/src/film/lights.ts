@@ -9,8 +9,8 @@ const { attribute, float, mod, positionLocal, smoothstep, uniform, vec3 } = TSL 
 export const GAP = 13;
 const HIGH = 2.35;
 /** The five start lamps: height, the farthest one, and the way from one to the next. */
-const ROW = 1.02;
-const FAR = 11.4;
+const ROW = 1.16;
+const FAR = 12.6;
 const STEP = 2.7;
 
 /**
@@ -74,6 +74,24 @@ export class Lights {
     }
     this.shafts.renderOrder = 6;
     this.object.add(this.bars, this.five, this.shafts, ...this.lamps);
+  }
+
+  /** Close by in the dark: one long, narrow light glides across the car, 0 to 1, and draws a ribbon on its shoulder. */
+  glint(k: number): void {
+    const [a, b] = this.lamps;
+    this.bars.visible = this.five.visible = this.shafts.visible = false;
+    a.width = 4.6;
+    a.height = 0.16;
+    a.up.set(0, 1, 0);
+    a.position.set(0.2, 0.75 + 0.75 * Math.sin(k * 2.6), 1.9 - 2.7 * k);
+    a.lookAt(0.2, 0.28, 0);
+    a.intensity = 34;
+    b.width = 3;
+    b.height = 0.05;
+    b.up.set(0, 1, 0);
+    b.position.set(0, 0.95, -1.3);
+    b.lookAt(0, 0.3, 0);
+    b.intensity = 7;
   }
 
   /** `lit` lamps of the five, the farthest first: a shape against the light becomes a car. */
