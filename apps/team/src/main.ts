@@ -2,7 +2,7 @@ import gsap from "gsap";
 import Lenis from "lenis";
 import "lenis/dist/lenis.css";
 import type { Film, Race, Shot, Tier } from "./film/film";
-import { BEAT, CLOSE, DOOR, FLOORS, KEYS, REST, START, STRIKES, type Pose } from "./film/keys";
+import { BEAT, DETAILS, DOOR, FLOORS, KEYS, LINES, REST, START, STRIKES, type Pose } from "./film/keys";
 import { CREST, MARK } from "./mark";
 import { fillPage } from "./page";
 import { Sound } from "./sound";
@@ -98,46 +98,74 @@ const lerpAt = (x: number, xs: number[], ys: number[]) => {
 const READY = REST * BEAT;
 const between = (a: number, b: number, t: number) => a + (b - a) * t;
 
+type P3 = [number, number, number];
+const along = ([a, b, c]: readonly [P3, P3, P3], t: number) => a.map((x, i) => (1 - t) ** 2 * x + 2 * t * (1 - t) * (2 * b[i] - (x + c[i]) / 2) + t * t * c[i]) as P3;
+/** A camera that is already moving when we cut to it, and still moving when we leave. */
+const glide = (t: number) => 0.55 * t + 0.45 * soft(t);
+
 /** The first seconds, told in time and not in scroll. */
 function opening(seconds: number): Partial<Shot> {
   const t = seconds / BEAT;
-  const strike = (x: number) => (x <= 0 ? 0 : Math.min(1, x / 0.09));
-  const cut = CLOSE.find((c) => t < c.to);
-  if (cut) {
-    const k = ramp(t, cut.from, cut.to);
-    const a = { ...START, studio: 0.03, near: -0.1, blur: 1.5, ...cut.a };
-    const b = { ...a, ...cut.b };
-    const three = (u: number[], v: number[]) => u.map((x, i) => between(x, v[i], k)) as [number, number, number];
+  const none = { slit: null, leak: 0, sweep: null, flash: 0, crowd: 0, garage: false, inside: false, door: 0, sun: 0, roll: 0, start: 0, black: 0 };
+  // Every shot comes out of black for a sixth of a beat, so a cut never flashes.
+  const cut = (from: number, to: number) => 1 - ramp(t, from, from + 0.16) * (1 - ramp(t, to - 0.1, to));
+  if (t < LINES.to) {
+    const k = ramp(t, 0, LINES.to);
     return {
-      pose: { ...a, p: three(a.p, b.p), t: three(a.t, b.t) },
-      glint: between(cut.light[0], cut.light[1], soft(k)),
-      black: 1 - ramp(t, cut.from, cut.from + 0.22) * (1 - ramp(t, cut.to - 0.16, cut.to - 0.02)),
-      garage: false, inside: false, start: 0, roll: 0, door: 0, sun: 0,
+      ...none,
+      pose: { ...START, p: [between(6.6, 5.2, soft(k)), 0.52, 0], t: [1.7, between(0.8, 0.72, k), 0], fov: 36, studio: 0, near: 0, blur: 0.5 },
+      garage: true, inside: true, leak: soft(ramp(t, LINES.from, 2.6)), black: cut(0.3, LINES.to), roll: 60,
     };
   }
-  const lit = STRIKES.reduce((sum, at) => sum + strike(t - at), 0);
-  if (t < DOOR.reverse) {
-    // Behind the car, low. It waits, and the light comes in under the door first.
-    const k = ramp(t, DOOR.bang, DOOR.reverse);
+  const shot = DETAILS.find((d) => t < d.to);
+  if (shot) {
+    const k = ramp(t, shot.from, shot.to);
+    const { light } = shot;
     return {
-      pose: { ...START, p: [between(8.7, 8.35, k), between(0.3, 0.36, k), 0.12], t: [4, between(0.4, 0.46, k), 0], fov: 25, studio: 0.015, near: 0.6, blur: 0.9 },
-      glint: null,
-      black: (1 - ramp(t, DOOR.bang, DOOR.bang + 0.05)) + ramp(t, DOOR.reverse - 0.06, DOOR.reverse),
-      garage: true, inside: true,
-      door: 0.03 + 0.97 * soft(ramp(t, DOOR.bang + 0.5, DOOR.open)),
-      sun: 1, roll: 5.8, start: 0,
+      ...none,
+      pose: { ...START, p: along(shot.eye, glide(k)), t: along(shot.look, glide(k)), fov: between(shot.fov[0], shot.fov[1], k), studio: 0.006, near: shot.near, blur: shot.blur },
+      slit: { at: along(light.at, soft(k)), to: light.to, up: light.up, size: light.size, power: light.power * soft(ramp(k, 0, 0.35)), edge: light.edge },
+      black: cut(shot.from, shot.to),
     };
   }
-  const settle = soft(ramp(t, DOOR.reverse, REST));
+  if (t < DOOR.crest) {
+    // Behind the car. The door sinks, and cold light comes in over the top of a black shape.
+    const k = ramp(t, DOOR.bang, DOOR.crest);
+    return {
+      ...none,
+      pose: { ...START, p: [between(9.3, 8.6, glide(k)), between(0.42, 0.55, k), 0], t: [5.6, between(0.62, 0.68, k), 0], fov: 26, studio: 0, near: 0.4, blur: 0.8 },
+      garage: true, inside: true, door: 0.34 * soft(ramp(t, DOOR.bang + 0.25, DOOR.crest + 0.3)), sun: 1, leak: 1 - ramp(t, DOOR.bang, DOOR.bang + 1.5),
+      roll: 5.8, black: cut(DOOR.bang, DOOR.crest),
+    };
+  }
+  if (t < DOOR.arena) {
+    // The light runs along the flank, reaches the crest, and the crest answers.
+    const k = ramp(t, DOOR.crest, DOOR.arena);
+    const run = ramp(t, DOOR.crest, DOOR.flash);
+    const after = t - DOOR.flash;
+    return {
+      ...none,
+      pose: { ...START, p: along([[-0.5, 0.33, 1.32], [-0.2, 0.31, 1.28], [0.08, 0.3, 1.16]], glide(k)), t: along([[0.05, 0.28, 0.2], [0.2, 0.26, 0.2], [0.29, 0.25, 0.2]], glide(k)), fov: 25, studio: 0.012, near: 0, blur: 1.2 },
+      slit: { at: [between(-1.9, 0.5, run ** 1.6) + 0.5 * Math.max(0, after), 0.95, 1.5], to: [between(-1.4, 0.35, run ** 1.6), 0.25, 0.1], up: [0, 1, 0], size: [0.7, 0.5], power: 14, edge: 5 },
+      sweep: between(-1.6, 0.5, run ** 1.6) + Math.max(0, after) * 0.35,
+      flash: after < 0 ? ramp(after, -0.12, 0) ** 2 : Math.exp(-after * 1.9),
+      black: cut(DOOR.crest, DOOR.arena),
+    };
+  }
+  // Outside. Low and close, off to one side; then back and up, until the house is there and the car is the crest.
+  const back = soft(ramp(t, DOOR.arena, REST - 0.5));
+  const eye = along([[-3.7, 0.2, 0.85], [-5.6, 0.24, 0.5], START.p as P3], back);
   return {
-    pose: { ...START, p: [between(-6.2, START.p[0], settle), between(0.26, START.p[1], settle), 0], t: [0, between(0.46, START.t[1], settle), 0], near: between(3, START.near, settle) },
-    glint: null,
-    black: 0,
-    garage: true, inside: false,
+    ...none,
+    pose: { ...START, p: eye, t: [between(0.9, START.t[0], back), between(0.56, START.t[1], back), 0], fov: between(33, START.fov, back), near: between(1.2, START.near, back), blur: between(1, START.blur, back) },
+    garage: true,
     door: 1,
-    sun: between(1, 0.55, soft(ramp(t, 28, REST))),
-    roll: 5.8 * (1 - ramp(t, DOOR.reverse - 1.5, REST - 0.8) ** 1.25) ** 1.5, // slow, and slower
-    start: lit,
+    sun: between(0.5, 1, ramp(t, DOOR.arena, 32)) * between(1, 0.6, soft(ramp(t, 36, REST))),
+    // It creeps out of the black, and slows down all the way.
+    roll: 6.4 * (1 - ramp(t, DOOR.arena - 1, REST - 1.5) ** 1.15) ** 1.6,
+    start: STRIKES.reduce((sum, at) => sum + ramp(t, at, at + 0.09), 0),
+    crowd: soft(ramp(t, DOOR.arena, DOOR.arena + 2.5)),
+    black: 1 - ramp(t, DOOR.arena, DOOR.arena + 0.16),
   };
 }
 
@@ -173,11 +201,15 @@ function shotAt(y: number, race: Race, live: number | null, since = 99): Shot & 
   const leave = ramp(q, 0.76, 1);
   return {
     pose: poseAt(y),
-    glint: null,
+    slit: null,
+    leak: 0,
+    sweep: null,
+    flash: 0,
+    crowd: h < 0.42 ? 1 : ending ? ramp(l, 0.82, 0.97) * (1 - ramp(g, 0.37, 0.445)) : 0,
     garage: (h < 0.6 && h <= 0.42) || (l > 0.79 && g < 0.47 && !last),
     inside: false,
     door: 1,
-    sun: ending ? 0.55 * ramp(l, 0.84, 0.95) * (1 - ramp(g, 0.385, 0.445)) : 0.55,
+    sun: ending ? 0.6 * ramp(l, 0.84, 0.95) * (1 - ramp(g, 0.385, 0.445)) : 0.6,
     roll: 0,
     lampX: 0,
     lampY: 0,
@@ -262,6 +294,7 @@ async function start(): Promise<void> {
     real = shown = 100;
     gate.style.setProperty("--done", "1");
     gate.setAttribute("aria-label", "Choose how to watch");
+    void sound.fetch("run").catch(() => undefined);
     choose.hidden = false;
     $("#loud").focus({ preventScroll: true });
     const loud = await new Promise<boolean>((done) => {
@@ -270,7 +303,7 @@ async function start(): Promise<void> {
     });
     if (loud) {
       $("#sound").click();
-      await sound.ready("run", 3500);
+      await sound.ready("run", 8000);
     }
   }
   open();
@@ -323,9 +356,11 @@ function run(film: Film, race: Race): void {
     wasRacing = racing;
     // In the opening the track is heard through the closed door, and the door lets it out. At rest it waits outside.
     const at = since / BEAT;
-    const early = P("hero") < 0.42 && since < 60 && !calm;
-    const outside = at < DOOR.bang ? 300 + 40 * at : at < REST ? 600 + 15000 * ramp(at, DOOR.bang + 0.5, DOOR.open) ** 2 : 420;
-    sound.layer("run", racing ? 0.85 : early ? (at < DOOR.bang ? 0.6 : at < REST ? 0.85 : 0.3 * (1 - ramp(at, REST, REST + 24))) : 0, 1, early && !racing ? outside : 18000);
+    const early = P("hero") < 0.42 && !calm;
+    // Muffled, but never so much that the small speaker of a phone has nothing left to play.
+    const heard = at < DOOR.bang ? 850 + 30 * at : at < REST ? 1400 + 16600 * ramp(at, DOOR.bang + 0.5, DOOR.flash) ** 2 : between(18000, 3200, ramp(at, REST, REST + 6));
+    const level = at < DOOR.bang ? 0.62 : at < REST ? 0.62 + 0.3 * ramp(at, DOOR.bang, DOOR.flash) : between(0.9, 0.5, ramp(at, REST, REST + 6));
+    sound.layer("run", racing ? 0.85 : early ? level : 0, 1, early && !racing ? heard : 18000);
     sound.layer("wings", P("wings") > 0.05 && y < pageTop + innerHeight ? ramp(P("wings"), 0.05, 0.32) : 0, 1, 1200 + 14000 * ramp(P("wings"), 0.06, 0.36));
     sound.layer("pad", s.frozen || (P("wind") > 0 && P("run") < 0) ? 0.5 : 0, 1, 1800 + s.apart * 8000);
     sound.layer("spark", 0.3 * s.apart * (1 - hush));
@@ -337,7 +372,8 @@ function run(film: Film, race: Race): void {
       if (b.held > 0.01 && s.held <= 0.01) sound.play("set0", 0.8, 0.8);
       if (Math.floor(s.start + 0.3) > Math.floor(b.start + 0.3)) (sound.play("hit", 0.35, 1.5, 0, 0.1), sound.play("latch0", 0.5, 0.6));
       if (b.black < 0.5 && s.black >= 0.5 && P("hero") < 1) sound.play("latch1", 1, 0.5);
-      if (s.inside && !b.inside) (sound.play("hit", 0.9, 0.8), sound.play("close", 0.9, 0.6));
+      if (s.door > 0.002 && s.inside && b.door <= 0.002) (sound.play("hit", 0.9, 0.8), sound.play("close", 0.9, 0.6));
+      if (s.flash >= 0.5 && b.flash < 0.5) (sound.play("hit", 0.8, 1.25), sound.play("pass", 0.4, 1.6));
       if (s.pin > 0.3 && b.pin <= 0.3) sound.play("metal0", 0.35, 0.7);
     }
     before = s;
@@ -518,7 +554,12 @@ function run(film: Film, race: Race): void {
       film_v = (film_v - stiff * (film_v + stiff * from) * dt) * e;
       void pull;
     }
-    if (started && !fixed) since += Math.min(raw, 0.25) * (y > 40 && since < READY ? 5 : 1);
+    if (started && !fixed) {
+      // With sound on, the music is the clock: every cut stays on its beat, however fast this computer is.
+      const heard = since < READY && y <= 40 ? sound.time("run") : null;
+      const free = since + Math.min(raw, 0.25) * (y > 40 && since < READY ? 5 : 1);
+      since = heard !== null && Math.abs(heard - since) < 0.7 ? Math.max(since, heard) : free;
+    }
     const shot = shotAt(film_y, race, live === null ? null : Math.min(live, race.time_s), since);
     drive(dt, y, now);
     if (covered) {

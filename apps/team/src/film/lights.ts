@@ -12,6 +12,21 @@ const HIGH = 2.35;
 const ROW = 1.16;
 const FAR = 12.6;
 const STEP = 2.7;
+const WARM = "#fff1dc";
+const COLD = "#b9dcff";
+/** On the gold itself blue light turns green, so the main light is only just colder than white. */
+const COOL = "#f0e9ff";
+
+/** A single light in the dark: where it is, what it looks at, its size and its strength. */
+export interface Slit {
+  at: [number, number, number];
+  to: [number, number, number];
+  up: [number, number, number];
+  size: [number, number];
+  power: number;
+  /** How bright the thin edge from behind is. */
+  edge: number;
+}
 
 /**
  * Two real, long lamps. In the first scene one of them is the only light there is and follows the
@@ -76,26 +91,28 @@ export class Lights {
     this.object.add(this.bars, this.five, this.shafts, ...this.lamps);
   }
 
-  /** Close by in the dark: one long, narrow light glides across the car, 0 to 1, and draws a ribbon on its shoulder. */
-  glint(k: number): void {
+  /** Close by in the dark: one cold light on its way past, and a hair of it from behind. Nothing else. */
+  slit(s: Slit): void {
     const [a, b] = this.lamps;
     this.bars.visible = this.five.visible = this.shafts.visible = false;
-    a.width = 4.6;
-    a.height = 0.16;
-    a.up.set(0, 1, 0);
-    a.position.set(0.2, 0.75 + 0.75 * Math.sin(k * 2.6), 1.9 - 2.7 * k);
-    a.lookAt(0.2, 0.28, 0);
-    a.intensity = 34;
+    a.color.set(COOL);
+    b.color.set(COLD);
+    [a.width, a.height] = s.size;
+    a.up.set(...s.up);
+    a.position.set(...s.at);
+    a.lookAt(...s.to);
+    a.intensity = s.power;
     b.width = 3;
     b.height = 0.05;
     b.up.set(0, 1, 0);
-    b.position.set(0, 0.95, -1.3);
-    b.lookAt(0, 0.3, 0);
-    b.intensity = 7;
+    b.position.set(0.2, 1.15, -1.25);
+    b.lookAt(0.1, 0.35, 0);
+    b.intensity = s.edge;
   }
 
   /** `lit` lamps of the five, the farthest first: a shape against the light becomes a car. */
   start(lit: number): void {
+    for (const l of this.lamps) l.color.set(WARM);
     this.bars.visible = false;
     this.five.visible = this.shafts.visible = true;
     this.lit.value = lit;
@@ -124,6 +141,7 @@ export class Lights {
 
   /** One lamp over a car that stands still. x runs along the car, -1 to 1. */
   single(x: number, height: number, power: number): void {
+    for (const l of this.lamps) l.color.set(WARM);
     const [a, b] = this.lamps;
     this.bars.visible = this.five.visible = this.shafts.visible = false;
     a.width = 0.34;
@@ -143,6 +161,7 @@ export class Lights {
 
   /** The lamps over the track. `blur` is how far they travel while the shutter is open. */
   passing(distance: number, blur: number, show: number): void {
+    for (const l of this.lamps) l.color.set(WARM);
     this.bars.visible = show > 0.002;
     this.five.visible = this.shafts.visible = false;
     this.travelled.value = distance;

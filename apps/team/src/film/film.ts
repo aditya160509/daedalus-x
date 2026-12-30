@@ -8,7 +8,10 @@ import { Car } from "./car";
 import { Burst } from "./burst";
 import type { Pose } from "./keys";
 import { Garage } from "./garage";
-import { Lights } from "./lights";
+import { Lights, type Slit } from "./lights";
+import { Arena } from "./arena";
+import { Flare } from "./flare";
+import { CREST } from "../mark";
 import { night, setPressure, spin, touch, whole, type Node } from "./looks";
 import { Track } from "./track";
 import { Cartridge, Hand } from "./props";
@@ -47,8 +50,15 @@ export interface Shot {
   inside: boolean;
   /** How far back the car still is as it rolls out. */
   roll: number;
-  /** A single thin light that slides along the car, -1.4 to 1.4, or null. */
-  glint: number | null;
+  /** The one light of a detail in the dark, or null. */
+  slit: Slit | null;
+  /** The two lines of light along the shut door, 0 to 1. */
+  leak: number;
+  /** The crest on the flank: where the light is on it, 0 to 1, or null when it is not there; and the flash. */
+  sweep: number | null;
+  flash: number;
+  /** How much of the arena can be seen. */
+  crowd: number;
   /** The hand: how high it holds the car, how open it is, how far it has gone. */
   held: number;
   open: number;
@@ -103,6 +113,8 @@ export class Film {
   private point = new THREE.Vector2();
   private hand!: Hand;
   private garage!: Garage;
+  private arena!: Arena;
+  private flare = new Flare();
   private cartridge!: Cartridge;
   private black = uniform(0) as Node;
   private lights!: Lights;
@@ -156,6 +168,9 @@ export class Film {
       fetch(`${base}film/hand.bin`).then((r) => r.arrayBuffer()),
     ]);
     film.build(car, air, hand, shade);
+    const body = car.solid.getObjectByName("body");
+    if (body instanceof THREE.Mesh) await film.flare.badge(CREST, body, car.parts.get("body")?.home ?? new THREE.Vector3()).catch(() => undefined);
+    if (film.flare.mesh) car.solid.add(film.flare.mesh);
     progress(0.9);
     await film.warm();
     progress(1);
@@ -221,6 +236,9 @@ export class Film {
     this.lights = new Lights();
     this.garage = new Garage(this.tier === "high" ? 16 : 8);
     scene.add(this.lights.object, this.garage.object, this.garage.sun);
+    this.arena = new Arena(...((this.tier === "high" ? [9000, 420] : [3200, 190]) as [number, number]));
+    scene.add(this.arena.object);
+    this.model.add(this.flare.star);
     this.mirror();
 
     this.air = new Air(air, this.tier === "high" ? 1200 : 360);
@@ -349,7 +367,9 @@ export class Film {
     this.resize(true);
     this.track.object.visible = this.air.object.visible = this.burst.object.visible = true;
     this.lights.start(5);
-    this.garage.set(true, 0.5, 1, true);
+    this.garage.set(true, 0.5, 1, true, 1);
+    this.arena.set(1, true);
+    this.flare.set(true, 0.5, 1, this.camera);
     this.lights.bars.visible = true;
     this.cartridge.set(true, 0.5);
     this.camera.position.set(-2, 1, 6);
@@ -394,6 +414,10 @@ export class Film {
     // The race shots stay close on a tall screen too: there the car may fill it.
     if (tall) back = THREE.MathUtils.lerp(back, 1.5, s.track);
     if (tall && s.start >= 0) back = 1.75;
+    // In the opening every shot has its own reason to be framed: on a tall screen, keep that reason in the picture.
+    if (tall && s.sweep !== null) back = 1.95;
+    else if (tall && s.slit) back = 1.55;
+    else if (tall && s.inside) back = s.door > 0 ? 1.3 : 2.5;
     this.look.set(...pose.t);
     this.camera.position.set(...pose.p).sub(this.look).multiplyScalar(back).add(this.look);
     const quiet = 1 - s.laid;
@@ -431,9 +455,11 @@ export class Film {
     this.went = s.distance;
     const blur = Math.min(12, Math.max(step * 0.02, s.speed * 1.5)) * Math.min(1, s.track);
     this.rush.value = Math.min(1, blur / 4) * s.track;
-    this.garage.set(s.garage, s.door, s.sun, s.inside);
+    this.garage.set(s.garage, s.door, s.sun * s.power, s.inside, s.leak);
+    this.arena.set(s.crowd * s.power, !this.calm);
+    this.flare.set(s.sweep !== null, s.sweep ?? -1, s.flash, this.camera);
     this.model.position.x = s.roll;
-    if (s.glint !== null) this.lights.glint(s.glint);
+    if (s.slit) this.lights.slit(s.slit);
     else if (s.start >= 0) this.lights.start(s.start * s.power);
     else if (s.track > 0.01) this.lights.passing(s.distance, blur, s.track);
     else this.lights.single(s.lampX, s.lampY, s.alone * s.power);
