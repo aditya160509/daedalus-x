@@ -29,7 +29,7 @@ Then: what STEM Racing is, the start lights (your reaction against the car's dis
 
 **Look.** Gold metal car, black and white floors, Mona Sans in two weights, a drawn wordmark, the team's own crest redrawn.
 
-**The time is calibrated** in `apps/team/tools/race.py` on seven real cars and 55 runs (PiSim data, CC BY 4.0): 1.05 s, 90 % range 0.99 to 1.11 s. The platform's own default (0.995 s) starts from a 55 g car and 1.40 N s of push. A legal car with a full cartridge weighs about 80 g, and the real cars need 2.0 to 2.4 N s. The two errors cancel for our car and give 1.48 to 1.77 s for the real ones, which ran 1.13 to 1.24 s.
+**The time is calibrated** in `apps/team/tools/race.py` on seven real cars and 55 runs (PiSim data, CC BY 4.0): 1.07 s, 90 % range 0.99 to 1.14 s. The cartridge's total push is refitted for each push length (0.1 to 0.3 s), each size of extra drag while the gas jet flows (0 to 67 %) and each scale on the real cars' listed drag (0.5 to 1). Our drag is our own air simulation with a 5 % spread, and our wheel inertia comes from CAD, with the wheels assumed to be printed nylon. The fit misses the seven cars' mean times by 31 to 47 ms (root mean square), so this is a simulated estimate, not a measurement. The platform's own default (0.995 s) starts from a 55 g car and 1.40 N s of push, while a legal car with a full cartridge weighs about 80 g and the fitted push is 1.7 to 2.6 N s.
 
 Open: speed on real devices, sound checked by a person, measured thrust, mass and rolling, the platform's default inputs, the hand video, sponsors, contact address, supporters signing feathers.
 
