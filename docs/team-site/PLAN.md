@@ -6,7 +6,7 @@ Branch: all work stays on the working branch. `main` feeds the live engineering 
 
  New links go in the logbook at the end.
 
-> 204 mm. 24 parts. Under one second.
+> 23 parts. Under one second. **Then a hand picks it up.**
 
 One small car, treated like the most serious machine on earth. One canvas, one camera, one unbroken shot from the first frame to the last. The car is our CAD, the air is our CFD, the run is our simulation.
 
@@ -19,16 +19,19 @@ No scene ends with a cut. The last thing you see in one is the first thing you n
 | 0 | Ignition | One line draws the side profile as the files load | Flat side view, no light yet | The line swells into a strip light and rolls along the bodywork |
 | 1 | X-ray | The painted car in front of giant GARUDA lettering. The cursor melts the paint and shows what is inside | 70 mm lens, low three-quarter view, one long softbox above | The melted area spreads until only the bare block shape is left |
 | 2 | Carve | A glowing cut crosses the block. Behind it, the finished car. Chips fly | Tracking shot locked to the cut, hard light from the side | The last chip leaves the frame and the camera follows it round to the nose |
-| 3 | Take-apart | 24 parts drift out along their real assembly directions. Five stops: nose, wheels and bearings, halo, ballast, rear wing | 85 mm macro, shallow focus, rim light on every edge | At the widest point everything stops for one breath |
+| 3 | Take-apart | 23 parts drift out along their real assembly directions. Five stops: nose, wheels and bearings, halo, ballast, rear wing | 85 mm macro, shallow focus, rim light on every edge | At the widest point everything stops for one breath |
 | 4 | Snap | Every part returns in one beat. The panels meet and the light flashes along the seams | Quick push in, tiny shake | The shock of the snap becomes the first gust of air |
 | 5 | Wind | Smoke from the solved airflow splits over the nose and curls off the rear wing | Dark tunnel, light from behind so the smoke glows. Drag to turn | The smoke stretches into speed lines |
-| 6 | Launch | Hold to charge, release. 20 m of track. The clock stops at 0.995 s, marked predicted | Low chase camera, widening lens, motion blur | The car crosses the line and stops beside the people who made it |
-| 7 | Team | Portraits that turn a little towards the cursor, roles, how we made it, results | Same softbox as scene 1, now on faces | The camera returns to the car's flank |
-| 8 | Partners | Logos settle on the real bodywork. Contact. Giant GARUDA | The opening shot again, now with every name on it | Scroll up and the film runs backwards |
+| 6 | Launch | Hold to charge, release. 20 m of track. The clock stops at 0.995 s, marked predicted | Low chase camera, widening lens, motion blur | The car crosses the line and stops. Silence |
+| 7 | **The hand** | The car stops. A real human hand comes in and picks it up. It was 204 mm all along | Studio light gives way to real daylight | The camera follows the hand up to the person holding it |
+| 8 | Team | That person, then everyone. Portraits that turn towards the cursor, roles, how we made it, results | Same softbox as scene 1, now on faces | The camera returns to the car's flank |
+| 9 | Partners | Logos settle on the real bodywork. Contact. Giant GARUDA | The opening shot again, now with every name on it | Scroll up and the film runs backwards |
 
-**Backgrounds:** off-white, orange, teal, deep teal, orange, off-white, teal. One flat colour each.
+**Backgrounds:** off-white, orange, teal, deep teal, orange, real daylight, off-white, teal. One flat colour each.
 
-**Scene 3 is the one people will share.** If anything gets extra time, it is this.
+**Two moments carry the site.** Scene 3 shows how good the engineering is. Scene 7 is the twist: for six scenes everything is shot to look full size, then a hand picks it up. Nothing before scene 7 may give the size away: no ruler, no hand, no "miniature" in the text. The "204 mm" line only appears after it.
+
+**No helmet on the site.** The official white helmet is left out of every scene, so the car on screen has 23 of its 24 parts. The race car still needs it, so scrutineering documents and any "this is our legal car" picture must show it.
 
 ### Words on screen
 
@@ -108,7 +111,40 @@ His lowest marks were usability (7.90) and accessibility (7.00). His site ignore
 - No default easing anywhere.
 - Pause on any frame and it should work as a poster.
 
-## 4. The final toolset
+## 4. The idea bank
+
+One rule decides: does it make the car or the team more memorable? If it only shows off, it stays out.
+
+### In the first release
+
+| Idea | What the visitor gets |
+|---|---|
+| **The hand** | The twist above. One phone video of a real hand lifting the real car, on a stand, plain background |
+| **The sealed prediction** | Before race day the site shows our predicted time locked behind a fingerprint (SHA-256) and a date. After the race, one press opens it and shows predicted against real, right or wrong. No other team site we found does this, and it is real science |
+| **"You just lost"** | One quiet line times how long it takes to read: "You took 4.2 seconds to read this. Garuda finished four times." Real clock, real maths |
+| **Actual size** | A button that shrinks the car to its true 204 mm on your own screen, set with a bank card held to the glass |
+| **Portraits with an X-ray** | The cursor shows each person's job inside the picture: CAD lines, airflow, budget sheets, paint |
+| **The ones that failed** | A shelf of earlier versions and what each one taught us. Honest, human, and judges ask about it anyway |
+| **Type `garuda`** | The car takes off |
+
+### After release
+
+| Idea | What the visitor gets |
+|---|---|
+| Car on your desk | Phone camera places the car on a real table at real size |
+| Your logo at speed | A sponsor drops in a logo and watches it do the 20 m run |
+| Pit mode | The film loops on the pit screen, with a code to open the site on a phone |
+| Live race day | Times appear as they happen, next to the sealed prediction |
+| Your X-ray, saved | A picture of the shape your cursor made, ready to post |
+| Lost page | "You left the track", with the car facing the wrong way |
+
+### Rejected
+
+- An invented driver or AI-made people. Judges meet the team in person, and everything else on the site is real.
+- More than one signature effect in a scene.
+- A loading game, a chatbot, background music that starts by itself.
+
+## 5. The final toolset
 
 One answer per job.
 
@@ -140,7 +176,7 @@ Versions were read from the package registry on 30 December 2026. The set has **
 
 Each one is read before it is installed.
 
-## 5. Code we start from
+## 6. Code we start from
 
 ### Already ours, in this repository
 
@@ -165,12 +201,12 @@ Scenes 5 and 6 are therefore mostly direction and polish, not new engineering.
 | [dgreenheck/three-pinata](https://github.com/dgreenheck/three-pinata), MIT | Broken pieces with proper inside faces. Scene 2 |
 | three.js examples `webgpu_tsl_angular_slicing`, `webgpu_clearcoat` | The cut and the clear coat |
 | [Faraz-Portfolio/demo-2025-car-paint](https://github.com/Faraz-Portfolio/demo-2025-car-paint) | How the paint flakes work |
-| [flavioow/threejs-depth-portrait](https://github.com/flavioow/threejs-depth-portrait), MIT | Portraits that turn. Scene 7 |
+| [flavioow/threejs-depth-portrait](https://github.com/flavioow/threejs-depth-portrait), MIT | Portraits that turn. Scene 8 |
 | [rawcommit-dev/engine-sound-synth](https://github.com/rawcommit-dev/engine-sound-synth), MIT | Ideas for generated sound. Our car has no engine, so ours is gas, air and bearings |
 
 **Licence rule.** This repository is open source, so ordinary open licences are fine. We only avoid code with no licence at all and copies of other people's websites: read them to learn, never paste them.
 
-## 6. Checked and rejected
+## 7. Checked and rejected
 
 | Tool | Reason |
 |---|---|
@@ -184,13 +220,15 @@ Scenes 5 and 6 are therefore mostly direction and polish, not new engineering.
 | Rive, Lottie | GSAP already covers our lettering and line drawing |
 | Three signature effects in one opening | None of the winners studied did it. One effect, done properly |
 
-## 7. Photo spaces
+## 8. Photo spaces
 
 Every space has a designed stand-in, so the site looks finished before the photos arrive. A missing photo never leaves a hole.
 
 | Space | How many | Shape | Smallest size | Notes |
 |---|---|---|---|---|
 | Team portraits | 1 per member | 4:5 | 1600 x 2000 | Same light, same distance, plain background, shoulders in frame |
+| **The hand shot** | 1 video, 10 s | 16:9 | 4K if possible | Phone on a stand, plain background, soft window light. Hand enters from the right, lifts the car, holds still |
+| Failed versions | as many as exist | 3:2 | 1600 wide | Sketches, broken prints, old CAD |
 | Team photo | 1 | 16:9 | 2560 x 1440 | Room above the heads for lettering |
 | Making the car | 6 to 10 | any | 1600 wide | Machining, sanding, paint, hands at work |
 | Race day | 6 to 10 | any | 1600 wide | Track, pit, crowd |
@@ -202,7 +240,7 @@ Every space has a designed stand-in, so the site looks finished before the photo
 
 Get permission from each member, and a parent where needed, before publishing a name with a face.
 
-## 8. Friendly for everyone
+## 9. Friendly for everyone
 
 - A menu and "skip to team" from the first second. Nobody is trapped in the film.
 - **Judge mode:** car, data, team and sponsors on one clean page, readable in 60 seconds. Also runs on the pit screen.
@@ -210,7 +248,7 @@ Get permission from each member, and a parent where needed, before publishing a 
 - A calm version for people who switch motion off. Sound is off until asked for.
 - Plain words. A ten-year-old and an engineer both understand every line.
 
-## 9. How it is put together
+## 10. How it is put together
 
 ```
 STEP file from CAD
@@ -231,7 +269,7 @@ One timeline (0 to 1) -> camera, parts, light, colour, lettering, sound
 - **Everything is warmed up during Ignition,** so no scene stutters the first time.
 - **Four quality levels,** chosen from the device and lowered by themselves if frames drop.
 
-## 10. Limits that do not bend
+## 11. Limits that do not bend
 
 | | Laptop | Phone |
 |---|---|---|
@@ -243,7 +281,7 @@ One timeline (0 to 1) -> camera, parts, light, colour, lettering, sound
 
 If an effect breaks a limit, the effect goes.
 
-## 11. How we work
+## 12. How we work
 
 1. **Stills first.** One finished frame per scene. Nothing moves until it is approved.
 2. **Grey version next.** Boxes and camera only. If it is boring in grey, it will be boring in colour.
@@ -252,25 +290,25 @@ If an effect breaks a limit, the effect goes.
 5. **Notes in three piles:** push, kill, leave alone.
 6. **A fresh check before every long render:** floating parts, parts through parts, things that vanish.
 
-## 12. Honest by design
+## 13. Honest by design
 
 - 0.995 s and 23.4 m/s say **predicted**, because the thrust is estimated. The real time replaces them after racing.
 - The airflow says it is our own simulation.
 - Only confirmed sponsors appear.
 
-## 13. Stages, and what "done" means
+## 14. Stages, and what "done" means
 
 | Stage | Work | Done when |
 |---|---|---|
 | 1. Stills | Install the toolset together. Final light and paint. One frame of X-ray, take-apart and wind | You would put them on a poster |
 | 2. The magic | X-ray and take-apart, moving, on laptop and phone | A stranger scrolls back to see it again |
-| 3. The film | Carve, snap, wind, launch and every handover | It plays end to end with no visible cut |
+| 3. The film | Carve, snap, wind, launch, the hand and every handover | It plays end to end with no visible cut |
 | 4. Ours | Team, partners, photo editor, judge mode, sound | You change a photo without help |
-| 5. Release | Real phone tests, launch film, Awwwards entry | Every limit in section 10 is met |
+| 5. Release | Real phone tests, launch film, Awwwards entry | Every limit in section 11 is met |
 
-**Cut first if short:** sound, launch film, drag to turn, carve. Never the take-apart.
+**Cut first if short:** sound, launch film, drag to turn, carve. Never the take-apart or the hand.
 
-## 14. Risks
+## 15. Risks
 
 | Risk | Answer |
 |---|---|
@@ -278,9 +316,10 @@ If an effect breaks a limit, the effect goes.
 | Phones run out of memory | Own light version from the start, tested on a real iPhone |
 | The X-ray is slow, because it draws the car twice | Inside view uses simple materials, and the mask runs small |
 | It looks like every other dark 3D site | Flat bright colours, real data, our own words |
+| The hand shot does not match the 3D | Film it to match a finished 3D frame, same angle and light. Test with a plain block first |
 | Photos arrive late | Designed stand-ins, so the site can launch without them |
 
-## 15. Still to decide
+## 16. Still to decide
 
 - Logo and exact colours
 - Members, roles and photo consent
