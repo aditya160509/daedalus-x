@@ -5,6 +5,7 @@ import type { Film, Race, Shot, Tier } from "./film/film";
 import { KEYS, START, type Pose } from "./film/keys";
 import { fillPage } from "./page";
 import { Sound } from "./sound";
+import { cursor } from "./cursor";
 import { rises } from "./type";
 import "./style.css";
 
@@ -19,7 +20,7 @@ const soft = (x: number) => x * x * (3 - 2 * x);
 const base = import.meta.env.BASE_URL;
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const phone = matchMedia("(hover: none)").matches || innerWidth < 760;
-const sound = new Sound();
+const sound = new Sound(base);
 
 // ---- where each scene sits on the page ----
 interface Span { name: string; el: HTMLElement; top: number; height: number }
@@ -216,6 +217,43 @@ function run(film: Film, race: Race): void {
     gsap.to(intro, { flood: 2, duration: 2.1, delay: 0.35, ease: "power3.inOut" });
     setTimeout(() => (started = true), calm ? 0 : 1300);
   });
+  let before: ReturnType<typeof shotAt> | null = null;
+  /** The sound follows the same numbers as the picture, so it can never drift from it. */
+  const score = (s: ReturnType<typeof shotAt>, y: number) => {
+    if (!sound.on) return;
+    const inside = Math.min(1, s.flood > 1 ? 2 - s.flood : s.flood);
+    const carving = s.carve !== null && s.carve > 0.02 && s.carve < 0.98 ? 1 : 0;
+    const hush = s.charge; // everything holds its breath before the launch
+    sound.layer("pad", 0.62 * (1 - hush * 0.85), 1, inside > 0.02 ? 700 : 2600 + s.apart * 9000);
+    sound.layer("spark", (0.34 * s.apart + 0.16 * s.word + 0.2 * s.desk) * (1 - hush));
+    sound.layer("pulse", Math.max(carving * 0.34, s.air * 0.42, s.speed > 0 ? 0.75 : 0) * (1 - hush));
+    sound.layer("cutter", carving * 0.2, 0.8 + (s.carve ?? 0) * 0.5, 3800);
+    sound.layer("air", Math.max(s.air * 0.24, s.speed * 0.8, s.lift * 0.35), 0.8 + s.speed * 0.8, 1400 + s.speed * 9000 + s.air * 2200);
+    sound.layer("roll", s.speed * 0.3, 0.7 + s.speed);
+    const b = before;
+    before = s;
+    if (!b) return;
+    const steps = (v: number) => Math.floor(v * 9);
+    if (steps(s.apart) !== steps(b.apart) && s.apart > 0.02) {
+      const k = steps(s.apart);
+      sound.play(k % 3 === 0 ? "metal0" : k % 3 === 1 ? "latch0" : "latch1", 0.42, 0.85 + (k % 5) * 0.09, ((k * 7) % 5) / 2.5 - 0.8);
+    }
+    if (s.apart < 0.02 && b.apart >= 0.02) {
+      sound.play("close", 1);
+      sound.play("hit", 0.55);
+    }
+    if (s.flood > 0 && b.flood === 0) sound.play("rise", 0.28, 1.5, 0, 2);
+    if (carving && b.carve !== null && b.carve <= 0.02) sound.play("hit", 0.5);
+    if (s.clock > 0 && b.clock === 0) {
+      sound.play("burst", 1.4);
+      sound.play("hit", 0.9);
+      sound.play("pass", 0.75, 1, 0, 1);
+    }
+    if (s.desk > 0.62 && b.desk <= 0.62) sound.play("set0", 0.6);
+    if (s.desk > 0.76 && b.desk <= 0.76) sound.play("metal1", 0.4, 0.7);
+    if (s.desk > 0.9 && b.desk <= 0.9) sound.play("coin", 0.8);
+    void y;
+  };
   const lenis = calm ? null : new Lenis({ lerp: 0.1, anchors: true });
   let mouseX = 0.5, mouseY = 0.5, leanX = 0, leanY = 0;
   const point = (e: PointerEvent) => {
@@ -229,11 +267,14 @@ function run(film: Film, race: Race): void {
 
   let live: number | null = null; // seconds into a run at true speed
   let wait = 0;
-  $("#real").addEventListener("click", () => ((live = 0), (wait = 0.5), sound.click(1)));
+  $("#real").addEventListener("click", () => ((live = 0), (wait = 0.5), sound.play("latch0", 0.9)));
   let flying = -1;
   const fly = () => {
-    if (flying < 0) flying = 0;
-    sound.click(1);
+    if (flying < 0) {
+      flying = 0;
+      sound.play("rise", 0.5);
+      setTimeout(() => sound.play("pass", 0.7, 0.8), 900);
+    }
   };
   $("#fly").addEventListener("click", fly);
   let typed = "";
@@ -277,7 +318,7 @@ function run(film: Film, race: Race): void {
   let belt = 0;
   const keep = new URLSearchParams(location.search).has("keep"); // hold full quality, for screenshots
   let last = performance.now();
-  let slow = 0, quick = 0, lastApart = 0, tone = "", pickAt = 0;
+  let slow = 0, quick = 0, tone = "", pickAt = 0;
   // For checks: ?at=apart:.2 opens the film at one place.
   const jump = new URLSearchParams(location.search).get("at")?.split(":");
   if (jump) requestAnimationFrame(() => {
@@ -285,7 +326,20 @@ function run(film: Film, race: Race): void {
     if (s) scrollTo(0, s.top + Number(jump[1] ?? 0) * s.height);
   });
 
-  const bands = [...document.querySelectorAll<HTMLElement>(".band, footer")];
+  const bands = [...document.querySelectorAll<HTMLElement>(".band, .reel, footer")];
+  /** The photographs run sideways while the page runs down; each picture lags a little inside its frame. */
+  const reel = $(".reel");
+  const track = $(".photo-strip");
+  const shots = [...track.querySelectorAll<HTMLElement>("img")];
+  let slid = 0;
+  const strip = (y: number) => {
+    const top = pageTop + reel.offsetTop;
+    if (calm || y < top - innerHeight || y > top + reel.offsetHeight) return;
+    const p = clamp((y - top) / (reel.offsetHeight - innerHeight));
+    slid += (p - slid) * 0.14;
+    track.style.transform = `translate3d(${-slid * (track.scrollWidth - innerWidth)}px,0,0) skewX(${clamp((lenis?.velocity ?? 0) * -0.05, -3, 3)}deg)`;
+    shots.forEach((img, i) => (img.style.transform = `translate3d(${(slid * (shots.length - 1) - i) * -5}%,0,0)`));
+  };
   /** The menu's colour follows whatever is under it. */
   const headAt = (sky: string) => {
     const under = bands.find((b) => {
@@ -329,7 +383,12 @@ function run(film: Film, race: Race): void {
     if (head !== tone) document.documentElement.style.setProperty("--head", (tone = head));
     belt = (belt + dt * (0.9 + Math.min(Math.abs(lenis?.velocity ?? 0) * 0.12, 9))) % 25;
     if (inPage && !calm) beltEl.style.transform = `translate3d(${-belt}%,0,0)`;
-    if (covered) return;
+    if (covered) {
+      if (sound.on) for (const l of ["pulse", "cutter", "air", "roll"] as const) sound.layer(l, 0);
+      strip(y);
+      return;
+    }
+    strip(y);
 
     if (!calm && !phone) {
       leanX += (mouseX - 0.5 - leanX) * (1 - Math.exp(-dt * 3));
@@ -348,9 +407,7 @@ function run(film: Film, race: Race): void {
 
     time.textContent = shot.clock.toFixed(3);
     speed.textContent = String(Math.round(lerpAt(shot.clock, race.t, race.v) * 3.6));
-    sound.wind(Math.max(shot.speed, shot.air * 0.22, shot.lift * 0.4));
-    if (Math.floor(shot.apart * 12) !== Math.floor(lastApart * 12)) sound.click(shot.apart < 0.08 ? 1 : 0.25);
-    lastApart = shot.apart;
+    score(shot, y);
 
     const a = progress("apart", y);
     if (a > 0.17 && a < 0.27 && now - pickAt > 120) {
@@ -369,7 +426,9 @@ function run(film: Film, race: Race): void {
     }
   };
   requestAnimationFrame(frame);
-  Object.assign(window, { film });
+  if (!calm && !phone) cursor();
+  document.addEventListener("click", (e) => e.target instanceof Element && e.target.closest("a, button") && sound.play("tick", 0.6));
+  if (keep) Object.assign(window, { film, race, shotAt, lerpAt });
 }
 
 void start();

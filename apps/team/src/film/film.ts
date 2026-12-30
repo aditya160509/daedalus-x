@@ -14,7 +14,7 @@ import { LENGTH, Track } from "./track";
 import { Word, type WordData } from "./word";
 import { Window } from "./xray";
 
-const { float, Fn, fract, hash, max, mix, mx_noise_float, positionWorld, screenCoordinate, pass, screenUV, sin, smoothstep, texture, time, uniform, uv, vec2, vec3, reflector } = TSL as Record<string, Node>;
+const { float, Fn, renderOutput, vec4, fract, hash, max, mix, mx_noise_float, positionWorld, screenCoordinate, pass, screenUV, sin, smoothstep, texture, time, uniform, uv, vec2, vec3, reflector } = TSL as Record<string, Node>;
 
 export interface Race {
   time_s: number;
@@ -208,7 +208,7 @@ export class Film {
     const outer = pass(scene, this.camera, options);
     const color = outer.getTextureNode("output");
     const inner = pass(inside, this.camera, options).getTextureNode("output");
-    const lit: Node = this.tier === "high" ? color.add((bloom(color, 0.4, 0.6, 1.1) as Node).mul(this.glow)) : color;
+    const lit: Node = this.tier === "high" ? color.add((bloom(color, 0.42, 0.62, 0.98) as Node).mul(vec3(1, 0.7, 0.5)).mul(this.glow)) : color;
     this.plain = new THREE.RenderPipeline(this.renderer);
     this.plain.outputNode = this.finish(mix(lit, vec3(1), this.flash));
     if (this.tier === "high") {
@@ -223,13 +223,33 @@ export class Film {
     const wipe = smoothstep(0, 0.004, line(this.flood.min(1)).sub(up)).mul(smoothstep(0, 0.004, up.sub(line(this.flood.sub(1).max(0)))));
     const seen = this.window.mask.mul(this.hole).max(wipe);
     this.split.outputNode = this.finish(mix(color, inner, seen));
+    for (const p of [this.plain, this.split, this.deep]) if (p) p.outputColorTransform = false;
   }
 
-  /** Fine film grain. It also hides the steps a screen shows in a long, dark gradient. */
+  /**
+   * The finish of a film print, in the numbers the screen shows: a soft curve, warm light, cool shade,
+   * colours that get denser instead of brighter, and fine grain that also hides steps in dark gradients.
+   */
   private finish(color: Node): Node {
-    const c = screenCoordinate.xy.floor();
-    const grain = hash(c.x.add(c.y.mul(1973)).add(fract(time).mul(60).floor().mul(7919))).sub(0.5);
-    return color.add(grain.mul(0.022).mul(color.rgb.dot(vec3(0.3, 0.6, 0.1)).sqrt().add(0.12)));
+    const shown = renderOutput(color);
+    return Fn(() => {
+      let c: Node = shown.rgb.clamp(0, 1);
+      const weigh = vec3(0.2126, 0.7152, 0.0722);
+      const most = c.r.max(c.g).max(c.b);
+      const chroma = most.sub(c.r.min(c.g).min(c.b));
+      c = c.mul(float(1).sub(smoothstep(0.15, 0.85, chroma).mul(0.07)));
+      const steep = c.mul(c).mul(float(3).sub(c.mul(2)));
+      c = mix(c, steep, 0.24);
+      const y = c.dot(weigh);
+      const high = smoothstep(0.42, 0.82, y).mul(float(1).sub(smoothstep(0.88, 1, y).mul(0.7)));
+      const shade = smoothstep(0.42, 0.08, y).mul(smoothstep(0, 0.05, y));
+      c = c.add(vec3(0.016, 0.002, -0.018).mul(high)).add(vec3(-0.012, 0.002, 0.014).mul(shade));
+      const y2 = c.dot(weigh);
+      c = mix(vec3(y2), c, float(1.07));
+      const at = screenCoordinate.xy.floor();
+      const n = hash(at.x.add(at.y.mul(1973)).add(fract(time).mul(60).floor().mul(7919))).sub(0.5);
+      return vec4(c.add(n.mul(y2.mul(float(1).sub(y2)).mul(0.05).add(0.012))), 1);
+    })();
   }
 
   /**
@@ -377,7 +397,7 @@ export class Film {
     this.block.object.visible = s.carve !== null;
     if (s.carve === null) cut.value = 99;
     else this.block.set(-1.18 + s.carve * 2.5);
-    this.glow.value = s.carve !== null && s.carve > 0 && s.carve < 1 ? 1 : s.air * 0.35;
+    this.glow.value = s.carve !== null && s.carve > 0 && s.carve < 1 ? 1 : 0.3;
 
     this.air.object.visible = s.air > 0.002;
     this.air.show.value = s.air;
