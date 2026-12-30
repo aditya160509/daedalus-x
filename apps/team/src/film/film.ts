@@ -285,7 +285,7 @@ export class Film {
     // On a tall screen stand further back, so the whole car still fits.
     // Laid flat, the parts turn upright with the screen and fill it.
     const lying = tall ? s.laid : 0;
-    const back = THREE.MathUtils.lerp(tall ? 1 + (1 - aspect) * 3.1 : Math.max(1, 1.62 / aspect), 1.66, lying);
+    const back = THREE.MathUtils.lerp(tall ? 1 + (1 - aspect) * 3.1 : Math.max(1, 1.62 / aspect), 1.74, lying);
     this.look.set(...pose.t);
     this.camera.position.set(...pose.p).sub(this.look).multiplyScalar(back).add(this.look);
     const quiet = 1 - s.laid;
@@ -294,7 +294,7 @@ export class Film {
     this.camera.fov = pose.fov;
     this.camera.lookAt(this.look);
     if (lying) this.camera.rotateZ((lying * Math.PI) / 2);
-    this.camera.setViewOffset(w, h, tall ? 0 : -pose.shift * w, tall && pose.shift ? -0.14 * h : 0, w, h);
+    this.camera.setViewOffset(w, h, tall ? 0 : -pose.shift * w, (tall && pose.shift ? -0.14 : -0.028 * lying) * h, w, h);
     this.camera.updateMatrixWorld();
 
     this.floor.value = s.floor;

@@ -136,7 +136,7 @@ function shotAt(y: number, race: Race, live: number | null): Shot & { clock: num
 /** `up` is the same for an upright phone, where the whole floor is turned. The parts that get their name on the floor, and which side of them it stands on (in part heights). */
 const TAGS: { part: string; name: string; dx: number; dy: number; up: [number, number] }[] = [
   { part: "nose", name: "Nose", dx: 0, dy: 0.34, up: [0, 0.25] }, { part: "body", name: "Body", dx: 0, dy: 0.34, up: [0, 0.86] },
-  { part: "rearwing", name: "Rear wing", dx: 0, dy: 0.34, up: [0, 0.14] }, { part: "halo", name: "Halo", dx: 0, dy: 0.2, up: [0, -0.27] },
+  { part: "rearwing", name: "Rear wing", dx: 0, dy: 0.34, up: [0, 0.14] }, { part: "halo", name: "Halo", dx: 0, dy: 0.2, up: [0, -0.325] },
   { part: "wheel_front_right", name: "Wheels", dx: -0.19, dy: 0.2, up: [0, 0.19] }, { part: "bearing_4", name: "Bearings", dx: 0.05, dy: 0.07, up: [0.02, 0.48] },
   { part: "ballast", name: "5.24 g of tungsten", dx: 0.0, dy: -0.12, up: [0, 0.15] },
 ];
