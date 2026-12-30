@@ -38,6 +38,16 @@ No scene ends with a cut. The last thing you see in one is the first thing you n
 - Ballast: "5.24 grams of tungsten, exactly where we want it."
 - Rear wing: "Small wing. Big argument."
 
+### First stills, 30 December 2026
+
+Rendered in Blender from the real CAD and the solved airflow. They set the bar the live site has to reach.
+
+![X-ray](stills/1-xray.jpg)
+![Take-apart](stills/2-take-apart.jpg)
+![Wind](stills/3-wind.jpg)
+
+Next notes. Push: deeper teal in the X-ray, more light on the small parts, real wheel faces. Kill: the bright strip on the wind floor. Leave alone: the lettering, the floating layout, the airflow.
+
 ## 2. Light, lens and material
 
 **Light.** A glossy car is a curved mirror, so we design what it reflects, not only what lights it.
