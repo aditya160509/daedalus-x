@@ -1,28 +1,139 @@
-# Garuda team site: the plan
+# Garuda team site: the final plan
 
-Status: **planning only, nothing built.** New ideas and links are added to the logbook at the end.
+Status: **version 2, tools locked. Nothing is built.** New links go in the logbook at the end.
 
 > 204 mm. 24 parts. Under one second.
 
-One small car, treated like the most serious machine on earth. It stays on screen the whole time and the scroll is the camera. The car is our own CAD, the air is our own CFD, the run is our own simulation.
+One small car, treated like the most serious machine on earth. One canvas, one camera, one unbroken shot from the first frame to the last. The car is our CAD, the air is our CFD, the run is our simulation.
 
-## 1. The film
+## 1. The film, end to end
 
-| # | Scene | What you see | What you do | Background |
+No scene ends with a cut. The last thing you see in one is the first thing you need in the next.
+
+| # | Scene | What happens | Camera and light | How it hands over |
 |---|---|---|---|---|
-| 0 | Ignition | One line draws the car's side profile while the page loads | Wait, under 3 s | Off-white |
-| 1 | X-ray | The car in front of giant GARUDA lettering | The cursor melts the paint away and shows bearings, axles and tungsten | Off-white |
-| 2 | Carve | A glowing cut turns a plain block into the car, chips fly | Scroll cuts it | Orange |
-| 3 | Take-apart | 24 parts drift out and the camera flies between them | Scroll, or tap a part | Teal |
-| 4 | Snap | Everything slams together, one beat of silence | Nothing | White flash |
-| 5 | Wind | Smoke from the solved airflow runs over the car | Drag to turn the car | Deep teal |
-| 6 | Launch | 20 m of track, the clock stops at the predicted time | Hold, then release | Orange |
-| 7 | Team | Portraits that turn towards the cursor, roles, results | Hover or tap | Off-white |
-| 8 | Partners | Sponsor logos on the real car, contact, giant GARUDA | Pick a spot on the car | Teal |
+| 0 | Ignition | One line draws the side profile as the files load | Flat side view, no light yet | The line swells into a strip light and rolls along the bodywork |
+| 1 | X-ray | The painted car in front of giant GARUDA lettering. The cursor melts the paint and shows what is inside | 70 mm lens, low three-quarter view, one long softbox above | The melted area spreads until only the bare block shape is left |
+| 2 | Carve | A glowing cut crosses the block. Behind it, the finished car. Chips fly | Tracking shot locked to the cut, hard light from the side | The last chip leaves the frame and the camera follows it round to the nose |
+| 3 | Take-apart | 24 parts drift out along their real assembly directions. Five stops: nose, wheels and bearings, halo, ballast, rear wing | 85 mm macro, shallow focus, rim light on every edge | At the widest point everything stops for one breath |
+| 4 | Snap | Every part returns in one beat. The panels meet and the light flashes along the seams | Quick push in, tiny shake | The shock of the snap becomes the first gust of air |
+| 5 | Wind | Smoke from the solved airflow splits over the nose and curls off the rear wing | Dark tunnel, light from behind so the smoke glows. Drag to turn | The smoke stretches into speed lines |
+| 6 | Launch | Hold to charge, release. 20 m of track. The clock stops at 0.995 s, marked predicted | Low chase camera, widening lens, motion blur | The car crosses the line and stops beside the people who made it |
+| 7 | Team | Portraits that turn a little towards the cursor, roles, how we made it, results | Same softbox as scene 1, now on faces | The camera returns to the car's flank |
+| 8 | Partners | Logos settle on the real bodywork. Contact. Giant GARUDA | The opening shot again, now with every name on it | Scroll up and the film runs backwards |
 
-Scene 3 is the one people will share. It stops five times: nose, wheels and bearings, halo, ballast, rear wing. One short line each.
+**Backgrounds:** off-white, orange, teal, deep teal, orange, off-white, teal. One flat colour each.
 
-## 2. Photo spaces
+**Scene 3 is the one people will share.** If anything gets extra time, it is this.
+
+### Words on screen
+
+- Nose: "First to meet the air."
+- Wheels: "Eight hybrid bearings."
+- Halo: "The official one. No shortcuts."
+- Ballast: "5.24 grams of tungsten, exactly where we want it."
+- Rear wing: "Small wing. Big argument."
+
+## 2. Light, lens and material
+
+**Light.** A glossy car is a curved mirror, so we design what it reflects, not only what lights it.
+
+- One long overhead softbox, whose reflection runs unbroken from nose to rear wing
+- Two narrow strip lights behind, for a bright line along every edge
+- A black card on each side, so the body has dark shapes to turn against
+- Bounced light and contact shadows baked in Blender Cycles. Reflections stay live, so they slide as the camera moves
+
+**Lens.** 70 to 85 mm, so a 204 mm car looks monumental and not like a toy. Shallow focus in scene 3 only. Motion blur in scenes 4 and 6 only.
+
+**Material.**
+
+| Part | Look |
+|---|---|
+| Body | Teal base coat, very fine flakes, smooth clear coat on top. Flakes bend the base only, never the clear coat |
+| Wings and nose | Satin orange with the faint grain of printed nylon |
+| Halo | Satin black |
+| Wheels | Rubber that is rough and never pure black, with a machined rim |
+| Bearings and axles | Brushed steel with stretched highlights, ceramic balls |
+| Ballast | Dark, heavy, slightly scratched tungsten |
+
+**Colour.** AgX tone curve, so bright highlights roll off softly. Light film grain. Glow only on the cut line and the seams.
+
+## 3. The final toolset
+
+One answer per job.
+
+| Job | Tool | Version | Licence |
+|---|---|---|---|
+| Language | TypeScript, plus Python for the Blender scripts | | |
+| Bundler | Vite | 8 | MIT |
+| Live 3D | Three.js: WebGPU first, WebGL2 on older browsers | 0.188.0 | MIT |
+| Effects | TSL, Three.js's shader language, written once for both | built in | MIT |
+| Scroll timeline | GSAP with ScrollTrigger, SplitText and MorphSVG | 3.15.1 | free to use |
+| Smooth scroll | Lenis, on the same clock as the 3D | 1.3.32 | MIT |
+| 3D studio | Blender with Cycles, run by script | 5.3.1 | GPL, output is ours |
+| Model packing | glTF-Transform with Meshopt | 4.5.1 | MIT |
+| Chips in the carve | three-pinata, run once in advance and saved, never live | 2.0.1 | MIT |
+| Sound | Web Audio directly, SoundKit recordings | | CC0 |
+| Photo and text editor | Sveltia CMS | 5.27.1 | MIT |
+| Launch film | HyperFrames for lettering and edit, Blender for the car shots | 0.10.82 | Apache 2.0 |
+| Launch film trial | Bloodshot renders one shot against Blender. The better picture wins | 0.1.1 | MIT |
+| Hosting | Vercel, as now | | |
+| Testing | Playwright, plus a real iPhone and a real Android phone | | |
+
+Versions were read from the package registry on 30 December 2026. The set has **not been installed together yet**. That is the first job of stage 1.
+
+### Skills for Claude while building
+
+- **Three.js Skills** by CloudAI-X: the general pack whose code was checked against r188
+- **GSAP Skills** by GreenSock: from the makers of GSAP
+- **teardown** by Elvar: rules for machines that come apart, and film capture
+
+Each one is read before it is installed.
+
+## 4. Code we start from
+
+### Already ours, in this repository
+
+| File | Gives us |
+|---|---|
+| `apps/cockpit/src/scene/cadCar.ts` | Loads the real car with every part named, wheels that roll |
+| `apps/cockpit/src/scene/carLook.ts`, `partKind.ts` | Paint, rubber, carbon and metal for each part |
+| `apps/cockpit/src/scene/studioLight.ts`, `stage.ts` | Softbox studio, renderer, camera, clean shutdown |
+| `apps/cockpit/src/scene/smoothNormals.ts` | Smooth reflections on CAD surfaces |
+| `apps/cockpit/src/scene/tunnel/` | Smoke and light driven by the solved airflow, already packed small |
+| `apps/cockpit/src/scene/race/` | The 20 m track, launch, spray and cameras |
+
+Scenes 5 and 6 are therefore mostly direction and polish, not new engineering.
+
+### From GitHub
+
+| Repository | We take |
+|---|---|
+| [cullenwebber/three-skull](https://github.com/cullenwebber/three-skull), MIT | The X-ray method: two matching scenes and one fluid mask. Scene 1 |
+| [elvarofficial/teardown](https://github.com/elvarofficial/teardown), MIT | Part buttons, guided tour, shader warm-up. Scene 3 |
+| [Spoon221/exploded-niva-concept](https://github.com/Spoon221/exploded-niva-concept), MIT | Scroll-linked camera and part picking. Scene 3 |
+| [dgreenheck/three-pinata](https://github.com/dgreenheck/three-pinata), MIT | Broken pieces with proper inside faces. Scene 2 |
+| three.js examples `webgpu_tsl_angular_slicing`, `webgpu_clearcoat` | The cut and the clear coat |
+| [Faraz-Portfolio/demo-2025-car-paint](https://github.com/Faraz-Portfolio/demo-2025-car-paint) | How the paint flakes work |
+| [flavioow/threejs-depth-portrait](https://github.com/flavioow/threejs-depth-portrait), MIT | Portraits that turn. Scene 7 |
+| [rawcommit-dev/engine-sound-synth](https://github.com/rawcommit-dev/engine-sound-synth), MIT | Ideas for generated sound. Our car has no engine, so ours is gas, air and bearings |
+
+**Licence rule.** This repository is open source, so ordinary open licences are fine. We only avoid code with no licence at all and copies of other people's websites: read them to learn, never paste them.
+
+## 5. Checked and rejected
+
+| Tool | Reason |
+|---|---|
+| Three Blocks 1.0.0 | Its own package says Three.js **below** 0.188. It would hold us on an old version |
+| three-fluid-fx | The modern half needs WebGPU with no fallback, the other half needs the old renderer. The X-ray tutorial's method runs on both |
+| Theatre.js | Good camera editor, last released in May 2024 |
+| Raw WebGPU | Great demos, but shuts out older devices for nothing a visitor can see |
+| Blood for the website | Days old. Bloodshot makes films, not live pages |
+| Gaussian splats | For scanned places. Our CAD is sharper |
+| ThreeRT, pmndrs/gi | One is not for browsers, the other is an unfinished prototype |
+| Rive, Lottie | GSAP already covers our lettering and line drawing |
+
+## 6. Photo spaces
 
 Every space has a designed stand-in, so the site looks finished before the photos arrive. A missing photo never leaves a hole.
 
@@ -40,7 +151,7 @@ Every space has a designed stand-in, so the site looks finished before the photo
 
 Get permission from each member, and a parent where needed, before publishing a name with a face.
 
-## 3. Friendly for everyone
+## 7. Friendly for everyone
 
 - A menu and "skip to team" from the first second. Nobody is trapped in the film.
 - **Judge mode:** car, data, team and sponsors on one clean page, readable in 60 seconds. Also runs on the pit screen.
@@ -48,54 +159,28 @@ Get permission from each member, and a parent where needed, before publishing a 
 - A calm version for people who switch motion off. Sound is off until asked for.
 - Plain words. A ten-year-old and an engineer both understand every line.
 
-## 4. The look
+## 8. How it is put together
 
-- **Type:** one very wide, heavy family with a width axis that stretches with scroll speed, plus one quiet reading family. Candidates: Science Gothic (width 50 to 200), Anybody, Bricolage Grotesque.
-- **Colour:** one flat colour per scene from teal, orange and white. No neon, glass cards or purple gradients.
-- **Rhythm:** slow drift, sudden snap. Quick start, soft landing. Heavy things squash slightly when they land.
-- **Words:** headlines are written by us, not generated.
+```
+STEP file from CAD
+   -> Blender script: clean, name parts, smooth, bake light, render stills
+   -> glTF-Transform: pack
+   -> one car file, one light set, one small phone set
 
-## 5. Technology
+CFD result -> packed airflow          (already works)
+Race model -> speed and position      (already works)
+Photo editor -> names, roles, photos, sponsors
 
-| Job | Pick | Licence | Why |
-|---|---|---|---|
-| Live 3D | Three.js r188, WebGPU with WebGL2 fallback | MIT | One code base for new and old browsers |
-| X-ray opening | three-fluid-fx reveal mask, method from the Codrops X-ray tutorial | MIT | Two scenes, one fluid mask. Has WebGL and WebGPU versions |
-| Take-apart | Our own code on the 24 named CAD parts; `teardown` as reference | MIT | Parts keep exact positions and return without drift |
-| Carve | Moving cut plane; `three-pinata` for the chips | check before use | Real slicing, live |
-| Air | Our solved CFD field, GPU particles; Three Blocks if needed | MIT | Real data, not decoration |
-| Light | Blender 5.3 Cycles, baked | GPL tool, our output | Film light at almost no cost while running |
-| Paint | Physical material, clearcoat, fine flakes | MIT | Reads as painted, not plastic |
-| Portraits | Depth-map portrait, `threejs-depth-portrait` as reference | MIT | The face turns a little towards the cursor |
-| Scroll | GSAP ScrollTrigger and Lenis on one clock | free / MIT | Page and 3D move in the same frame |
-| Files | glTF with Meshopt; KTX2 only after testing on an iPhone | MIT | Small download, low memory |
-| Photos and text | Sveltia CMS | MIT | Editing without code |
-| Launch film | Test Bloodshot, Blender and HyperFrames on one shot, keep the best | MIT / GPL / check | 15 s for the site, Instagram and the pit screen |
+One timeline (0 to 1) -> camera, parts, light, colour, lettering, sound
+```
 
-Proven on 30 December 2026: Blender 5.3.1 imported all 24 parts separately and rendered one 1280 x 720 frame of the real car in 51 s on a 4-core machine with no graphics card.
+- **One number drives everything.** Scroll becomes a value from 0 to 1. Camera, parts, light and lettering all read it, so nothing can drift apart, and scrolling back always works.
+- **Two exceptions run on real time:** the snap and the launch, because an impact has to feel like one.
+- **One canvas** stays open for the whole site. Only the scene on screen is calculated.
+- **Everything is warmed up during Ignition,** so no scene stutters the first time.
+- **Four quality levels,** chosen from the device and lowered by themselves if frames drop.
 
-### Looked at and left out
-
-- **Raw WebGPU without a library:** impressive demos, but it drops older phones and laptops and gains us nothing visible.
-- **Blood for the website:** language and web framework are days old. Bloodshot makes films, not live pages.
-- **Gaussian splats:** for scanned places. Our CAD is sharper. Maybe a scan of the workshop later.
-- **ThreeRT:** ray tracing in an app, not in a browser.
-- **pmndrs/gi:** live bounced light, still a prototype, no fallback, not run on iPhone.
-- **The Lando Norris clone on GitHub:** a copy of someone else's site and files.
-
-## 6. How we work
-
-Taken from what worked in the Opus 5.6 playbook and the Monet 100 write-up.
-
-1. **Stills first.** One finished frame per scene. Nothing moves until the frame is approved.
-2. **Grey version next.** Boxes and camera only. A shot that is boring in grey will be boring in colour.
-3. **Half the effort goes into one object:** the car.
-4. **Zoom test.** Three random spots at 200 percent. Anything that looks like plastic is redone.
-5. **One timing file.** Picture and sound both read from it.
-6. **Notes in three piles:** push, kill, leave alone.
-7. **A fresh check before every long render:** floating parts, parts through parts, things that vanish.
-
-## 7. Limits that do not bend
+## 9. Limits that do not bend
 
 | | Laptop | Phone |
 |---|---|---|
@@ -103,27 +188,48 @@ Taken from what worked in the Opus 5.6 playbook and the Monet 100 write-up.
 | First picture | under 1.5 s | under 2.5 s |
 | Frame rate | 60 | 30 or better |
 | Pixel ratio | up to 2 | up to 1.5 |
-| Extras | all | no depth of field, one light setup, smaller textures |
+| Extras | all | no depth of field, smaller textures |
 
-If an effect breaks a limit, the effect goes. Tested on a real iPhone, including inside the Instagram browser.
+If an effect breaks a limit, the effect goes.
 
-## 8. Honest by design
+## 10. How we work
 
-- The race time (0.995 s, 23.4 m/s peak) says **predicted**, because the thrust is estimated. The real time replaces it after racing.
+1. **Stills first.** One finished frame per scene. Nothing moves until it is approved.
+2. **Grey version next.** Boxes and camera only. If it is boring in grey, it will be boring in colour.
+3. **Half the effort goes into the car.**
+4. **Zoom test.** Three random spots at 200 percent. Anything that looks like plastic is redone.
+5. **Notes in three piles:** push, kill, leave alone.
+6. **A fresh check before every long render:** floating parts, parts through parts, things that vanish.
+
+## 11. Honest by design
+
+- 0.995 s and 23.4 m/s say **predicted**, because the thrust is estimated. The real time replaces them after racing.
 - The airflow says it is our own simulation.
 - Only confirmed sponsors appear.
 
-## 9. Stages
+## 12. Stages, and what "done" means
 
-1. **Stills:** one frame each of scenes 1, 3 and 5.
-2. **The magic:** X-ray and take-apart, on laptop and phone. If it is not stunning, fix it before going on.
-3. **The film:** carve, snap, wind, launch.
-4. **Ours:** team, partners, photo editor, judge mode, sound.
-5. **Release:** phone tests, launch film, Awwwards entry.
+| Stage | Work | Done when |
+|---|---|---|
+| 1. Stills | Install the toolset together. Final light and paint. One frame of X-ray, take-apart and wind | You would put them on a poster |
+| 2. The magic | X-ray and take-apart, moving, on laptop and phone | A stranger scrolls back to see it again |
+| 3. The film | Carve, snap, wind, launch and every handover | It plays end to end with no visible cut |
+| 4. Ours | Team, partners, photo editor, judge mode, sound | You change a photo without help |
+| 5. Release | Real phone tests, launch film, Awwwards entry | Every limit in section 9 is met |
 
-Cut first if short: sound, launch film, drag to turn, carve. Never the take-apart.
+**Cut first if short:** sound, launch film, drag to turn, carve. Never the take-apart.
 
-## 10. Still to decide
+## 13. Risks
+
+| Risk | Answer |
+|---|---|
+| The tools do not work together | Found on day one of stage 1, before any design depends on them |
+| Phones run out of memory | Own light version from the start, tested on a real iPhone |
+| The X-ray is slow, because it draws the car twice | Inside view uses simple materials, and the mask runs small |
+| It looks like every other dark 3D site | Flat bright colours, real data, our own words |
+| Photos arrive late | Designed stand-ins, so the site can launch without them |
+
+## 14. Still to decide
 
 - Logo and exact colours
 - Members, roles and photo consent
@@ -146,3 +252,6 @@ Cut first if short: sound, launch film, drag to turn, carve. Never the take-apar
 | 30 Dec 2026 | [Live 3D without crashing Safari](https://carterogunsola.com/writing/interactive-launch-playbook) | Phone memory limits |
 | 30 Dec 2026 | [Three.js skill comparison](https://threejsresources.com/ai/skills/compare) | CloudAI-X pack and GreenSock's GSAP pack match r188 |
 | 30 Dec 2026 | [Lando Norris breakdown](https://rickcreates.com/design/r/2025-11-20-lando-norris) | One object carries the whole site |
+| 30 Dec 2026 | [Car rendering in Blender 5.3](https://geturna.com/en/guides/automotive-rendering-blender) | Paint layers, softboxes, AgX |
+| 30 Dec 2026 | [Scroll as a camera dolly](https://dubralex.com/blog/scroll-driven-3d-storytelling) | One progress value drives everything |
+| 30 Dec 2026 | [SoundKit](https://github.com/soundza/soundkit) | Free recordings: compressed air, hits, whooshes |
