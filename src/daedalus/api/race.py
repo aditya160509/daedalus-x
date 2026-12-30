@@ -138,8 +138,8 @@ def what_if(req: WhatIfRequest) -> dict[str, object]:
             if checks
             else "No design was given, so the manufacturing spread has no dimensions to act on and "
             "adds no penalty.",
-            "Below 50 g the rule T3.6 penalty of 10 points per gram is charged; in reality "
-            "officials add ballast.",
+            "Below 50 g without the cartridge (about 80 g at launch) the rule T3.6 penalty of "
+            "10 points per gram is charged; in reality officials add ballast.",
             *rivals.ASSUMPTIONS,
         ],
     }

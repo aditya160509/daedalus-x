@@ -1,7 +1,9 @@
 """The one set of nominal race inputs. Every page and endpoint that needs a default car uses it.
 
-All values are assumptions until the team weighs the car and measures thrust and friction. They
-match the Race page's starting inputs, so the same drag area gives the same race time everywhere.
+All values are estimates until the team weighs the car and measures thrust and friction. The total
+push is set so that the nominal car runs 1.07 s, which is what seven real cars and their 55
+published runs point to (PiSim data in benchmarks/pisim, worked out in apps/team/tools/race.py).
+They match the Race page's starting inputs, so the same drag area gives the same time everywhere.
 """
 
 from __future__ import annotations
@@ -12,7 +14,7 @@ from daedalus.contracts import Provenance
 from daedalus.dynamics import RHO_AIR
 from daedalus.race_models import RaceSimulationRequest, ThrustInput, car
 
-PEAK_N, RISE_S, DECAY_TAU_S, BURN_S = 20.0, 0.02, 0.06, 0.4
+PEAK_N, RISE_S, DECAY_TAU_S, BURN_S = 17.11, 0.02, 0.1, 0.45
 THRUST_SAMPLES = 240
 
 
@@ -25,16 +27,17 @@ def _thrust() -> ThrustInput:
         t_s=t.tolist(),
         force_n=force.tolist(),
         provenance=Provenance.ESTIMATED,
-        source="assumed curve: 20 N peak, 20 ms rise, 60 ms decay, 0.4 s burn",
+        source=f"estimated curve: {PEAK_N:g} N peak, 20 ms rise, 100 ms decay, 0.45 s burn, "
+        "total push tuned on seven real cars",
     )
 
 
 RACE = RaceSimulationRequest(
-    mass_kg=0.055,
+    mass_kg=0.080,
     track_length_m=20.0,
     thrust=_thrust(),
-    cda_m2=0.0015,
-    crr=0.02,
+    cda_m2=0.00154,
+    crr=0.025,
     rho_kg_m3=RHO_AIR,
     input_provenance=Provenance.ESTIMATED,
 )
@@ -48,9 +51,9 @@ MANUFACTURING_SIGMA_MM = 0.05  # assumed, the same start value as the rule-risk 
 
 ASSUMPTIONS = (
     "Every nominal input is an estimate, not a measurement of the team's car.",
-    "Mass is one number for the whole launched car. The 50 g rule limit excludes the cartridge, so "
-    "a weighed launch mass will be higher than 55 g.",
-    "Wheel spin is left out (rotating mass 0) because no wheel inertia has been measured; adding "
-    "it makes the predicted time slower.",
-    "Thrust is an assumed curve and sets most of the race time, so times are uncalibrated.",
+    "Mass is the whole launched car: 50 g of car, the rule minimum, plus a full cartridge of about "
+    "30 g. It stays the same during the run, although about 8 g of gas leaves.",
+    "Wheel spin (about 4 g) and lost gas are not entered separately; the tuned push covers them.",
+    "Total push is tuned on 55 published runs of seven other teams' cars, so our time is most "
+    "likely between 0.99 and 1.14 s. Only our own thrust test can narrow that.",
 )

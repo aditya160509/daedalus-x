@@ -340,7 +340,10 @@ def distrust(setup: Setup, time_s: float | None, observed_cda_m2: Sequence[float
     known = [nominal.RACE.cda_m2, *observed_cda_m2]
     low, high = 0.5 * min(known), 1.5 * max(known)
     checks = (
-        (setup.mass_kg < LEGAL_MIN_MASS_KG, "Mass is below the 50 g legal minimum."),
+        (
+            setup.mass_kg < LEGAL_MIN_MASS_KG,
+            "Mass is below the legal minimum: 50 g plus a full cartridge of about 30 g.",
+        ),
         (
             setup.mass_kg > 0.1,
             "Mass is above 100 g, far heavier than a race car.",

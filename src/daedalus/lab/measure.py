@@ -693,7 +693,7 @@ TOOLS = (
             _csv("turns", "Turn times", "wheel$", "time_s"),
             Field("inertia_g_cm2", "Wheel inertia", default=2.8, unit="g cm²", min=0.1, max=100),
             Field("diameter_mm", "Wheel diameter", default=28.3, unit="mm", min=20, max=40),
-            Field("mass_g", "Car mass", default=55, unit="g", min=20, max=300),
+            Field("mass_g", "Car mass", default=80, unit="g", min=20, max=300),
         ),
     ),
     Tool(

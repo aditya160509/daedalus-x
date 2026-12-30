@@ -103,7 +103,7 @@ def test_points_endpoint_reports_a_decision_and_its_honest_limits(client: TestCl
     assert decision["low95"] <= decision["points"] <= decision["high95"]
     assert decision["picked_id"] in decision["summary"]
     weighed = client.post("/v1/oracle/points", json={"candidates": 40, "body_density_kg_m3": 200})
-    assert weighed.json()["recommended"]["mass_kg"] != pytest.approx(0.055, abs=1e-6)
+    assert weighed.json()["recommended"]["mass_kg"] != pytest.approx(nominal.RACE.mass_kg, abs=1e-6)
 
 
 def test_decision_says_when_the_gain_could_be_zero() -> None:
@@ -116,7 +116,7 @@ def test_what_if_moves_the_right_way_and_flags_bad_inputs(client: TestClient) ->
     assert same["delta_ms"] == 0 and same["delta_points"] == 0 and same["trust"]["ok"]
     spin = client.post("/v1/race/what-if", json={"rotating_mass_kg": 0.005}).json()
     assert spin["delta_ms"] > 0 and spin["delta_points"] < 0
-    light = client.post("/v1/race/what-if", json={"mass_kg": 0.0485}).json()
+    light = client.post("/v1/race/what-if", json={"mass_kg": 0.0781}).json()
     assert not light["trust"]["ok"] and light["rule_penalty_points"] == 20
     assert not client.post("/v1/race/what-if", json={"cda_m2": 0.02}).json()["trust"]["ok"]
     missing = client.post("/v1/race/what-if", json={"design": "nope"})

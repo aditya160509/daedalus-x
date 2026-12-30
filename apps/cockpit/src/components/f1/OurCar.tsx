@@ -52,8 +52,7 @@ interface Idea {
 }
 const IDEAS: Idea[] = [
   { name: "5 % less drag", mass: 0, drag: -5, friction: 0, thrust: 0 },
-  { name: "2 g lighter", mass: -2, drag: 0, friction: 0, thrust: 0 },
-  { name: "Down to 50 g", mass: -5, drag: 0, friction: 0, thrust: 0 },
+  { name: "2 g heavier", mass: 2, drag: 0, friction: 0, thrust: 0 },
   { name: "Half the rolling friction", mass: 0, drag: 0, friction: -50, thrust: 0 },
 ];
 const PART_NAMES: Record<string, string> = {

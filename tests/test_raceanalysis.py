@@ -9,7 +9,7 @@ from daedalus.dynamics import ThrustCurve
 from daedalus.raceanalysis import Car, RaceAnalysisError, exchange_rates, time_budget, tornado
 
 THRUST = ThrustCurve(np.array([0.0, 0.02, 0.1, 0.4, 0.6]), np.array([0.0, 4.0, 3.0, 1.5, 0.0]))
-CAR = Car(THRUST, mass_kg=0.055, cda_m2=4e-4, crr=0.01)
+CAR = Car(THRUST, mass_kg=0.085, cda_m2=4e-4, crr=0.01)
 
 
 def test_time_budget_terms_are_positive_and_add_reaction() -> None:
