@@ -2,8 +2,10 @@
  * The sound of the film: our own score in three layers that follow the page, and real recordings for
  * everything that is touched. Nothing is downloaded, and nothing plays, until someone asks for it.
  */
-const LOOPS = ["ember", "chase", "wings", "pad", "pulse", "spark", "air", "roll"] as const;
+const LOOPS = ["ember", "run", "wings", "pad", "pulse", "spark", "air", "roll"] as const;
 const ONCE = ["hit", "rise", "pass", "latch0", "latch1", "metal0", "close", "burst", "set0", "tick"] as const;
+/** Exact lengths of the loops that keep time, in seconds. The rest of the music is sixteen. */
+const LONG: Partial<Record<string, number>> = { run: (16 * 60) / 87.4 };
 export type Loop = (typeof LOOPS)[number];
 export type Once = (typeof ONCE)[number];
 
@@ -64,13 +66,13 @@ export class Sound {
     if (!c) return;
     // MP3 adds a little silence at both ends; music loops are cut back to exactly sixteen seconds.
     const music = name !== "air" && name !== "roll";
-    const lead = music ? Math.max(0, buffer.duration - 16) / 2 : 0.12;
-    const source = new AudioBufferSourceNode(c, { buffer, loop: true, loopStart: lead, loopEnd: music ? lead + 16 : buffer.duration - 0.12 });
+    const lead = music ? Math.max(0, buffer.duration - (LONG[name] ?? 16)) / 2 : 0.12;
+    const source = new AudioBufferSourceNode(c, { buffer, loop: true, loopStart: lead, loopEnd: music ? lead + (LONG[name] ?? 16) : buffer.duration - 0.12 });
     const cut = new BiquadFilterNode(c, { type: "lowpass", frequency: 18000 });
     const gain = new GainNode(c, { gain: 0 });
     source.connect(cut).connect(gain).connect(this.dry);
     // All music starts on the same clock, so the layers stay on one beat.
-    source.start(0, lead + (music ? c.currentTime % 16 : 0));
+    source.start(0, lead + (music ? c.currentTime % (LONG[name] ?? 16) : 0));
     this.loops.set(name, { gain, source, cut });
   }
 
@@ -82,6 +84,25 @@ export class Sound {
     v.gain.gain.setTargetAtTime(level, t, 0.12);
     v.source.playbackRate.setTargetAtTime(rate, t, 0.08);
     v.cut.frequency.setTargetAtTime(bright, t, 0.1);
+  }
+
+  /** Starts a loop again from its first beat, so that it lands exactly on a moment in the picture. */
+  drop(name: Loop): void {
+    const c = this.ctx;
+    const v = this.loops.get(name);
+    const buffer = this.buffers.get(name);
+    if (!c || !this.on || !v || !buffer) return;
+    const long = LONG[name] ?? 16;
+    const lead = Math.max(0, buffer.duration - long) / 2;
+    v.source.stop();
+    v.source.disconnect();
+    v.source = new AudioBufferSourceNode(c, { buffer, loop: true, loopStart: lead, loopEnd: lead + long });
+    v.source.connect(v.cut);
+    v.gain.gain.cancelScheduledValues(c.currentTime);
+    v.gain.gain.setValueAtTime(0.85, c.currentTime);
+    v.cut.frequency.cancelScheduledValues(c.currentTime);
+    v.cut.frequency.setValueAtTime(18000, c.currentTime);
+    v.source.start(0, lead);
   }
 
   /** A lamp goes over: a breath of filtered air, from one side to the other. Quicker and brighter with speed. */

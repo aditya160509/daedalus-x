@@ -18,7 +18,7 @@ The plan for the next build. It keeps the story, the gold, the crest and the len
 
 **Scroll.** The camera follows the page on a critically damped spring. Big moments run on slowly by themselves once someone has scrolled into them (`SELF` in `src/main.ts`); any input takes over at once. Off for reduced motion.
 
-**Sound.** `ember` (one low note), `chase` (climbing strings) and `wings` (the melody, in major) are written in `tools/score.py`. Nobody has judged them by ear yet.
+**Sound.** `ember` (one low note) and `wings` (the melody, in major) are written in `tools/score.py`. The run plays the team's own track, `run`: their remix without its sampled drums, with new ones from `tools/beat.py`. It starts on the launch and is cut dead at the line. Nobody has judged them by ear yet.
 
 **Checks.** `?t=2.3` holds the opening at a second, `?lit` skips it, `?keep` holds full quality and stops the self-moving scroll.
 

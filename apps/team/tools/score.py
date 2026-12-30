@@ -191,18 +191,6 @@ def ember() -> np.ndarray:
     return room(low(np.c_[deep * swell + shiver, deep * swell - shiver], 700), 3.0, 0.5, 12)
 
 
-def chase() -> np.ndarray:
-    """The run: strings in sixteenths that climb a step with every chord."""
-    out = np.zeros((N, 2))
-    steps = BARS * 16
-    for i in range(steps):
-        chord = CHORDS[i // (steps // 4)]
-        note = (chord[1], chord[2], chord[3], chord[2])[i % 4] + (12 if i % 8 > 3 else 0)
-        accent = 1.25 if i % 4 == 0 else 0.75 + 0.1 * (i % 3)
-        put(out, bowed(note, 0.07, 0.012, 1.25)[: int(0.34 * RATE)] * accent, i * BEAT / 4)
-    return room(low(out, 5200), 1.1, 0.25, 14)
-
-
 def wings() -> np.ndarray:
     """The end: the note from the start becomes a melody, over all four chords, turned to major."""
     out = np.zeros((N, 2))
@@ -223,5 +211,4 @@ def wings() -> np.ndarray:
 
 
 save("ember", ember(), -21)
-save("chase", chase(), -19)
 save("wings", wings(), -17)

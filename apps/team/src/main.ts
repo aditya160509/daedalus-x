@@ -258,6 +258,7 @@ function run(film: Film, race: Race): void {
     started = true;
   });
   let before: ReturnType<typeof shotAt> | null = null;
+  let wasRacing = false;
   /** The sound follows the same numbers as the picture, so it can never drift from it. */
   const score = (s: ReturnType<typeof shotAt>, y: number) => {
     if (!sound.on) return;
@@ -266,11 +267,15 @@ function run(film: Film, race: Race): void {
     const P = (n: string) => progress(n, y);
     // One low note from the start to the finish; the melody only when the wings are there.
     sound.layer("ember", P("run") < 0 ? 0.8 * (0.35 + 0.65 * dark) : P("wings") > -0.1 && P("wings") < 0.1 ? 0.5 : 0);
-    sound.layer("chase", P("run") > 0 && P("run") < 0.752 ? 0.35 + 0.65 * ramp(P("run"), 0, 0.7) : 0, 1, 900 + 9000 * ramp(P("run"), 0, 0.7));
+    // The team's own track lands with the launch and is cut dead at the line.
+    const racing = P("run") >= 0 && P("run") < 0.752;
+    if (racing && !wasRacing) sound.drop("run");
+    wasRacing = racing;
+    sound.layer("run", racing ? 0.85 : 0);
     sound.layer("wings", P("wings") > 0.05 && y < pageTop + innerHeight ? ramp(P("wings"), 0.05, 0.32) : 0, 1, 1200 + 14000 * ramp(P("wings"), 0.06, 0.36));
     sound.layer("pad", s.frozen || (P("wind") > 0 && P("run") < 0) ? 0.5 : 0, 1, 1800 + s.apart * 8000);
     sound.layer("spark", 0.3 * s.apart * (1 - hush));
-    sound.layer("pulse", P("run") > 0.15 && P("run") < 0.752 ? 0.7 : P("wind") > 0.3 && P("run") < 0 ? 0.25 : 0);
+    sound.layer("pulse", P("wind") > 0.3 && P("run") < 0 ? 0.25 : 0);
     sound.layer("air", Math.max(s.air * 0.24, s.speed * 0.8, s.lift * 0.35), 0.8 + s.speed * 0.8, 1400 + s.speed * 9000 + s.air * 2200);
     sound.layer("roll", s.speed * 0.3, 0.7 + s.speed);
     const b = before;
