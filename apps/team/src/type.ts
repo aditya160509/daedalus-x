@@ -40,6 +40,14 @@ export function rises(calm: boolean): { show: (el: HTMLElement) => void } {
   };
   for (const el of document.querySelectorAll<HTMLElement>(".page [data-rise]"))
     ScrollTrigger.create({ trigger: el, start: "top 82%", once: true, onEnter: () => play(el) });
+  // Feathers fall as feathers do: from side to side, turning against the way they swing, and settle.
+  gsap.utils.toArray<HTMLElement>(".feather").forEach((el, i) => {
+    const side = i % 2 ? 1 : -1;
+    const fall = gsap.timeline({ scrollTrigger: { trigger: el.parentElement, start: "top 90%", once: true }, delay: 0.12 * i });
+    fall
+      .fromTo(el, { y: -innerHeight * 0.5, opacity: 0 }, { y: 0, opacity: 1, duration: 3.1, ease: "power1.out" }, 0)
+      .fromTo(el, { x: side * 120, rotation: side * 34 }, { keyframes: [{ x: side * -80, rotation: side * -26 }, { x: side * 46, rotation: side * 17 }, { x: side * -16, rotation: side * -7 }, { x: 0, rotation: 0 }], duration: 3.1, ease: "sine.inOut" }, 0);
+  });
   gsap.utils.toArray<HTMLElement>(".what .body, #people li, .seal > *").forEach((el) =>
     gsap.from(el, { y: 16, opacity: 0, duration: 0.8, ease: "expo.out", scrollTrigger: { trigger: el, start: "top 88%", once: true } }),
   );

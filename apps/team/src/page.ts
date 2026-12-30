@@ -9,6 +9,9 @@ const make = (tag: string, cls: string, text = "") => {
 };
 
 export function fillPage(base: string): void {
+  const paint = make("div", "hidden");
+  paint.innerHTML = `<svg width="0" height="0"><linearGradient id="leaf" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#7a4a12"/><stop offset=".45" stop-color="#dba95a"/><stop offset=".62" stop-color="#ffe3ae"/><stop offset="1" stop-color="#b87a2c"/></linearGradient></svg>`;
+  document.body.append(paint);
   for (const p of site.team) {
     const row = make("li", "");
     if (p.photo) {
@@ -16,7 +19,11 @@ export function fillPage(base: string): void {
       Object.assign(img, { src: base + p.photo, alt: p.name, loading: "lazy" });
       row.append(img);
     }
-    row.append(make("h3", "", p.name || p.role), make("p", "body", p.role));
+    // One feather for each person, cut like those of the crest. It falls when the row is seen.
+    const feather = make("i", "feather");
+    feather.setAttribute("aria-hidden", "true");
+    feather.innerHTML = `<svg viewBox="0 0 120 34"><path fill="url(#leaf)" d="M2 30C20 17 44 6 78 3c16-1.400 30 0 40 2-7 8-19 14-33 17l6 2c-12 5-27 7-42 7l5 2C36 34 18 33 2 30Z"/><path fill="none" stroke="#7a4a12" stroke-width=".7" d="M2 30C34 24 74 15 116 6"/></svg>`;
+    row.append(feather, make("h3", "", p.name || p.role), make("p", "body", p.role));
     $("#people").append(row);
   }
 

@@ -150,7 +150,7 @@ export class Air {
     const feather = mix(vec3(0.3, 0.135, 0.028), vec3(2.5, 1.62, 0.78), hot).mul(rim.mul(-0.75).add(1)).mul(v.y.mul(0.5).add(0.6));
     node.colorNode = mix(mix(ink, lit, this.dark), feather, t);
     const ends = smoothstep(0, 0.12, data.y).mul(smoothstep(5.2, 4, data.y));
-    const strength = mix(head.pow(2.5).mul(0.2).add(0.012), head.pow(2).mul(0.5).add(0.05), fast).mul(ends).mul(mix(float(2.6), float(1), step(0.25, fract(data.w.mul(7.3)))));
+    const strength = mix(head.pow(2.5).mul(0.16).add(0.01), head.pow(2).mul(0.42).add(0.04), fast).mul(ends).mul(mix(float(2.6), float(1), step(0.25, fract(data.w.mul(7.3)))));
     node.opacityNode = smoothstep(1, 0.2, abs(data.x)).mul(mix(strength, float(0.95), t)).mul(thin).mul(this.show);
     m.toneMapped = false;
     this.object = new THREE.Mesh(g, m);

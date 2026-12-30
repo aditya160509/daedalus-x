@@ -8,9 +8,9 @@ import { Car } from "./car";
 import { Burst } from "./burst";
 import type { Pose } from "./keys";
 import { Lights } from "./lights";
-import { COLOR, spin, whole, type Node } from "./looks";
+import { night, setPressure, spin, touch, whole, type Node } from "./looks";
 import { Track } from "./track";
-import { Word, type WordData } from "./word";
+import { Cartridge, Hand } from "./props";
 
 const { abs, float, Fn, luminance, max, mix, mx_noise_float, normalize, normalWorld, pass, positionWorld, positionViewDirection, reflector, renderOutput, screenUV, smoothstep, step, texture, uniform, uv, vec2, vec3, vec4 } =
   TSL as Record<string, Node>;
@@ -36,7 +36,18 @@ export interface Shot {
   alone: number;
   /** The sheet of light that shows the inside: where it is on the screen, 0 to 1, or outside of that. */
   scan: number;
-  word: number;
+  /** How many of the five start lamps burn, or -1 when they are not there. */
+  start: number;
+  /** The hand: how high it holds the car, how open it is, how far it has gone. */
+  held: number;
+  open: number;
+  gone: number;
+  /** The pin at the cartridge: 0 is away, 1 is through. */
+  pin: number;
+  /** The picture itself fades to black. */
+  black: number;
+  /** How much the camera is shaken by the car. */
+  shake: number;
   apart: number;
   laid: number;
   air: number;
@@ -79,7 +90,9 @@ export class Film {
   private ray = new THREE.Raycaster();
   private plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), -0.12);
   private point = new THREE.Vector2();
-  private word!: Word;
+  private hand!: Hand;
+  private cartridge!: Cartridge;
+  private black = uniform(0) as Node;
   private lights!: Lights;
   private isDark!: Node;
   private scan = uniform(-1) as Node;
@@ -89,6 +102,8 @@ export class Film {
   private gloss = uniform(1) as Node;
   private rush = uniform(0) as Node;
   private went = 0;
+  /** Set for people who asked for less movement. */
+  calm = false;
   private decal: THREE.Mesh | null = null;
   private plain!: THREE.RenderPipeline;
   private split!: THREE.RenderPipeline;
@@ -120,20 +135,22 @@ export class Film {
     const film = new Film(renderer, tier);
     const manager = new THREE.LoadingManager();
     manager.onProgress = (_url, done, total) => progress((done / total) * 0.8);
-    const [car, air, data, shade] = await Promise.all([
+    setPressure(await fetch(`${base}film/pressure.bin`).then((r) => r.arrayBuffer()));
+    const [car, air, data, shade, hand] = await Promise.all([
       Car.load(`${base}film/car.glb`, manager),
       fetch(`${base}film/air.bin`).then((r) => r.arrayBuffer()),
-      fetch(`${base}film/film.json`).then((r) => r.json() as Promise<{ race: Race; word: WordData }>),
+      fetch(`${base}film/film.json`).then((r) => r.json() as Promise<{ race: Race }>),
       new THREE.TextureLoader(manager).loadAsync(`${base}film/shadow.webp`),
+      fetch(`${base}film/hand.bin`).then((r) => r.arrayBuffer()),
     ]);
-    film.build(car, air, data.word, shade);
+    film.build(car, air, hand, shade);
     progress(0.9);
     await film.warm();
     progress(1);
     return { film, race: data.race };
   }
 
-  private build(car: Car, air: ArrayBuffer, word: WordData, shade: THREE.Texture): void {
+  private build(car: Car, air: ArrayBuffer, hand: ArrayBuffer, shade: THREE.Texture): void {
     const { scene, inside } = this;
     this.car = car;
     this.model.add(car.solid);
@@ -182,12 +199,12 @@ export class Film {
     cast.renderOrder = 2;
     scene.add(cast);
 
-    // The letters stand behind the car, clear of it, and are lit by the same lamp.
-    this.word = new Word(word, 4.05, 1.42);
-    this.word.object.position.set(0.5, 0.62, -1.7);
-    this.word.object.rotation.y = THREE.MathUtils.degToRad(-20);
-    scene.add(this.word.object);
-    (inside as Node).backgroundNode = vec3(1);
+    this.hand = new Hand(hand);
+    this.cartridge = new Cartridge();
+    scene.add(this.hand.object);
+    this.model.add(this.cartridge.object);
+    car.solid.add(this.cartridge.can);
+    (inside as Node).backgroundNode = mix(vec3(1), vec3(0.004, 0.0034, 0.0026), night);
 
     this.lights = new Lights();
     scene.add(this.lights.object);
@@ -227,15 +244,15 @@ export class Film {
     const n: Node = m;
     n.colorNode = Fn(() => {
       const uneven = mx_noise_float(positionWorld.xz.mul(vec2(2.2, 5))).mul(0.0022);
-      const grain = (TSL.hash as Node)(TSL.screenCoordinate.x.add(TSL.screenCoordinate.y.mul(1571))).mul(6.283);
+      const grain = (TSL.fract as Node)((TSL.fract as Node)(TSL.screenCoordinate.x.mul(0.06711056).add(TSL.screenCoordinate.y.mul(0.00583715))).mul(52.9829189)).mul(6.283);
       const sum = vec3(0).toVar();
-      const taps = high ? 10 : 4;
+      const taps = high ? 16 : 5;
       const wide = this.rush.mul(0.018).add(0.0045);
       for (let i = 0; i < taps; i++) {
         const a = grain.add(i * 2.4);
         const r = Math.sqrt((i + 0.5) / taps);
         const at = vec2((TSL.cos as Node)(a).mul(0.6), (TSL.sin as Node)(a).mul(1.7)).mul(r).mul(wide).add(uneven);
-        sum.addAssign(mirror.sample(mirror.uvNode.add(at)).rgb.sub(0.004).clamp(0, 2.4));
+        sum.addAssign(mirror.sample(mirror.uvNode.add(at)).rgb.sub(0.004).clamp(0, 1.5));
       }
       const flat = float(1).sub(abs(normalize(normalWorld).dot(positionViewDirection.transformDirection(TSL.cameraWorldMatrix)))).clamp(0, 1);
       return sum.div(taps).mul(flat.pow(3).mul(0.55).add(0.012)).mul(this.isDark).mul(this.gloss).mul(smoothstep(26, 7, positionWorld.xz.length()));
@@ -264,7 +281,7 @@ export class Film {
       // Shadows lean a breath towards cold, so that the gold is the only warm thing.
       const l = luminance(film);
       const graded = film.mul(mix(vec3(0.93, 0.98, 1.1), vec3(1), smoothstep(0, 0.12, l)));
-      const shown = renderOutput(vec4(mix(x.clamp(0, 1), graded.clamp(0, 1), this.isDark), 1));
+      const shown = renderOutput(vec4(mix(x.clamp(0, 1), graded.clamp(0, 1), this.isDark).mul(float(1).sub(this.black)), 1));
       const at = TSL.screenCoordinate.xy.floor() as Node;
       const n = (TSL.hash as Node)(at.x.add(at.y.mul(1973))).sub(0.5);
       return vec4(shown.rgb.add(n.mul(mix(1, 1.8, this.isDark)).div(255)), 1);
@@ -318,6 +335,9 @@ export class Film {
   private async warm(): Promise<void> {
     this.resize(true);
     this.track.object.visible = this.air.object.visible = this.burst.object.visible = true;
+    this.lights.start(5);
+    this.lights.bars.visible = true;
+    this.cartridge.set(true, 0.5);
     this.camera.position.set(-2, 1, 6);
     this.camera.lookAt(0, 0.3, 0);
     await this.renderer.compileAsync(this.scene, this.camera);
@@ -359,12 +379,23 @@ export class Film {
     let back = THREE.MathUtils.lerp(tall ? 1 + (1 - aspect) * 3.1 : Math.max(1, 1.62 / aspect), 1.74, lying);
     // The race shots stay close on a tall screen too: there the car may fill it.
     if (tall) back = THREE.MathUtils.lerp(back, 1.5, s.track);
+    if (tall && s.start >= 0) back = 1.75;
     this.look.set(...pose.t);
     this.camera.position.set(...pose.p).sub(this.look).multiplyScalar(back).add(this.look);
     const quiet = 1 - s.laid;
     this.camera.position.x += s.leanX * 0.2 * quiet;
     this.camera.position.y += s.leanY * 0.1 * quiet;
     this.camera.fov = pose.fov;
+    // A person holds the camera: it breathes, and near a fast car it shakes.
+    const drift = (k: number, f: number) => Math.sin(now * f + k * 7.1) * 0.6 + Math.sin(now * f * 2.3 + k * 3.7) * 0.4;
+    const breath = this.calm ? 0 : 0.006 * quiet;
+    this.look.x += drift(1, 0.55) * breath;
+    this.look.y += drift(2, 0.42) * breath;
+    if (s.shake && !this.calm) {
+      this.look.y += drift(3, 41) * 0.007 * s.shake;
+      this.look.z += drift(4, 33) * 0.006 * s.shake;
+      this.camera.position.y += drift(5, 23) * 0.004 * s.shake;
+    }
     this.camera.lookAt(this.look);
     if (lying) this.camera.rotateZ((lying * Math.PI) / 2);
     this.camera.setViewOffset(w, h, tall ? 0 : -pose.shift * w, (tall && pose.shift ? -0.14 : -0.028 * lying) * h, w, h);
@@ -386,19 +417,23 @@ export class Film {
     this.went = s.distance;
     const blur = Math.min(12, Math.max(step * 0.02, s.speed * 1.5)) * Math.min(1, s.track);
     this.rush.value = Math.min(1, blur / 4) * s.track;
-    if (s.track > 0.01) this.lights.passing(s.distance, blur, s.track);
+    if (s.start >= 0) this.lights.start(s.start * s.power);
+    else if (s.track > 0.01) this.lights.passing(s.distance, blur, s.track);
     else this.lights.single(s.lampX, s.lampY, s.alone * s.power);
-    const lit = this.lights.lamps[0].position;
+    this.black.value = s.black;
+    night.value = (s.wipe > 0.5 ? s.next : s.floor) > 0.5 ? 1 : 0;
+    this.hand.set(s.held, s.open, s.gone, s.held > 0.0005 || (s.gone < 6 && s.start >= 0 && s.gone > -1));
+    this.cartridge.set(s.apart < 0.01, s.pin);
 
     whole.value = 1 - s.apart;
     spin.value = THREE.MathUtils.smoothstep(s.speed, 0.12, 0.5);
     this.car.arrange(s.apart, s.laid, s.apart * 0.42, s.distance);
     const { solid, ink } = this.car;
     for (const g of [solid, ink]) {
-      g.position.set(s.charge ? Math.sin(now * 80) * 0.003 * s.charge : -s.lift * 1.2, s.lift, 0);
+      g.position.set(s.charge ? Math.sin(now * 80) * 0.003 * s.charge : -s.lift * 1.2, s.lift + s.held, 0);
       g.rotation.z = s.lift ? -Math.min(0.32, s.lift * 0.2) : 0;
     }
-    this.under.value = 0.92 * (1 - Math.min(1, (s.apart + s.lift) * 3.2));
+    this.under.value = 0.92 * (1 - Math.min(1, (s.apart + s.lift + s.held) * 3.2));
 
     this.air.object.visible = s.air > 0.002;
     this.air.show.value = s.air;
@@ -409,16 +444,21 @@ export class Film {
     if (s.touch > 0) {
       this.ray.setFromCamera(this.point, this.camera);
       if (!this.ray.ray.intersectPlane(this.plane, this.air.hand.value)) this.air.hand.value.set(0, -9, 0);
-    } else this.air.hand.value.set(0, -9, 0);
+      // Close to the car the hand also shows the pressure on it.
+      this.car.solid.updateMatrixWorld();
+      const hit = this.ray.intersectObject(this.car.solid, true)[0];
+      const w = touch.value as THREE.Vector4;
+      if (hit) w.set(hit.point.x, hit.point.y, hit.point.z, w.w);
+      w.w += ((hit ? 1 : 0) - w.w) * (1 - Math.exp(-dt * 6));
+    } else {
+      this.air.hand.value.set(0, -9, 0);
+      (touch.value as THREE.Vector4).w = 0;
+    }
     this.air.clock.value = now * 0.5;
     this.air.pixel.value = (2 * Math.tan((pose.fov * Math.PI) / 360)) / (h * this.renderer.getPixelRatio());
     this.track.set(s.distance, s.speed, s.track, blur);
     this.burst.set(s.burst);
 
-    this.word.object.visible = s.word > 0.002;
-    this.word.light(lit.x, s.word * s.power);
-    this.word.object.scale.set(tall ? 0.56 : 1, tall ? 0.8 : 1, 1);
-    this.word.object.position.set(tall ? 0.72 : 0.8, tall ? 0.95 : 0.68, -1.7);
     if (this.decal) this.decal.visible = s.decal > 0.01;
     this.scan.value = s.scan;
     (s.scan > -0.1 && s.scan < 1.1 ? this.split : this.plain).render();
