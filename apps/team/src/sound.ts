@@ -2,8 +2,8 @@
  * The sound of the film: our own score in three layers that follow the page, and real recordings for
  * everything that is touched. Nothing is downloaded, and nothing plays, until someone asks for it.
  */
-const LOOPS = ["pad", "pulse", "spark", "air", "cutter", "roll"] as const;
-const ONCE = ["hit", "rise", "pass", "latch0", "latch1", "metal0", "metal1", "close", "burst", "coin", "set0", "tick"] as const;
+const LOOPS = ["pad", "pulse", "spark", "air", "roll"] as const;
+const ONCE = ["hit", "rise", "pass", "latch0", "latch1", "metal0", "close", "burst", "set0", "tick"] as const;
 export type Loop = (typeof LOOPS)[number];
 export type Once = (typeof ONCE)[number];
 

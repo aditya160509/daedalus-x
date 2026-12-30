@@ -1,18 +1,57 @@
 {
   "team": [
-    { "role": "Team manager", "name": "", "photo": "", "job": "plan", "line": "Keeps a hundred small jobs pointing at one race day." },
-    { "role": "Design engineer", "name": "", "photo": "", "job": "cad", "line": "Drew every part you just saw come apart." },
-    { "role": "Aerodynamics", "name": "", "photo": "", "job": "air", "line": "Argues with air, one simulation at a time." },
-    { "role": "Manufacturing", "name": "", "photo": "", "job": "make", "line": "Turns a drawing into something you can hold." },
-    { "role": "Brand and sponsors", "name": "", "photo": "", "job": "brand", "line": "Makes sure you remember the name." }
+    {
+      "role": "Team manager and design engineer",
+      "name": "Jainam Kawedia",
+      "photo": "",
+      "job": "",
+      "line": ""
+    },
+    {
+      "role": "Graphic designer and social media manager",
+      "name": "Siddhant Fouzdar",
+      "photo": "",
+      "job": "",
+      "line": ""
+    },
+    {
+      "role": "Sponsorship and resource manager",
+      "name": "Vevaan Malkaan",
+      "photo": "",
+      "job": "",
+      "line": ""
+    },
+    {
+      "role": "Design engineer and manufacturing engineer",
+      "name": "Anshul Gokhale",
+      "photo": "",
+      "job": "",
+      "line": ""
+    }
   ],
   "failed": [
-    { "title": "", "photo": "", "lesson": "" },
-    { "title": "", "photo": "", "lesson": "" },
-    { "title": "", "photo": "", "lesson": "" }
+    {
+      "title": "",
+      "photo": "",
+      "lesson": ""
+    },
+    {
+      "title": "",
+      "photo": "",
+      "lesson": ""
+    },
+    {
+      "title": "",
+      "photo": "",
+      "lesson": ""
+    }
   ],
   "handVideo": "",
   "sponsors": [],
   "contact": "",
-  "raceDay": { "date": "", "time_s": null }
+  "raceDay": {
+    "date": "",
+    "time_s": null
+  },
+  "instagram": "teamgaruda_stemracing"
 }

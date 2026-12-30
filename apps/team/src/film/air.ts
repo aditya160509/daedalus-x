@@ -15,7 +15,6 @@ export class Air {
   readonly clock = uniform(0) as Node;
   /** Size of one screen pixel at distance 1, so a line never gets too thin to draw. */
   readonly pixel = uniform(0.001) as Node;
-  readonly stretch = uniform(0) as Node;
 
   constructor(file: ArrayBuffer) {
     const raw = new Int16Array(file);
@@ -51,7 +50,7 @@ export class Air {
     g.setAttribute("info", new THREE.BufferAttribute(info, 4));
     g.setIndex(index);
     const m = new THREE.MeshBasicNodeMaterial({
-      transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+      transparent: true, depthWrite: false, side: THREE.DoubleSide,
     });
     const node: Node = m;
     const data: Node = attribute("info", "vec4");
@@ -60,22 +59,19 @@ export class Air {
       const view: Node = modelViewMatrix.mul(vec4(attribute("position", "vec3") as Node, 1)).toVar();
       const along = modelViewMatrix.mul(vec4(attribute("tangent3", "vec3") as Node, 0)).xyz;
       const across = normalize(cross(along, view.xyz));
-      const wide = max(0.0036, view.z.negate().mul(this.pixel).mul(1.05));
-      thin.assign(float(0.0036).div(wide));
+      const wide = max(0.003, view.z.negate().mul(this.pixel).mul(1.05));
+      thin.assign(float(0.003).div(wide));
       view.xyz.addAssign(across.mul(data.x).mul(wide));
       return cameraProjectionMatrix.mul(view);
     })();
+    // Ink on paper: thin black lines, and orange where the air runs fastest.
     const pulse = fract(data.y.mul(0.42).sub(this.clock).add(data.w));
-    const head = smoothstep(float(0.45).sub(this.stretch.mul(0.4)), 1, pulse);
-    const speed = data.z;
-    const color = mix(
-      mix(vec3(0.02, 0.34, 0.42), vec3(0.45, 0.93, 0.94), smoothstep(0.35, 1, speed)),
-      vec3(1, 0.42, 0.08),
-      smoothstep(1.02, 1.14, speed),
-    );
-    node.colorNode = color.mul(head.mul(1.3).add(0.35));
+    const head = smoothstep(0.35, 1, pulse);
+    const fast = smoothstep(1.0, 1.1, data.z);
+    node.colorNode = mix(vec3(0.004), vec3(1, 0.1, 0), fast);
     const ends = smoothstep(0, 0.12, data.y).mul(smoothstep(5.2, 4, data.y));
-    node.opacityNode = smoothstep(1, 0.15, abs(data.x)).mul(head.mul(0.7).add(0.09).mul(thin)).mul(ends).mul(this.show);
+    const strength = mix(head.mul(0.5).add(0.16), head.mul(0.45).add(0.55), fast);
+    node.opacityNode = smoothstep(1, 0.2, abs(data.x)).mul(strength).mul(thin).mul(ends).mul(this.show);
     m.toneMapped = false;
     this.object = new THREE.Mesh(g, m);
     this.object.frustumCulled = false;

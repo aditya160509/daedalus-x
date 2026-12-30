@@ -10,18 +10,18 @@ Branch: all work stays on the working branch. `main` feeds the live engineering 
 
 One small car, treated like the most serious machine on earth. One canvas, one camera, one unbroken shot from the first frame to the last. The car is our CAD, the air is our CFD, the run is our simulation.
 
-## Where it stands, 30 December 2026
+## Where it stands: the orange studio
 
-The first full version is in `apps/team`. Run it with `npm install` and `npm run dev`.
+This replaces the teal look and every colour, font and scene choice further down that differs from it.
 
-| Done and tested here | Still open |
-|---|---|
-| All scenes from X-ray to partners, forwards and backwards | Speed on a real laptop and phone: no graphics card here |
-| Real-speed run, actual size, name on the car, take-off, fingerprint check | WebGPU: this machine cannot show it, so WebGL2 is the default and `?webgpu` tries the other |
-| Phone layout, reduced motion, pictures when 3D is missing | The hand video, portraits, names, failed versions, contact, sponsors |
-| About 1.3 MB to load once the host compresses the code | Recorded sounds (today they are made in the browser), launch film |
+- **Two floors, both flat:** orange `#ff5a00` and white. No glow, no vignette, no grain, no shake, no flash.
+- **The car** is satin black with bare metal parts. It is drawn by soft lights that fade at their edges.
+- **One typeface**, Mona Sans, in two weights. The wordmark is drawn in `apps/team/tools/mark.py`; the crest is a redraw of the team's own logo in `tools/crest.py`.
+- **One big moment:** the car comes apart, the camera goes overhead and the 23 parts settle into a flat lay. On a phone the layout turns upright.
+- **Scenes:** hero with X-ray, take-apart, air, run, actual size, then what STEM Racing is, team, the sealed time, sponsor try-on.
+- **Cut:** the carved block, the close-up tour, the photo strip, the "you took" line, the cursor ring.
 
-Changed from the plan: chips are made in the shader and not pre-broken in a tool, focus blur is used only for close-ups, and an orange and ink livery was added as a suggestion. All words, names and photos live in `apps/team/content/site.json`; empty sections stay hidden.
+Open: a fifth team member, speed on real devices, the hand video, confirmed sponsors, contact address.
 
 ## 1. The film, end to end
 

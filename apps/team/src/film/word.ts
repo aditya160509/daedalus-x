@@ -12,15 +12,13 @@ export interface WordData {
 /** GARUDA as flat shapes standing behind the car, one mesh a letter. */
 export class Word {
   readonly object = new THREE.Group();
-  readonly opacity = uniform(1) as Node;
   readonly color = uniform(new THREE.Color("#f26a12")) as Node;
   private letters: THREE.Mesh[] = [];
 
   constructor(data: WordData, width: number, tall: number) {
     const k = width / data.width;
-    const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: true });
+    const m = new THREE.MeshBasicNodeMaterial();
     (m as Node).colorNode = this.color;
-    (m as Node).opacityNode = this.opacity;
     const loader = new SVGLoader();
     for (const letter of data.letters) {
       const { paths } = loader.parse(`<svg xmlns="http://www.w3.org/2000/svg"><path d="${letter.d}"/></svg>`);

@@ -1,20 +1,17 @@
 import * as THREE from "three/webgpu";
-import { DecalGeometry } from "three/addons/geometries/DecalGeometry.js";
-import { bloom } from "three/addons/tsl/display/BloomNode.js";
-import { hashBlur } from "three/addons/tsl/display/hashBlur.js";
-import { dof } from "three/addons/tsl/display/DepthOfFieldNode.js";
 import * as TSL from "three/tsl";
+import { DecalGeometry } from "three/addons/geometries/DecalGeometry.js";
 import { Air } from "./air";
-import { Car, MIDDLE } from "./car";
-import { Block } from "./carve";
+import { Car } from "./car";
 import { Desk } from "./desk";
 import type { Pose } from "./keys";
-import { cut, PAINT, spin, whole, type Node } from "./looks";
-import { LENGTH, Track } from "./track";
+import { COLOR, spin, whole, type Node } from "./looks";
+import { Track } from "./track";
 import { Word, type WordData } from "./word";
 import { Window } from "./xray";
 
-const { float, Fn, renderOutput, vec4, fract, hash, max, mix, mx_noise_float, positionWorld, screenCoordinate, pass, screenUV, sin, smoothstep, texture, time, uniform, uv, vec2, vec3, reflector } = TSL as Record<string, Node>;
+const { float, Fn, mix, pass, renderOutput, screenUV, sin, smoothstep, texture, time, uniform, uv, vec2, vec3, vec4 } =
+  TSL as Record<string, Node>;
 
 export interface Race {
   time_s: number;
@@ -27,45 +24,41 @@ export interface Race {
 /** Everything the page can ask of the picture. */
 export interface Shot {
   pose: Pose;
-  /** The X-ray scene: 1 while the window follows the pointer. */
+  /** 1 while the X-ray window follows the pointer. */
   window: number;
-  /** The inside view covering the whole screen, 0 to 1. */
+  /** The inside view over the whole screen: 1 covers it, 2 has drained away. */
   flood: number;
   word: number;
-  /** Position of the cut, 0 before the nose and 1 past the tail; null when there is no block. */
-  carve: number | null;
-  /** Focus blur, 0 to 1, and the part that stays sharp. */
-  blur: number;
-  focus: string;
   apart: number;
+  laid: number;
   air: number;
-  yaw: number;
   track: number;
   distance: number;
   speed: number;
   charge: number;
   desk: number;
-  shake: number;
-  flash: number;
   lift: number;
   decal: number;
+  /** The floor: its colour, the colour it is wiped to, and how far the wipe has come. */
+  floor: number;
+  next: number;
+  wipe: number;
   leanX: number;
   leanY: number;
 }
 
 export type Tier = "high" | "low";
+type Rgb = [number, number, number];
 
 export class Film {
   readonly renderer: THREE.WebGPURenderer;
   readonly backend: string;
   readonly window = new Window();
   car!: Car;
-  readonly camera = new THREE.PerspectiveCamera(21, 1, 0.05, 160);
+  readonly camera = new THREE.PerspectiveCamera(20, 1, 0.05, 160);
   private scene = new THREE.Scene();
   private inside = new THREE.Scene();
   private model = new THREE.Group();
-  private twin = new THREE.Group();
-  private block!: Block;
   private air!: Air;
   private track!: Track;
   private desk!: Desk;
@@ -74,25 +67,14 @@ export class Film {
   private decal: THREE.Mesh | null = null;
   private plain!: THREE.RenderPipeline;
   private split!: THREE.RenderPipeline;
-  private sky = uniform(new THREE.Color("#fff")) as Node;
-  private floor = uniform(new THREE.Color("#fff")) as Node;
-  private horizon = uniform(0.6) as Node;
-  private glowTint = uniform(new THREE.Color("#fff")) as Node;
-  private glowAt = uniform(new THREE.Vector2(0.5, 0.45)) as Node;
-  private beam = uniform(0) as Node;
-  private gloss = uniform(0.1) as Node;
-  private focal = uniform(5) as Node;
-  private blur = uniform(0) as Node;
-  private deep: THREE.RenderPipeline | null = null;
-  private mirror: THREE.Mesh | null = null;
+  private floor = uniform(1) as Node;
+  private next = uniform(1) as Node;
+  private wipe = uniform(0) as Node;
   private flood = uniform(0) as Node;
   private hole = uniform(1) as Node;
-  private glow = uniform(0) as Node;
-  private flash = uniform(0) as Node;
-  private under = uniform(0.8) as Node;
-  private shape = uniform(1.78) as Node;
-  private lamp = new THREE.SpotLight("#fff6ea", 60, 0, 0.42, 0.9, 1.6);
-  private rim = new THREE.DirectionalLight("#dff6ff", 1.4);
+  private under = uniform(1) as Node;
+  private lamp = new THREE.SpotLight("#ffffff", 60, 0, 0.34, 1, 1.6);
+  private rooms: THREE.Texture[] = [];
   private look = new THREE.Vector3();
   private ratio = 1;
   private width = 1;
@@ -103,14 +85,14 @@ export class Film {
     this.backend = "isWebGPUBackend" in renderer.backend ? "WebGPU" : "WebGL2";
   }
 
-  static async open(canvas: HTMLCanvasElement, base: string, tier: Tier, progress: (part: number) => void): Promise<{ film: Film; race: Race; profile: string }> {
+  static async open(canvas: HTMLCanvasElement, base: string, tier: Tier, progress: (part: number) => void): Promise<{ film: Film; race: Race }> {
     // WebGL2 is the path checked in every scene. ?webgpu tries the newer one.
     const force = !new URLSearchParams(location.search).has("webgpu");
-    const renderer = new THREE.WebGPURenderer({ canvas, antialias: true, powerPreference: "high-performance", forceWebGL: force });
+    const renderer = new THREE.WebGPURenderer({ canvas, alpha: true, antialias: true, powerPreference: "high-performance", forceWebGL: force });
     await renderer.init();
-    renderer.toneMapping = THREE.NeutralToneMapping;
-    renderer.toneMappingExposure = 1.06;
-    renderer.shadowMap.enabled = tier === "high";
+    // No film curve: the two floor colours must reach the screen exactly as they are written.
+    renderer.toneMapping = THREE.NoToneMapping;
+    renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFShadowMap;
     const film = new Film(renderer, tier);
     const manager = new THREE.LoadingManager();
@@ -118,193 +100,145 @@ export class Film {
     const [car, air, data, shade] = await Promise.all([
       Car.load(`${base}film/car.glb`, manager),
       fetch(`${base}film/air.bin`).then((r) => r.arrayBuffer()),
-      fetch(`${base}film/film.json`).then((r) => r.json() as Promise<{ race: Race; word: WordData; profile: string }>),
+      fetch(`${base}film/film.json`).then((r) => r.json() as Promise<{ race: Race; word: WordData }>),
       new THREE.TextureLoader(manager).loadAsync(`${base}film/shadow.webp`),
     ]);
     film.build(car, air, data.word, shade);
     progress(0.9);
     await film.warm();
     progress(1);
-    return { film, race: data.race, profile: data.profile };
+    return { film, race: data.race };
   }
 
   private build(car: Car, air: ArrayBuffer, word: WordData, shade: THREE.Texture): void {
     const { scene, inside } = this;
     this.car = car;
     this.model.add(car.solid);
-    this.twin.add(car.ink);
     scene.add(this.model);
-    inside.add(this.twin);
+    inside.add(car.ink);
 
-    const back = this.backdrop();
-    (scene as Node).backgroundNode = back;
+    // Which floor is under this point of the screen: 1 orange, 0 white. The wipe is one straight, slanted cut.
+    const cut = screenUV.x.add(screenUV.y.sub(0.5).mul(0.16));
+    const isOrange = mix(this.floor, this.next, smoothstep(0, 0.0012, this.wipe.mul(1.2).sub(0.1).sub(cut)));
+    const rgb = (hex: string) => vec3(...new THREE.Color(hex).toArray());
+    // The orange is a painted floor under one lamp, so it falls off a little away from the light. White stays white.
+    const away = screenUV.sub(vec2(0.22, 0.06)).mul(vec2(0.85, 1)).length();
+    const orange = rgb(COLOR.orange).mul(float(1.05).sub(smoothstep(0.1, 1.25, away).mul(0.26)));
+    (scene as Node).backgroundNode = mix(vec3(1), orange, isOrange);
+    // A shadow on orange paint is deep orange, not grey.
+    const shadow = mix(vec3(0.02), vec3(0.2, 0.013, 0), isOrange);
 
-    scene.environment = this.studio();
-    this.lamp.position.set(-1.6, 5.2, 3.4);
-    this.lamp.target.position.set(0, 0.2, 0);
-    this.lamp.castShadow = this.tier === "high";
-    this.lamp.shadow.mapSize.set(2048, 2048);
-    this.lamp.shadow.camera.near = 2;
-    this.lamp.shadow.camera.far = 11;
-    this.lamp.shadow.bias = -0.0006;
-    this.lamp.shadow.normalBias = 0.012;
-    this.lamp.shadow.radius = 5;
-    this.rim.position.set(3, 2.4, -4);
-    scene.add(this.lamp, this.lamp.target, this.rim);
+    this.rooms = [this.studio([0.9, 0.9, 0.9]), this.studio([0.5, 0.07, 0.004])];
+    scene.environment = this.rooms[1];
+    this.lamp.position.set(-3.1, 7.2, 3.2);
+    this.lamp.target.position.set(0, 0, 0);
+    this.lamp.castShadow = true;
+    this.lamp.shadow.mapSize.setScalar(this.tier === "high" ? 2048 : 1024);
+    this.lamp.shadow.camera.near = 3;
+    this.lamp.shadow.camera.far = 13;
+    this.lamp.shadow.bias = -0.0004;
+    this.lamp.shadow.normalBias = 0.01;
+    this.lamp.shadow.radius = this.tier === "high" ? 7 : 4;
+    scene.add(this.lamp, this.lamp.target);
 
+    // Two shadows, as in a photograph: a tight dark one where the car touches, a wide soft one from the lamp.
     const under = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 1.7), new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false }));
     const u: Node = under.material;
-    u.colorNode = vec3(0.004, 0.02, 0.024);
-    const fade = smoothstep(0, 0.16, uv().x).mul(smoothstep(1, 0.84, uv().x)).mul(smoothstep(0, 0.16, uv().y)).mul(smoothstep(1, 0.84, uv().y));
-    u.opacityNode = float(1).sub(texture(shade, uv()).r).pow(0.85).mul(fade).mul(this.under);
+    u.colorNode = shadow;
+    const soft = (v: Node): Node => smoothstep(0, 0.16, v).mul(smoothstep(1, 0.84, v));
+    u.opacityNode = float(1).sub(texture(shade, uv()).r).pow(0.8).mul(soft(uv().x)).mul(soft(uv().y)).mul(this.under);
     under.rotation.x = -Math.PI / 2;
     under.position.y = 0.001;
-    under.renderOrder = 2;
+    under.renderOrder = 3;
     this.model.add(under);
-
-    if (this.tier === "high") {
-      // A polished floor: a soft copy of the car, fading with distance from it.
-      const copy: Node = reflector({ resolutionScale: 0.5, bounces: false });
-      copy.target.rotateX(-Math.PI / 2);
-      copy.target.position.y = -0.002;
-      scene.add(copy.target);
-      const floor = new THREE.Mesh(new THREE.PlaneGeometry(9, 5), new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false }));
-      const f: Node = floor.material;
-      f.colorNode = (hashBlur(copy, float(0.012), { repeats: float(14) } as never) as Node).rgb;
-      const reach = positionWorld.xz.mul(vec2(0.42, 0.62)).length();
-      f.opacityNode = smoothstep(1, 0.25, reach).mul(this.gloss);
-      floor.rotation.x = -Math.PI / 2;
-      floor.position.y = -0.002;
-      floor.renderOrder = 0;
-      this.mirror = floor;
-      scene.add(floor);
-    }
-
-    const cast = new THREE.Mesh(new THREE.PlaneGeometry(30, 16), new THREE.ShadowNodeMaterial({ opacity: 0.32, transparent: true, depthWrite: false }));
+    const cast = new THREE.Mesh(new THREE.PlaneGeometry(30, 16), new THREE.ShadowNodeMaterial({ transparent: true, depthWrite: false }));
+    (cast.material as Node).colorNode = shadow;
+    cast.material.opacity = 0.5;
     cast.rotation.x = -Math.PI / 2;
     cast.position.y = 0.0005;
     cast.receiveShadow = true;
+    cast.renderOrder = 2;
     scene.add(cast);
 
-    this.word = new Word(word, 3.95, 2.0);
-    this.ghost = new Word(word, 3.95, 2.0);
-    this.ghost.color.value.set("#b94300");
+    this.word = new Word(word, 4.05, 1.62);
+    this.word.color.value.set(COLOR.white);
+    this.ghost = new Word(word, 4.05, 1.62);
+    this.ghost.color.value.set(COLOR.orange);
     for (const w of [this.word, this.ghost]) {
-      w.object.position.set(0.47, 0.005, -1.45);
+      w.object.position.set(0.47, 0.003, -1.45);
       w.object.rotation.y = THREE.MathUtils.degToRad(-20);
     }
     scene.add(this.word.object);
     inside.add(this.ghost.object);
-    (inside as Node).backgroundNode = vec3(...new THREE.Color(PAINT.orange).toArray());
+    (inside as Node).backgroundNode = vec3(1);
 
-    this.block = new Block(this.tier === "high" ? 2200 : 700);
     this.air = new Air(air);
-    this.track = new Track(this.tier === "high" ? 260 : 110);
+    this.track = new Track(this.tier === "high" ? 200 : 90);
     this.desk = new Desk();
     this.model.add(this.air.object);
-    scene.add(this.block.object, this.track.object, this.desk.object);
+    scene.add(this.track.object, this.desk.object);
 
-    const options = { samples: this.tier === "high" ? 4 : 2 };
-    const outer = pass(scene, this.camera, options);
-    const color = outer.getTextureNode("output");
+    const options = { samples: 4 };
+    const color = pass(scene, this.camera, options).getTextureNode("output");
     const inner = pass(inside, this.camera, options).getTextureNode("output");
-    const lit: Node = this.tier === "high" ? color.add((bloom(color, 0.42, 0.62, 0.98) as Node).mul(vec3(1, 0.7, 0.5)).mul(this.glow)) : color;
     this.plain = new THREE.RenderPipeline(this.renderer);
-    this.plain.outputNode = this.finish(mix(lit, vec3(1), this.flash));
-    if (this.tier === "high") {
-      this.deep = new THREE.RenderPipeline(this.renderer);
-      this.deep.outputNode = this.finish(dof(color, outer.getViewZNode(), this.focal, float(1.5), this.blur.mul(2.6)) as Node);
-    }
+    this.plain.outputNode = this.finish(color);
     this.split = new THREE.RenderPipeline(this.renderer);
-    // The full wipe rises from the floor, 0 to 1, and leaves through the top, 1 to 2.
     const wave = sin(screenUV.x.mul(7).add(time.mul(1.4))).mul(0.022).add(sin(screenUV.x.mul(17).sub(time)).mul(0.008));
     const up = screenUV.y.oneMinus().add(wave);
     const line = (f: Node): Node => f.mul(1.12).sub(0.06);
-    const wipe = smoothstep(0, 0.004, line(this.flood.min(1)).sub(up)).mul(smoothstep(0, 0.004, up.sub(line(this.flood.sub(1).max(0)))));
-    const seen = this.window.mask.mul(this.hole).max(wipe);
-    this.split.outputNode = this.finish(mix(color, inner, seen));
-    for (const p of [this.plain, this.split, this.deep]) if (p) p.outputColorTransform = false;
+    const full = smoothstep(0, 0.004, line(this.flood.min(1)).sub(up)).mul(smoothstep(0, 0.004, up.sub(line(this.flood.sub(1).max(0)))));
+    this.split.outputNode = this.finish(mix(color, inner, this.window.mask.mul(this.hole).max(full)));
+    for (const p of [this.plain, this.split]) p.outputColorTransform = false;
   }
 
-  /**
-   * The finish of a film print, in the numbers the screen shows: a soft curve, warm light, cool shade,
-   * colours that get denser instead of brighter, and fine grain that also hides steps in dark gradients.
-   */
+  /** One level of noise, only so that the painted floor shows no steps. */
   private finish(color: Node): Node {
-    const shown = renderOutput(color);
     return Fn(() => {
-      let c: Node = shown.rgb.clamp(0, 1);
-      const weigh = vec3(0.2126, 0.7152, 0.0722);
-      const most = c.r.max(c.g).max(c.b);
-      const chroma = most.sub(c.r.min(c.g).min(c.b));
-      c = c.mul(float(1).sub(smoothstep(0.15, 0.85, chroma).mul(0.07)));
-      const steep = c.mul(c).mul(float(3).sub(c.mul(2)));
-      c = mix(c, steep, 0.24);
-      const y = c.dot(weigh);
-      const high = smoothstep(0.42, 0.82, y).mul(float(1).sub(smoothstep(0.88, 1, y).mul(0.7)));
-      const shade = smoothstep(0.42, 0.08, y).mul(smoothstep(0, 0.05, y));
-      c = c.add(vec3(0.016, 0.002, -0.018).mul(high)).add(vec3(-0.012, 0.002, 0.014).mul(shade));
-      const y2 = c.dot(weigh);
-      c = mix(vec3(y2), c, float(1.07));
-      const at = screenCoordinate.xy.floor();
-      const n = hash(at.x.add(at.y.mul(1973)).add(fract(time).mul(60).floor().mul(7919))).sub(0.5);
-      return vec4(c.add(n.mul(y2.mul(float(1).sub(y2)).mul(0.05).add(0.012))), 1);
+      const shown = renderOutput(color.clamp(0, 1));
+      const at = TSL.screenCoordinate.xy.floor() as Node;
+      const n = (TSL.hash as Node)(at.x.add(at.y.mul(1973))).sub(0.5);
+      return vec4(shown.rgb.add(n.div(255)), 1);
     })();
   }
 
   /**
-   * The studio behind the car. Four things are mixed: a wall that falls to the floor, a coloured
-   * lamp glowing on the wall, slow drifts in that light, and beams from the top left.
+   * The room the black paint reflects. Black shows nothing but its lights, so each light is a soft box
+   * that is brightest in its middle and fades to its edge; a hard, even rectangle would look like a computer.
    */
-  private backdrop(): Node {
-    return Fn(() => {
-      const at = screenUV;
-      const wide = vec2(at.x.mul(this.shape), at.y);
-      const slow = time.mul(0.035);
-      const bend = vec2(mx_noise_float(wide.mul(1.1).add(slow)), mx_noise_float(wide.mul(1.1).add(7.3).sub(slow)));
-      const p = at.add(bend.mul(0.09));
-      const wall = mix(this.sky, this.floor, smoothstep(this.horizon.sub(0.3), this.horizon.add(0.26), p.y));
-      const lamp = p.sub(this.glowAt).mul(vec2(this.shape.mul(0.62), 1)).length();
-      const halo = smoothstep(0.78, 0, lamp).pow(1.7);
-      let color: Node = mix(wall, this.glowTint, halo.mul(0.85));
-      const ray = wide.sub(vec2(-0.15, -0.35));
-      const angle = ray.y.div(max(ray.x, 0.01));
-      const shaft = mx_noise_float(vec2(angle.mul(5.5), slow.mul(3))).mul(0.5).add(0.5).pow(2.2);
-      color = color.add(this.glowTint.mul(shaft).mul(smoothstep(1.7, 0.15, ray.length())).mul(this.beam));
-      const corner = at.sub(vec2(0.5, 0.5)).mul(vec2(1, 1.1)).length();
-      return color.mul(float(1).sub(smoothstep(0.38, 0.86, corner).mul(0.34)));
-    })();
-  }
-
-  /** What the paint reflects: a long softbox, two strips behind, and dark cards to shape the sides. */
-  private studio(): THREE.Texture {
+  private studio(floor: Rgb): THREE.Texture {
     const room = new THREE.Scene();
-    room.background = new THREE.Color(0.075, 0.085, 0.09);
-    const card = (p: [number, number, number], s: [number, number], light: number, tint = "#ffffff") => {
-      const m = new THREE.Mesh(
-        new THREE.PlaneGeometry(...s),
-        new THREE.MeshBasicMaterial({ color: new THREE.Color(tint).multiplyScalar(light), side: THREE.DoubleSide }),
-      );
+    const face = (strip: boolean) => {
+      const c = document.createElement("canvas");
+      c.width = c.height = 128;
+      const g = c.getContext("2d") as CanvasRenderingContext2D;
+      const f = strip ? g.createLinearGradient(0, 0, 0, 128) : g.createRadialGradient(64, 64, 2, 64, 64, 88);
+      for (const [at, v] of strip ? [[0, 20], [0.3, 255], [0.7, 255], [1, 20]] : [[0, 255], [0.45, 205], [0.8, 90], [1, 24]])
+        f.addColorStop(at, `rgb(${v},${v},${v})`);
+      g.fillStyle = f;
+      g.fillRect(0, 0, 128, 128);
+      const t = new THREE.CanvasTexture(c);
+      t.colorSpace = THREE.SRGBColorSpace;
+      return t;
+    };
+    const soft = face(false);
+    const strip = face(true);
+    const box = (w: number, h: number, rgb: Rgb, p: Rgb, map: THREE.Texture | null = soft) => {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(...rgb), map, side: THREE.DoubleSide }));
       m.position.set(...p);
-      m.lookAt(0, 0, 0);
+      m.lookAt(0, 0.3, 0);
       room.add(m);
     };
-    // Each light is built from strips that fade out, so an edge on the paint is soft on one side.
-    const fade = (p: [number, number, number], s: [number, number], light: number, step: [number, number, number], tint?: string) => {
-      for (let i = 0; i < 5; i++)
-        card([p[0] + step[0] * i, p[1] + step[1] * i, p[2] + step[2] * i], s, light * 0.46 ** i, tint);
-    };
-    fade([0, 4.2, 0.4], [10, 0.62], 17, [0, -0.12, 0.6]);
-    card([0, 4, -1.6], [10, 0.22], 9, "#dff5ff");
-    fade([-6, 1.4, -1.8], [0.5, 4.4], 12, [0.05, 0, 0.5], "#d9f7ff");
-    fade([5.4, 1.5, -2.8], [0.5, 4.4], 13, [0.1, 0, 0.5], "#ffe3c8");
-    card([0.4, 0.1, 7], [8, 0.9], 0.75);
-    card([0, 1.5, 6.4], [9, 0.7], 0.015);
-    card([-3.4, 0.4, 5], [1.5, 3], 0.01);
-    card([4.2, 0.4, 5], [1.5, 3], 0.01);
-    card([0, -4, 0], [16, 16], 0.12, "#8fd4d8");
+    const wall = floor.map((v) => v * 0.05 + 0.012) as Rgb;
+    room.add(new THREE.Mesh(new THREE.BoxGeometry(26, 14, 26), new THREE.MeshBasicMaterial({ color: new THREE.Color(...wall), side: THREE.BackSide })));
+    box(8, 3.4, [11, 10.9, 10.7], [-4.5, 6.6, 4.5]); // the key, upper left, the side the shadows run away from
+    box(14, 1.5, [8, 8, 8], [1, 6.8, -3]); // along the top edge
+    box(15, 1.3, [2.6, 2.6, 2.6], [1, 3.4, 11]); // a low, wide front light, for the flanks
+    box(1.3, 9, [8, 8.2, 8.6], [9.5, 2.6, -4.5], strip); // the edge on the far right
+    box(1.6, 8, [4, 4, 4.1], [-9.5, 2, -4.5], strip);
+    box(22, 22, floor.map((v) => v * 0.42) as Rgb, [0, -6.8, 0], null); // the floor lights the car from below
     const generator = new THREE.PMREMGenerator(this.renderer);
-    const { texture: made } = generator.fromScene(room, 0.018);
+    const { texture: made } = generator.fromScene(room, 0.03);
     generator.dispose();
     return made;
   }
@@ -312,14 +246,13 @@ export class Film {
   /** Every shader once, before anyone scrolls, so no scene stutters the first time. */
   private async warm(): Promise<void> {
     this.resize(true);
-    this.block.object.visible = this.track.object.visible = this.air.object.visible = this.desk.object.visible = true;
+    this.track.object.visible = this.air.object.visible = this.desk.object.visible = true;
     this.desk.set(1);
     this.camera.position.set(-2, 1, 6);
     this.camera.lookAt(0, 0.3, 0);
     await this.renderer.compileAsync(this.scene, this.camera);
     await this.renderer.compileAsync(this.inside, this.camera);
     this.plain.render();
-    this.deep?.render();
     this.window.step(this.renderer, 0.016, 0, 1.7, false);
     this.split.render();
   }
@@ -331,103 +264,78 @@ export class Film {
     if (!force && w === this.width && Math.abs(h - this.height) < 120) return;
     this.width = w;
     this.height = h;
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.tier === "high" ? 1.75 : 1.35) * this.ratio);
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2) * this.ratio);
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
   }
 
   /** Trade sharpness for smoothness, one step at a time. */
   ease(by: number): void {
-    const next = THREE.MathUtils.clamp(this.ratio * by, 0.55, 1);
+    const next = THREE.MathUtils.clamp(this.ratio * by, 0.5, 1);
     if (next === this.ratio) return;
     this.ratio = next;
     this.resize(true);
   }
 
-  get aspect(): number {
-    return this.camera.aspect;
-  }
-
   render(s: Shot, dt: number, now: number): void {
     const { pose } = s;
-    const tall = this.camera.aspect < 1;
-    // On a tall screen stand further back, so the whole car still fits. Close-ups stay close.
-    const near = s.decal ? 0 : Math.min(1, Math.abs(pose.shift) / 0.2);
-    const back = tall ? 1 + (1 - this.camera.aspect) * (3.1 - 2.1 * near) : Math.max(1, 1.5 / this.camera.aspect);
+    const { width: w, height: h } = this;
+    const aspect = w / h;
+    const tall = aspect < 1;
+    // On a tall screen stand further back, so the whole car still fits.
+    // Laid flat, the parts turn upright with the screen and fill it.
+    const lying = tall ? s.laid : 0;
+    const back = THREE.MathUtils.lerp(tall ? 1 + (1 - aspect) * 3.1 : Math.max(1, 1.62 / aspect), 1.66, lying);
     this.look.set(...pose.t);
     this.camera.position.set(...pose.p).sub(this.look).multiplyScalar(back).add(this.look);
-    this.camera.position.x += s.leanX * 0.22;
-    this.camera.position.y += s.leanY * 0.12;
-    if (s.shake) {
-      this.camera.position.x += Math.sin(now * 71) * 0.03 * s.shake;
-      this.camera.position.y += Math.sin(now * 93 + 1) * 0.03 * s.shake;
-    }
+    const quiet = 1 - s.laid;
+    this.camera.position.x += s.leanX * 0.2 * quiet;
+    this.camera.position.y += s.leanY * 0.1 * quiet;
     this.camera.fov = pose.fov;
     this.camera.lookAt(this.look);
-    const { width: w, height: h } = this;
-    this.camera.setViewOffset(w, h, tall ? 0 : -pose.shift * w, tall ? (s.decal && pose.shift ? -0.13 : -0.07 * near) * h : 0, w, h);
+    if (lying) this.camera.rotateZ((lying * Math.PI) / 2);
+    this.camera.setViewOffset(w, h, tall ? 0 : -pose.shift * w, tall && pose.shift ? -0.14 * h : 0, w, h);
     this.camera.updateMatrixWorld();
 
-    this.sky.value.set(pose.sky);
-    this.floor.value.set(pose.floor);
-    this.glowTint.value.set(pose.glow);
-    this.glowAt.value.set(pose.lampX + s.leanX * -0.04, pose.lampY);
-    this.beam.value = pose.beam;
-    this.gloss.value = pose.gloss;
-    this.shape.value = this.camera.aspect;
-    if (this.mirror) this.mirror.visible = this.ratio > 0.7 && s.flood === 0 && s.track < 0.01;
+    this.floor.value = s.floor;
+    this.next.value = s.next;
+    this.wipe.value = s.wipe;
+    this.scene.environment = this.rooms[(s.wipe > 0.5 ? s.next : s.floor) > 0.5 ? 1 : 0];
+    this.scene.environmentIntensity = pose.studio;
+    this.scene.environmentRotation.y = s.leanX * 0.1;
+    this.lamp.intensity = 30 * pose.lamp;
+
     whole.value = 1 - s.apart;
     spin.value = THREE.MathUtils.smoothstep(s.speed, 0.12, 0.5);
-    const level = this.look.set(this.camera.position.x * -1.5, 0, this.camera.position.z * -1.5).project(this.camera).y;
-    this.horizon.value = THREE.MathUtils.clamp(0.5 - level / 2, 0.3, 0.85);
-    this.scene.environmentIntensity = pose.studio;
-    this.scene.environmentRotation.y = s.leanX * 0.12;
-    this.lamp.intensity = 17 * pose.lamp;
-    this.rim.intensity = 0.9 * pose.lamp;
-
-    const raise = s.apart * 0.35 + s.lift;
-    this.car.explode(s.apart);
-    this.car.roll(s.distance);
-    for (const g of [this.model, this.twin]) g.rotation.y = s.yaw;
-    this.car.solid.position.y = this.car.ink.position.y = raise;
-    this.car.solid.rotation.z = this.car.ink.rotation.z = s.lift ? -Math.min(0.32, s.lift * 0.2) : 0;
-    this.car.solid.position.x = this.car.ink.position.x = s.charge ? Math.sin(now * 80) * 0.004 * s.charge : -s.lift * 1.2;
-    this.under.value = pose.shadow * (1 - Math.min(1, raise * 3.2));
-
-    this.block.object.visible = s.carve !== null;
-    if (s.carve === null) cut.value = 99;
-    else this.block.set(-1.18 + s.carve * 2.5);
-    this.glow.value = s.carve !== null && s.carve > 0 && s.carve < 1 ? 1 : 0.3;
+    this.car.arrange(s.apart, s.laid, s.apart * 0.42, s.distance);
+    const { solid, ink } = this.car;
+    for (const g of [solid, ink]) {
+      g.position.set(s.charge ? Math.sin(now * 80) * 0.003 * s.charge : -s.lift * 1.2, s.lift, 0);
+      g.rotation.z = s.lift ? -Math.min(0.32, s.lift * 0.2) : 0;
+    }
+    this.under.value = 0.92 * (1 - Math.min(1, (s.apart + s.lift) * 3.2));
 
     this.air.object.visible = s.air > 0.002;
     this.air.show.value = s.air;
-    this.air.pixel.value = (2 * Math.tan((this.camera.fov * Math.PI) / 360)) / (this.height * this.renderer.getPixelRatio());
-    this.air.clock.value = now * (0.5 + s.air * 0.1);
+    this.air.clock.value = now * 0.5;
+    this.air.pixel.value = (2 * Math.tan((pose.fov * Math.PI) / 360)) / (h * this.renderer.getPixelRatio());
     this.track.set(s.distance, s.speed, s.track);
     this.desk.set(s.desk);
 
     const words = s.word > 0.002;
     this.word.object.visible = this.ghost.object.visible = words;
-    if (words) {
-      for (const w of [this.word, this.ghost]) w.object.scale.set(tall ? 0.66 : 1, tall ? 1.05 : 1, 1);
-      this.word.rise(s.word, 0.95);
-      this.ghost.rise(s.word, 0.95);
-    }
-    this.word.opacity.value = 1;
-    this.ghost.opacity.value = THREE.MathUtils.clamp(1 - s.flood, 0.001, 1);
+    if (words)
+      for (const word of [this.word, this.ghost]) {
+        word.object.scale.set(tall ? 0.66 : 1, tall ? 0.9 : 1, 1);
+        word.rise(s.word, 0.95);
+      }
     if (this.decal) this.decal.visible = s.decal > 0.01;
-    this.flash.value = s.flash;
     this.flood.value = s.flood;
     this.hole.value = s.window;
 
     const both = s.window > 0 || (s.flood > 0 && s.flood < 2);
-    if (both) this.window.step(this.renderer, dt, now, this.camera.aspect, s.window > 0);
-    const deep = this.deep && s.blur > 0.02 && this.ratio > 0.7 ? this.deep : null;
-    if (deep) {
-      this.blur.value = s.blur;
-      this.focal.value = this.car.at(s.focus, this.look).distanceTo(this.camera.position);
-    }
-    (both ? this.split : (deep ?? this.plain)).render();
+    if (both) this.window.step(this.renderer, dt, now, aspect, s.window > 0);
+    (both ? this.split : this.plain).render();
   }
 
   /** Puts a picture on the side of the real bodywork. */
@@ -448,23 +356,15 @@ export class Film {
     const map = new THREE.CanvasTexture(picture);
     map.colorSpace = THREE.SRGBColorSpace;
     map.anisotropy = 8;
-    const m = new THREE.MeshPhysicalNodeMaterial({ map, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, roughness: 0.35, clearcoat: 1, clearcoatRoughness: 0.05 });
+    const m = new THREE.MeshBasicNodeMaterial({ map, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6 });
     this.decal = new THREE.Mesh(g, m);
-    this.decal.renderOrder = 3;
+    this.decal.renderOrder = 4;
     this.car.solid.add(this.decal);
   }
 
-  /** The part under a point of the screen, and where parts are on screen. */
-  pick(x: number, y: number): string | null {
-    const ray = new THREE.Raycaster();
-    ray.setFromCamera(new THREE.Vector2((x / this.width) * 2 - 1, 1 - (y / this.height) * 2), this.camera);
-    return ray.intersectObject(this.car.solid, true).find((h) => h.object.name)?.object.name ?? null;
-  }
-
+  /** Where a part is on the screen, in CSS pixels. */
   screen(part: string): { x: number; y: number } {
     const p = this.car.at(part, this.look).project(this.camera);
     return { x: ((p.x + 1) / 2) * this.width, y: ((1 - p.y) / 2) * this.height };
   }
 }
-
-export { LENGTH, MIDDLE };

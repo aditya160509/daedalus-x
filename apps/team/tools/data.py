@@ -1,7 +1,7 @@
 """The real numbers behind the film: the race run, the solved air, the lettering and the side line.
 
-    uv run --no-project --with numpy --with fonttools --with brotli --with shapely --with trimesh \
-        python data.py <published site folder> <Anybody woff2> <car-raw.glb> <out folder>
+    uv run --no-project --with numpy --with shapely --with trimesh \
+        python data.py <published site folder> <car-raw.glb> <out folder>
 """
 
 import json
@@ -11,13 +11,11 @@ from pathlib import Path
 
 import numpy as np
 import trimesh
-from fontTools.pens.svgPathPen import SVGPathPen
-from fontTools.ttLib import TTFont
-from fontTools.varLib import instancer
+from mark import mark
 from shapely import unary_union
 from shapely.geometry import Polygon
 
-SITE, FONT, CAR, OUT = (Path(a) for a in sys.argv[1:5])
+SITE, CAR, OUT = (Path(a) for a in sys.argv[1:4])
 RUN = "garuda_10mm_settled"
 
 
@@ -74,19 +72,6 @@ def air(points: int = 56, most: int = 150) -> bytes:
     return np.round(np.array(out) * 4096).astype("<i2").tobytes()
 
 
-def letters(word: str) -> dict:
-    font = TTFont(FONT)
-    top = {a.axisTag: a.maxValue for a in font["fvar"].axes if a.axisTag in ("wdth", "wght")}
-    instancer.instantiateVariableFont(font, top, inplace=True)
-    glyphs, cmap, x, out = font.getGlyphSet(), font.getBestCmap(), 0, []
-    for c in word:
-        name, pen = cmap[ord(c)], SVGPathPen(glyphs)
-        glyphs[name].draw(pen)
-        out.append({"c": c, "x": x, "d": pen.getCommands()})
-        x += glyphs[name].width
-    return {"width": x, "height": font["OS/2"].sCapHeight, "letters": out}
-
-
 def profile() -> str:
     """The car's outline from the side, as one SVG line, 0 to 2043 wide."""
     scene = trimesh.load(CAR)
@@ -108,9 +93,7 @@ def profile() -> str:
 OUT.mkdir(parents=True, exist_ok=True)
 (OUT / "air.bin").write_bytes(air())
 (OUT / "film.json").write_text(
-    json.dumps(
-        {"race": race(), "word": letters("GARUDA"), "profile": profile()}, separators=(",", ":")
-    )
+    json.dumps({"race": race(), "word": mark(), "profile": profile()}, separators=(",", ":"))
 )
 for f in ("air.bin", "film.json"):
     print(f, (OUT / f).stat().st_size)
