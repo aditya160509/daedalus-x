@@ -49,7 +49,9 @@ Rendered in Blender from the real CAD and the solved airflow. They set the bar t
 ![Take-apart](stills/2-take-apart.jpg)
 ![Wind](stills/3-wind.jpg)
 
-Next notes. Push: deeper teal in the X-ray, more light on the small parts, real wheel faces. Kill: the bright strip on the wind floor. Leave alone: the lettering, the floating layout, the airflow.
+Second round: helmet removed, small parts lit better, bright floor strip gone. The airflow was solved with the helmet on the car, so the wind scene says so in its small print.
+
+Next notes. Push: deeper teal in the X-ray, real wheel faces. Leave alone: the lettering, the floating layout, the airflow.
 
 ## 2. Light, lens and material
 
