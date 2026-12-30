@@ -41,6 +41,12 @@ function unpack(from: THREE.BufferGeometry): THREE.BufferGeometry {
     for (let i = 0; i < a.count; i++) values.set([a.getX(i), a.getY(i), a.getZ(i)], i * 3);
     to.setAttribute(name, new THREE.BufferAttribute(values, 3));
   }
+  // Light baked in Blender: how much of the studio each point can see.
+  const baked = from.getAttribute("color");
+  const count = from.getAttribute("position").count;
+  const ao = new Float32Array(count).fill(1);
+  if (baked) for (let i = 0; i < count; i++) ao[i] = baked.getX(i);
+  to.setAttribute("ao", new THREE.BufferAttribute(ao, 1));
   to.setIndex(from.getIndex());
   return to;
 }

@@ -1,9 +1,11 @@
+import gsap from "gsap";
 import Lenis from "lenis";
 import "lenis/dist/lenis.css";
 import type { Film, Race, Shot, Tier } from "./film/film";
 import { KEYS, START, type Pose } from "./film/keys";
 import { fillPage } from "./page";
 import { Sound } from "./sound";
+import { rises } from "./type";
 import "./style.css";
 
 const $ = <T extends Element = HTMLElement>(q: string): T => {
@@ -26,17 +28,17 @@ const spans: Span[] = [...document.querySelectorAll<HTMLElement>("[data-scene]")
 }));
 const words = [...document.querySelectorAll<HTMLElement>("[data-show]")].map((el) => {
   const [from, to] = (el.dataset.show ?? "0 1").split(" ").map(Number);
-  return { el, scene: el.closest<HTMLElement>("[data-scene]")?.dataset.scene ?? "", from, to };
+  return { el, on: false, scene: el.closest<HTMLElement>("[data-scene]")?.dataset.scene ?? "", from, to };
 });
 const pageEl = $(".page");
 let pageTop = 0;
 let pageEnd = 0;
 
 // ---- the camera path: one smooth curve through every pose, which never overshoots a hold ----
-const CHANNELS = 21;
+const CHANNELS = 26;
 const toRow = (p: Pose): number[] => {
   const rgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
-  return [...p.p, ...p.t, p.fov, p.shift, p.studio, p.lamp, p.shadow, ...rgb(p.sky), ...rgb(p.floor)];
+  return [...p.p, ...p.t, p.fov, p.shift, p.studio, p.lamp, p.shadow, ...rgb(p.sky), ...rgb(p.floor), ...rgb(p.glow), p.lampX, p.lampY, p.beam, p.gloss];
 };
 const hex = (r: number, g: number, b: number) =>
   `#${[r, g, b].map((v) => Math.round(clamp(v, 0, 255)).toString(16).padStart(2, "0")).join("")}`;
@@ -84,7 +86,8 @@ function poseAt(y: number): Pose {
   });
   return {
     p: [v[0], v[1], v[2]], t: [v[3], v[4], v[5]], fov: v[6], shift: v[7], studio: v[8], lamp: v[9], shadow: v[10],
-    sky: hex(v[11], v[12], v[13]), floor: hex(v[14], v[15], v[16]),
+    sky: hex(v[11], v[12], v[13]), floor: hex(v[14], v[15], v[16]), glow: hex(v[17], v[18], v[19]),
+    lampX: v[20], lampY: v[21], beam: v[22], gloss: v[23],
   };
 }
 
@@ -108,11 +111,14 @@ function shotAt(y: number, race: Race, live: number | null): Shot & { clock: num
   const v = lerpAt(clock, race.t, race.v) / race.peak_m_s;
   const running = clock > 0 && clock < race.time_s;
   const done = l > 0.8 && live === null;
+  const near = CLOSE.reduce((best, k) => (Math.abs(a - k.at) < Math.abs(a - best.at) ? k : best));
   return {
     pose: poseAt(y),
+    blur: soft(ramp(a, 0.28, 0.35)) * (1 - soft(ramp(a, 0.95, 1.0))),
+    focus: near.part,
     window: x < 0.8 ? 1 : e > 0.2 ? soft(ramp(e, 0.2, 0.35)) : 0,
-    flood: ramp(x, 0.4, 0.62) + ramp(x, 0.82, 1.02),
-    word: x < 1 ? 1 - soft(ramp(x, 0.3, 0.46)) : e > 0 ? ramp(e, 0.1, 0.42) : 0,
+    flood: ramp(x, 0.3, 0.48) + ramp(x, 0.82, 1.02),
+    word: x < 1 ? 1 - soft(ramp(x, 0.24, 0.38)) : e > 0 ? ramp(e, 0.1, 0.42) : 0,
     carve: x > 0.75 && c < 0.9 ? ramp(c, 0.12, 0.86) : null,
     apart: soft(ramp(a, 0.03, 0.2)) * (1 - ramp(s, 0.14, 0.5) ** 1.7),
     air: ramp(w, 0.02, 0.2) * (1 - ramp(w, 0.8, 0.92)),
@@ -131,6 +137,11 @@ function shotAt(y: number, race: Race, live: number | null): Shot & { clock: num
     clock,
   };
 }
+
+const CLOSE = [
+  { at: 0.39, part: "nose" }, { at: 0.53, part: "wheel_front_left" }, { at: 0.665, part: "halo" },
+  { at: 0.785, part: "ballast" }, { at: 0.915, part: "rearwing" },
+];
 
 const NAMES: [string, string][] = [
   ["nose", "Nose cone and front wing"], ["rearwing", "Rear wing"], ["halo", "Halo"], ["body", "Body"],
@@ -189,6 +200,7 @@ function flat(): void {
     measure();
     const now = spans.filter((s) => s.top <= scrollY + innerHeight / 2).at(-1)?.name ?? "xray";
     const file = ["apart", "snap"].includes(now) ? "2-take-apart" : now === "wind" ? "3-wind" : "1-xray";
+    document.documentElement.style.setProperty("--head", file === "1-xray" ? "var(--ink)" : "#f7f4ec");
     const url = `${base}film/${file}.jpg`;
     if (!still.src.endsWith(url)) still.src = url;
   };
@@ -197,6 +209,13 @@ function flat(): void {
 }
 
 function run(film: Film, race: Race): void {
+  const type = rises(calm);
+  let started = false;
+  const intro = { flood: calm ? 2 : 1 };
+  addEventListener("film-ready", () => {
+    gsap.to(intro, { flood: 2, duration: 2.1, delay: 0.35, ease: "power3.inOut" });
+    setTimeout(() => (started = true), calm ? 0 : 1300);
+  });
   const lenis = calm ? null : new Lenis({ lerp: 0.1, anchors: true });
   let mouseX = 0.5, mouseY = 0.5, leanX = 0, leanY = 0;
   const point = (e: PointerEvent) => {
@@ -224,6 +243,16 @@ function run(film: Film, race: Race): void {
     if (typed === "garuda") fly();
   });
 
+  const menu = $("#open");
+  const toggle = (on: boolean) => {
+    document.documentElement.classList.toggle("menu", on);
+    menu.setAttribute("aria-expanded", String(on));
+    menu.textContent = on ? "Close" : "Menu";
+  };
+  menu.addEventListener("click", () => toggle(menu.getAttribute("aria-expanded") === "false"));
+  $("#menu").addEventListener("click", () => toggle(false));
+  addEventListener("keydown", (e) => e.key === "Escape" && toggle(false));
+
   const button = $("#sound");
   button.addEventListener("click", () => {
     const on = sound.toggle();
@@ -244,6 +273,9 @@ function run(film: Film, race: Race): void {
   void document.fonts.ready.then(measure);
 
   const time = $("#time"), speed = $("#speed"), picked = $("#picked"), canvas = $("#film");
+  const beltEl = $("#belt");
+  let belt = 0;
+  const keep = new URLSearchParams(location.search).has("keep"); // hold full quality, for screenshots
   let last = performance.now();
   let slow = 0, quick = 0, lastApart = 0, tone = "", pickAt = 0;
   // For checks: ?at=apart:.2 opens the film at one place.
@@ -252,6 +284,17 @@ function run(film: Film, race: Race): void {
     const s = spans.find((s) => s.name === jump[0]);
     if (s) scrollTo(0, s.top + Number(jump[1] ?? 0) * s.height);
   });
+
+  const bands = [...document.querySelectorAll<HTMLElement>(".band, footer")];
+  /** The menu's colour follows whatever is under it. */
+  const headAt = (sky: string) => {
+    const under = bands.find((b) => {
+      const r = b.getBoundingClientRect();
+      return r.top < 40 && r.bottom > 40;
+    });
+    const light = under ? under.matches(".orange, footer") || under.id === "failed" : parseInt(sky.slice(1, 3), 16) > 150;
+    return light ? "var(--ink)" : "#f7f4ec";
+  };
 
   const frame = (now: number) => {
     requestAnimationFrame(frame);
@@ -263,7 +306,12 @@ function run(film: Film, race: Race): void {
 
     for (const w of words) {
       const p = progress(w.scene, y);
-      w.el.classList.toggle("on", p >= w.from && p < w.to);
+      const on = started && p >= w.from && p < w.to;
+      if (on !== w.on) {
+        w.on = on;
+        w.el.classList.toggle("on", on);
+        if (on) type.show(w.el);
+      }
     }
     const inPage = y > pageTop - 60 && y < pageEnd - 60;
     const covered = y >= pageTop && y + innerHeight <= pageEnd;
@@ -276,8 +324,11 @@ function run(film: Film, race: Race): void {
     }
     const shot = shotAt(y, race, live === null ? null : Math.min(live, race.time_s));
     if (live !== null && wait > 0) shot.charge = 1;
-    const head = inPage || parseInt(shot.pose.sky.slice(1, 3), 16) > 150 ? "var(--ink)" : "#f7f4ec";
+    if (intro.flood < 2 && y < innerHeight) (shot.flood = intro.flood), (shot.window = 0);
+    const head = headAt(shot.pose.sky);
     if (head !== tone) document.documentElement.style.setProperty("--head", (tone = head));
+    belt = (belt + dt * (0.9 + Math.min(Math.abs(lenis?.velocity ?? 0) * 0.12, 9))) % 25;
+    if (inPage && !calm) beltEl.style.transform = `translate3d(${-belt}%,0,0)`;
     if (covered) return;
 
     if (!calm && !phone) {
@@ -310,7 +361,7 @@ function run(film: Film, race: Race): void {
     }
 
     // Keep it smooth: give up a little sharpness after a second of slow frames, take it back later.
-    if (raw < 0.25) {
+    if (raw < 0.25 && !keep) {
       slow = raw > 1 / 42 ? slow + 1 : Math.max(0, slow - 1);
       quick = raw < 1 / 55 ? quick + 1 : 0;
       if (slow > 40) (film.ease(0.85), (slow = 0));

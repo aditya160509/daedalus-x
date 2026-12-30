@@ -92,6 +92,28 @@ def load() -> list[bpy.types.Object]:
     return parts
 
 
+def shade(parts: list[bpy.types.Object]) -> None:
+    """How much sky each point sees when the car is assembled, kept as one colour a vertex."""
+    scene = bpy.context.scene
+    bpy.ops.mesh.primitive_plane_add(size=30, location=(1, 0, 0))
+    floor = bpy.context.object
+    scene.world = scene.world or bpy.data.worlds.new("w")
+    scene.world.light_settings.distance = 0.55
+    scene.render.engine = "CYCLES"
+    scene.cycles.samples = 96
+    scene.render.bake.target = "VERTEX_COLORS"
+    for o in parts:
+        o.data.color_attributes.new("ao", "BYTE_COLOR", "POINT")
+        o.data.color_attributes.active_color_index = 0
+        o.data.materials.append(bpy.data.materials.new("m"))
+        bpy.ops.object.select_all(action="DESELECT")
+        o.select_set(True)
+        bpy.context.view_layer.objects.active = o
+        bpy.ops.object.bake(type="AO")
+    scene.render.bake.target = "IMAGE_TEXTURES"
+    bpy.data.objects.remove(floor)
+
+
 def export(parts: list[bpy.types.Object]) -> None:
     bpy.ops.object.select_all(action="DESELECT")
     for o in parts:
@@ -102,6 +124,8 @@ def export(parts: list[bpy.types.Object]) -> None:
         export_normals=True,
         export_texcoords=False,
         export_materials="NONE",
+        export_vertex_color="ACTIVE",
+        export_active_vertex_color_when_no_material=True,
         export_yup=True,
     )
     faces = sum(len(o.data.loop_triangles) or len(o.data.polygons) for o in parts)
@@ -121,7 +145,6 @@ def shadow() -> None:
     node.image = image
     m.node_tree.nodes.active = node
     floor.data.materials.append(m)
-    scene.world = bpy.data.worlds.new("w")
     scene.world.light_settings.distance = 0.8
     scene.render.engine = "CYCLES"
     scene.cycles.samples = 128
@@ -138,5 +161,6 @@ def shadow() -> None:
 
 OUT.mkdir(parents=True, exist_ok=True)
 made = load()
+shade(made)
 export(made)
 shadow()

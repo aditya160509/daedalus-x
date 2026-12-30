@@ -29,9 +29,9 @@ export class Track {
     const chevron = smoothstep(0.42, 0.45, abs(fract(x.mul(0.25).add(abs(z).mul(0.35))).sub(0.5)))
       .mul(step(0.5, abs(z))).mul(step(abs(z), 1.0));
     n.colorNode = mix(
-      mix(vec3(0.56, 0.066, 0.001), vec3(0.72, 0.13, 0.01), chevron.mul(0.55)),
+      mix(vec3(0.5, 0.04, 0.0005), vec3(0.62, 0.075, 0.003), mix(chevron, float(0.35), smoothstep(0.1, 0.5, this.speed)).mul(0.55)),
       vec3(0.97, 0.96, 0.92),
-      max(edge, dash),
+      max(edge, mix(dash, smoothstep(0.02, 0.014, abs(z)).mul(0.5), smoothstep(0.1, 0.5, this.speed))),
     );
     const far = smoothstep(44, 18, abs(positionWorld.x));
     n.opacityNode = this.show.mul(far);
@@ -69,8 +69,8 @@ export class Track {
       from.set([u(2) * 40, 0.1 + 2.6 * u(3) ** 1.4, side * (1.5 + 4 * u(4)), 0.5 + 0.9 * u(5)], i * 4);
       mesh.setMatrixAt(i, new THREE.Matrix4());
     }
-    mesh.geometry.setAttribute("from", new THREE.InstancedBufferAttribute(from, 4));
-    const a: Node = attribute("from", "vec4");
+    mesh.geometry.setAttribute("origin", new THREE.InstancedBufferAttribute(from, 4));
+    const a: Node = attribute("origin", "vec4");
     const x = mod(a.x.add(this.travelled.mul(a.w.mul(0.35).add(0.75))), 40).sub(24);
     const long = this.speed.mul(a.w).mul(2.6).add(0.02);
     (m as Node).positionNode = positionLocal.mul(vec3(long, 0.006, 0.006)).add(vec3(x, a.y, a.z));

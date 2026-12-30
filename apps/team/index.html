@@ -24,9 +24,10 @@
 
     <header>
       <a class="mark" href="#top">Garuda</a>
-      <nav aria-label="Main">
-        <a href="#apart">The car</a><a href="#team">Team</a><a href="#partners">Partners</a>
+      <nav id="menu" aria-label="Main">
+        <a href="#apart">The car</a><a href="#launch">The run</a><a href="#team">Team</a><a href="#partners">Partners</a>
       </nav>
+      <button id="open" type="button" aria-expanded="false" aria-controls="menu">Menu</button>
       <button id="sound" type="button" aria-pressed="false">Sound off</button>
     </header>
 
@@ -34,23 +35,23 @@
       <section class="scene" data-scene="xray" style="--long: 3">
         <div class="stay">
           <h1 class="hidden">Garuda</h1>
-          <p class="lead at-bottom-left" data-show="-1 .34">A race car,<br />all the way through.</p>
+          <p data-rise class="lead at-bottom-left" data-show="-1 .34">A race car,<br />all the way through.</p>
           <p class="hint at-bottom-right" data-show="-1 .2"><span class="fine">Move across the car</span><span class="touch">Drag across the car</span></p>
-          <h2 class="big at-left paper" data-show=".5 .74">Every part<br />has a job.</h2>
+          <h2 data-rise class="big at-left paper" data-show=".5 .74">Every part<br />has a job.</h2>
         </div>
       </section>
 
       <section class="scene" data-scene="carve" style="--long: 3.4">
         <div class="stay">
-          <h2 class="big at-bottom-left paper" data-show=".12 .36">First, there was<br />a block.</h2>
-          <p class="lead at-bottom-right paper" data-show=".44 .78">Then we took away everything that wasn’t the car.</p>
+          <h2 data-rise class="big at-bottom-left paper" data-show=".12 .36">First, there was<br />a block.</h2>
+          <p data-rise class="lead at-bottom-right paper" data-show=".44 .78">Then we took away everything that wasn’t the car.</p>
         </div>
       </section>
 
       <section class="scene" data-scene="apart" style="--long: 7.5">
         <i class="anchor" id="apart" style="top: 21%"></i>
         <div class="stay">
-          <h2 class="big at-bottom-left paper" data-show=".12 .27">Twenty-three parts.<br />Nothing spare.</h2>
+          <h2 data-rise class="big at-bottom-left paper" data-show=".12 .27">23 parts.<br />Nothing spare.</h2>
           <p class="hint at-bottom-right paper" data-show=".17 .27" id="picked" aria-live="polite">Point at a part</p>
           <article class="card at-left paper" data-show=".33 .43"><h3>Nose</h3><p>It meets the air first. If the nose is wrong, everything behind it has to work harder.</p></article>
           <article class="card at-left paper" data-show=".47 .57"><h3>Wheels</h3><p>Each one rolls on two tiny ceramic-ball bearings, only 3 mm across the hole. Less grip on the axle, more speed.</p></article>
@@ -61,20 +62,20 @@
       </section>
 
       <section class="scene" data-scene="snap" style="--long: 2.2">
-        <div class="stay"><h2 class="big at-bottom-left paper" data-show=".56 .86">And back<br />together.</h2></div>
+        <div class="stay"><h2 data-rise class="big at-bottom-left paper" data-show=".56 .86">And back<br />together.</h2></div>
       </section>
 
       <section class="scene" data-scene="wind" style="--long: 3.2">
         <div class="stay">
-          <h2 class="big at-bottom-left paper" data-show=".14 .44">This is the air.</h2>
-          <p class="lead at-bottom-right paper" data-show=".5 .8">Not drawn by an artist. Solved by a computer, around this exact shape. Orange is where it runs fastest.</p>
+          <h2 data-rise class="big at-bottom-left paper" data-show=".14 .44">This is the air.</h2>
+          <p data-rise class="lead at-bottom-right paper" data-show=".5 .8">Not drawn by an artist. Solved by a computer, around this exact shape. Orange is where it runs fastest.</p>
           <p class="small at-foot paper" data-show=".14 .84">Our own airflow simulation at 20 m/s, solved with the race helmet fitted.</p>
         </div>
       </section>
 
       <section class="scene" data-scene="launch" id="launch" style="--long: 5">
         <div class="stay">
-          <h2 class="big at-left ink" data-show=".04 .2">Twenty metres.<br />One breath.</h2>
+          <h2 data-rise class="big at-left ink" data-show=".04 .2">Twenty metres.<br />One breath.</h2>
           <div class="clock" data-show=".25 .93">
             <p class="time"><span id="time">0.000</span><small>s</small></p>
             <p class="speed"><span id="speed">0</span> km/h</p>
@@ -86,8 +87,8 @@
 
       <section class="scene" data-scene="size" id="size" style="--long: 4">
         <div class="stay">
-          <h2 class="big at-left ink" data-show=".04 .18">Now look closer.</h2>
-          <h2 class="big at-top-left ink" data-show=".44 1.2">It’s this small.</h2>
+          <h2 data-rise class="big at-left ink" data-show=".04 .18">Now look closer.</h2>
+          <h2 data-rise class="big at-top-left ink" data-show=".44 1.2">It’s this small.</h2>
           <div class="at-bottom-right ink" data-show=".52 1.2"><p class="lead">204 millimetres, nose to tail.</p><button class="pill" id="actual" type="button">See it at actual size</button></div>
         </div>
       </section>
@@ -95,29 +96,38 @@
       <div class="page">
         <section id="hand" hidden><video playsinline muted loop preload="none"></video></section>
 
-        <section class="lost" aria-live="off">
-          <p class="huge">You took <span id="read">0.0</span> seconds to read this.</p>
-          <p class="huge dim">Garuda would have finished <span id="laps">0</span>.</p>
+        <section class="lost band orange">
+          <p class="huge" data-rise>You took <span id="read">0.0</span> seconds to read this.</p>
+          <p class="huge after">Garuda finished <span id="laps">0 times</span>.</p>
         </section>
 
-        <section id="team">
-          <h2 class="title">The people behind it</h2>
-          <p class="intro"><span class="fine">Move over a card</span><span class="touch">Drag over a card</span> to see what goes on inside their head.</p>
+        <section class="what band ink-band">
+          <h2 class="title" data-rise>What is STEM Racing?</h2>
+          <div class="cols">
+            <p>School teams design, build and race a tiny car. A gas cartridge fires it down a straight 20 metre track. There is no driver and no engine, so the shape of the car decides almost everything.</p>
+            <p>Teams are also judged on their engineering, their brand and how well they explain it all. It was called F1 in Schools until recently.</p>
+          </div>
+          <div class="belt" aria-hidden="true"><div id="belt"></div></div>
+        </section>
+
+        <section id="team" class="band teal-band">
+          <h2 class="title" data-rise>The people behind it</h2>
+          <p class="intro">Five jobs, one car. This is what goes on inside each head.</p>
           <div id="people"></div>
         </section>
 
-        <section id="failed">
-          <h2 class="title">The ones that failed</h2>
+        <section id="failed" class="band" hidden>
+          <h2 class="title" data-rise>The ones that failed</h2>
           <p class="intro">No car is right the first time. These are the versions that taught us how to build this one.</p>
           <div id="shelf"></div>
         </section>
 
-        <section id="promise">
-          <h2 class="title">We wrote it down first</h2>
+        <section id="promise" class="band ink-band">
+          <h2 class="title" data-rise>We wrote it down first</h2>
           <div class="seal">
             <div>
               <p class="intro">This is the time we expect, written before race day. The code underneath is its fingerprint. Change one digit and the code changes completely, so save it and check us later.</p>
-              <button class="pill dark" id="check" type="button">Check the fingerprint</button>
+              <button class="pill" id="check" type="button">Check the fingerprint</button>
               <p id="verdict" role="status"></p>
             </div>
             <div class="note">
@@ -132,7 +142,7 @@
       <section class="scene" data-scene="partners" id="partners" style="--long: 2.2">
         <div class="stay">
           <div class="offer paper" data-show="-.45 .9">
-            <h2 class="big">Your name,<br />on this car.</h2>
+            <h2 class="big" data-rise>Your name,<br />on this car.</h2>
             <p class="lead">Try it. Your logo stays on your own device, we never receive it.</p>
             <form id="logo">
               <label class="hidden" for="brand">Your brand name</label>
@@ -147,17 +157,25 @@
 
       <section class="scene" data-scene="end" style="--long: 2.4">
         <div class="stay">
-          <p class="lead at-bottom-left ink" data-show=".35 2">See you on the start line.</p>
+          <p data-rise class="lead at-bottom-left ink" data-show=".35 2">See you on the start line.</p>
           <button class="hint plain at-bottom-right ink" id="fly" type="button" data-show=".35 2">What does a garuda do?</button>
         </div>
       </section>
     </main>
 
+    <footer>
+      <p class="sign" aria-hidden="true">GARUDA</p>
+      <div class="ends">
+        <nav aria-label="Footer"><a href="#top">Back to the start</a><a href="#apart">The car</a><a href="#team">Team</a><a href="#partners">Partners</a></nav>
+        <p><a href="https://garuda-f1.vercel.app">See the real engineering</a><br />Every simulation, part and number behind this car.</p>
+      </div>
+    </footer>
+
     <dialog id="real-size" aria-labelledby="real-title">
       <button class="close" type="button" aria-label="Close">Close</button>
       <h2 id="real-title">Actual size</h2>
       <p>Hold any bank card against the screen and move the slider until the outline matches it.</p>
-      <div class="bench"><div id="bank"></div><svg id="tiny" role="img" aria-label="Outline of the car at its real size"><path /></svg></div>
+      <div class="bench"><svg id="tiny" role="img" aria-label="Outline of the car at its real size"><path /></svg><div id="bank"></div></div>
       <label for="fit">Match the card</label>
       <input id="fit" type="range" min="2.4" max="9" step="0.01" />
     </dialog>

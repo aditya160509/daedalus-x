@@ -79,10 +79,10 @@ export class Block {
       go.set([-0.5 - 1.1 * u(7), 0.5 + 1.5 * u(8), z * 3.2 + (u(9) - 0.5) * 0.9, u(10)], i * 4);
       mesh.setMatrixAt(i, still);
     }
-    mesh.geometry.setAttribute("from", new THREE.InstancedBufferAttribute(from, 4));
-    mesh.geometry.setAttribute("go", new THREE.InstancedBufferAttribute(go, 4));
-    const start: Node = attribute("from", "vec4");
-    const speed: Node = attribute("go", "vec4");
+    mesh.geometry.setAttribute("origin", new THREE.InstancedBufferAttribute(from, 4));
+    mesh.geometry.setAttribute("throw3", new THREE.InstancedBufferAttribute(go, 4));
+    const start: Node = attribute("origin", "vec4");
+    const speed: Node = attribute("throw3", "vec4");
     const age: Node = cut.sub(start.x).mul(1.5);
     const alive = smoothstep(0, 0.02, age).mul(smoothstep(1.25, 0.75, age));
     const a = age.mul(speed.w.mul(16).add(5));

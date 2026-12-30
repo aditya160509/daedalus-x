@@ -71,7 +71,7 @@ export class Air {
     const color = mix(
       mix(vec3(0.02, 0.34, 0.42), vec3(0.45, 0.93, 0.94), smoothstep(0.35, 1, speed)),
       vec3(1, 0.42, 0.08),
-      smoothstep(1.06, 1.2, speed),
+      smoothstep(1.02, 1.14, speed),
     );
     node.colorNode = color.mul(head.mul(1.3).add(0.35));
     const ends = smoothstep(0, 0.12, data.y).mul(smoothstep(5.2, 4, data.y));

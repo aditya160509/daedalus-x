@@ -13,11 +13,17 @@ const lines = (n: number, f: (i: number) => string) => Array.from({ length: n },
 const MINDS: Record<string, string> = {
   plan: lines(14, (i) => `<rect x="${40 + ((i * 53) % 150)}" y="${28 + i * 33}" width="${70 + ((i * 71) % 130)}" height="17" rx="8"/>`) + '<path d="M292 10V490"/>',
   cad: lines(9, (i) => `<ellipse cx="200" cy="205" rx="${20 + i * 21}" ry="${28 + i * 24}"/>`) + '<path d="M0 205H400M200 0V500M40 440H360M40 428v24M360 428v24"/>',
-  air: lines(24, (i) => { const b = (i - 12) * 21, d = b < 0 ? -1 : 1, k = 105 * Math.exp(-((b / 95) ** 2)); return `<path d="M-10 ${220 + b}C100 ${220 + b} 110 ${220 + b + d * k} 200 ${220 + b + d * k}S310 ${220 + b} 410 ${220 + b}"/>`; }),
-  make: lines(30, (i) => `<path d="M${-60 + i * 18} 500 L${100 + i * 18} 0"/>`) + '<circle cx="200" cy="210" r="96" fill="#f26a12"/><circle cx="200" cy="210" r="96"/><circle cx="200" cy="210" r="38"/>',
+  air: lines(24, (i) => { const b = (i - 12) * 21, d = b < 0 ? -1 : 1, k = 105 * Math.exp(-((b / 95) ** 2)); return `<path d="M-10 ${220 + b}C100 ${220 + b} 110 ${220 + b + d * k} 200 ${220 + b + d * k}S310 ${220 + b} 410 ${220 + b}" opacity=".45"/><path class="run" pathLength="1" style="animation-delay:-${(i * 0.37) % 2.6}s" d="M-10 ${220 + b}C100 ${220 + b} 110 ${220 + b + d * k} 200 ${220 + b + d * k}S310 ${220 + b} 410 ${220 + b}" stroke-width="4"/>`; }),
+  make: lines(30, (i) => `<path d="M${-60 + i * 18} 500 L${100 + i * 18} 0"/>`) + '<circle cx="200" cy="210" r="96" fill="#ec640f"/><circle cx="200" cy="210" r="96"/><circle cx="200" cy="210" r="38"/>',
   brand: lines(11, (i) => `<text x="${-30 - ((i * 47) % 90)}" y="${46 + i * 48}">GARUDA GARUDA</text>`),
 };
-const STAND = '<svg class="stand" viewBox="0 0 400 500" aria-hidden="true"><path fill="currentColor" d="M200 92c50 0 84 38 84 92 0 62-36 108-84 108s-84-46-84-108c0-54 34-92 84-92ZM40 500c4-104 70-168 160-168s156 64 160 168Z"/></svg>';
+const WASH: Record<string, string> = {
+  plan: "radial-gradient(90% 70% at 90% 0, #ffd08a, #ffd08a00), linear-gradient(200deg, #f98a35, #c93a02)",
+  cad: "radial-gradient(80% 60% at 10% 0, #2fc6c4, #2fc6c400), linear-gradient(160deg, #0b808c, #03323a)",
+  air: "radial-gradient(90% 60% at 100% 100%, #1b8f9a, #1b8f9a00), linear-gradient(180deg, #02181d, #06414a)",
+  make: "radial-gradient(90% 70% at 0 100%, #ff9d4d, #ff9d4d00), linear-gradient(20deg, #d94a05, #f26a12)",
+  brand: "radial-gradient(90% 70% at 100% 0, #35d0c9, #35d0c900), linear-gradient(200deg, #0d8d97, #054650)",
+};
 
 export function fillPage(base: string): void {
   const people = $("#people");
@@ -26,14 +32,13 @@ export function fillPage(base: string): void {
     const face = make("div", "face");
     face.tabIndex = 0;
     face.setAttribute("role", "img");
-    face.setAttribute("aria-label", p.name ? `${p.name}, ${p.role}` : `Photo space for ${p.role}`);
+    face.setAttribute("aria-label", p.name ? `${p.name}, ${p.role}` : `Drawing for ${p.role}`);
+    face.style.setProperty("--wash", WASH[p.job] ?? WASH.cad);
+    face.classList.toggle("photo", !!p.photo);
     if (p.photo) {
       const img = new Image();
       Object.assign(img, { src: base + p.photo, alt: "", loading: "lazy" });
       face.append(img);
-    } else {
-      face.innerHTML = STAND;
-      face.append(make("p", "wait", "Photo goes here"));
     }
     const mind = make("div", "mind");
     mind.innerHTML = `<svg viewBox="0 0 400 500" preserveAspectRatio="xMidYMid slice" fill="none" stroke="#fff" stroke-width="2.6" aria-hidden="true"><style>text{font:900 46px Anybody;fill:#fff;stroke:none;font-stretch:150%}</style>${MINDS[p.job] ?? ""}</svg>`;
@@ -51,14 +56,16 @@ export function fillPage(base: string): void {
     people.append(card);
   }
 
-  for (const f of site.failed) {
+  const failed = site.failed.filter((f) => f.title);
+  $("#failed").hidden = !failed.length;
+  for (const f of failed) {
     const box = make("article", "fail");
     if (f.photo) {
       const img = new Image();
       Object.assign(img, { src: base + f.photo, alt: f.title, loading: "lazy" });
       box.append(img);
     }
-    box.append(make("p", "", f.title ? `${f.title}. ${f.lesson}` : "An early version goes here, with what it taught us"));
+    box.append(make("p", "", `${f.title}. ${f.lesson}`));
     $("#shelf").append(box);
   }
 
@@ -76,6 +83,8 @@ export function fillPage(base: string): void {
     contact.append(a);
   }
 
+  const facts = ["20 metres", "<b>0.995 seconds</b>", "84 km/h", "<b>23 parts</b>", "204 mm", "<b>8 bearings</b>"];
+  $("#belt").innerHTML = Array(4).fill(facts.map((f) => `<span>${f}</span>`).join("")).join("");
   void data(base);
   lost();
   logo();

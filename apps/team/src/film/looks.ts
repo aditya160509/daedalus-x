@@ -1,6 +1,6 @@
 import * as THREE from "three/webgpu";
 import {
-  abs, atan, float, floor, fract, hash, length, max, mix, normalize, normalView, positionLocal,
+  abs, atan, attribute, float, floor, fract, hash, length, max, mix, normalize, normalView, positionLocal,
   positionViewDirection, positionWorld, smoothstep, uniform, vec3,
 } from "three/tsl";
 
@@ -12,6 +12,10 @@ export const PAINT = { teal: "#0a8391", orange: "#f26a12", ink: "#0c2529", paper
 
 /** World x of the cut in the carving scene. The car exists on the nose side of it. */
 export const cut: Node = uniform(99);
+/** 1 while the car is whole; its baked shade lifts as the parts leave each other. */
+export const whole: Node = uniform(1);
+/** 0 to 1: smears everything that turns, as a camera would. */
+export const spin: Node = uniform(0);
 
 export type Look = "paint" | "wing" | "halo" | "tyre" | "steel" | "tungsten" | "nylon";
 
@@ -37,9 +41,17 @@ function make(look: Look): THREE.MeshPhysicalNodeMaterial {
     case "paint": {
       // Fine flakes bend the base coat only. The clear coat on top stays a perfect mirror.
       const flake = speck(1100);
-      n.colorNode = mix(vec3(0.001, 0.125, 0.155), vec3(0.002, 0.17, 0.2), flake);
-      m.metalness = 0.42;
-      n.roughnessNode = mix(float(0.3), float(0.46), flake);
+      // The livery: the tail runs into deep ink behind two orange cuts that lean with the air.
+      const d = positionLocal.x.sub(positionLocal.y.mul(0.95));
+      const soft = 0.0022;
+      const band = (a: number, b: number): Node => smoothstep(a - soft, a + soft, d).mul(smoothstep(b + soft, b - soft, d));
+      const tail = smoothstep(0.52 - soft, 0.52 + soft, d);
+      const line = max(band(0.46, 0.52), band(0.425, 0.437));
+      const teal = mix(vec3(0.001, 0.12, 0.15), vec3(0.002, 0.19, 0.225), flake);
+      const ink = mix(vec3(0.0015, 0.011, 0.014), vec3(0.004, 0.03, 0.036), flake);
+      n.colorNode = mix(mix(teal, ink, tail), vec3(0.72, 0.085, 0.001), line);
+      n.metalnessNode = mix(float(0.5), float(0.05), line);
+      n.roughnessNode = mix(float(0.27), float(0.42), flake);
       m.clearcoat = 1;
       m.clearcoatRoughness = 0.035;
       break;
@@ -79,7 +91,7 @@ function make(look: Look): THREE.MeshPhysicalNodeMaterial {
       const inside = smoothstep(0.68, 0.67, r);
       const turn = fract(atan(positionLocal.y, positionLocal.x).div(Math.PI * 2).mul(5).add(r.mul(0.28)));
       const blade = smoothstep(0.2, 0.235, abs(turn.sub(0.5))).oneMinus();
-      const spokes = max(blade, smoothstep(0.3, 0.29, r));
+      const spokes = max(mix(blade, float(0.42), spin), smoothstep(0.3, 0.29, r));
       const rubber = mix(vec3(0.013), vec3(0.022), speck(600));
       const cover = mix(vec3(0.006), vec3(0.34, 0.36, 0.38), spokes);
       let color: Node = mix(rubber, vec3(0.92, 0.2, 0.01), line.mul(face));
@@ -92,6 +104,8 @@ function make(look: Look): THREE.MeshPhysicalNodeMaterial {
       break;
     }
   }
+  const seen: Node = attribute("ao", "float");
+  n.aoNode = mix(float(1), seen.pow(1.25).mul(0.94).add(0.06), whole.mul(0.72).add(0.28));
   n.maskNode = positionWorld.x.lessThan(cut);
   return m;
 }
