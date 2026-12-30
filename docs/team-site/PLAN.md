@@ -1,6 +1,10 @@
 # Garuda team site: the final plan
 
-Status: **version 2, tools locked. Nothing is built.** New links go in the logbook at the end.
+Status: **version 3, tools and motion locked. First stills made, website not started.**
+
+Branch: all work stays on the working branch. `main` feeds the live engineering site, so the team site only goes there when it is approved.
+
+ New links go in the logbook at the end.
 
 > 204 mm. 24 parts. Under one second.
 
@@ -58,7 +62,43 @@ No scene ends with a cut. The last thing you see in one is the first thing you n
 
 **Colour.** AgX tone curve, so bright highlights roll off softly. Light film grain. Glow only on the cut line and the seams.
 
-## 3. The final toolset
+## 3. Motion
+
+Measured from the Lando Norris site (Site of the Year 2025) and from launch-film recipes, then adapted to a machine.
+
+### What makes his site feel that good
+
+| He does | We do |
+|---|---|
+| One object, the helmet, returns on every page | The car never leaves the screen |
+| The cursor stirs liquid and shows the helmet. It fades in 1 to 2 s | The cursor shows the inside of the car, same fade |
+| Left alone for 2 s, an invisible cursor sweeps an S-shape in 2.5 s | Same, so the X-ray is seen even by people who only watch |
+| The portrait turns half a beat behind the cursor | The car leans towards the cursor, up to 4 degrees |
+| Default move: 0.75 s, very slow start, fast middle, long tail | The same curve for menus, labels and buttons |
+| Big type drifts, and drifts faster when you scroll faster | GARUDA gets wider when you scroll faster |
+| Page and 3D share one clock. Each frame covers a tenth of the distance left | Same |
+| Hidden extra: type `disco` | Type `garuda`: the car takes off with its name |
+
+### Where we go past him
+
+His lowest marks were usability (7.90) and accessibility (7.00). His site ignores the reduced-motion setting, some links have no name for screen readers, and phones download about 8.8 MB. We fix all three from the first day.
+
+### The take-apart, exactly
+
+- Outside parts leave first. A part can only move once nothing holds it: wheels, then bearings, then axles, then their tubes.
+- Each part slides along the axis it is really assembled on. It is an explanation, not an explosion.
+- Neighbours start about 35 ms apart. Every part starts fast and settles slowly. **No bounce:** a part that bounces looks loose.
+- Labels arrive one at a time, 0.3 s apart. Their lines stay attached to the part as it moves.
+- Before the camera visits a hidden part, whatever blocks it moves aside.
+- The snap runs in reverse, inside first, so the nose seats last. That click is the loudest sound on the site.
+
+### House rules
+
+- One signature effect per scene. Everything around it stays plain.
+- No default easing anywhere.
+- Pause on any frame and it should work as a poster.
+
+## 4. The final toolset
 
 One answer per job.
 
@@ -90,7 +130,7 @@ Versions were read from the package registry on 30 December 2026. The set has **
 
 Each one is read before it is installed.
 
-## 4. Code we start from
+## 5. Code we start from
 
 ### Already ours, in this repository
 
@@ -120,7 +160,7 @@ Scenes 5 and 6 are therefore mostly direction and polish, not new engineering.
 
 **Licence rule.** This repository is open source, so ordinary open licences are fine. We only avoid code with no licence at all and copies of other people's websites: read them to learn, never paste them.
 
-## 5. Checked and rejected
+## 6. Checked and rejected
 
 | Tool | Reason |
 |---|---|
@@ -132,8 +172,9 @@ Scenes 5 and 6 are therefore mostly direction and polish, not new engineering.
 | Gaussian splats | For scanned places. Our CAD is sharper |
 | ThreeRT, pmndrs/gi | One is not for browsers, the other is an unfinished prototype |
 | Rive, Lottie | GSAP already covers our lettering and line drawing |
+| Three signature effects in one opening | None of the winners studied did it. One effect, done properly |
 
-## 6. Photo spaces
+## 7. Photo spaces
 
 Every space has a designed stand-in, so the site looks finished before the photos arrive. A missing photo never leaves a hole.
 
@@ -151,7 +192,7 @@ Every space has a designed stand-in, so the site looks finished before the photo
 
 Get permission from each member, and a parent where needed, before publishing a name with a face.
 
-## 7. Friendly for everyone
+## 8. Friendly for everyone
 
 - A menu and "skip to team" from the first second. Nobody is trapped in the film.
 - **Judge mode:** car, data, team and sponsors on one clean page, readable in 60 seconds. Also runs on the pit screen.
@@ -159,7 +200,7 @@ Get permission from each member, and a parent where needed, before publishing a 
 - A calm version for people who switch motion off. Sound is off until asked for.
 - Plain words. A ten-year-old and an engineer both understand every line.
 
-## 8. How it is put together
+## 9. How it is put together
 
 ```
 STEP file from CAD
@@ -180,7 +221,7 @@ One timeline (0 to 1) -> camera, parts, light, colour, lettering, sound
 - **Everything is warmed up during Ignition,** so no scene stutters the first time.
 - **Four quality levels,** chosen from the device and lowered by themselves if frames drop.
 
-## 9. Limits that do not bend
+## 10. Limits that do not bend
 
 | | Laptop | Phone |
 |---|---|---|
@@ -192,7 +233,7 @@ One timeline (0 to 1) -> camera, parts, light, colour, lettering, sound
 
 If an effect breaks a limit, the effect goes.
 
-## 10. How we work
+## 11. How we work
 
 1. **Stills first.** One finished frame per scene. Nothing moves until it is approved.
 2. **Grey version next.** Boxes and camera only. If it is boring in grey, it will be boring in colour.
@@ -201,13 +242,13 @@ If an effect breaks a limit, the effect goes.
 5. **Notes in three piles:** push, kill, leave alone.
 6. **A fresh check before every long render:** floating parts, parts through parts, things that vanish.
 
-## 11. Honest by design
+## 12. Honest by design
 
 - 0.995 s and 23.4 m/s say **predicted**, because the thrust is estimated. The real time replaces them after racing.
 - The airflow says it is our own simulation.
 - Only confirmed sponsors appear.
 
-## 12. Stages, and what "done" means
+## 13. Stages, and what "done" means
 
 | Stage | Work | Done when |
 |---|---|---|
@@ -215,11 +256,11 @@ If an effect breaks a limit, the effect goes.
 | 2. The magic | X-ray and take-apart, moving, on laptop and phone | A stranger scrolls back to see it again |
 | 3. The film | Carve, snap, wind, launch and every handover | It plays end to end with no visible cut |
 | 4. Ours | Team, partners, photo editor, judge mode, sound | You change a photo without help |
-| 5. Release | Real phone tests, launch film, Awwwards entry | Every limit in section 9 is met |
+| 5. Release | Real phone tests, launch film, Awwwards entry | Every limit in section 10 is met |
 
 **Cut first if short:** sound, launch film, drag to turn, carve. Never the take-apart.
 
-## 13. Risks
+## 14. Risks
 
 | Risk | Answer |
 |---|---|
@@ -229,7 +270,7 @@ If an effect breaks a limit, the effect goes.
 | It looks like every other dark 3D site | Flat bright colours, real data, our own words |
 | Photos arrive late | Designed stand-ins, so the site can launch without them |
 
-## 14. Still to decide
+## 15. Still to decide
 
 - Logo and exact colours
 - Members, roles and photo consent
@@ -255,3 +296,6 @@ If an effect breaks a limit, the effect goes.
 | 30 Dec 2026 | [Car rendering in Blender 5.3](https://geturna.com/en/guides/automotive-rendering-blender) | Paint layers, softboxes, AgX |
 | 30 Dec 2026 | [Scroll as a camera dolly](https://dubralex.com/blog/scroll-driven-3d-storytelling) | One progress value drives everything |
 | 30 Dec 2026 | [SoundKit](https://github.com/soundza/soundkit) | Free recordings: compressed air, hits, whooshes |
+| 30 Dec 2026 | [Exploded view recipe](https://motionboard.app/recipes/exploded-view-animation) | Stagger, labels, clearing the way for the camera |
+| 30 Dec 2026 | [Exploded view, rules](https://motionwritten.com/atlas/sequencing/exploded-view) | Outside first, 35 ms, no bounce, close in reverse |
+| 30 Dec 2026 | [What makes a site Awwwards-worthy](https://enrichr.dev/blog/what-makes-an-awwwards-site.html) | Custom easing, scroll owns the motion, one signature effect |
