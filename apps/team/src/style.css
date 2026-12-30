@@ -130,3 +130,5 @@ header { transition: opacity .9s; } body.opening header { opacity: 0; } body.ope
 @keyframes come { from { opacity: 0; } }
 
 #skip { position: fixed; z-index: 11; right: var(--edge); bottom: 24px; font-size: 16px; font-weight: 560; color: #f6f1e7; opacity: 0; visibility: hidden; transition: opacity .5s; } body.opening #skip { opacity: .7; visibility: visible; } #skip:hover, #skip:focus-visible { opacity: 1; }
+
+@media (max-width: 760px) { [data-scene="hero"] .stay::before { content: ""; position: absolute; inset: auto 0 0; height: 40%; background: linear-gradient(transparent, rgb(5 5 5 / .88) 45%); transition: opacity 1s; } body.opening [data-scene="hero"] .stay::before { opacity: 0; } }

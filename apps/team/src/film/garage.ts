@@ -11,6 +11,7 @@ const TALL = 1.72;
 const DOOR = 1.32;
 const GATE = 1.32; // half the width of the door
 const RISE = 1.5;
+const FACE = 6; // the front goes on up past any screen, a tall phone included
 
 /**
  * The box the car comes out of: ribbed steel walls, frames, and a rolling door. From inside, the light
@@ -55,10 +56,10 @@ export class Garage {
     for (let i = 0; i < frames; i++) beam.setMatrixAt(i, m.makeTranslation(DOOR + 0.48 + i * 2.7, TALL - 0.06, 0));
 
     // The end wall around the door, and the door of narrow slats that rolls up out of sight.
-    const cheek = new THREE.InstancedMesh(new THREE.BoxGeometry(0.1, TALL, WIDE - GATE), steel, 2);
-    for (const i of [0, 1]) cheek.setMatrixAt(i, m.makeTranslation(DOOR, TALL / 2, (i ? 1 : -1) * (GATE + (WIDE - GATE) / 2)));
-    const head = new THREE.Mesh(new THREE.BoxGeometry(0.14, TALL - RISE + 0.1, GATE * 2), steel);
-    head.position.set(DOOR, RISE + (TALL - RISE) / 2, 0);
+    const cheek = new THREE.InstancedMesh(new THREE.BoxGeometry(0.1, FACE, 6), steel, 2);
+    for (const i of [0, 1]) cheek.setMatrixAt(i, m.makeTranslation(DOOR, FACE / 2, (i ? 1 : -1) * (GATE + 3)));
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.14, FACE - RISE, GATE * 2), steel);
+    head.position.set(DOOR, (RISE + FACE) / 2, 0);
     this.slats = new THREE.InstancedMesh(new THREE.BoxGeometry(0.05, 0.085, GATE * 2), steel, 16);
     this.slats.frustumCulled = false;
 
@@ -67,9 +68,9 @@ export class Garage {
     const at = uv();
     const soft = smoothstep(0, 0.3, at.x).mul(smoothstep(1, 0.7, at.x)).mul(0.55).add(0.45);
     (day as Node).colorNode = vec3(1, 0.93, 0.82).mul(this.glow).mul(soft).mul(5.5);
-    const outside = new THREE.Mesh(new THREE.PlaneGeometry(GATE * 2.4, RISE * 1.2), day);
+    const outside = new THREE.Mesh(new THREE.PlaneGeometry(GATE * 2.4, RISE * 1.1), day);
     outside.rotation.y = Math.PI / 2; // seen from inside only
-    outside.position.set(DOOR - 0.7, RISE / 2, 0);
+    outside.position.set(DOOR - 0.7, RISE * 0.55 + 0.01, 0);
 
     // Mist lies on the floor and stands in the light: thin sheets, one behind the other.
     const mist = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
