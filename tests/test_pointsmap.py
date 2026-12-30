@@ -81,7 +81,7 @@ def test_uniform_sensitivity_gives_the_patch_area() -> None:
 def test_less_drag_is_faster_and_scores_more() -> None:
     ms, points = pointsmap.race_slopes(0.0015)
     assert ms > 0 > points
-    assert ms * 0.0015 * 0.01 == pytest.approx(1.5, abs=0.3)  # about 1.5 ms per 1 % of drag
+    assert ms * 0.0015 * 0.01 == pytest.approx(1.0, abs=0.2)  # about 1 ms per 1 % of drag
 
 
 def patch(predicted: float = -2.0) -> dict[str, Any]:
