@@ -1,0 +1,37 @@
+# One rolling wheel against published wind tunnel data, on two of the car's meshes.
+# Runs when this file is pushed to the branch below.
+name: wheel-check
+on:
+  push:
+    branches: [claude/hopeful-goodall-aimobd]
+    paths: [.github/workflows/wheel-check.yml]
+permissions:
+  contents: read
+env:
+  OMPI_MCA_hwloc_base_use_hwthread_cpus: "true"
+  OMPI_MCA_rmaps_base_oversubscribe: "true"
+jobs:
+  solve:
+    name: ${{ matrix.cell }} m
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      matrix:
+        cell: [0.01, 0.0155]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/python
+      - run: |
+          curl -fsSL https://dl.openfoam.com/add-debian-repo.sh | sudo bash
+          sudo apt-get install -y -qq --no-install-recommends openfoam2606-default
+          sudo ln -s "$(command -v openfoam2606)" /usr/local/bin/openfoam
+      - run: uv run python scripts/wheel_check.py ${{ matrix.cell }} runs/wheel
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wheel-${{ matrix.cell }}
+          path: |
+            runs/wheel
+            !runs/wheel/case/processor*
+            !runs/wheel/case/processor*/**

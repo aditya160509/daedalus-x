@@ -1,0 +1,80 @@
+"""The real numbers behind the film: the race run, the solved air, the lettering and the side line.
+
+    uv run --no-project --with numpy --with shapely --with trimesh \
+        python data.py <published site folder> <car-raw.glb> <out folder>
+"""
+
+import json
+import sys
+from itertools import pairwise
+from pathlib import Path
+
+import numpy as np
+import trimesh
+from mark import mark
+from shapely import unary_union
+from shapely.geometry import Polygon
+
+SITE, CAR, OUT = (Path(a) for a in sys.argv[1:4])
+RUN = "garuda_10mm_settled"
+
+
+def air(points: int = 56, most: int = 150) -> bytes:
+    """The air lines nearest the car, all cut to the same number of points: x, y, z, speed."""
+    meta = json.loads((SITE / f"data/runs/{RUN}/viz/viz.json").read_text())["layers"]["streamlines"]
+    raw = (SITE / f"public/hosted/cfd/runs/{RUN}/viz.bin").read_bytes()
+
+    def read(ref: dict, kind: str) -> np.ndarray:
+        return np.frombuffer(raw, kind, ref["length"], ref["offset"])
+
+    xyz = read(meta["positions"], "<f4").reshape(-1, 3) * 10
+    speed, ends = read(meta["scalar"], "<f4"), read(meta["offsets"], "<u4")
+    rng = np.random.default_rng(4)
+    lines = []
+    for a, b in pairwise(ends):
+        p, s = xyz[a:b], speed[a:b]
+        keep = (p[:, 0] > -0.3) & (p[:, 0] < 4.6)
+        p, s = p[keep], s[keep]
+        if len(p) < 30 or p[-1, 0] < 1.2:
+            continue
+        near = p[np.abs(p[:, 0] - 0.9).argmin()]
+        if (abs(near[1]) < 0.36 and near[2] < 0.64) or rng.random() < 0.08:
+            lines.append((abs(near[1]) + near[2] * 0.3 + rng.random() * 0.25, p, s))
+    lines.sort(key=lambda item: item[0])
+    out = []
+    for _, p, s in lines[:most]:
+        d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))]
+        at = np.linspace(0, d[-1], points)
+        x, y, z = (np.interp(at, d, p[:, i]) for i in range(3))
+        # web axes: y up, z towards the viewer
+        out.append(np.c_[x, z, -y, np.interp(at, d, s)])
+    print("air lines", len(out))
+    return np.round(np.array(out) * 4096).astype("<i2").tobytes()
+
+
+def profile() -> str:
+    """The car's outline from the side, as one SVG line, 0 to 2043 wide."""
+    scene = trimesh.load(CAR)
+    shapes = []
+    for node in scene.graph.nodes_geometry:
+        turn, name = scene.graph[node]
+        m = scene.geometry[name].copy().apply_transform(turn)
+        for tri in m.triangles[:, :, :2]:
+            p = Polygon(tri)
+            if p.area > 1e-7:
+                shapes.append(p)
+    whole = unary_union(shapes).buffer(0.004).buffer(-0.004)
+    if whole.geom_type != "Polygon":
+        whole = max(whole.geoms, key=lambda g: g.area)
+    line = whole.simplify(0.0012).exterior.coords
+    return "M" + "L".join(f"{x * 1000:.0f} {600 - y * 1000:.0f}" for x, y in line) + "Z"
+
+
+OUT.mkdir(parents=True, exist_ok=True)
+(OUT / "air.bin").write_bytes(air())
+# race.py adds the calibrated run to this file.
+(OUT / "film.json").write_text(
+    json.dumps({"word": mark(), "profile": profile()}, separators=(",", ":"))
+)
+for f in ("air.bin", "film.json"):
+    print(f, (OUT / f).stat().st_size)

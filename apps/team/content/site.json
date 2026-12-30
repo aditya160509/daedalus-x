@@ -1,0 +1,64 @@
+{
+  "team": [
+    {
+      "role": "Team manager and design engineer",
+      "name": "Jainam Kawedia",
+      "photo": "",
+      "job": "",
+      "line": ""
+    },
+    {
+      "role": "Graphic designer and social media manager",
+      "name": "Siddhant Fouzdar",
+      "photo": "",
+      "job": "",
+      "line": ""
+    },
+    {
+      "role": "Sponsorship and resource manager",
+      "name": "Vevaan Malkaan",
+      "photo": "",
+      "job": "",
+      "line": ""
+    },
+    {
+      "role": "Design engineer and manufacturing engineer",
+      "name": "Anshul Gokhale",
+      "photo": "",
+      "job": "",
+      "line": ""
+    },
+    {
+      "role": "Lead innovation head",
+      "name": "Aditya Balaji",
+      "photo": "",
+      "job": "",
+      "line": ""
+    }
+  ],
+  "failed": [
+    {
+      "title": "",
+      "photo": "",
+      "lesson": ""
+    },
+    {
+      "title": "",
+      "photo": "",
+      "lesson": ""
+    },
+    {
+      "title": "",
+      "photo": "",
+      "lesson": ""
+    }
+  ],
+  "handVideo": "",
+  "sponsors": [],
+  "contact": "",
+  "raceDay": {
+    "date": "",
+    "time_s": null
+  },
+  "instagram": "teamgaruda_stemracing"
+}
