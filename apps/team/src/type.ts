@@ -41,7 +41,7 @@ export function rises(calm: boolean): { show: (el: HTMLElement) => void } {
   for (const el of document.querySelectorAll<HTMLElement>(".page [data-rise]"))
     ScrollTrigger.create({ trigger: el, start: "top 82%", once: true, onEnter: () => play(el) });
   gsap.utils.toArray<HTMLElement>(".what .body, #people li, .seal > *").forEach((el) =>
-    gsap.from(el, { y: 16, autoAlpha: 0, duration: 0.8, ease: "expo.out", scrollTrigger: { trigger: el, start: "top 88%", once: true } }),
+    gsap.from(el, { y: 16, opacity: 0, duration: 0.8, ease: "expo.out", scrollTrigger: { trigger: el, start: "top 88%", once: true } }),
   );
   return {
     show: (el) => {

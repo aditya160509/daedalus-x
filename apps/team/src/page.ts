@@ -56,7 +56,9 @@ async function data(base: string): Promise<void> {
   const text: string = seal.text;
   $("#note").textContent = text;
   $("#print").textContent = seal.sha256;
-  $("#predicted").textContent = film.race.time_s.toFixed(3);
+  $("#predicted").textContent = film.race.time_s.toFixed(2);
+  $("#range").textContent = `${film.race.low_s.toFixed(2)} to ${film.race.high_s.toFixed(2)}`;
+  lights(film.race);
   $("#check").addEventListener("click", async () => {
     const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
     const code = [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
@@ -86,6 +88,47 @@ async function data(base: string): Promise<void> {
   dialog.querySelector(".close")?.addEventListener("click", () => dialog.close());
 }
 
+/** The start: five lights, a random wait, and how far the car has gone by the time you move. */
+function lights(race: { t: number[]; x: number[] }): void {
+  const box = $("#lights");
+  const said = $("#reaction");
+  const lamps = [...box.querySelectorAll("i")];
+  let state: "rest" | "lighting" | "out" = "rest";
+  let out = 0;
+  let timers: number[] = [];
+  const clear = () => {
+    timers.forEach(clearTimeout);
+    timers = [];
+    lamps.forEach((l) => l.classList.remove("on"));
+  };
+  box.addEventListener("pointerdown", press);
+  box.addEventListener("keydown", (e) => (e.key === " " || e.key === "Enter") && !e.repeat && (e.preventDefault(), press()));
+  function press(): void {
+    if (state === "rest") {
+      clear();
+      state = "lighting";
+      said.textContent = "Wait for all five to go out";
+      lamps.forEach((l, i) => timers.push(window.setTimeout(() => l.classList.add("on"), 700 * (i + 1))));
+      timers.push(window.setTimeout(() => {
+        clear();
+        requestAnimationFrame((now) => ((out = now), (state = "out")));
+      }, 3500 + 600 + Math.random() * 2200));
+      return;
+    }
+    const took = (performance.now() - out) / 1000;
+    if (state === "lighting" || took < 0.09) {
+      clear();
+      said.textContent = "Too early. Press to try again";
+    } else {
+      let i = race.t.findIndex((t) => t >= took);
+      if (i < 0) i = race.t.length - 1;
+      const gone = race.x[i];
+      said.textContent = gone >= 19.9 ? `${took.toFixed(3)} seconds. The race is already over` : `${took.toFixed(3)} seconds. Garuda is already ${gone < 1 ? `${Math.round(gone * 100)} centimetres` : `${gone.toFixed(1)} metres`} away`;
+    }
+    state = "rest";
+  }
+}
+
 /** A visitor's name or logo on the car. Drawn here, on their device, and sent nowhere. */
 function logo(): void {
   const input = $<HTMLInputElement>("#brand");
@@ -97,7 +140,7 @@ function logo(): void {
     c.height = 300;
     const g = c.getContext("2d");
     if (!g) return;
-    g.fillStyle = "#fff";
+    g.fillStyle = "#0d0d0d";
     g.textAlign = "center";
     g.textBaseline = "middle";
     g.font = "800 170px 'Mona Sans Variable'";

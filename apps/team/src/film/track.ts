@@ -28,7 +28,7 @@ export class Track {
     const thin = float(1).sub(smoothstep(0.03, 0.4, this.speed)).mul(0.03);
     const mark = smoothstep(thin.add(0.004), thin.sub(0.004), near).mul(step(abs(z), 1.12));
     n.colorNode = vec3(1);
-    n.opacityNode = max(edge, mark).mul(this.show).mul(smoothstep(40, 12, abs(positionWorld.x)));
+    n.opacityNode = max(edge, mark).mul(0.85).mul(this.show).mul(smoothstep(40, 12, abs(positionWorld.x)));
     lane.rotation.x = -Math.PI / 2;
     lane.position.y = 0.0008;
     lane.renderOrder = 1;
@@ -53,15 +53,15 @@ export class Track {
         const s = Math.sin(i * 45.164 + k * 94.673) * 43758.5453;
         return s - Math.floor(s);
       };
-      from.set([u(2) * 40, 0.05 + 0.62 * u(3), -(1.35 + 1.5 * u(4)), 0.5 + 0.9 * u(5)], i * 4);
+      from.set([u(2) * 40, 0.04 + 0.5 * u(3), -(1.35 + 1.5 * u(4)), 0.5 + 0.9 * u(5)], i * 4);
       mesh.setMatrixAt(i, new THREE.Matrix4());
     }
     mesh.geometry.setAttribute("origin", new THREE.InstancedBufferAttribute(from, 4));
     const a: Node = attribute("origin", "vec4");
     const x = mod(a.x.add(this.travelled.mul(a.w.mul(0.35).add(0.75))), 40).sub(24);
     (m as Node).positionNode = positionLocal.mul(vec3(this.speed.mul(a.w).mul(3.4).add(0.02), 0.0045, 0.0045)).add(vec3(x, a.y, a.z));
-    (m as Node).colorNode = vec3(1);
-    (m as Node).opacityNode = this.speed.mul(0.8).mul(smoothstep(float(20), 12, abs(x.add(2))));
+    (m as Node).colorNode = mix(vec3(0.9, 0.52, 0.16), vec3(1, 0.86, 0.6), fract(a.w.mul(7)));
+    (m as Node).opacityNode = this.speed.mul(0.9).mul(smoothstep(float(20), 12, abs(x.add(2))));
     mesh.frustumCulled = false;
     return mesh;
   }

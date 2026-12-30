@@ -10,18 +10,28 @@ Branch: all work stays on the working branch. `main` feeds the live engineering 
 
 One small car, treated like the most serious machine on earth. One canvas, one camera, one unbroken shot from the first frame to the last. The car is our CAD, the air is our CFD, the run is our simulation.
 
-## Where it stands: the orange studio
+## Where it stands: one second
 
-This replaces the teal look and every colour, font and scene choice further down that differs from it.
+This replaces every colour, font and scene choice further down that differs from it.
 
-- **Two floors, both flat:** orange `#ff5a00` and white. No glow, no vignette, no grain, no shake, no flash.
-- **The car** is satin black with bare metal parts. It is drawn by soft lights that fade at their edges.
-- **One typeface**, Mona Sans, in two weights. The wordmark is drawn in `apps/team/tools/mark.py`; the crest is a redraw of the team's own logo in `tools/crest.py`.
-- **One big moment:** the car comes apart, the camera goes overhead and the 23 parts settle into a flat lay. On a phone the layout turns upright.
-- **Scenes:** hero with X-ray, take-apart, air, run, actual size, then what STEM Racing is, team, the sealed time, sponsor try-on.
-- **Cut:** the carved block, the close-up tour, the photo strip, the "you took" line, the cursor ring.
+**The idea.** The page lasts as long as the race. Scrolling moves the clock, not a page. Black is time running, white is time standing still. The team's crest is a race car with wings, so at the finish the solved air lets go of the real car and lies down as those wings.
 
-Open: a fifth team member, speed on real devices, the hand video, confirmed sponsors, contact address.
+| Clock | Scene |
+|---|---|
+| 0.000 | The car, with the X-ray under the pointer |
+| to 0.105 | The cartridge opens |
+| 0.105, frozen | The car comes apart and is laid out, 23 parts |
+| to 0.42 | The air, which bends round the pointer |
+| to 1.05 | The run |
+| after | The air becomes the wings |
+
+Then: what STEM Racing is, the start lights (your reaction against the car's distance), team, the sealed time, sponsor try-on.
+
+**Look.** Gold metal car, black and white floors, Mona Sans in two weights, a drawn wordmark, the team's own crest redrawn.
+
+**The time is calibrated** in `apps/team/tools/race.py` on seven real cars and 55 runs (PiSim data, CC BY 4.0): 1.05 s, 90 % range 0.99 to 1.11 s. The platform's own default (0.995 s) starts from a 55 g car and 1.40 N s of push. A legal car with a full cartridge weighs about 80 g, and the real cars need 2.0 to 2.4 N s. The two errors cancel for our car and give 1.48 to 1.77 s for the real ones, which ran 1.13 to 1.24 s.
+
+Open: speed on real devices, sound checked by a person, measured thrust, mass and rolling, the platform's default inputs, the hand video, sponsors, contact address, supporters signing feathers.
 
 ## 1. The film, end to end
 

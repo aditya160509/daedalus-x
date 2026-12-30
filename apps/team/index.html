@@ -5,12 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Garuda | STEM Racing team</title>
     <meta name="description" content="A race car you can take apart. Meet Garuda, a student STEM Racing team." />
-    <meta name="theme-color" content="#ff5a00" />
+    <meta name="theme-color" content="#0b0a09" />
     <meta name="robots" content="noindex" />
     <meta property="og:title" content="Garuda" />
     <meta property="og:description" content="A race car you can take apart." />
-    <meta property="og:image" content="photos/laid.webp" />
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-20 -26 154 154'%3E%3Crect x='-20' y='-26' width='154' height='154' rx='34' fill='%23ff5a00'/%3E%3Cpath d='M0 100 40 0h34l40 100H86L57 26 28 100zM41 100l16-41 16 41z' fill='%230d0d0d'/%3E%3C/svg%3E" />
+    <meta property="og:image" content="photos/wings.webp" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-20 -26 154 154'%3E%3Crect x='-20' y='-26' width='154' height='154' rx='34' fill='%230b0a09'/%3E%3Cpath d='M0 100 40 0h34l40 100H86L57 26 28 100zM41 100l16-41 16 41z' fill='%23dba95a'/%3E%3C/svg%3E" />
     <script type="module" src="/src/main.ts"></script>
   </head>
   <body class="loading">
@@ -24,49 +24,57 @@
       <nav id="menu" aria-label="Main">
         <a href="#apart">The car</a><a href="#run">The run</a><a href="#team">Team</a><a href="#partners">Partners</a>
       </nav>
+      <p id="now" aria-hidden="true"><span id="small"></span><span id="frozen">Time stands still</span></p>
       <button id="open" type="button" aria-expanded="false" aria-controls="menu">Menu</button>
       <button id="sound" type="button" aria-pressed="false">Sound off</button>
     </header>
 
     <main id="top">
-      <section class="scene" data-scene="hero" style="--long: 1.3">
+      <section class="scene" data-scene="hero" style="--long: 1.2">
         <div class="stay">
           <h1 class="hidden">Garuda</h1>
-          <p class="lead bl" data-rise data-show="-1 .34">We build race cars<br />the size of your hand</p>
-          <p class="note br" data-show="-1 .34"><span class="fine">Move over the car to see inside</span><span class="touch">Drag over the car to see inside</span></p>
+          <p class="lead bl" data-rise data-show="-1 .34">This page lasts<br />one second</p>
+          <p class="note br" data-show="-1 .34"><span class="fine">Move over the car, then scroll to start the clock</span><span class="touch">Drag over the car, then scroll to start the clock</span></p>
         </div>
       </section>
 
-      <section class="scene" data-scene="apart" style="--long: 3.1">
-        <i class="anchor" id="apart" style="top: 22%"></i>
+      <section class="scene" data-scene="fire" style="--long: 1.3">
+        <div class="stay">
+          <h2 class="big bl" data-rise data-show=".12 .82">Eight grams of gas</h2>
+          <p class="body br" data-show=".2 .82">That is all the power there is. It leaves in a fraction of a second, and the car goes the other way.</p>
+        </div>
+      </section>
+
+      <section class="scene" data-scene="apart" style="--long: 3.3">
+        <i class="anchor" id="apart" style="top: 24%"></i>
         <div class="stay">
           <h2 class="big bl" data-rise data-show=".1 .4">23 parts,<br />nothing spare</h2>
-          <div id="tags" data-show=".64 .85" aria-label="The parts of the car"></div>
+          <div id="tags" data-show=".65 .84" aria-label="The parts of the car"></div>
         </div>
       </section>
 
-      <section class="scene" data-scene="wind" style="--long: 1.4">
+      <section class="scene" data-scene="wind" style="--long: 1.6">
         <div class="stay">
-          <h2 class="big bl" data-rise data-show=".14 .8">Shaped by air</h2>
-          <p class="body br" data-show=".2 .8">Our own simulation of the air around this car at 20 metres a second. Orange is where it moves fastest.</p>
+          <h2 class="big bl" data-rise data-show=".16 .84">Shaped by air</h2>
+          <p class="body br" data-show=".22 .84">Our own simulation of the air around this car. It is brightest where it moves fastest. <span class="fine">Put your hand in it.</span><span class="touch">Touch it.</span></p>
         </div>
       </section>
 
-      <section class="scene" data-scene="run" style="--long: 2.1">
-        <i class="anchor" id="run" style="top: 10%"></i>
+      <section class="scene" data-scene="run" style="--long: 2.3">
+        <i class="anchor" id="run" style="top: 12%"></i>
         <div class="stay">
-          <div class="clock" data-show=".14 .92">
+          <div class="clock" data-show=".08 .84">
             <p class="time" id="time"></p>
             <p class="body"><span id="speed">0</span> km/h <button class="link" id="real" type="button">Watch it at real speed</button></p>
           </div>
-          <p class="body tl" data-show=".14 .92">Twenty metres from a standing start. This is what our simulation expects.</p>
+          <p class="body tl" data-show=".08 .84">Twenty metres. This is a prediction, tuned on seven real cars.</p>
         </div>
       </section>
 
-      <section class="scene" data-scene="size" id="size" style="--long: 1.6">
+      <section class="scene" data-scene="wings" style="--long: 2.7">
         <div class="stay">
-          <h2 class="big bl" data-rise data-show=".3 1.6">204 millimetres</h2>
-          <p class="body br" data-show=".32 1.6">Nose to tail.<br /><button class="link" id="actual" type="button">See it at actual size</button></p>
+          <p class="lead bl" data-rise data-show=".42 1.4">Garuda has golden wings</p>
+          <p class="body br" data-show=".46 1.4">These are the same lines of air, let go of the car.</p>
         </div>
       </section>
 
@@ -75,10 +83,15 @@
 
         <section class="what">
           <h2 class="title" data-rise>School teams design, build and race a tiny car down a 20 metre track</h2>
-          <p class="body">It is called STEM Racing, and used to be F1 in Schools. A gas cartridge does all the pushing, so everything depends on the shape. Judges also score the engineering, the brand and how well a team explains itself.</p>
+          <p class="body">It is called STEM Racing, and used to be F1 in Schools. A gas cartridge does all the pushing, so everything depends on the shape. Judges also score the engineering, the brand and how well a team explains itself. Ours is 204 millimetres long.<br /><button class="link" id="actual" type="button">See it at actual size</button></p>
         </section>
 
-        <figure class="bleed"><img src="photos/nose.webp" width="2200" height="1238" loading="lazy" alt="The front of the black car, close up on an orange floor" /></figure>
+        <section id="start">
+          <button id="lights" type="button" aria-describedby="reaction"><i></i><i></i><i></i><i></i><i></i></button>
+          <p class="title" id="reaction" role="status">Press to start the lights, press again when they go out</p>
+        </section>
+
+        <figure class="bleed"><img src="photos/nose.webp" width="2200" height="1238" loading="lazy" alt="The front of the black car, close up on a dark floor" /></figure>
 
         <section id="team">
           <h2 class="title" data-rise>The team</h2>
@@ -93,10 +106,10 @@
         <section id="promise">
           <h2 class="title" data-rise>Our time, written down before race day</h2>
           <div class="seal">
-            <p class="figure" id="predicted"></p>
+            <div><p class="figure" id="predicted"></p><p class="body">seconds, and most likely between <span id="range"></span></p></div>
             <div>
               <p class="body" id="note"></p>
-              <p class="body quiet">This code is the fingerprint of that sentence. Change one digit and the code changes completely.</p>
+              <p class="body quiet">This code is the fingerprint of that sentence. Change one digit and the code changes completely. The prediction is tuned on 55 real runs from the <a href="https://doi.org/10.5281/zenodo.24063810">PiSim data by E. Tatsis</a> (CC BY 4.0).</p>
               <p id="print"></p>
               <p><button class="link" id="check" type="button">Check it now</button> <span id="verdict" role="status"></span></p>
             </div>

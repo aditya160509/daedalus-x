@@ -6,18 +6,18 @@ import * as TSL from "three/tsl";
 export type Node = any;
 
 const {
-  abs, atan, attribute, float, floor, hash, length, max, mix, normalize, normalView, positionLocal, positionViewDirection,
+  abs, atan, attribute, float, floor, hash, length, max, mix, mx_noise_float, normalize, normalView, positionLocal, positionViewDirection,
   smoothstep, uniform, vec3,
 } = TSL as Record<string, Node>;
 
-export const COLOR = { orange: "#ff5a00", white: "#ffffff", ink: "#0d0d0d" };
+export const COLOR = { black: "#0b0a09", gold: "#dba95a", white: "#ffffff", ink: "#0d0d0d" };
 
 /** 1 while the car is whole; its baked shade lifts as the parts leave each other. */
 export const whole: Node = uniform(1);
 /** 0 to 1: smears everything that turns, as a camera would. */
 export const spin: Node = uniform(0);
 
-export type Look = "satin" | "halo" | "tyre" | "steel" | "tungsten" | "nylon";
+export type Look = "gold" | "halo" | "tyre" | "steel" | "tungsten" | "nylon";
 
 export function lookOf(name: string): Look {
   if (name === "halo") return "halo";
@@ -25,7 +25,7 @@ export function lookOf(name: string): Look {
   if (name.startsWith("wheel")) return "tyre";
   if (name.startsWith("bearing") || name.startsWith("axle")) return "steel";
   if (name.startsWith("tube") || name.startsWith("tether")) return "nylon";
-  return "satin";
+  return "gold";
 }
 
 const speck = (scale: number): Node => {
@@ -37,14 +37,17 @@ function make(look: Look): THREE.MeshPhysicalNodeMaterial {
   const m = new THREE.MeshPhysicalNodeMaterial();
   const n: Node = m;
   switch (look) {
-    case "satin":
-      // A satin black: the base is nearly nothing, so its shape is drawn only by the soft lights in it.
-      m.color.set("#050505");
-      n.roughnessNode = mix(float(0.42), float(0.48), speck(900));
-      m.specularIntensity = 0.45;
-      m.clearcoat = 0.9;
-      m.clearcoatRoughness = 0.13;
+    case "gold": {
+      // Metal in a dark room: warmer than a ring, with leaf that is not equally polished everywhere.
+      const leaf = mx_noise_float(positionLocal.mul(7)).mul(0.5).add(0.5);
+      const flake = speck(1300);
+      n.colorNode = mix(vec3(0.94, 0.5, 0.15), vec3(1, 0.64, 0.25), leaf).mul(flake.mul(0.12).add(0.9));
+      m.metalness = 1;
+      n.roughnessNode = mix(float(0.2), float(0.34), leaf).add(flake.mul(0.05));
+      m.clearcoat = 0.35;
+      m.clearcoatRoughness = 0.08;
       break;
+    }
     case "halo":
       m.color.set("#050505");
       m.specularIntensity = 0.5;
@@ -74,7 +77,7 @@ function make(look: Look): THREE.MeshPhysicalNodeMaterial {
       const angle = atan(positionLocal.y, positionLocal.x);
       const tick = smoothstep(0.075, 0.06, abs(angle.sub(0.9)).mul(r)).mul(ring(0.44, 0.64)).mul(float(1).sub(spin));
       const cover = smoothstep(0.69, 0.68, r);
-      n.colorNode = mix(vec3(0.007), mix(vec3(0.7, 0.7, 0.7), vec3(1, 0.1, 0), tick), cover.mul(face));
+      n.colorNode = mix(vec3(0.014), mix(vec3(0.11, 0.105, 0.1), vec3(1, 0.6, 0.2), tick), cover.mul(face));
       const metal = cover.mul(face).mul(float(1).sub(tick));
       n.metalnessNode = metal.mul(0.35);
       n.roughnessNode = mix(mix(float(0.62), float(0.74), speck(600)), float(0.3), metal);
@@ -100,7 +103,7 @@ export function inkMaterial(solid: boolean): THREE.MeshBasicNodeMaterial {
   const n: Node = m;
   const facing = abs(normalize(normalView).dot(positionViewDirection));
   if (solid) {
-    n.colorNode = mix(vec3(0.9, 0.07, 0), vec3(1, 0.32, 0.08), smoothstep(0.15, 1, facing));
+    n.colorNode = mix(vec3(0.5, 0.25, 0.04), vec3(0.95, 0.6, 0.22), smoothstep(0.15, 1, facing));
   } else {
     m.side = THREE.DoubleSide;
     n.colorNode = vec3(0.004);

@@ -19,26 +19,6 @@ SITE, CAR, OUT = (Path(a) for a in sys.argv[1:4])
 RUN = "garuda_10mm_settled"
 
 
-def race() -> dict:
-    answers = json.loads((SITE / "public/hosted/answers.json").read_text())
-    for key, value in answers.items():
-        if "race/simulate" not in key or '"cda_m2":0.0015' not in key:
-            continue
-        if isinstance(value, str):
-            value = json.loads((SITE / "public" / value.lstrip("/")).read_text())
-        t = np.array(value["time_axis"]["values"])
-        ch = {c["name"]: np.array(c["values"]) for c in value["channels"]}
-        at = np.linspace(0, t[-1], 160)
-        return {
-            "time_s": value["time_s"],
-            "peak_m_s": value["peak_speed_m_s"],
-            "t": at.round(5).tolist(),
-            "x": np.interp(at, t, ch["position"]).round(4).tolist(),
-            "v": np.interp(at, t, ch["velocity"]).round(3).tolist(),
-        }
-    raise SystemExit("no race run in the published answers")
-
-
 def air(points: int = 56, most: int = 150) -> bytes:
     """The air lines nearest the car, all cut to the same number of points: x, y, z, speed."""
     meta = json.loads((SITE / f"data/runs/{RUN}/viz/viz.json").read_text())["layers"]["streamlines"]
@@ -92,8 +72,9 @@ def profile() -> str:
 
 OUT.mkdir(parents=True, exist_ok=True)
 (OUT / "air.bin").write_bytes(air())
+# race.py adds the calibrated run to this file.
 (OUT / "film.json").write_text(
-    json.dumps({"race": race(), "word": mark(), "profile": profile()}, separators=(",", ":"))
+    json.dumps({"word": mark(), "profile": profile()}, separators=(",", ":"))
 )
 for f in ("air.bin", "film.json"):
     print(f, (OUT / f).stat().st_size)

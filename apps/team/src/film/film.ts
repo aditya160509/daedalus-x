@@ -3,7 +3,7 @@ import * as TSL from "three/tsl";
 import { DecalGeometry } from "three/addons/geometries/DecalGeometry.js";
 import { Air } from "./air";
 import { Car } from "./car";
-import { Desk } from "./desk";
+import { Burst } from "./burst";
 import type { Pose } from "./keys";
 import { COLOR, spin, whole, type Node } from "./looks";
 import { Track } from "./track";
@@ -15,6 +15,8 @@ const { float, Fn, mix, pass, renderOutput, screenUV, sin, smoothstep, texture, 
 
 export interface Race {
   time_s: number;
+  low_s: number;
+  high_s: number;
   peak_m_s: number;
   t: number[];
   x: number[];
@@ -36,10 +38,15 @@ export interface Shot {
   distance: number;
   speed: number;
   charge: number;
-  desk: number;
+  /** Seconds since the cartridge opened, stretched; 0 is before. */
+  burst: number;
+  /** 0 is air, 1 is the crest's wings. */
+  wing: number;
+  /** How much the hand in the wind is felt. */
+  touch: number;
   lift: number;
   decal: number;
-  /** The floor: its colour, the colour it is wiped to, and how far the wipe has come. */
+  /** The floor, 1 black and 0 white: its colour, the colour it is wiped to, and how far the wipe has come. */
   floor: number;
   next: number;
   wipe: number;
@@ -61,7 +68,10 @@ export class Film {
   private model = new THREE.Group();
   private air!: Air;
   private track!: Track;
-  private desk!: Desk;
+  private burst!: Burst;
+  private ray = new THREE.Raycaster();
+  private plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), -0.12);
+  private point = new THREE.Vector2();
   private word!: Word;
   private ghost!: Word;
   private decal: THREE.Mesh | null = null;
@@ -117,18 +127,16 @@ export class Film {
     scene.add(this.model);
     inside.add(car.ink);
 
-    // Which floor is under this point of the screen: 1 orange, 0 white. The wipe is one straight, slanted cut.
+    // Which floor is under this point of the screen: 1 black, 0 white. The wipe is one straight, slanted cut.
     const cut = screenUV.x.add(screenUV.y.sub(0.5).mul(0.16));
-    const isOrange = mix(this.floor, this.next, smoothstep(0, 0.0012, this.wipe.mul(1.2).sub(0.1).sub(cut)));
-    const rgb = (hex: string) => vec3(...new THREE.Color(hex).toArray());
-    // The orange is a painted floor under one lamp, so it falls off a little away from the light. White stays white.
-    const away = screenUV.sub(vec2(0.22, 0.06)).mul(vec2(0.85, 1)).length();
-    const orange = rgb(COLOR.orange).mul(float(1.05).sub(smoothstep(0.1, 1.25, away).mul(0.26)));
-    (scene as Node).backgroundNode = mix(vec3(1), orange, isOrange);
-    // A shadow on orange paint is deep orange, not grey.
-    const shadow = mix(vec3(0.02), vec3(0.2, 0.013, 0), isOrange);
+    const isDark = mix(this.floor, this.next, smoothstep(0, 0.0012, this.wipe.mul(1.2).sub(0.1).sub(cut)));
+    // One lamp over a black floor: the light dies towards the edges. White stays white.
+    const away = screenUV.sub(vec2(0.5, 0.62)).mul(vec2(0.8, 1.25)).length();
+    const black = mix(vec3(0.0125, 0.0108, 0.0088), vec3(0.0022, 0.0019, 0.0016), smoothstep(0.05, 0.85, away));
+    (scene as Node).backgroundNode = mix(vec3(1), black, isDark);
+    const shadow = mix(vec3(0.02), vec3(0), isDark);
 
-    this.rooms = [this.studio([0.9, 0.9, 0.9]), this.studio([0.5, 0.07, 0.004])];
+    this.rooms = [this.studio([0.95, 0.95, 0.95]), this.studio([0.03, 0.025, 0.02])];
     scene.environment = this.rooms[1];
     this.lamp.position.set(-3.1, 7.2, 3.2);
     this.lamp.target.position.set(0, 0, 0);
@@ -163,7 +171,7 @@ export class Film {
     this.word = new Word(word, 4.05, 1.62);
     this.word.color.value.set(COLOR.white);
     this.ghost = new Word(word, 4.05, 1.62);
-    this.ghost.color.value.set(COLOR.orange);
+    this.ghost.color.value.set(COLOR.ink);
     for (const w of [this.word, this.ghost]) {
       w.object.position.set(0.47, 0.003, -1.45);
       w.object.rotation.y = THREE.MathUtils.degToRad(-20);
@@ -174,9 +182,9 @@ export class Film {
 
     this.air = new Air(air);
     this.track = new Track(this.tier === "high" ? 200 : 90);
-    this.desk = new Desk();
+    this.burst = new Burst(this.tier === "high" ? 260 : 120);
     this.model.add(this.air.object);
-    scene.add(this.track.object, this.desk.object);
+    scene.add(this.track.object, this.burst.object);
 
     const options = { samples: 4 };
     const color = pass(scene, this.camera, options).getTextureNode("output");
@@ -229,14 +237,16 @@ export class Film {
       m.lookAt(0, 0.3, 0);
       room.add(m);
     };
-    const wall = floor.map((v) => v * 0.05 + 0.012) as Rgb;
+    const wall = floor.map((v, i) => v * 0.28 + [0.05, 0.042, 0.033][i]) as Rgb;
     room.add(new THREE.Mesh(new THREE.BoxGeometry(26, 14, 26), new THREE.MeshBasicMaterial({ color: new THREE.Color(...wall), side: THREE.BackSide })));
     box(8, 3.4, [11, 10.9, 10.7], [-4.5, 6.6, 4.5]); // the key, upper left, the side the shadows run away from
     box(14, 1.5, [8, 8, 8], [1, 6.8, -3]); // along the top edge
     box(15, 1.3, [2.6, 2.6, 2.6], [1, 3.4, 11]); // a low, wide front light, for the flanks
+    box(7, 7, [1.15, 0.98, 0.76], [-9, 2.6, 7]); // two broad, dim fields: without them polished gold goes dark
+    box(8, 6, [0.85, 0.72, 0.56], [9, 2.2, 6.5]);
     box(1.3, 9, [8, 8.2, 8.6], [9.5, 2.6, -4.5], strip); // the edge on the far right
     box(1.6, 8, [4, 4, 4.1], [-9.5, 2, -4.5], strip);
-    box(22, 22, floor.map((v) => v * 0.42) as Rgb, [0, -6.8, 0], null); // the floor lights the car from below
+    box(22, 22, floor.map((v) => v * 0.55) as Rgb, [0, -6.8, 0], null); // the floor lights the car from below
     const generator = new THREE.PMREMGenerator(this.renderer);
     const { texture: made } = generator.fromScene(room, 0.03);
     generator.dispose();
@@ -246,8 +256,7 @@ export class Film {
   /** Every shader once, before anyone scrolls, so no scene stutters the first time. */
   private async warm(): Promise<void> {
     this.resize(true);
-    this.track.object.visible = this.air.object.visible = this.desk.object.visible = true;
-    this.desk.set(1);
+    this.track.object.visible = this.air.object.visible = this.burst.object.visible = true;
     this.camera.position.set(-2, 1, 6);
     this.camera.lookAt(0, 0.3, 0);
     await this.renderer.compileAsync(this.scene, this.camera);
@@ -317,10 +326,16 @@ export class Film {
 
     this.air.object.visible = s.air > 0.002;
     this.air.show.value = s.air;
+    this.air.wing.value = s.wing;
+    this.air.dark.value = (s.wipe > 0.5 ? s.next : s.floor) > 0.5 ? 1 : 0;
+    if (s.touch > 0) {
+      this.ray.setFromCamera(this.point, this.camera);
+      if (!this.ray.ray.intersectPlane(this.plane, this.air.hand.value)) this.air.hand.value.set(0, -9, 0);
+    } else this.air.hand.value.set(0, -9, 0);
     this.air.clock.value = now * 0.5;
     this.air.pixel.value = (2 * Math.tan((pose.fov * Math.PI) / 360)) / (h * this.renderer.getPixelRatio());
     this.track.set(s.distance, s.speed, s.track);
-    this.desk.set(s.desk);
+    this.burst.set(s.burst);
 
     const words = s.word > 0.002;
     this.word.object.visible = this.ghost.object.visible = words;
@@ -336,6 +351,12 @@ export class Film {
     const both = s.window > 0 || (s.flood > 0 && s.flood < 2);
     if (both) this.window.step(this.renderer, dt, now, aspect, s.window > 0);
     (both ? this.split : this.plain).render();
+  }
+
+  /** The pointer, 0 to 1 from the top left. */
+  aim(x: number, y: number): void {
+    this.point.set(x * 2 - 1, 1 - y * 2);
+    this.window.move(x, y);
   }
 
   /** Puts a picture on the side of the real bodywork. */

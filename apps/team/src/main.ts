@@ -36,8 +36,8 @@ let pageTop = 0;
 let pageEnd = 0;
 
 // ---- the camera path: one smooth curve through every pose, which never overshoots a hold ----
-const CHANNELS = 11;
-const toRow = (p: Pose): number[] => [...p.p, ...p.t, p.fov, p.shift, p.studio, p.lamp, p.orange];
+const CHANNELS = 10;
+const toRow = (p: Pose): number[] => [...p.p, ...p.t, p.fov, p.shift, p.studio, p.lamp];
 let held = { ...START };
 const rows = KEYS.map((k) => toRow((held = { ...held, ...k.pose })));
 let at: number[] = [];
@@ -80,7 +80,7 @@ function poseAt(y: number): Pose {
     const t3 = t2 * t;
     return (2 * t3 - 3 * t2 + 1) * a + (t3 - 2 * t2 + t) * h * slopes[i][c] + (3 * t2 - 2 * t3) * rows[i + 1][c] + (t3 - t2) * h * slopes[i + 1][c];
   });
-  return { p: [v[0], v[1], v[2]], t: [v[3], v[4], v[5]], fov: v[6], shift: v[7], studio: v[8], lamp: v[9], orange: v[10] };
+  return { p: [v[0], v[1], v[2]], t: [v[3], v[4], v[5]], fov: v[6], shift: v[7], studio: v[8], lamp: v[9] };
 }
 
 const progress = (name: string, y: number) => {
@@ -98,34 +98,41 @@ const lerpAt = (x: number, xs: number[], ys: number[]) => {
 /** What the film shows at a place in the page. Nothing here remembers anything, so it runs backwards too. */
 function shotAt(y: number, race: Race, live: number | null): Shot & { clock: number } {
   const p = (n: string) => progress(n, y);
-  const h = p("hero"), a = p("apart"), w = p("wind"), l = p("run"), z = p("size");
-  const clock = live ?? ramp(l, 0.24, 0.78) * race.time_s;
+  const h = p("hero"), i = p("fire"), a = p("apart"), w = p("wind"), l = p("run"), g = p("wings");
+  // The page is a stretch of time: it starts with the cartridge, stands still while the car is taken
+  // apart, and is over at the finish line.
+  const part = 0.1 * ramp(i, 0.06, 0.95) + 0.3 * ramp(w, 0.04, 1) + 0.6 * ramp(l, 0.02, 0.72);
+  const clock = live ?? part * race.time_s;
   const v = lerpAt(clock, race.t, race.v) / race.peak_m_s;
   const running = clock > 0 && clock < race.time_s;
+  const frozen = a > 0 && w < 0;
   // The floor: find the change we are in, or the last one that is over.
   let floor = 1, next = 1, wipe = 0;
   for (const f of FLOORS) {
     const s = spans.find((s) => s.name === f.scene);
     if (!s) continue;
     const t = (y - (s.top + f.at * s.height)) / (innerHeight * 0.42) + 0.5;
-    if (t >= 1) floor = next = f.orange;
-    else if (t > 0) (next = f.orange), (wipe = soft(t));
+    if (t >= 1) floor = next = f.dark;
+    else if (t > 0) (next = f.dark), (wipe = soft(t));
   }
+  const last = y > pageTop;
   return {
     pose: poseAt(y),
     window: h < 0.62 ? 1 : 0,
     flood: 0,
-    word: 1 - soft(ramp(h, 0.42, 0.72)),
-    apart: soft(ramp(a, 0.0, 0.24)) * (1 - soft(ramp(a, 0.86, 1.0))),
-    laid: soft(ramp(a, 0.4, 0.63)) * (1 - soft(ramp(a, 0.84, 0.96))),
-    air: ramp(w, 0.06, 0.2) * (1 - ramp(w, 0.82, 0.92)),
-    track: ramp(l, 0.02, 0.12) * (1 - ramp(l, 0.86, 0.94)),
+    word: 1 - soft(ramp(h, 0.42, 0.78)),
+    apart: soft(ramp(a, 0.05, 0.27)) * (1 - soft(ramp(a, 0.86, 0.99))),
+    laid: soft(ramp(a, 0.42, 0.64)) * (1 - soft(ramp(a, 0.84, 0.95))),
+    air: last ? 0 : Math.max(ramp(w, 0.08, 0.22) * (1 - ramp(l, 0.0, 0.1)), ramp(l, 0.86, 1)),
+    wing: last ? 0 : ramp(g, 0.06, 0.5),
+    touch: w > 0.1 && l < 0.05 ? 1 : 0,
+    track: ramp(l, 0.0, 0.1) * (1 - ramp(l, 0.86, 0.97)),
     distance: lerpAt(clock, race.t, race.x) * 10,
-    speed: running ? v : 0,
-    charge: live === null ? ramp(l, 0.16, 0.235) * (l < 0.24 ? 1 : 0) : 0,
-    desk: y < pageTop ? ramp(z, 0.08, 0.34) : 0,
+    speed: running && !frozen ? v : 0,
+    charge: 0,
+    burst: live !== null ? (l > 0 ? live * 3 : 0) : a < 0.02 ? ramp(i, 0.06, 1) * 1.9 : 0,
     lift: 0,
-    decal: y > pageTop ? 1 : 0,
+    decal: last ? 1 : 0,
     floor, next, wipe,
     leanX: 0,
     leanY: 0,
@@ -199,7 +206,7 @@ function flat(): void {
   const pickStill = () => {
     measure();
     const now = spans.filter((s) => s.top <= scrollY + innerHeight / 2).at(-1)?.name ?? "hero";
-    const file = ["hero", "apart", "wind", "run", "size", "partners"].includes(now) ? now : "hero";
+    const file = ["hero", "fire", "apart", "wind", "run", "wings", "partners"].includes(now) ? now : "hero";
     const url = `${base}film/still-${file}.webp`;
     if (!still.src.endsWith(url)) still.src = url;
   };
@@ -246,7 +253,6 @@ function run(film: Film, race: Race): void {
       sound.play("hit", 0.9);
       sound.play("pass", 0.75, 1, 0, 1);
     }
-    if (s.desk > 0.62 && b.desk <= 0.62) sound.play("set0", 0.6);
     void y;
   };
   const lenis = calm ? null : new Lenis({ lerp: 0.1, anchors: true });
@@ -254,11 +260,11 @@ function run(film: Film, race: Race): void {
   const point = (e: PointerEvent) => {
     mouseX = e.clientX / innerWidth;
     mouseY = e.clientY / innerHeight;
-    film.window.move(mouseX, mouseY);
+    film.aim(mouseX, mouseY);
   };
   addEventListener("pointermove", point, { passive: true });
   addEventListener("pointerdown", point, { passive: true });
-  addEventListener("touchmove", (e) => film.window.move(e.touches[0].clientX / innerWidth, e.touches[0].clientY / innerHeight), { passive: true });
+  addEventListener("touchmove", (e) => film.aim(e.touches[0].clientX / innerWidth, e.touches[0].clientY / innerHeight), { passive: true });
 
   let live: number | null = null; // seconds into a run at true speed
   let wait = 0;
@@ -308,7 +314,7 @@ function run(film: Film, race: Race): void {
   resize();
   void document.fonts.ready.then(measure);
 
-  const time = $("#time"), speed = $("#speed"), canvas = $("#film");
+  const small = $("#small"), still = $("#frozen"), time = $("#time"), speed = $("#speed"), canvas = $("#film");
   const keep = new URLSearchParams(location.search).has("keep"); // hold full quality, for screenshots
   const tags = TAGS.map((t) => {
     const e = document.createElement("span");
@@ -317,7 +323,7 @@ function run(film: Film, race: Race): void {
     return e;
   });
   let last = performance.now();
-  let slow = 0, quick = 0, behind = "";
+  let slow = 0, quick = 0, behind = "", head = "";
   // For checks: ?at=apart:.2 opens the film at one place.
   const jump = new URLSearchParams(location.search).get("at")?.split(":");
   if (jump) requestAnimationFrame(() => {
@@ -348,11 +354,12 @@ function run(film: Film, race: Race): void {
     if (live !== null) {
       if (wait > 0) wait -= raw;
       else live += raw;
-      if (live > race.time_s + 1.4 || progress("run", y) > 0.92 || progress("run", y) < 0.14) live = null;
+      if (live > race.time_s + 1.4 || progress("run", y) > 0.84 || progress("run", y) < 0.1) live = null;
     }
     const shot = shotAt(y, race, live === null ? null : Math.min(live, race.time_s));
-    if (live !== null && wait > 0) shot.charge = 1;
     if (intro.flood < 2 && y < innerHeight) (shot.flood = intro.flood), (shot.window = 0);
+    const over = document.elementsFromPoint(innerWidth / 2, 46).some((e) => e.matches(".page, .page *")) ? "#0d0d0d" : "var(--fg)";
+    if (over !== head) document.documentElement.style.setProperty("--head", (head = over));
     if (covered) {
       if (sound.on) for (const l of ["pulse", "air", "roll"] as const) sound.layer(l, 0);
       return;
@@ -371,9 +378,17 @@ function run(film: Film, race: Race): void {
       shot.air = Math.max(shot.air, up * 0.0);
       if (flying >= 1) flying = -1;
     }
-    // The page behind the picture has the floor's colour too: seen when a phone pulls past the end.
-    const ground = (shot.wipe > 0.5 ? shot.next : shot.floor) > 0.5 ? "#ff5a00" : "#ffffff";
-    if (ground !== behind) document.documentElement.style.background = behind = ground;
+    // The page behind the picture has the floor's colour too, and all words over the picture its opposite.
+    const dark = (shot.wipe > 0.5 ? shot.next : shot.floor) > 0.5;
+    const ground = dark ? "#0b0a09" : "#ffffff";
+    if (ground !== behind) {
+      const root = document.documentElement;
+      root.style.background = behind = ground;
+      root.style.setProperty("--fg", dark ? "#f6f1e7" : "#0d0d0d");
+    }
+    small.parentElement?.classList.toggle("gone", y > pageTop - innerHeight * 0.9);
+    digits(small, shot.clock.toFixed(3));
+    still.classList.toggle("on", shot.floor === 0 && shot.next === 0);
     film.render(shot, dt, now / 1000);
 
     digits(time, shot.clock.toFixed(3));
