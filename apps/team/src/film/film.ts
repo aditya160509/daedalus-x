@@ -354,7 +354,9 @@ export class Film {
     // On a tall screen stand further back, so the whole car still fits.
     // Laid flat, the parts turn upright with the screen and fill it.
     const lying = tall ? s.laid : 0;
-    const back = THREE.MathUtils.lerp(tall ? 1 + (1 - aspect) * 3.1 : Math.max(1, 1.62 / aspect), 1.74, lying);
+    let back = THREE.MathUtils.lerp(tall ? 1 + (1 - aspect) * 3.1 : Math.max(1, 1.62 / aspect), 1.74, lying);
+    // The race shots stay close on a tall screen too: there the car may fill it.
+    if (tall) back = THREE.MathUtils.lerp(back, 1.5, s.track);
     this.look.set(...pose.t);
     this.camera.position.set(...pose.p).sub(this.look).multiplyScalar(back).add(this.look);
     const quiet = 1 - s.laid;
@@ -413,8 +415,8 @@ export class Film {
 
     this.word.object.visible = s.word > 0.002;
     this.word.light(lit.x, s.word * s.power);
-    this.word.object.scale.set(tall ? 0.6 : 1, tall ? 0.8 : 1, 1);
-    this.word.object.position.set(tall ? 0.32 : 0.8, tall ? 0.95 : 0.68, -1.7);
+    this.word.object.scale.set(tall ? 0.56 : 1, tall ? 0.8 : 1, 1);
+    this.word.object.position.set(tall ? 0.72 : 0.8, tall ? 0.95 : 0.68, -1.7);
     if (this.decal) this.decal.visible = s.decal > 0.01;
     this.scan.value = s.scan;
     (s.scan > -0.1 && s.scan < 1.1 ? this.split : this.plain).render();
