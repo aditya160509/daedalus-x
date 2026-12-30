@@ -31,12 +31,12 @@ SEASONS = ("india-nf-2025-26",)
 LAUNCHES = ("manual", "automatic")
 SAMPLES = 4000
 MIN_REACTION_MS = 100.0  # a faster "reaction" is a guess, not a reaction
-ESTIMATE = "Thrust is the team's assumed curve, so absolute times are not calibrated."
+ESTIMATE = "Thrust is an estimate tuned on seven real cars, not a test of our own cartridge."
 
 CAR_FIELDS = (
-    Field("mass_g", "Launch mass", default=55, unit="g", min=20, max=300),
-    Field("cda_cm2", "Drag area", default=15, unit="cm²", min=0, max=500),
-    Field("crr", "Rolling resistance", default=0.02, min=0, max=0.5),
+    Field("mass_g", "Launch mass", default=80, unit="g", min=20, max=300),
+    Field("cda_cm2", "Drag area", default=15.4, unit="cm²", min=0, max=500),
+    Field("crr", "Rolling resistance", default=0.025, min=0, max=0.5),
 )
 REACTION_FIELDS = (
     Field("reaction_ms", "Mean reaction", default=250, unit="ms", min=100, max=1000),
@@ -627,7 +627,7 @@ TOOLS = (
         car_advisor,
         (
             RUNS_CSV,
-            Field("a_s", "Car A mean (if under 3 runs)", default=0.995, unit="s", min=0.5, max=5),
+            Field("a_s", "Car A mean (if under 3 runs)", default=1.07, unit="s", min=0.5, max=5),
             Field("a_sd_ms", "Car A spread", default=25, unit="ms", min=1, max=500),
             Field("b_s", "Car B mean (if under 3 runs)", default=1.005, unit="s", min=0.5, max=5),
             Field("b_sd_ms", "Car B spread", default=15, unit="ms", min=1, max=500),

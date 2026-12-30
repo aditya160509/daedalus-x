@@ -1,13 +1,13 @@
 import { type Provenance } from "@/lib/api/client";
 import type { ThrustEstimate, ThrustTrace } from "@/lib/thrust";
 
-/** Starting assumptions, all labelled "estimated": spec §1.3 scenario values plus a 20 m track. */
-export const DEFAULT_CAR = { massG: 55, trackM: 20, cdaCm2: 15, crr: 0.02, rho: 1.204 };
+/** Starting assumptions, all labelled "estimated". The same values as src/daedalus/nominal.py. */
+export const DEFAULT_CAR = { massG: 80, trackM: 20, cdaCm2: 15.4, crr: 0.025, rho: 1.204 };
 export const DEFAULT_ESTIMATE: ThrustEstimate = {
-  peakN: 20,
+  peakN: 17.11,
   riseS: 0.02,
-  decayTauS: 0.06,
-  burnS: 0.4,
+  decayTauS: 0.1,
+  burnS: 0.45,
 };
 
 export type ThrustSource =

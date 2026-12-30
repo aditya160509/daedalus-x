@@ -60,7 +60,7 @@ def test_clipped_peak_is_reported_and_still_covered() -> None:
     assert any("16 g limit" in w for w in result["warnings"])  # type: ignore[attr-defined]
     assert inside(result, "thrust_peak_n") and inside(result, "cda_m2")
     peak = result["thrust_peak_n"]
-    assert peak["high95"] - peak["low95"] > 5  # type: ignore[index]
+    assert peak["high95"] - peak["low95"] > 0.25 * TRUTH["thrust_peak_n"]  # type: ignore[index]
 
 
 def test_heavy_vibration_admits_the_drag_number_is_useless() -> None:

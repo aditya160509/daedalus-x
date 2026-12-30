@@ -20,7 +20,8 @@ from daedalus.dynamics import RHO_AIR, ModelLevel, ThrustCurve
 from daedalus.montecarlo import race_times
 
 INPUTS = ("mass", "cda", "crr", "thrust", "rho")
-LEGAL_MIN_MASS_KG = 0.050  # India NF 2025-26 T3.6
+FULL_CARTRIDGE_KG = 0.0296  # nine weighed together, benchmarks/pisim source
+LEGAL_MIN_MASS_KG = 0.050 + FULL_CARTRIDGE_KG  # at launch; India NF 2025-26 T3.6 weighs without it
 
 
 class RaceAnalysisError(ValueError):

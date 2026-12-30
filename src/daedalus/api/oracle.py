@@ -245,7 +245,7 @@ def points_aware(req: PointsRequest) -> dict[str, object]:
             if synthetic
             else "Drag areas come from the campaign's non-synthetic observations.",
             f"Mass uses the study shape's volume at {req.body_density_kg_m3:g} kg/m³ around the "
-            "nominal mass, never below the 50 g minimum."
+            "nominal mass, never below the 50 g minimum plus cartridge."
             if req.body_density_kg_m3
             else "Mass is held at nominal for every design because the body density is not known. "
             "The variables do change body volume, so give body_density_kg_m3 to include it.",
