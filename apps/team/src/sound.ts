@@ -2,7 +2,7 @@
  * The sound of the film: our own score in three layers that follow the page, and real recordings for
  * everything that is touched. Nothing is downloaded, and nothing plays, until someone asks for it.
  */
-const LOOPS = ["pad", "pulse", "spark", "air", "roll"] as const;
+const LOOPS = ["ember", "chase", "wings", "pad", "pulse", "spark", "air", "roll"] as const;
 const ONCE = ["hit", "rise", "pass", "latch0", "latch1", "metal0", "close", "burst", "set0", "tick"] as const;
 export type Loop = (typeof LOOPS)[number];
 export type Once = (typeof ONCE)[number];
@@ -63,7 +63,7 @@ export class Sound {
     const c = this.ctx;
     if (!c) return;
     // MP3 adds a little silence at both ends; music loops are cut back to exactly sixteen seconds.
-    const music = name === "pad" || name === "pulse" || name === "spark";
+    const music = name !== "air" && name !== "roll";
     const lead = music ? Math.max(0, buffer.duration - 16) / 2 : 0.12;
     const source = new AudioBufferSourceNode(c, { buffer, loop: true, loopStart: lead, loopEnd: music ? lead + 16 : buffer.duration - 0.12 });
     const cut = new BiquadFilterNode(c, { type: "lowpass", frequency: 18000 });

@@ -4,9 +4,25 @@ The plan for the next build. It keeps the story, the gold, the crest and the len
 
 ## Where it stands
 
-Built: the film curve, lens blur and light bleed, the polished floor, First light, the sheet of light through the car, the run in three shots under passing lamps, a volumetric gas cloud, the air traced through all solved cells (`apps/team/tools/air.py`), metal feathers with one beat, lamp sounds and the silence at the line.
+**The story now: the logo is missing its wings.** The film opens on the crest without them and ends on the same frame, complete. Only then does the name appear.
 
-Not built: gas hanging in the frozen white scene, pressure on the gold under the hand, per-pixel motion blur (the shutter is worked out for lamps and floor instead), and any test on a real phone or graphics card.
+| Scene | Built |
+|---|---|
+| Opening, told in time | A gloved hand puts the car down against one lamp and lets go. Four more lamps strike. Scrolling puts them out |
+| The pin | Macro on the cartridge, the steel pin goes in, the gas takes the lens, cut to the side |
+| Time stands still | A sheet of light through the car, then a flight between the hanging parts in front of the frozen gas, then the flat lay on white |
+| The air | A ride along the car. Touching it shows the solved pressure on the gold (`tools/pressure.py`) |
+| The run | Six shots, each shorter than the last, the car always in the middle. Camera shake from the car's speed. Black and silence at the line |
+| The wings | The first frame again. The air becomes the wings, one beat puts the lamps out, the name appears |
+| The team | One feather falls beside each person |
+
+**Scroll.** The camera follows the page on a critically damped spring. Big moments run on slowly by themselves once someone has scrolled into them (`SELF` in `src/main.ts`); any input takes over at once. Off for reduced motion.
+
+**Sound.** `ember` (one low note), `chase` (climbing strings) and `wings` (the melody, in major) are written in `tools/score.py`. Nobody has judged them by ear yet.
+
+**Checks.** `?t=2.3` holds the opening at a second, `?lit` skips it, `?keep` holds full quality and stops the self-moving scroll.
+
+Not built: per-pixel motion blur (the shutter is worked out for lamps and floor instead), and any test on real phones by us.
 
 ## The rule that makes it film
 

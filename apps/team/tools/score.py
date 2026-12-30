@@ -161,3 +161,67 @@ save("spark", spark(), -22)
 save("hit", hit(), -16)
 save("rise", rise(), -18)
 save("pass", pass_by(), -16)
+
+
+# ---- the theme of the film: one note at the start, whole only when the wings are ----
+def bowed(note: float, seconds: float, soft: float = 0.35, bright: float = 1.6) -> np.ndarray:
+    """A small string section: seven players, none quite in tune, each with a slow hand."""
+    n = int((seconds + 0.9) * RATE)
+    t = np.arange(n) / RATE
+    shape = np.minimum(1, t / soft) * np.minimum(1, np.maximum(0, (seconds + 0.9 - t) / 0.9)) ** 1.5
+    rng = np.random.default_rng(int(note * 10))
+    out = np.zeros((n, 2))
+    for k in range(7):
+        wander = (
+            0.05 * np.sin(2 * np.pi * (4.7 + 0.3 * k) * t + rng.random() * 6) * np.minimum(1, t)
+        )
+        phase = 2 * np.pi * np.cumsum(hz(note + rng.normal(0, 0.05) + wander)) / RATE
+        voice = sum(np.sin(phase * h + rng.random() * 6) / h**bright for h in range(1, 11))
+        out += stereo(voice * shape, (k - 3) / 4)
+    return out * 0.12
+
+
+def ember() -> np.ndarray:
+    """The first scene: a single low D, breathing."""
+    swell = 0.72 + 0.28 * np.sin(2 * np.pi * T / 8 - 1.2)
+    phase = 2 * np.pi * T
+    # Whole numbers of turns in sixteen seconds, so the loop has no seam.
+    deep = sum(np.sin(phase * round(hz(26) * h * 16) / 16 + h) / h**1.5 for h in (1, 2, 3, 4, 6))
+    shiver = np.sin(phase * round(hz(62) * 16) / 16) * (0.5 + 0.5 * np.sin(phase / 16 * 3)) * 0.12
+    return room(low(np.c_[deep * swell + shiver, deep * swell - shiver], 700), 3.0, 0.5, 12)
+
+
+def chase() -> np.ndarray:
+    """The run: strings in sixteenths that climb a step with every chord."""
+    out = np.zeros((N, 2))
+    steps = BARS * 16
+    for i in range(steps):
+        chord = CHORDS[i // (steps // 4)]
+        note = (chord[1], chord[2], chord[3], chord[2])[i % 4] + (12 if i % 8 > 3 else 0)
+        accent = 1.25 if i % 4 == 0 else 0.75 + 0.1 * (i % 3)
+        put(out, bowed(note, 0.07, 0.012, 1.25)[: int(0.34 * RATE)] * accent, i * BEAT / 4)
+    return room(low(out, 5200), 1.1, 0.25, 14)
+
+
+def wings() -> np.ndarray:
+    """The end: the note from the start becomes a melody, over all four chords, turned to major."""
+    out = np.zeros((N, 2))
+    chords = [
+        (38, 50, 57, 62, 66),
+        (43, 50, 59, 62, 67),
+        (35, 54, 59, 62, 66),
+        (33, 52, 57, 61, 64),
+    ]
+    for c, chord in enumerate(chords):
+        for k, note in enumerate(chord):
+            put(out, bowed(note, 3.9, 0.7) * (1.5 if k == 0 else 0.8), c * 4)
+    tune = [(74, 0, 3), (76, 3, 1), (78, 4, 3), (74, 7, 1), (81, 8, 3), (78, 11, 1), (76, 12, 4)]
+    for note, at, long in tune:
+        put(out, bowed(note, long, 0.25) * 1.5, at)
+        put(out, bowed(note - 12, long, 0.3) * 0.9, at)
+    return room(low(out, 6500), 3.6, 0.8, 16)
+
+
+save("ember", ember(), -21)
+save("chase", chase(), -19)
+save("wings", wings(), -17)
