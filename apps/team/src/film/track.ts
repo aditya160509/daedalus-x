@@ -86,6 +86,7 @@ export class Track {
     this.speed.value = speed;
     this.show.value = show;
     this.gate.position.x = -LENGTH + distance - MIDDLE;
-    this.gate.visible = this.gate.position.x > -44;
+    // Gone once the car is through, so its posts never cross the clock.
+    this.gate.visible = this.gate.position.x > -44 && distance < LENGTH - 0.5;
   }
 }

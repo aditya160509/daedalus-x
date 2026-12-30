@@ -347,7 +347,7 @@ function run(film: Film, race: Race): void {
     film.render(shot, dt, now / 1000);
 
     time.textContent = shot.clock.toFixed(3);
-    speed.textContent = String(Math.round(shot.speed * race.peak_m_s * 3.6));
+    speed.textContent = String(Math.round(lerpAt(shot.clock, race.t, race.v) * 3.6));
     sound.wind(Math.max(shot.speed, shot.air * 0.22, shot.lift * 0.4));
     if (Math.floor(shot.apart * 12) !== Math.floor(lastApart * 12)) sound.click(shot.apart < 0.08 ? 1 : 0.25);
     lastApart = shot.apart;

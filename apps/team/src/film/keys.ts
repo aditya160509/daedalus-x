@@ -70,6 +70,7 @@ export const KEYS: Key[] = [
 
   { scene: "wind", at: 0.35, pose: { p: [-3.2, 0.72, 4.5], t: [0.35, 0.34, 0], fov: 25 } },
   { scene: "wind", at: 0.68, pose: { p: [-0.6, 1.5, 5.0], t: [0.5, 0.3, 0] } },
+  { scene: "wind", at: 0.86, pose: { p: [0.9, 1.2, 4.6], t: [0.3, 0.3, 0], ...DEEP } },
   { scene: "wind", at: 1, pose: { p: [2.7, 0.6, 3.4], t: [0.0, 0.3, 0], ...DAWN, studio: 0.95, lamp: 0.8, shadow: 0.9 } },
 
   { scene: "launch", at: 0.16, pose: { p: [3.1, 0.62, 2.35], t: [-0.6, 0.24, 0], fov: 30 } },
