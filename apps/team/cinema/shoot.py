@@ -171,22 +171,22 @@ def plug() -> None:
 def feather(where: Triple, turn: Triple, long=10.0) -> None:
     """One golden feather: a bent shaft and barbs that part here and there."""
     pick, points, faces = np.random.default_rng(26), [], []
-    count = 70
+    count = 130
 
     def spine(u):
-        return np.array((u * long, 0.9 * math.sin(2.2 * u), 1.3 * math.sin(math.pi * u) + 0.4 * u))
+        return np.array((u * long, 0.09 * long * math.sin(2.2 * u), long * (0.10 * math.sin(math.pi * u) + 0.03 * u)))
 
     for side in (-1, 1):
         gap = 0.0
         for i in range(count):
             u = 0.16 + 0.84 * i / count
-            gap = gap * 0.8 + (pick.uniform(0.2, 0.5) if pick.random() < 0.06 else 0)
-            wide = 1.9 * math.sin(math.pi * min(1, (u - 0.1) * 1.05)) ** 0.6 * (1 if side > 0 else 0.7)
+            gap = gap * 0.8 + (pick.uniform(0.2, 0.5) if pick.random() < 0.03 else 0)
+            wide = 0.145 * long * math.sin(math.pi * min(1, (u - 0.1) * 1.05)) ** 0.6 * (1 if side > 0 else 0.7)
             root, first = spine(u), len(points)
             for j in range(5):
                 v = j / 4
                 lean = 1.5 * v * wide * 0.55 + gap * v
-                thin = 0.085 * (1 - 0.6 * v)
+                thin = 0.0044 * long * (1 - 0.6 * v)
                 for w in (-thin, thin):
                     points.append(root + (lean + w, side * wide * v, -0.35 * v * v * wide + 0.02 * pick.normal()))
             for j in range(4):
@@ -200,7 +200,7 @@ def feather(where: Triple, turn: Triple, long=10.0) -> None:
             faces += [(k + q, k + (q + 1) % 6, k + 6 + (q + 1) % 6, k + 6 + q) for q in range(6)]
     mesh = bpy.data.meshes.new("feather")
     mesh.from_pydata([[c * SCALE for c in p] for p in points], [], faces)
-    mesh.materials.append(plain("feather", (1.0, 0.62, 0.2), 0.3, metallic=1.0, glow=0.10))
+    mesh.materials.append(plain("feather", (1.0, 0.70, 0.34), 0.34, metallic=0.85, glow=0.10))
     o = bpy.data.objects.new("feather", mesh)
     o.location, o.rotation_euler = at(*where), turn
     solid = o.modifiers.new("solid", "SOLIDIFY")
@@ -358,7 +358,7 @@ def eye_half(t, _):
 
 def eye_halo(t, _):
     x = -gone("halo", t)
-    return (x + 44, 0, 70), (x - 180, 0, 17 + 6 * t), 20, 4, (x - 50, 0, 30)
+    return (x - 14, 0, 58), (x - 150, 0, 42 + 5 * t), 14, 5.6, (x - 90, 0, 20)
 
 
 def eye_flank(t, _):
@@ -375,17 +375,17 @@ def eye_hero(t, _):
 def eye_stadium(t, _):
     u = t * t * (3 - 2 * t) * 0.35 + (1 - max(0.0, 1 - t) ** 2.2) * 0.65
     up = 0.55 * u + 0.45 * u * u
-    eye = mix((-1094, -141, 15), (-1560, -330, 262), u)
-    return (eye[0], eye[1], 15 + 247 * up), mix((-917, 0, 21), (-760, 30, 78), u), 35, 5.6, (-930, -10, 18)
+    eye = mix((-1094, -141, 15), (-1560, -330, 196), u)
+    return (eye[0], eye[1], 15 + 181 * up), mix((-917, 0, 21), (-760, 30, 72), u), 35, 5.6, (-930, -10, 18)
 
 
 def eye_stop(t, _):
     f = t * (COUNT["stop"] - 1)
     u = 1 - max(0.0, 1 - f / 60) ** 2.6
-    first, last = (-1560, -330, 262), there("stop", 1, (-28, -183, 15.0))
+    first, last = (-1560, -330, 196), there("stop", 1, (-28, -183, 15.0))
     turn = (-1330, -420, 60)
     eye = mix(mix(first, turn, u), mix(turn, last, u), u)
-    look = mix((-760, 30, 78), there("stop", 1, (-28, -33, 14.4)), min(1.0, max(0.0, u * 1.25)) ** 0.8)
+    look = mix((-760, 30, 72), there("stop", 1, (-28, -33, 14.4)), min(1.0, max(0.0, u * 1.25)) ** 0.8)
     return eye, look, 35, 4, mix((-930, -10, 18), there("stop", 1, (-40, -34, 14)), u)
 
 
@@ -543,8 +543,7 @@ def face(t: float) -> None:
     lamp((-240, -30, 12), (-98, -14, 6), (6, 60), 7 * min(1, f / 9) * out, COLD, only=True)
     card(-90, -1, 0.3 * lit)
     night(40 * out, 40, 70)
-    feather((-116, -30, 0.35), (0.1, 0.0, 2.5), 12)
-    lamp((-112, 4, 16), (-116, -28, 0), (16, 3), 34 * min(1.0, f / 16) * out, WARM)
+    feather((-93, -26, 8.6), (0.25, -0.05, 2.7), 8)  # caught on the front wing. One takes it for dirt
     left_behind(-66, -58)
     dust(eye, look, t, 40, 0.5, 1.6, 0.03)
 
@@ -569,8 +568,8 @@ def door(t: float) -> None:
     air((-322, -122, 1), (-190, 122, 190 - 120 * sunk), 0.011 * grow, t * 1.7)
     p = max(0.0, (f - 24) / 40)
     if 0 < p < 1.3:  # the first air under the door lifts it
-        feather((-40 + 130 * p, -66 + 52 * p + 9 * math.sin(5 * p), 4 + 96 * p**0.7 + 4 * math.sin(7 * p)),
-                (1.2 * p, 2.0 * math.sin(3 * p), 1.5 + 4 * p), 16)  # fmt: skip
+        feather((40, -56 + 26 * p + 4 * math.sin(5 * p), 6 + 40 * p**0.8 + 2 * math.sin(7 * p)),
+                (0.4 + 0.8 * p, 1.2 + 0.5 * math.sin(3 * p), 1.2 + 1.1 * p), 22)  # fmt: skip
     eye, look, *_ = eye_door(t, t)
     dust(eye, look, t, 60, 0.3, 1.6, 0.045)
 
@@ -651,16 +650,15 @@ def outside(t: float, shot: str, each_second: float, wave=0.0, house=False) -> N
 
 
 def the_box() -> None:
-    """The door it comes out of: a worn painted frame, a ramp."""
+    """The door it comes out of: a worn painted frame."""
     garage(1.0, 420.0, full=False)
-    paint, steel = plain("frame", (0.022, 0.03, 0.05), 0.35), metal.painted()
+    paint = plain("frame", (0.022, 0.03, 0.05), 0.35)
     white = plain("mark", (0.5, 0.5, 0.48), 0.5)
     for side in (-1, 1):
         box((-341, side * 131 - 8, 0), (-336, side * 131 + 8, 182), paint)
         for i in range(17):  # a worn white line up the frame, broken where things knocked against it
             if (i * 7 + side) % 5:
                 box((-341.6, side * 131 - 1.2, 3 + 10.4 * i), (-341, side * 131 + 1.2, 12.6 + 10.4 * i), white)
-        box((-420, side * 74 - 34, 0), (-332, side * 74 + 34, 1.1), steel)
     box((-341, -139, 178), (-336, 139, 206), paint)
 
 
@@ -774,14 +772,14 @@ def stop(t: float) -> None:
     seen = there("stop", t, (-54, -33, 14.15))
     # A flat strip over the rubber, a cold line on the flank behind, a warm point on the hub.
     for where, size, glow, colour in (
-        ((-92, -42, 58), (9, 46), 130, WHITE), ((-20, -41, 44), (30, 5), 50, WARM), ((-54, -120, 60), (46, 12), 5.0, COLD),
+        ((-92, -42, 58), (9, 46), 130, WHITE), ((-20, -41, 44), (30, 5), 50, WARM), ((-54, -120, 60), (46, 12), 2.0, COLD),
     ):  # fmt: skip
-        lamp(there("stop", t, where), seen, size, glow * near, colour)
+        lamp(there("stop", t, where), seen, size, glow * near, colour, car_only=True)
     lamp(there("stop", t, (-54, -90, 17)), seen, (5, 5), 26 * near * (0.7 + 0.6 * beat), WARM, only=True)
     lamp(there("stop", t, (30, -120, 60)), there("stop", t, (30, -16, 28)), (170, 4), (1.6 + 2.4 * beat) * near, COLD, only=True)
-    lamp(there("stop", t, (-30, -96, 48)), there("stop", t, (-16, -76, 17)), (12, 12), 34 * near, WARM)  # the feather
+    lamp(there("stop", t, (-40, -110, 50)), there("stop", t, (-30, -76, 35)), (14, 14), 60 * near, WARM)  # the feather
     lamp(there("stop", t, (10, 90, 120)), there("stop", t, (10, 0, 42)), (200, 8), 5 * near, COLD, only=True)
-    feather(there("stop", t, (-19, -76, 17 + 0.5 * math.sin(f / 23))), (0.5, 0.15 + f / 700, 0.35 + TURNED + f / 260), 13)
+    feather(there("stop", t, (-40, -76, 33 + 0.4 * math.sin(f / 23))), (1.0, -0.25 + f / 900, TURNED + 0.1 + f / 420), 22)
     drops(there("stop", t, (-20, -95, 16)), 150, (90, 70, 24))
     drops(there("stop", t, (110, -20, 12)), 90, (60, 46, 14))
     if f < 1.5:
@@ -1006,7 +1004,8 @@ def main() -> None:
         if shot != a.shot:
             GLINTS.append(((0, 0, 0), 0.72, "white"))
         expose(shot, now, long)
-        world(NIGHT.get(shot, 0.05))
+        dim = max(0.25, 1 - now * 1.3) if shot == "stop" else 1.0
+        world(NIGHT.get(shot, 0.05) * dim)
         s.render.engine = "CYCLES"
         c = s.cycles
         c.samples, c.use_adaptive_sampling, c.adaptive_threshold, c.adaptive_min_samples = (

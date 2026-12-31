@@ -280,7 +280,7 @@ def track(eye, lens: float, sparks: tuple[float, float] | None = None) -> None:
     """A piece of a real circuit at night: worn kerbs, rubber on the road, rails, tyres, a fence, towers."""
     pick, first, last = random.Random(4), -2700, 1300
     white, red = plain("kerb white", (0.42, 0.41, 0.39), 0.6), plain("kerb red", (0.32, 0.018, 0.012), 0.55)
-    rubber, steel, line = plain("laid rubber", (0.004, 0.004, 0.004), 0.32), metal.painted(), plain("line", (0.55, 0.55, 0.52), 0.6)
+    rubber, steel, line = plain("laid rubber", (0.011, 0.011, 0.011), 0.6), metal.painted(), plain("line", (0.55, 0.55, 0.52), 0.6)
     rail = plain("rail", (0.35, 0.36, 0.38), 0.35, metallic=0.9)
     tyre, belt = plain("old tyre", (0.012, 0.012, 0.013), 0.75), plain("belt", (0.02, 0.05, 0.16), 0.6)
     for i in range((last - first) // 22):
@@ -290,9 +290,13 @@ def track(eye, lens: float, sparks: tuple[float, float] | None = None) -> None:
             box((x, y + side * 101 - 9, 0), (x + 21.6, y + side * 101 + 9, 1.3 + 0.3 * pick.random()), (white, red)[i % 2])
             if pick.random() < 0.96:
                 box((x, y + side * 87 - 1.7, 0.02), (x + 22, y + side * 87 + 1.7, 0.12), line)
-        for way in (-30, -16, 17, 33):  # two lines of rubber where everybody brakes
-            if pick.random() < 0.75:
-                box((x - 3, y + way - 5, 0.02), (x + 24, y + way + 4.5 + 3 * pick.random(), 0.07), rubber)
+    for way in (-31, -17, 16, 32):  # two lines of rubber where everybody brakes
+        mesh = bpy.data.meshes.new("rubber")
+        rows = range(first, last + 1, 20)
+        mesh.from_pydata([at(x, bend(x) + way + e, 0.06)[:] for x in rows for e in (-4.5, 4.5)], [],
+                         [(2 * k, 2 * k + 1, 2 * k + 3, 2 * k + 2) for k in range(len(rows) - 1)])  # fmt: skip
+        mesh.materials.append(rubber)
+        bpy.context.collection.objects.link(bpy.data.objects.new("rubber", mesh))
     points = [(x, bend(x)) for x in range(first, last + 1, 90)]
     for (x, y), (u, v) in zip(points[:-1], points[1:], strict=True):
         for side in (-1, 1):
