@@ -374,6 +374,21 @@ where they should, because the picture carries its depth with it. One honest lim
 It is not the full film look, but close to it, and it costs far less battery than drawing the whole car.
  It is the air of our own simulation, as on the site now.
 
+**The wind tunnel, agreed with Aditya:** in a film one can only watch. Here one can do something, so this part is live code and not video. It stands between film B and film C and explains why the car looks as it does.
+- **How one gets in:** the last picture of film B or the first of C becomes pure lines, the mesh our simulation was calculated on. From there it is live.
+- **What one can do:** turn the car. Hold a finger or the mouse into the air and see it part. Change what is shown:
+
+| View | What one sees | Data |
+|---|---|---|
+| Air | Ribbons that carry the real speed as colour and as pace | Here: `air.bin`, lines traced through the solved flow |
+| Pressure | The solved pressure on the gold | Here: `pressure.bin`. Today it shows only near the hand, then it covers the whole car |
+| Lines | The car as the computer sees it | To make from the CAD |
+| Turbulence | Where the air breaks behind wheels and wing | **Only from the solved case itself.** Not in this repository. To ask for, or to leave out |
+
+- One number at a time beside it, only numbers the team has confirmed.
+- **For drawing it more beautifully,** to be looked at: `three-windline` (ribbons), `force-field-vfx` (smoke around a body). Our data stays the truth, they only draw. Licence, quality and phones are not checked yet.
+- Without 3D on a device: three pictures, one for each view, with the same words.
+
 ### 8. Five lights
 The wind dies down. Ting, ting, ting, ting, ting. They go out, the visitor presses, and **that press fires the car**.
 Their reaction time stays on the screen. Whoever does not press within two seconds gets the run anyway.
@@ -720,24 +735,11 @@ then only gold.
 
 ## 13. Films B and C, shot by shot
 
-### Film B, the machine. 12 s, and it rests in the middle
-**The full script is in part four, sections 20 to 25. Where this short table differs, part four is right.**
-
-| # | Frames | Shot | Lens, light | Sound |
-|---|---|---|---|---|
-| B1 | 24 | The frozen world. Flashes hang like stars, the feather hangs. Only the front wheel turns, one turn in 8 s. We go straight at it | 50 mm. All lights die but a flat one across the rubber | One heartbeat |
-| B2 | 2 | **The cut.** Tyre edge, cover edge, hub become teeth, ring, bearing. Same place, same speed | Darkest picture of the film but for the three rings | The heartbeat becomes a tick |
-| B3 | 48 | The jewel box. We are 30 mm above a movement, bright. Gold wheels, blue screws, a ruby, one violet screw. A bridge engraved **GARUDA No 26** | 139 mm, f/24, nearly still. Six slivers, one swings | Ticking, near |
-| B4 | 34 | The escapement alone. It locks, waits, lets go. Every tick a glint runs over one tooth | 100 mm, 24 degrees above the plane, never flat | Tick, exact to the frame |
-| B5 | 48 | The flight. Between wheels, through a spoke window, banking. Slow, then fast, then braking | 28 mm. Warm pools, cold haze from the side, never into the lens | A rush that grows |
-| B6 | 12 | A gear straight ahead, 45 % of the height, 95 %. It spins up, smears | 50 mm, shutter 0.75 | Rising |
-| B7 | rests | It is the wheel again. We pull back: **the car has opened,** 23 parts hang in the dark, each with its own edge of light | 35 mm, rim lamps only on the parts | Near silence |
-| B8 | 100 | It closes: chassis, wheels, body, wings, last the nose. Hits at frames 16, 33, 49, 66 and 82. Each part hovers, darts home in 7 frames, goes 0.1 mm too far, returns, rests | One slow half circle. Lamps dip on every hit | Five hits |
-| B9 | 20 | The nose locks. The air it pushed out leaves as a ring over the wet floor and takes the feather along | Low, wide | A breath |
+### Film B, the machine
+**The final plan is section 28. How each picture feels is in sections 20 to 24.** What always holds:
 
 - Wheels that touch really mesh: a tooth stands in a gap, and speeds follow the number of teeth. One slow pair is close enough to check.
 - The escapement moves as a real one: it goes back by 1 % before it lets go, jumps in one frame, runs 7 % too far, returns.
-- Five wheels near the lens carry one name each on the rim, 0.4 mm high.
 - Sparks: at most seven per hit, 3 to 8 frames long, falling, white to orange to dark red. If in doubt, none.
 
 ### Film C, the race. 14 s, 336 frames
@@ -1248,23 +1250,35 @@ Written on purpose without mercy, with NVIDIA's watch beside it.
 NVIDIA's own kit says how near a simple figure may come: **12 % of the picture's height,** nearer than that one sees mitten hands and missing faces. Their figures move with recorded human
 movement. So: beyond that limit figures like theirs, with necks, shoulders, cloth and different clothes, no two alike. Nearer than it only dark shapes, out of focus, with light behind them.
 
-## 28. Film B in Leon's order
-**Agreed with Aditya: we follow Leon's sequence, his camera and his way of cutting, and put NVIDIA's machine and our car into it.** Numbers in brackets are his shots.
+## 28. Film B, the final plan
+**Agreed with Aditya on 31 December 2026.** Leon's order and camera, NVIDIA's watch, our car, and the five ideas of section 34 in their places. If another part of this document says something else about film B, this table is right.
 
-| # | Leon's shot | In our film | Machine | Frames |
+| # | What one sees | Whose code | Hits because | Frames |
 |---|---|---|---|---|
-| 1 | (our own) | The last metre to the GARUDA wheel, it becomes a gear | ours | 24 |
-| 2 | 1A, teeth out of the dark | The same, his camera. A lamp slides over huge teeth | Leon's wheels, our gold | 32 |
-| 3 | 1B, anchor and ruby | The tick | **NVIDIA's** escapement | 14 |
-| 4 | 1C, balance and spring | The heart, and then the whole jewel box with 26 RUBIS | **NVIDIA's** | 54 |
-| 5 | 1D and 1E, along the wheels, then the flight | His flight, our five names on the rims, the feather | Leon's, NVIDIA's nearest to the lens | 66 |
-| 6 | 2A, gear is wheel, pull back | Our wheel, then all 23 parts in the air | our car | 30 |
-| | | **It rests here. The parts are explained** (section 23) | | |
-| 7 | 2B, five hits | Our car closes. His circling camera, his shake, his dip of the lamps | our car | 72, stretched to our beat: 88 |
-| 8 | 2C, a lock from very near | The quarter turn | our car | 12 |
-| 9 | 2F, low hero picture, **the engine roars and the car sinks on its wheels** | The same. Its roar pushes the ring of air over the wet floor, and that is the wind | our car | 36 |
+| 0 | The flash, the stars, the words, **the heart skips one beat** (section 37) | ours, page | One waits for the beat | page |
+| 1 | The heart is back, harder. Straight into the same wheel, in the same place. **It becomes a gear** | ours | Heart becomes tick | 24 |
+| 2 | Huge teeth, a lamp slides over them. They cross the lens and are black: the first hidden join | Leon 1A | Scale | 32 |
+| 3 | Tooth and ruby. **Tick** | NVIDIA | One frame, exact | 14 |
+| 4 | The blue spring breathes. We come close to the red stone: **the frozen stadium is in it,** small, upside down | NVIDIA, picture ours | One understands where one is | 40 |
+| 5 | Bare gold. **Five ticks, five names, cut by an invisible hand.** Chips fly, then are blown away | NVIDIA's graver | It is about people | 5 ticks, 82 |
+| 6 | Along the gears and through them. The feather between two teeth, for one tick everything holds | Leon 1D, 1E | Speed after the calm | 72 |
+| 7 | The gear is our wheel. It lets go of us, all 23 parts hang over black water | Leon 2A, our car | Silence | 30 |
+| | **It rests. The page explains the parts.** Film and page use the same picture, and closing begins from it | page | | |
+| 8 | Five hits. Each part has its own weight: iron short and hard, rubber soft, the wing rings | Leon 2B, our car | Beat of the heart | 88 |
+| 9 | Real bolts are driven in, a quarter turn, the red marks meet. One second, not half | Leon 2C, ours | The full stop | 24 |
+| 10 | A finger's shadow, a spark: now it has a cause. **It roars,** sinks on its wheels, trembles after. Real breath rolls out over the water | Leon 2F, real smoke | Everything lets go | 36 |
+| 11 | **The black hall breaks into gold leaf.** Behind it stand the start lights of film C | Leon 2G | The next film has already begun | 40 |
 
-226 frames and 136 frames: **9.4 s and 5.7 s,** 15.1 s together.
+About 294 frames and 188 frames: **12.3 s and 7.8 s.** From 1 to 7 one sees no cut.
+
+**Order of building**
+1. The three mistakes of section 33, and light on the car.
+2. The last touch (section 34, "What makes theirs look real"), because every later picture gains by it.
+3. The names, the stadium in the ruby.
+4. Weight, sparks, bolts.
+5. One light for all, then the joins one does not see.
+6. Real breath, and the hall that breaks, together with the beginning of film C.
+7. Test for flicker, then the big render of all three.
 
 **As built** (rough, 31 December 2026)
 | Shot in the code | Frames | Whose code runs | Ours in it |
@@ -1486,6 +1500,18 @@ So all three films hang together without one hard end.
 Both the ring at the roar and the gas of film C are drops and tricks so far. NVIDIA's kit has a way to **calculate real smoke** in Blender and to check it (`kit/medium`, `wet`). Our Blender can do it (checked). The breath of the car rolls over the water,
 the water shivers under it, and the gas of the start really pushes.
 
+### What makes theirs look real, and is missing in ours
+Found on the second walk through the code. **This matters more than any new shot, and it works on all three films.**
+
+| | What they do | What we do now | What we take |
+|---|---|---|---|
+| **1. The lens sees light, not a finished picture** | Every frame is kept with its full light (EXR). Glow, red edges, stray light and grain are laid on that, and only then does it become a picture (NVIDIA rally `optics.py`, `lensfilm`) | We make the picture first and lay the glow on afterwards. A lamp a hundred times brighter than white is only white, so lamps and glints look flat | Keep the full light, move `finish.py` before the last step. **Costs no render time.** The greatest gain of all |
+| **2. Everything has a past** | Three layers on each thing near the lens: what it is made of, what use has done to it, what lies on it now. Oil that has crept up one side of a ruby, turning marks, a slip of the knife (`patina`, `lubricate`, `residues`, `burnish_wheel`) | That is in their watch. **Our car has only the first layer.** It comes from the CAD and nobody has touched it | A trace of a finger where one lifts it, bright edges at the wheels, oil at the axles, rubber dust, a scratch from the pin, a drop at the edge |
+| **3. Things touch** | A dark line, a rim of water or oil wherever two things meet | Our wheels stand on the water like a sticker | A bent rim of water around each tyre, wet to a certain height |
+| **4. One reason for the light** | One sentence for each shot: where does it come from. Nothing one should see lies more than four stops below it. Black stays under a tenth of the picture, unless meant | Many lamps without a reason, and car shots 57 to 68 % black | One sentence for each shot of film B, then the lamps that serve it. All others go |
+| **5. The air can be seen** | Thin haze in layers, only where the shot is (`filmlook.haze`) | Leon's fog is switched off, so his flight has no depth | Their haze in his corridor: the far end becomes blue, the near stays gold |
+| **6. Nothing stands still** | A lamp that hangs swings, and all shadows with it. Oil trembles | Only wheels move | The lamp of the watch swings after each tick, by a hair |
+
 ### Smaller things we can take at once
 | From | What | For |
 |---|---|---|
@@ -1501,6 +1527,8 @@ the water shivers under it, and the gas of the start really pushes.
 | NVIDIA `wet` | Rings on water, wet edges | Floor of A and B |
 | NVIDIA `fitout/wear` | Traces of hands, tools, heat, where they belong | Gold and rubber |
 | NVIDIA rally, `simulate.py` | Four wheels asked 480 times a second what the ground does | Weight of the car in all films |
+| **NVIDIA rally `reveal.py`, `mesh.py`** | The camera moves back out of the car while its skin fades and the frame below appears. And the same picture as pure lines | The open car: once we look **through** the gold before it opens. And the wind tunnel, see section 3, scene 7 |
+| Leon `edit.py` | Speed inside a cut: a turn of the head, a pull, a leak of warm light | The cuts of the dream and the hits |
 | NVIDIA `burst.py`, `TELLS.md` | A test for flicker, and a strict list of what gives a computer away | Before the big render |
 
 **Not taken:** clocks, street, workshop, forest, canyon, temple. Beautiful, but another story.
@@ -1511,21 +1539,13 @@ Aditya showed the plan to ChatGPT. Its five points, and mine to them:
 |---|---|
 | The entrance is long. Skipping must be easy, above all on a second visit | **Right.** A Skip button exists. New: whoever has seen it once lands on the still, with "Watch again" |
 | Show how the 23 parts come apart | Aditya: leave it out |
-| Let visitors change between speed, pressure and turbulence of the air | **Right, and we have the data** for speed and pressure. Turbulence only if our solver saved it. A task for the page, not for the film |
+| Let visitors change between speed, pressure and turbulence of the air | **Right.** It is now part of the wind tunnel, section 3, scene 7 |
 | Test for flicker before the big render | **Right, and important.** Few rays can look fine as a picture and boil as a film. Eight pictures in a row at full size, of each shot with gold, mist or small lights, before the big render |
 | One list that rules everything, because the document holds old and new versions | **Right.** `cut.py` rules the timing already. New: it writes one file with every shot, its frames, its program and its sounds, and the page reads the same file. Old parts of this document get a line through them |
 
-## 36. Order, if Aditya agrees
-1. The three mistakes of section 33, and light on the car. Small work, large effect.
-2. The names under the graver, and the stadium in the ruby.
-3. Sparks, weight, lock, from Leon.
-4. One light for all, then the one shot without a cut.
-5. Real air, and the hall that falls apart, together with film C.
-6. Flicker test, then the big render of all three.
-
 ## 37. From the flash to the machine: one chain of hits
 **Agreed with Aditya:** film A and film B are deeply connected. The flash has to hit. Then the words about STEM have to hit. Then the wheel. Nothing in between may feel like a page that loads.
-*How it is done, below, is a proposal.*
+**The missing beat is agreed too.** The rest of the table is how I would do it.
 
 | Beat | What one sees | What one hears | What it hands on |
 |---|---|---|---|
@@ -1538,7 +1558,7 @@ Aditya showed the plan to ChatGPT. Its five points, and mine to them:
 | 7. **The gear** | The rings are a gear | The heartbeat is a tick | the tick |
 
 - **The rule:** each beat takes something from the one before. If nothing is handed on, it is rebuilt.
-- **The missing heartbeat in 5 is the trick.** The visitor waits for it without knowing, and what comes is film B.
+- **The missing heartbeat in 5 is the trick (agreed).** The visitor waits for it without knowing, and what comes is film B.
 - Beats 6 and 7 repair mistakes 1 and 3 of section 33.
 - The page hides that it is a page: film, still, words and film are the same picture, and the wheel never stops turning.
 
