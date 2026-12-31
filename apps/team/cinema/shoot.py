@@ -300,13 +300,13 @@ def eye_box(t, _):
 
 def eye_out(t, _):
     u = 0.5 * t + 0.5 * t * t * (3 - 2 * t)
-    eye = mix((-812, 0, 22), (-662, -122, 25), u)
+    eye = mix((-812, 0, 22), (-640, -116, 23), min(1.0, u * 1.08))
     return eye, mix((-330, 0, 50), (-424, 2, 24), min(1, u * 1.15)), 40, 1.8, (travel(t)[0] - 45, -16, 16)
 
 
 def eye_stadium(t, _):
     u = 1 - max(0.0, 1 - t) ** 2.1
-    eye = mix((-662, -122, 25), (-1250, -310, 300), u)
+    eye = mix((-640, -116, 23), (-1250, -310, 300), u)
     return eye, mix((-424, 2, 30), (-300, 60, 172), u), 28, 5.6, (-430, 0, 20)
 
 
@@ -598,6 +598,7 @@ def reward(shot: str, t: float, power: float) -> None:
     """Broad warm sheets, each just where one part of the car mirrors it: here the gold is richest."""
     for seen, size, glow in (
         ((-78, -7.5, 11), (90, 46), 2.0),
+        ((-70, 0, 14.5), (240, 110), 1.3),
         ((14, -16.5, 18), (150, 40), 1.7),
         ((33, -16, 30), (110, 60), 1.9),
         ((66, -12.5, 34), (120, 60), 1.7),
