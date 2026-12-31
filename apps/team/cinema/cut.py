@@ -23,7 +23,7 @@ STARTS |= {"face": 14.5, "door": 17.5, "crest": 22.5, "half": 26.5, "halo": 28.5
 STARTS |= {"flank": 30.5, "hero": 33.0, "stadium": 35.5, "stop": 38.5}
 
 
-# Film B, in frames: Leon's order (section 28 of SITE-FILM.md). It rests after `open`: there the page speaks.
+# Film B, in frames: Leon's order (section 3 of docs/team-site/SITE-FILM.md). It rests after `open`: there the page speaks.
 MACHINE = {"into": 24, "teeth": 32, "tick": 14, "heart": 54, "train": 16, "flight": 56, "open": 30}
 MACHINE |= {"close": 88, "lock": 12, "roar": 36}
 # Which program renders a shot.
