@@ -6,6 +6,25 @@ gold, light and render settings are stands in [`ENTRANCE-FILM.md`](ENTRANCE-FILM
 
 Read in this order: this file, then `SITE-FILM.md` sections 2 and 3, then `apps/team/cinema/README.md`. Half an hour.
 
+## 0. The prompt for a new session
+
+Choose `aditya160509/daedalus-x` and `krishna31102004/blender-render-repo`, on the account whose GitHub is `aditya160509`.
+
+```text
+Run: bash apps/team/cinema/setup.sh
+Then read docs/team-site/HANDOVER.md and docs/team-site/SITE-FILM.md completely.
+Open and look at the pictures: film-work/ref/watch/assets/cover.jpg and show_watchmaker.jpg,
+film-work/ref/rally/assets/cover.jpg, film-work/ref/escapement/docs/contact_sheet.jpg, and ours in docs/team-site/img.
+Read light.md, frame.md, real.md, lens.md and density.md in film-work/ref/nanolize/nano-code2video/harness/kit/cards.
+
+Build film A shot by shot, in the order given at the end of section 8. The bar is NVIDIA's watch.
+Work in the loop of section 5. Never wait for a render: write the next shot meanwhile.
+Render on the twenty machines through the render repository, always all twenty.
+Push after every step that works. Change SITE-FILM.md in the same turn when we agree on something.
+Send me a rough film with sound as early as you can, and tell me what is bad in it first.
+Do not ask me about technical choices. Decide, say why in one sentence, go on.
+```
+
 ## 1. The task in five lines
 
 1. Build film A, "the show": twelve shots, about 27 seconds, McQueen's entrance in order and rhythm, with the Garuda car.
@@ -25,12 +44,14 @@ Read in this order: this file, then `SITE-FILM.md` sections 2 and 3, then `apps/
 | `NVlabs/nanolize` | `code2video-rally` | The rally car. Same | Public, read |
 | `NVlabs/nanolize` | `main`, folder `nano-code2video/harness` | Their lessons: `kit/cards/*.md`, `judge/TELLS.md` | Public, read |
 
+**One command fetches all of it,** with the car's data and Blender, in well under a minute:
+
 ```bash
-git clone --depth 1 https://github.com/Leonxlnx/escapement ref/escapement
-git clone --depth 1 -b code2video-watchmaker https://github.com/NVlabs/nanolize ref/watch
-git clone --depth 1 -b code2video-rally https://github.com/NVlabs/nanolize ref/rally
-git clone --depth 1 https://github.com/NVlabs/nanolize ref/nanolize
+bash apps/team/cinema/setup.sh
 ```
+
+Everything lands in `film-work/`, which git ignores: `ref/escapement`, `ref/watch`, `ref/rally`, `ref/nanolize`, `render`, `data`,
+`blender`. Below, `ref/` and `render/` mean these folders.
 
 In a cloud session, choose both of our repositories when the session starts, or attach the second one when it is needed. The
 session works as `aditya160509`. That is enough: the machines count for whoever **owns** the repository, not for who pushes.
@@ -39,20 +60,13 @@ session works as `aditya160509`. That is enough: the machines count for whoever 
 - The render repository was agreed for this film only. Push only to its branch `film`. Do not touch the owner's other projects.
 - `film.yml` in `daedalus-x` is a leftover test and can go.
 
-## 3. Set up, five minutes
+## 3. The first pictures
+
+`film-work/data/` holds the car from its CAD (525,625 triangles with exact normals) and the height maps of crest and wordmark.
+They only have to be made again (`mesh.py`, `marks.py`) if the car changes, and its design is final.
 
 ```bash
-uv venv --python 3.13 blender
-uv pip install --python blender/bin/python bpy==5.3.1 numpy scipy pillow
-# Linux without a screen also needs: libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libxkbcommon0 libsm6 libice6
-git clone --depth 1 -b film https://github.com/krishna31102004/blender-render-repo render
-```
-
-`render/film-data/` holds the ready data: `car.npz` (the car from its CAD, 525,625 triangles with exact normals), `crest.png`,
-`mark.png`. They only have to be made again (`mesh.py`, `marks.py`) if the car changes, and its design is final.
-
-```bash
-B=blender/bin/python; D=render/film-data; C=apps/team/cinema
+B=film-work/blender/bin/python; D=film-work/data; C=apps/team/cinema
 $B $C/shoot.py $D/car.npz $D out crest --at 0.51 --wide 480 --samples 14      # one still, 10 seconds
 BLENDER=$B $C/look.sh $D out/a1                                              # every shot on one sheet, 1 to 2 minutes
 $B $C/shoot.py $D/car.npz $D out crest --run 66 0 65 4                         # a shot, every 4th frame
@@ -63,9 +77,9 @@ python3 $C/cut.py out film.mp4 --song mix.wav                                # j
 ## 4. Rendering on twenty machines
 
 ```bash
-cp apps/team/cinema/*.py render/apps/team/cinema/        # 1. the code travels by hand: the fork does not follow by itself
-$EDITOR render/film-data/render.json                     # 2. what to render; raise "take", or nothing starts
-cd render && git add -A && git commit -m "Film, take 3" && git push origin film
+cp apps/team/cinema/*.py film-work/render/apps/team/cinema/        # 1. the code travels by hand: the fork does not follow by itself
+$EDITOR film-work/render/film-data/render.json                     # 2. what to render; raise "take", or nothing starts
+cd film-work/render && git add -A && git commit -m "Film, take 3" && git push origin film
 gh api repos/krishna31102004/blender-render-repo/actions/runs --jq '.workflow_runs[0]|[.id,.status]|@tsv'
 gh api "repos/krishna31102004/blender-render-repo/actions/runs/RUN/artifacts?per_page=50" --jq '.artifacts[]|select(.name=="film")|.id'
 gh api repos/krishna31102004/blender-render-repo/actions/artifacts/ID/zip > film.zip
@@ -245,6 +259,20 @@ length changes, check that the song still lands on the flash.
 
 **Next, in this order:** 8 star, 9 and 10 way out, 6 door, 2 name, 4 number, 3 closer wheel, 11 stadium, 0 flashes, then one rough
 film of everything with sound for Aditya.
+
+### Our own pictures so far
+
+| Picture | What it shows |
+|---|---|
+| ![](img/film-new-garage-and-light.webp) | **The newest look**, small and rough: workshop, light, gold. The gas hole in it is no longer used |
+| ![](img/film-seven-shots-full-quality.webp) | The shots in final quality, before the workshop was built |
+| ![](img/film-crest-full-hd.webp) | The crest at full size. Since then its outlines were made finer |
+| ![](img/film-nose-and-door.webp) | The nose, and the door that is still too grey |
+| ![](img/film-wheel-becomes-gear.webp) | Wheel, gear, and the first look through it |
+| ![](img/film-size-test-128-enlarged-14.webp) | The size test: 128 samples, small and enlarged, full size with 14 samples |
+
+A rough film with the song, still in the old order: `film-work/render/film-data/samples/`. Newer ones are in the runs of the render
+repository, as the artifact `film`.
 
 ## 9. Working with Aditya
 

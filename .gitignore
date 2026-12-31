@@ -30,3 +30,6 @@ data/
 .playwright-cli/
 .testmondata*
 /site/
+
+# The film: references, data and pictures (apps/team/cinema/setup.sh)
+film-work/
