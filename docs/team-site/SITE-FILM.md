@@ -383,7 +383,7 @@ It is not the full film look, but close to it, and it costs far less battery tha
 | Air | Ribbons that carry the real speed as colour and as pace | Here: `air.bin`, lines traced through the solved flow |
 | Pressure | The solved pressure on the gold | Here: `pressure.bin`. Today it shows only near the hand, then it covers the whole car |
 | Lines | The car as the computer sees it | To make from the CAD |
-| Turbulence | Where the air breaks behind wheels and wing | **Only from the solved case itself.** Not in this repository. To ask for, or to leave out |
+| Wake, vortices, smoke, laser sheet | Where the air breaks behind wheels and wing | **We have it.** The team's own Wind Tunnel (garuda-f1.vercel.app/simulate) shows Smoke, Streamlines, Pressure, Flow-vis, Wake, Vortices and Laser from the same run, `garuda_10mm_settled`. Take over its data and its way of drawing, in gold and in our light |
 
 - One number at a time beside it, only numbers the team has confirmed.
 - **For drawing it more beautifully,** to be looked at: `three-windline` (ribbons), `force-field-vfx` (smoke around a body). Our data stays the truth, they only draw. Licence, quality and phones are not checked yet.
