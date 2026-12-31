@@ -358,7 +358,7 @@ def eye_half(t, _):
 
 def eye_halo(t, _):
     x = -gone("halo", t)
-    return (x - 14, 0, 58), (x - 150, 0, 42 + 5 * t), 14, 5.6, (x - 90, 0, 20)
+    return (x - 14, 0, 58), (x - 150, 0, 34 + 5 * t), 14, 5.6, (x - 90, 0, 20)
 
 
 def eye_flank(t, _):
@@ -777,9 +777,9 @@ def stop(t: float) -> None:
         lamp(there("stop", t, where), seen, size, glow * near, colour, car_only=True)
     lamp(there("stop", t, (-54, -90, 17)), seen, (5, 5), 26 * near * (0.7 + 0.6 * beat), WARM, only=True)
     lamp(there("stop", t, (30, -120, 60)), there("stop", t, (30, -16, 28)), (170, 4), (1.6 + 2.4 * beat) * near, COLD, only=True)
-    lamp(there("stop", t, (-40, -110, 50)), there("stop", t, (-30, -76, 35)), (14, 14), 60 * near, WARM)  # the feather
+    lamp(there("stop", t, (-40, -110, 50)), there("stop", t, (-32, -76, 30)), (14, 14), 60 * near, WARM)  # the feather
     lamp(there("stop", t, (10, 90, 120)), there("stop", t, (10, 0, 42)), (200, 8), 5 * near, COLD, only=True)
-    feather(there("stop", t, (-40, -76, 33 + 0.4 * math.sin(f / 23))), (1.0, -0.25 + f / 900, TURNED + 0.1 + f / 420), 22)
+    feather(there("stop", t, (-41, -76, 27.5 + 0.4 * math.sin(f / 23))), (1.0, -0.25 + f / 900, TURNED + 0.1 + f / 420), 19)
     drops(there("stop", t, (-20, -95, 16)), 150, (90, 70, 24))
     drops(there("stop", t, (110, -20, 12)), 90, (60, 46, 14))
     if f < 1.5:
