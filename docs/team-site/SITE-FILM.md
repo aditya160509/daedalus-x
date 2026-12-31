@@ -35,11 +35,11 @@ Tick a line only when it has been looked at, not when it has been written.
 - [ ] 0 race flashes
 - [ ] 2 the name along the edge
 - [ ] 3 the wheel ends closer
-- [ ] 4 the number from above
+- [ ] 4 the number 26 from above
 - [ ] 6 light pours over the car
 - [ ] 8 the star of light on the crest
 - [ ] 9 and 10 the dark box and the way out
-- [ ] 11 the stadium
+- [ ] 11 the stadium, chanting
 - [ ] Rough film of all of it, yes from Aditya
 - [ ] Time stops, with the words over it
 
@@ -127,30 +127,158 @@ About 56 seconds of film, about 1,350 frames.
 McQueen's entrance, in his order and his rhythm, with our car. The idea in one line: **who is this?** It is answered one
 piece at a time, each piece something you know the car by. Then the light explodes, and then you see it.
 
-| # | Seconds | McQueen | Ours | State |
-|---|---|---|---|---|
-| 0 | 1.0 | Race flashes: blurred, bright, loud | Three glimpses of our car at full speed, then a hard cut to black | To make |
-| 1 | 2.0 | Two lines of light | Two lines draw down the door, land on the wet floor | Good |
-| 2 | 2.0 | The roof; the light uncovers his name | The gold edge; the light runs along it and uncovers **GARUDA**, engraved | Name is missing |
-| 3 | 3.4 | The wheel, closer and closer. The longest look | The front wheel until it fills the picture, GARUDA on the rubber | Good, must end closer |
-| 4 | 2.1 | "95" from above | From above; the light crosses the **number**, engraved | Number is missing |
-| 5 | 2.0 | Headlights | The nose, low and close | Good |
-| 6 | 3.5 | From behind: light pours over him, all else black | From behind: the door sinks, light pours over the wing and the back, all else black | Too grey |
-| 7 | 1.4 | The bolt, waiting in the dark | The crest, waiting in the dark | Good |
-| 8 | 1.4 | **The bolt explodes in a star of light** | **The crest explodes in a star of light, on the beat drop** | No real flash yet |
-| 9 | 1.5 | He waits in the dark box, seen from outside | The car waits in the dark box, only its nose edge lit | To make |
-| 10 | 4.0 | He rolls out, cameras flash everywhere | It rolls out onto the track, cameras flash everywhere | First try came out black |
-| 11 | 3.0 | The whole stadium | The camera rises: the whole car, the whole stadium, the name | To make |
+He is a cartoon and we are not: real gold, real rubber, real water. The same scene should hit harder with us.
 
-About 27 seconds, then time stops.
+| # | Shot | Seconds | From to | You recognise | State |
+|---|---|---|---|---|---|
+| 0 | Race flashes | 1.0 | 0.0 to 1.0 | Speed | To make |
+| 1 | Lines of light | 2.0 | 1.0 to 3.0 | A door, something behind it | Good |
+| 2 | The gold edge | 2.0 | 3.0 to 5.0 | The name **GARUDA** | Name missing |
+| 3 | The wheel | 3.4 | 5.0 to 8.4 | GARUDA on the rubber | Good, must end closer |
+| 4 | From above | 2.1 | 8.4 to 10.5 | The number **26** | Number missing |
+| 5 | The nose | 2.0 | 10.5 to 12.5 | Its face | Good |
+| 6 | From behind | 3.5 | 12.5 to 16.0 | The shape of the whole car, black | Too grey |
+| 7 | The crest waits | 1.4 | 16.0 to 17.4 | The crest | Good |
+| 8 | **The flash** | 1.4 | 17.4 to 18.8 | The crest, burned into the eye | No real flash |
+| 9 | The dark box | 1.5 | 18.8 to 20.3 | It is about to come | To make |
+| 10 | The way out | 4.0 | 20.3 to 24.3 | The car, moving | Came out black |
+| 11 | The stadium | 3.0 | 24.3 to 27.3 | All of it | To make |
 
-- **Rule for every dark shot:** almost black at first, the light crosses, one thing is recognised, cut. A shot in which
-  nothing can be recognised does not belong here. That is why the gas hole is out; it comes back in the race.
-- **The flash** is the peak: a white core on the crest, long thin streaks, a few soft discs of the lens, gone within a
-  second. Song and flash land on the same frame.
-- **After the flash** the song is at full power and nothing is dark any more. That is the reward for the waiting.
-- **The song:** far away at the lines, closer with each shot, almost silent just before the door, held breath, drop on 8.
-- **Flashes in the crowd** are small and scattered. The whole picture never flickers.
+**Rules for shots 1 to 7**
+- Almost black at first. One light crosses. One thing is recognised. Cut. Nothing else is explained.
+- The camera already moves when we cut to it and still moves when we leave. Slow, never stopping.
+- Every cut falls on a beat of the song (0.6865 s), at most one frame beside it. The table is rounded.
+- 24 frames a second, 2.35 to 1, a real shutter of half a frame's time.
+- Behind the car there is always the workshop, barely there. Never pure black nothing, never bright enough to look at.
+
+---
+
+#### 0. Race flashes, 1.0 s, 24 frames
+The loudest second, so that the next one is the quietest.
+- **Pictures:** three, cut hard, 8 frames each. (a) A front wheel from the side at 20 cm, the track a grey streak under it.
+  (b) Head on and low: the car comes at us, passes on the left, half out of the picture. (c) From behind and above: gold
+  shoots away into a row of lamps.
+- **Camera:** 24 mm, 24 mm, 50 mm. Shaken by hand, off level by up to 8 degrees. This is the only place where it shakes.
+- **Light:** the bright arena, cold lamps from above, warm on the gold. Brightest part of the first 17 seconds.
+- **Blur:** very strong, a full frame of shutter. Nothing can be studied; one feels gold and speed.
+- **Made from:** the run of film C, so the running car is built once and used twice.
+- **Sound:** three passes, left, right, away, with the crowd behind them. Then cut to nothing within one frame.
+- **Right when:** someone who saw it says "a race", and cannot say what the car looks like.
+
+#### 1. Lines of light, 2.0 s, 48 frames
+- **Picture:** the inside of a shut door, straight on. Two cold lines draw themselves down its edges, from the top to the
+  floor, in 1.1 s. They scrape over the panels, so the door appears. They reach the wet floor and lie in it.
+- **Camera:** 35 mm, 28 mm above the floor of the model, pushes in by a quarter of the way. Dead level, dead centre.
+- **Light:** only the two lines. Cold white. Panels lit from the side, the middle of the door stays black.
+- **True details:** panel joints, dust turning in the light, cracks in the floor, a pool on each side.
+- **Sound:** one lock. A low hum. The crowd far away, as through a wall. The song only as a pulse one is not sure of.
+- **Right when:** the two lines are the only thing one remembers.
+
+#### 2. The gold edge, 2.0 s, 49 frames
+- **Picture:** the upper edge of the car from nose hump to wing, a thin cold line on black. A warm light runs along it
+  from left to right, and in its path the word **GARUDA**, engraved along the flank under the edge, comes out of the dark
+  letter by letter and sinks back.
+- **Camera:** 85 mm, f/8, slides with the light, a third slower than it.
+- **Light:** one long warm strip that travels, one cold strip low behind for the rim.
+- **To make:** the wordmark cut into the gold like the crest, 5 mm high, 34 mm long, just below the shoulder. Its path is
+  `mark.png`. It must not touch the crest, which is still a secret.
+- **True details:** fine polishing lines, one fingerprint beside the last letter, shelves out of focus behind.
+- **Sound:** a soft rush that follows the light. The song a step closer.
+- **Right when:** the name can be read once, in the middle of the shot, and not before.
+
+#### 3. The wheel, 3.4 s, 82 frames. The longest look
+- **Picture:** we glide past the front wheel at the height of its axle, and it grows until rubber and GARUDA fill the
+  picture. Behind it the gold flank wakes up and leads away to the rear wheel.
+- **Camera:** 28 mm, 13 mm above the floor, from in front of the wheel to its face. Ends with the wheel 110 % of the height,
+  as his does. Now it ends at about 70 %.
+- **Light:** a strip travels ahead of us along the flank. A flat sliver skims the rubber so that the raised letters throw
+  shadows. The turned centre catches one spark.
+- **True details:** seam of the mould, dust in the letters, the bolt, the wheel mirrored in the water.
+- **Sound:** tyres on a wet floor, almost nothing. The song has a shape now.
+- **Right when:** one wants to touch the rubber.
+
+#### 4. From above, 2.1 s, 50 frames
+- **Picture:** straight down on the black halo and the gold behind it. A band of light crosses from one side to the other
+  and shows the number **26**, engraved behind the halo, large.
+- **Camera:** 50 mm, f/11, glides level from halo to tail.
+- **Light:** one soft band, 34 mm wide, crossing in 1.6 s. It lights the car only; the floor must not mirror it.
+- **To make:** the 26 in the letter shapes of the wordmark, 14 mm high, cut like the crest. NF26 is the car's name.
+- **True details:** cast grain and worn edges on the halo, the axles, polishing lines that bend with the surface.
+- **Sound:** the band passes from left to right in the ears.
+- **Right when:** the number is read before the cut, in one glance.
+
+#### 5. The nose, 2.0 s, 49 frames. Its face
+- **Picture:** low and close at the front corner. The light comes from the tip and runs up the nose. The front wheel stands
+  black behind it.
+- **Camera:** 60 mm, f/8, 13 mm above the floor, creeps around the tip by 20 mm.
+- **Light:** warm from the front side, cold rim along the top line, one thin sliver on the front wing.
+- **True details:** the joint between nose and body, the edge of the front wing, two small lamps out of focus behind.
+- **Sound:** the song is close, one wall away. It stops within a beat at the end of the shot.
+- **Right when:** it looks as if it were looking at something.
+
+#### 6. From behind, 3.5 s, 83 frames
+- **Picture:** black, for a quarter of a second. A bolt, and the door begins to sink. Light pours in over its top edge, over
+  the wing, down the back of the car. **Everything else is black.** The car is a hole in the light with a burning outline.
+- **Camera:** 45 mm, low, dead centre, creeps closer and rises a little.
+- **Light:** one blaze high behind the door, so strong that its edge disappears. Beams stand in the mist. Rim on the wing, the
+  shoulders, both tyres. Shelves only as faint edges, at most a tenth as bright as now.
+- **To fix:** mist far thinner, no flat bright field behind the door, no round lamps that can be counted.
+- **True details:** mist rolling over the top of the door and falling, drops on the wing, light running forward on wet floor.
+- **Sound:** bolt, motor, wind. The crowd comes in with the light, as if somebody opened a window. Tension rises.
+- **Right when:** a small black and white copy of it still reads at once.
+
+#### 7. The crest waits, 1.4 s, 33 frames
+- **Picture:** the flank with the crest, almost dark. Light creeps in from the left and touches the first wing.
+- **Camera:** 85 mm, f/8, drifts in.
+- **Light:** the long warm strip, coming. The crest itself is only edges.
+- **Sound:** everything rises, and then, for three frames before the flash, there is nothing at all.
+- **Right when:** one holds one's breath.
+
+#### 8. The flash, 1.4 s, 33 frames. The peak of the film
+- **Picture:** the light reaches the crest and the crest explodes. In frame 1 a white core on the star in its middle. In
+  frame 2 long thin streaks: one level across the whole picture, one steep, several short. In frames 3 to 8 soft discs of the
+  lens drift the other way. By frame 20 it has gone, and the crest stands there in full gold light.
+- **Camera:** the same shot as 7, no cut. A tiny jolt on frame 1.
+- **Light:** a hard small lamp on the crest, 12 times the strength before, fading by half every 3 frames.
+- **To make:** the star in `finish.py`, added after the render, so it can be tuned without rendering again. White core, cold
+  streaks with a trace of rainbow at the ends, gold in the discs. It covers at most a third of the picture.
+- **Sound:** **the beat drops on frame 1.** The song at full power, for the first and only time on the site.
+- **Right when:** one blinks.
+
+#### 9. The dark box, 1.5 s, 36 frames
+- **Picture:** outside now, for the first time. The box stands open in the bright arena, its inside black. In it only a thin
+  gold line: the edge of the nose. Left and right of the box the crowd, out of focus, full of small flashes.
+- **Camera:** 50 mm, low, dead centre, 260 mm in front of the opening, still creeping.
+- **Light:** cold stadium lamps from above on the frame of the box and the ramp. Nothing lights the car yet.
+- **Sound:** song and crowd together.
+- **Right when:** everyone knows what comes next.
+
+#### 10. The way out, 4.0 s, 96 frames
+- **Picture:** the car rolls towards us. Light climbs over it from the nose to the wing as it leaves the box. It passes the
+  edge of the box, turns a little to the side, and is suddenly all there. Cameras go off left and right.
+- **Camera:** 40 mm, the height of the nose, moves back with the car but slower, so the car grows.
+- **Light:** three high stadium lamps with soft edges, a warm strip on the near side. Each flash close by lights the gold for
+  one frame. The gold must be bright and rich here: this is the reward.
+- **To fix:** the first try was black because the roof of the box stood between lamps and car. Lamps go in front of the box
+  and lower. The box ends behind the car.
+- **True details:** wheels turn at the right speed for the way they travel, wet tyre marks behind them, drops shaken off.
+- **Sound:** flashbulbs, tyres, the roar.
+- **Right when:** it feels heavy and proud, not like a toy being pushed.
+
+#### 11. The stadium, 3.0 s, 72 frames
+- **Picture:** the camera leaves the car and rises backwards. The car small and gold on a dark wet track, around it the stands,
+  full to the top, thousands of small lights, the ring of lamps above. The word GARUDA stands large over it.
+- **Camera:** 28 mm, from the height of the car to 400 mm in 3 s, slowing.
+- **Light:** lamps burn into the lens a little. Light shafts in the haze. The car stays the warmest thing in the picture.
+- **To make:** stands as rows of seats with simple figures, 6 kinds, placed 4,000 times. The word is part of the page, not of
+  the film, so it stays sharp and can be read by a screen reader.
+- **Sound:** the whole stadium chants **Ga-ru-da**, three beats, over the song. Made from many layered voices of our own or
+  free recordings.
+- **Right when:** it is the picture one would put on a wall. The film rests on it until all cameras fire at once and time stops.
+
+---
+
+**The song, on one line:** nothing, pulse, shape, close, silence, wind and crowd, rise, nothing, **drop**, full, chant.
 
 ### 3. Time stops
 **Every flash in the crowd fires at once. White for two or three frames, then dark.** White first, because the eye is
@@ -287,11 +415,22 @@ Everything starts silent until the visitor picks sound, as now.
 - About 30 to 40 MB for someone who sees everything. To be measured.
 - With less motion, less data, or a browser that refuses to play: the last frame of each film as a still.
 
+### Sizes and speed
+
+- **Render at 1280 wide, enlarge to 1920, then add grain.** Tested on two full HD frames, made smaller and larger again: 98 %
+  (crest) and 100 % (wheel) of the fine detail stays, and no difference is seen side by side. At 960 it is 92 %, which shows
+  in the gold. Still to check on a frame really rendered at 1280.
+- **32 light samples.** 97 to 99.6 % of the fine detail of 96. To check: that nothing flickers in motion.
+- Twenty machines made 214 frames at 960 wide in about 12 minutes. The 27 seconds are about 655 frames: by that measure
+  roughly an hour at 1280, two to two and a half at 1920.
+- Shots that turn out noisy get more samples, shots that are mostly black fewer.
+
 ## 7. The order of work
 
 Nothing expensive is rendered before its cheap version is right.
 
-1. **Entrance:** the song's build-up, light sweeps, door, gas hole, place. New rough film.
+1. **Entrance:** the twelve shots of section 3, in this order of work: 8 flash, 9 and 10 way out, 6 door, 2 name, 4 number,
+   3 closer wheel, 11 stadium, 0 race flashes. Then one rough film with everything.
 2. **The cut:** wheel to gear and back, small and rough. If it does not work, scene 4 changes before anything is built.
 3. **Rough versions of all three films,** small, every fourth frame, with sound.
 4. Aditya says yes to the timing.
