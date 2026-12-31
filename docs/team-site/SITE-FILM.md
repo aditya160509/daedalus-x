@@ -264,6 +264,7 @@ single pictures. Next: flicker test at full size. Then it **waits for B and C: a
 | B7 | Feather missing in the flight. Without it the end of C has one hint less | Between two teeth, for half a second | B |
 | B8 | Lights in the red stone are hardly seen | | C |
 | B9 | Gold leaf looks a little like card when near | More creases, thinner light through it | B |
+| B10 | Camera in the gear flight (11 to 12 s) is too fast (Aditya). Gears at 8 and 9 s are good, their pace stays | Flight one beat longer, 2.0 to 2.7 s | **A** |
 
 ### Film C, the race
 | No. | What is wrong | Repair | |
