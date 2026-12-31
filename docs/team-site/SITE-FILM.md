@@ -1426,3 +1426,98 @@ Together 723 frames, 30.1 s. The crowd is Leon's people with new poses of ours (
 - Every recording is written down with name, author, link and licence: `apps/team/cinema/recordings/CREDITS.md`.
 - **How the team's chant gets in:** cut each "Ga-ru-da" so that it starts at once, save as `chant-1.mp3`, `chant-2.mp3` and so on in that folder. `mix.py` finds them.
 - **I cannot hear.** His tool can measure and compare for me, but the last word on every sound is Aditya's.
+
+---
+
+# Part seven: film B before anyone has seen it move, and what is still on the table
+
+Written on 31 December 2026 from test pictures, from measuring the cameras, and after a second walk through both repositories. **Only written, nothing repaired.** Aditya's own list comes when he has seen
+the rough film.
+
+## 33. The worst critic, film B
+
+### Three real mistakes, measured
+| # | Mistake | Numbers |
+|---|---|---|
+| 1 | **Film A and film B do not fit together.** A rests on the wheel, B begins on the same wheel, but elsewhere and smaller. The page would hop | A ends: wheel at 0.33 of the width, 43 % of the height. B begins: 0.50 and 28 % |
+| 2 | **The open car hops too.** It rests seen from the front left. When it begins to close, we stand behind it | Camera from (-118, -292, 80) to (340, -139, 24) |
+| 3 | **The best cut of the film is missing at the start.** The script says the wheel becomes a gear. Built is: wheel, then a wall of teeth. The cut on three rings exists only at the end of the flight | |
+
+### What he would say
+1. **"I have seen this watch."** Whole movement, black table, spare rubies beside it: that is NVIDIA's picture with a 26 on it. The close ones are ours by now, the wide one is not.
+2. **"Three films glued together."** Leon's part is orange, NVIDIA's is grey and gold, our car is black and blue. Three kinds of light, three kinds of metal.
+3. **"The hero is the darkest thing again."** Car shots are 57 to 68 % black, the watch 1 %. The same mistake as in film A.
+4. **"Where are the names?"** They are there. Nobody can read one.
+5. **"The flight is brown soup."** One colour, no air, no far end one flies towards. It is fast, but one does not know where to.
+6. **"Five hits, and nothing weighs anything."** Body, wheels and wing land the same way. Iron and rubber should not.
+7. **"Matches."** The sparks are straight sticks of the same length.
+8. **"Confetti."** The ring of water is white ovals.
+9. **"Click, and over."** The lock has half a second. It is the full stop of the sentence.
+10. **"Why does it roar?"** Nobody pressed anything. A sound needs a cause.
+11. **"Black wheel on black."** In the cut from gear to wheel the gear has a bright ring and golden arms, our wheel has a black cover. The eye loses it.
+12. **"No feather."** It was promised.
+
+**What he would have to admit:** the ruby and the tooth, the blue spring, the teeth in the dark, and the open car over black water.
+
+## 34. Five ideas that hit
+In the order in which I would do them. *None is agreed yet.*
+
+### 1. An invisible hand engraves your names, while the watch ticks
+On the bare gold of a bridge a line begins to cut itself. **One name with each tick, five ticks, five names,** in handwriting, with bright walls and tiny golden chips. When the fifth is done the chips are blown away.
+- NVIDIA's code engraves by strokes of a tool (`script`, `hand`, `k.cut`). We let it cut only so many strokes as the moment allows. **It solves names nobody can read, and "I have seen this watch", at once.**
+- Their watch bears the name of a watchmaker. Ours bears five students.
+
+### 2. The stadium in the ruby
+We come close to the red stone in the middle of the heart. **In it, small and upside down, is the stadium of film A,** with all its lights standing still. Outside no time passes, in here it ticks. One picture explains where we are.
+- The stone is real glass in NVIDIA's code, the stadium is ours. It is a picture put where the stone looks.
+
+### 3. One shot without a cut
+From the wheel through its hub into the machine, past teeth, tick, spring and names, through the flight and out at our wheel again. **Nine seconds, no cut one can see.** NVIDIA's rally film runs forty seconds in one shot, and that is why one
+believes it. The joins hide in black teeth that cross the lens.
+- It also solves "three films glued together", because it forces one light on all of it.
+
+### 4. The hall falls apart, and behind it is the race
+Leon's best trick, still unused: his studio breaks into thousands of cubes that blow away, and behind it lies the world (`shot_2G`, `build_voxel_room2`). With the roar **our black hall breaks into gold leaf, and behind it stand the start lights of film C.**
+So all three films hang together without one hard end.
+- The gold leaves are feathers. The first of them is ours.
+
+### 5. Real air
+Both the ring at the roar and the gas of film C are drops and tricks so far. NVIDIA's kit has a way to **calculate real smoke** in Blender and to check it (`kit/medium`, `wet`). Our Blender can do it (checked). The breath of the car rolls over the water,
+the water shivers under it, and the gas of the start really pushes.
+
+### Smaller things we can take at once
+| From | What | For |
+|---|---|---|
+| Leon `shot_2C` | Real bolts, driven in by a tool | The lock: one sees what closes the car |
+| Leon `shot_2F` | The car trembles before and after the roar, a second small wave in the springs | The roar |
+| Leon `spark_burst` | Sparks that bend, bounce and cool from white to red | The hits |
+| Leon `sheen_card`, `mat_blued` | Blue steel and cold light in his gears | The brown soup |
+| Leon, cube and motorbike | Parts that fold and latch, a pause before the last one | Weight |
+| Leon `shot_5B`, `shot_5C` | A run across a desk, under a magnifying glass, and the dive into a watch | Another way into film B, if the wheel is not enough |
+| NVIDIA `region_tools` | Loupe, tweezers, brass shavings | Something soft near the lens |
+| NVIDIA `region_lamp` | A lamp that swings, and all shadows with it | The watch lives, even when it stands |
+| NVIDIA `region_life` | Dust, down and a moth in moving air | **The feather:** it moves like something light |
+| NVIDIA `wet` | Rings on water, wet edges | Floor of A and B |
+| NVIDIA `fitout/wear` | Traces of hands, tools, heat, where they belong | Gold and rubber |
+| NVIDIA rally, `simulate.py` | Four wheels asked 480 times a second what the ground does | Weight of the car in all films |
+| NVIDIA `burst.py`, `TELLS.md` | A test for flicker, and a strict list of what gives a computer away | Before the big render |
+
+**Not taken:** clocks, street, workshop, forest, canyon, temple. Beautiful, but another story.
+
+## 35. What another reader said
+Aditya showed the plan to ChatGPT. Its five points, and mine to them:
+| Its point | Answer |
+|---|---|
+| The entrance is long. Skipping must be easy, above all on a second visit | **Right.** A Skip button exists. New: whoever has seen it once lands on the still, with "Watch again" |
+| Show how the 23 parts come apart | Aditya: leave it out |
+| Let visitors change between speed, pressure and turbulence of the air | **Right, and we have the data** for speed and pressure. Turbulence only if our solver saved it. A task for the page, not for the film |
+| Test for flicker before the big render | **Right, and important.** Few rays can look fine as a picture and boil as a film. Eight pictures in a row at full size, of each shot with gold, mist or small lights, before the big render |
+| One list that rules everything, because the document holds old and new versions | **Right.** `cut.py` rules the timing already. New: it writes one file with every shot, its frames, its program and its sounds, and the page reads the same file. Old parts of this document get a line through them |
+
+## 36. Order, if Aditya agrees
+1. The three mistakes of section 33, and light on the car. Small work, large effect.
+2. The names under the graver, and the stadium in the ruby.
+3. Sparks, weight, lock, from Leon.
+4. One light for all, then the one shot without a cut.
+5. Real air, and the hall that falls apart, together with film C.
+6. Flicker test, then the big render of all three.
