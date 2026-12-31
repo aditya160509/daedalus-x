@@ -335,7 +335,7 @@ def emblem(shown: float, place_, look, low=0.0) -> None:
 # --- the wind ---------------------------------------------------------------------------------------
 
 
-def streams(count: int, seed=5) -> tuple[np.ndarray, np.ndarray]:
+def streams(count: int, seed=5, wake=False) -> tuple[np.ndarray, np.ndarray]:
     """Lines of the solved air, those nearest to the car and well apart: places in mm, and how fast it is there."""
     file = next(p for p in (HERE.parent / "public" / "film" / "air.bin", HERE / "air.bin") if p.exists())
     raw = np.fromfile(file, np.int16).reshape(-1, 64, 4) / 4096
@@ -351,8 +351,9 @@ def streams(count: int, seed=5) -> tuple[np.ndarray, np.ndarray]:
     near = np.abs(p[:, 12:40, 1]).min(1) + 0.35 * p[:, 12:40, 2].min(1) + pick.uniform(0, 14, len(p))
     # Only lines that leave the car cleanly: those that wander behind it make a tangle.
     past = p[:, 1:, 0] > 95
-    behind = np.where(past, np.linalg.norm(np.diff(p[..., 1:], axis=1), axis=2), 0).sum(1) / np.maximum(3, past.sum(1)) * 12
-    behind += 30 * (p[..., 0].max(1) < 185)  # and that really go on behind it
+    behind = np.where(past, np.linalg.norm(np.diff(p[..., 1:], axis=1), axis=2), 0).sum(1)
+    if wake:  # those that go on behind it
+        behind = behind / np.maximum(3, past.sum(1)) * 12 + 30 * (p[..., 0].max(1) < 185)
     turned = np.abs(np.diff(p[..., 2], 2, axis=1)).sum(1) + np.abs(np.diff(p[..., 1], 2, axis=1)).sum(1)
     near += 1.1 * behind + 1.4 * turned
     for i in np.argsort(near):
@@ -543,6 +544,17 @@ def wind(f: float) -> None:
         if lit.max() > 0.02:
             lit = lit * (1 - 0.85 * np.array([smooth((q - 168) / 60) for q in (fine[:, 0] - x)]) * (1 if m <= 0 else 0))
             ribbon(fine, lit, 0.42 - 0.16 * min(1.0, max(0.0, m)), points, faces, own)
+    # A few more go on behind the car. They belong to its speed, and are gone before we stand in front of it.
+    trail, quick = streams(12, 9, True)
+    for i in range(len(trail)):
+        if calm > 0.98:
+            break
+        s = np.linspace(0, 1, 150)
+        fine = np.stack([np.interp(s, np.linspace(0, 1, 64), trail[i, :, c]) for c in range(3)], 1)
+        far = np.r_[0, np.cumsum(np.linalg.norm(np.diff(fine, axis=0), axis=1))]
+        beat = 0.5 + 0.5 * np.sin((far - clock) / 22 + 5 * i)
+        lit = (0.10 + 0.8 * beat**5) * (0.4 + 0.8 * np.interp(s, np.linspace(0, 1, 64), quick[i])) * seen * (1 - calm)
+        ribbon(fine + np.array((x, 0, t["up"] * 0.5)), lit, 0.36, points, faces, own)
     if points:
         mesh_of("wind", points, faces, shining(9), {"own": own}, group("wings"))
     # The feathers grow around their lines.
@@ -774,7 +786,7 @@ def gone(f: float) -> None:
     track(f, 1.0, -gone_by(f))
     for n, side in enumerate((-1, 1, -1)):  # it rolls away to both sides and leaves the middle free
         cloud((130 - 60 * n, side * (34 + 3.6 * f), 16 + 4 * n + 0.6 * f), 44 + 12 * n + 3.0 * f, 1.5 * math.exp(-f / 14), f, 0.6, 1.3 * n, 0.6)
-    ice(np.array((150.0, 0, 26)), np.array((0.8, 0, 0.16)), f + 7, 260, 13, 0.42, 0.42)
+    ice(np.array((150.0, 0, 26)), np.array((0.8, 0, 0.16)), f + 7, 260, 13, 0.42, 0.20)
     lamp((-30 - gone_by(f), 0, 90), (150 - gone_by(f), 0, 20), (120, 60), 26, (0.8, 0.9, 1.0), car_only=True)
     lamp((240 - gone_by(f), 0, 90), (150 - gone_by(f), 0, 30), (110, 50), 14, (0.95, 0.97, 1.0), car_only=True)
     lamp((-40, 60, 190), (110, 0, 10), (200, 90), 85, (0.78, 0.89, 1.0)).visible_glossy = False
@@ -1082,7 +1094,7 @@ def laid(leons, big, things, lit: float) -> None:
     put(leons.make_mech_pencil("mech", things, (steel, dark, steel)), -168, 150, -14, 7.0)
     put(leons.make_calipers("calipers", things, brushed, dark), 96, 104, 5)
     glass = leons.mat_lens_glass()
-    put(leons.make_loupe("loupe", things, brass, glass, dark), -90, 14, 24, 0.3)
+    put(leons.make_loupe("loupe", things, brass, glass, dark), -158, 118, 24, 2.4)
     cloths = [more.mat_cloth("cloth0", (0.03, 0.05, 0.10)), more.mat_cloth("cloth1", (0.16, 0.025, 0.02)), more.mat_cloth("cloth2", (0.02, 0.07, 0.05))]
     put(more.make_books("books", things, (0, 0, 0), 0, [(0.24, 0.17, 0.032, 0, 0.0), (0.22, 0.155, 0.026, 1, 0.08), (0.20, 0.14, 0.030, 2, -0.05)], cloths, more.mat_pages()), -285, 330, -12)
     put(more.make_pencil_cup("cup", things, (0, 0, 0), leons.mat_ceramic("mug", (0.012, 0.035, 0.07)),
@@ -1196,17 +1208,17 @@ def spares(big, things, steel, brass, rnd) -> None:
 
 def tea(leons, big, things) -> None:
     """A cup that still steams: somebody was here until just now."""
-    china = leons.mat_ceramic("china", (0.72, 0.70, 0.64))
+    china = leons.mat_ceramic("china", (0.30, 0.285, 0.25))
     cup = leons.revolve("cup", [(0, 0.002), (0.022, 0.002), (0.030, 0.012), (0.037, 0.040), (0.040, 0.062), (0.0385, 0.0625), (0.0355, 0.041), (0.028, 0.014), (0, 0.010)], 72, things)
     plate = leons.revolve("saucer", [(0, 0.0), (0.036, 0.0), (0.060, 0.008), (0.066, 0.011), (0.065, 0.0125), (0.040, 0.005), (0, 0.004)], 72, things)
     drink = leons.cyl("tea", 0.0372, 0.0006, loc=(0, 0, 0.052), segs=64, coll=things)
     leons.set_mat(cup, china), leons.set_mat(plate, china), leons.set_mat(drink, plain("tea", (0.10, 0.028, 0.006), 0.05))
     for o, up in ((cup, 0.004), (plate, 0.0), (drink, 0.056)):
-        o.parent, o.location = big, (0.262, 0.118, up)
+        o.parent, o.location = big, (0.318, 0.150, up)
     points, faces = [], []
     for i in range(25):  # the handle
         a = math.radians(-100 + 200 * i / 24)
-        c = np.array((262 - 38 - 15 * math.cos(a), 118, 38 + 17 * math.sin(a)))
+        c = np.array((318 - 38 - 15 * math.cos(a), 150, 38 + 17 * math.sin(a)))
         for q in range(10):
             b = q * math.tau / 10
             points.append(c + np.array((-math.cos(a) * math.cos(b) * 3.0, 4.2 * math.sin(b), math.sin(a) * math.cos(b) * 3.0)))

@@ -209,17 +209,19 @@ Learned from NVIDIA's rally film. It is filmed from the driver's seat, so it tea
 - [x] Film B, first rough version built and sent
 - [x] The final plan of B built (take 9, rendering)
 - [x] His criticism of it: scenes between teeth and flight, slower, Leon's camera round the car (B10 to B15)
-- [ ] B1 to B15 built
+- [x] B1 to B15 built, looked at in single pictures
+- [x] C1 to C15 and the new ending built. Last single pictures, then the one big render
 - [x] Film C built rough (take 10), sound included
 - [x] His criticism of C: ticking out, engine in, fuller desk, a better ending (C11 to C15)
 - [x] His yes to the new ending, and to building B and C
 - [ ] The look of section 5 on all three
 - [ ] Flicker test, big render
 - [x] The page is written around the three films (31 December), with the rough films in it: `apps/team/index.html`, `src/main.ts`, `src/plate.ts`, `src/style.css`
+- [x] Live with the rough films since 31 December: garuda-team.vercel.app. Its Vercel project builds `apps/team` from the branch `main`; this version was sent there by hand from our branch
 - [ ] The full films into it: `tools/films.sh a.mp4 b.mp4 c.mp4`, nothing else changes
 - [ ] Own framing of the films for upright phones. Now a phone sees the middle of the picture
 - The page before the films is kept: `old.html`, `src/old.ts`, `src/old.css`, `src/film/`
-- [ ] Live
+- [ ] Live with the full films
 
 ## 8. How we work
 When Aditya talks, we talk. Built is what he has said "do it" to. Plain English, what is bad comes first.

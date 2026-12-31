@@ -241,7 +241,7 @@ def studio(shot: str, f: float, power: float, seen: float) -> None:
         ball_.gradient_type = "QUADRATIC_SPHERE"
         tree.links.new(here.outputs["Object"], ball_.inputs[0])
         light = tree.nodes.new("ShaderNodeEmission")
-        light.inputs[0].default_value = (0.20, 0.36, 0.62, 1)
+        light.inputs[0].default_value = (0.21, 0.32, 0.52, 1)
         times = tree.nodes.new("ShaderNodeMath")
         times.operation, times.inputs[1].default_value = "MULTIPLY", 0.16 * power * seen
         tree.links.new(ball_.outputs["Fac"], times.inputs[0])
@@ -272,7 +272,7 @@ def hall(shot: str, f: float, power: float) -> None:
         kit.shine((p.x - MIDDLE - 4.5, p.y - 4.5, 7), (p.x - MIDDLE + 4.5, p.y + 4.5, high), 3.6 * power, 0.75, (1.0, 0.55, 0.25))
         o = lamp(p + (Vector((50, 0, 40)) - p).normalized() * 12 + Vector((0, 0, high * 0.55)), (50, 0, 30), (12, high * 0.9), 16 * power, warm)
         o.data.cycles.max_bounces = 2
-    kit.shine((-70 - MIDDLE, -70, 236), (170 - MIDDLE, 70, 239), 1.6 * power, 1.0, (0.36, 0.66, 1.0))
+    kit.shine((-70 - MIDDLE, -70, 236), (170 - MIDDLE, 70, 239), 0.9 * power, 1.0, (0.86, 0.92, 1.0))
 
 
 # Each group has its own light while the five hits bring it home: what flies is what one looks at.
@@ -499,7 +499,7 @@ def leaf(f: float) -> None:
     body.inputs["Roughness"].default_value = 0.21
     own = tree.nodes.new("ShaderNodeAttribute")
     own.attribute_name = "own"
-    body.inputs["Emission Color"].default_value = (0.20, 0.36, 0.62, 1)
+    body.inputs["Emission Color"].default_value = (0.21, 0.32, 0.52, 1)
     tree.links.new(own.outputs["Fac"], body.inputs["Emission Strength"])
     pick, points, faces, glow = np.random.default_rng(5), [], [], []
     size, wide, tall = 25.0, 29, 14
