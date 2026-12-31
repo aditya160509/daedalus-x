@@ -205,7 +205,7 @@ Learned from NVIDIA's rally film. It is filmed from the driver's seat, so it tea
 - [x] His criticism: almost perfect, three things (section 2)
 - [x] The three things changed (take 8, sent)
 - [x] His yes to film A, all faults of the final list repaired
-- [ ] Flicker test, full render of film A
+- [ ] Flicker test of film A, then it waits for B and C
 - [x] Film B, first rough version built and sent
 - [x] The final plan of B built (take 9, rendering)
 - [ ] His criticism of it
@@ -233,7 +233,7 @@ Film A is judged from its whole new version (take 8). Films B and C only from si
 
 ### Film A, the show
 **Approved by Aditya on 31 December 2026** ("film is done, just all your issues"). A1 to A8 and D1 to D3 are repaired in the code and looked at in
-single pictures. Next: flicker test at full size, then its one full render. The chant (A9) can be exchanged later without rendering.
+single pictures. Next: flicker test at full size. Then it **waits for B and C: all three get one full render together** (Aditya, again on 31 December). The chant (A9) can be exchanged later without rendering.
 
 | No. | What is wrong | Repair | |
 |---|---|---|---|
