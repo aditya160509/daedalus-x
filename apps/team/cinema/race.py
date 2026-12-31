@@ -994,6 +994,7 @@ def seated(big) -> None:
     from operate import Bar, Body, Plan, Target, mount
 
     # --- the person: NVIDIA's operator, in our black and gold
+    operate.plan.OPEN_S = 0.36  # it lets go of something small and precious, not of a tool
     rate, seconds = 48, (COUNT["desk"] + COUNT["low"] + COUNT["off"]) / FPS
     n = int(seconds * rate) + 1
     person = Body(stature=1.78, build=-0.1, recline=-3, cover="gloves")
