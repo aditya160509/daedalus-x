@@ -28,15 +28,12 @@
       <div class="show">
         <div class="stage">
           <div class="pic" aria-hidden="true">
-            <video data-film="entry" playsinline preload="none"></video><video data-film="a" playsinline preload="none"></video>
-            <video data-film="b" playsinline preload="none"></video><video data-film="c" playsinline preload="none"></video>
-            <img id="rest" alt="" />
+            <video data-film="entry" playsinline preload="none"></video><video data-film="film" playsinline preload="none"></video>
             <canvas id="hand" width="1280" height="544"></canvas>
             <canvas id="plate" width="900" height="260"></canvas>
           </div>
           <canvas id="drawing" aria-hidden="true"></canvas>
           <canvas id="gold" aria-hidden="true"></canvas>
-          <i class="thread" aria-hidden="true"></i>
           <i class="quill" aria-hidden="true"></i>
           <p id="written" class="hidden"></p>
 
@@ -77,12 +74,10 @@
           <button id="skip" type="button" hidden>Skip</button>
         </div>
 
-        <section class="part" data-part="film" data-name="a" aria-label="The show, a film of 30 seconds: a golden car wakes in its garage and rolls out into a stadium. Every camera fires, and time stops."></section>
         <section class="part" data-part="write"></section>
+        <section class="part" data-part="film" data-name="film" aria-label="The film, 80 seconds: a golden car wakes in its garage and rolls out into a stadium. Time stops. Inside its wheel turns a watch, five names are cut in brass, the car comes together out of its parts. Five lights, the race, and its wind becomes golden wings and the logo of the team. A hand puts it on a desk: it is 20 centimetres long."></section>
         <section class="part" id="what" data-part="machine" style="--long: 11"></section>
-        <section class="part" data-part="film" data-name="b" aria-label="The machine, a film of 25 seconds: into the wheel of the car and into a watch, five names are cut in brass, and the car comes together out of its parts."></section>
         <section class="part" id="car" data-part="apart" style="--long: 2"></section>
-        <section class="part" id="race" data-part="film" data-name="c" aria-label="The race, a film of 25 seconds: five lights go out, the car starts, its wind becomes golden wings and the logo of the team."></section>
         <section class="part" id="partners" data-part="hand" style="--long: 4.4"></section>
       </div>
 
@@ -106,10 +101,6 @@
         </section>
       </div>
 
-      <section class="finale" aria-label="The lamp on the desk goes out. In the dark the engine wakes.">
-        <video data-film="end" playsinline preload="none"></video>
-        <a id="again" href="#top">Again</a>
-      </section>
     </main>
 
     <dialog id="real-size" aria-labelledby="real-title">

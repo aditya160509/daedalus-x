@@ -25,6 +25,20 @@ Sections 1 to 4 are the story, 5 to 8 how we work, 9 to 14 what one needs while 
 - From McQueen, Leon and NVIDIA we take ideas, and code where the licence allows it. Never pictures.
 - Only the picture counts for the visitor. Whose code it is, nobody asks.
 
+### The order that counts now
+**Aditya's final decision, 31 December, after testing:** the films are **one film without a stop**, at the start, after the entrance. The parts between the films broke the flow. Everything else comes after it, at the visitor's own pace. Where the sections below say otherwise, this holds.
+
+| | | |
+|---|---|---|
+| 1 | **Entrance, 8.5 s** (`cinema/quill.py`, `mix_e.py`): a golden eagle's feather falls out of the dark, writes in wet gold **"Some wings are built."**, is let go, touches the ground, and there the film begins. The line is only understood at the end of film C, when the wind builds the wings | rendered as film, joined in front |
+| 2 | **The film, about 85 s:** A, B, five lamps, C. Skip is always there | `tools/films.sh a b c d e` |
+| 3 | What is STEM Racing: the drawn machine | scrolling |
+| 4 | The car as a drawing | |
+| 5 | The hand, "Your name here" | scrolling |
+| 6 | The desk: team, photos, numbers, contact | |
+
+Gone: the watch of the entry, the gold writing between the films, the end of film C as the end of the page.
+
 ### The site around the films, second version
 *Talked about on 31 December 2026, after Aditya saw it live. Nothing of this is built. Where it says otherwise above, this holds.*
 
@@ -321,7 +335,8 @@ Learned from NVIDIA's rally film. It is filmed from the driver's seat, so it tea
 - [x] Live with the rough films since 31 December: garuda-team.vercel.app. Its Vercel project builds `apps/team` from the branch `main`; this version was sent there by hand from our branch
 - [x] Aditya's yes to films B and C (31 December). Full renders asked for: A = take 16, watch and lamps = 17, B = 18, C = 19
 - [x] The second version of the site is built and lies on a test link for him. The live site is still the first version
-- [ ] His judgement of its flow. If it stops too often: shorten the drawn machine first; if that is not enough, the films become one of about 80 s, which needs no new render
+- [x] His judgement of its flow: the films become one (table "The order that counts now")
+- [x] The entrance with the feather built, full render asked for (take 20)
 - [ ] The full films into it: `tools/films.sh a.mp4 b.mp4 c.mp4`, nothing else changes
 - [ ] Own framing of the films for upright phones. Now a phone sees the middle of the picture
 - The page before the films is kept: `old.html`, `src/old.ts`, `src/old.css`, `src/film/`

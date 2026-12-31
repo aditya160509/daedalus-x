@@ -33,9 +33,9 @@ export class Writer {
   private gl: WebGL2RenderingContext;
   private at: Record<string, WebGLUniformLocation | null> = {};
   private ink: [WebGLTexture, WebGLTexture][] = [];
-  /** Where the pen touches now, in screen pixels, and the end of the last word. */
+  /** Where the pen touches now, in screen pixels, and where it will begin. */
   readonly pen = { x: 0, y: 0, down: false };
-  readonly end = { x: 0, y: 0 };
+  readonly start = { x: 0, y: 0 };
 
   constructor(private canvas: HTMLCanvasElement) {
     const gl = canvas.getContext("webgl2", { premultipliedAlpha: true, antialias: false });
@@ -95,7 +95,7 @@ export class Writer {
     const scale = Math.min((wide * (wide < high ? 1.12 : 0.80)) / most, (high * 0.42) / words[0].high);
     lines.forEach((line, i) => {
       const q = words[i], lw = q.wide * scale, lh = q.high * scale, x = (wide - lw) / 2 + 40 * scale, y = high * 0.5 - lh * 0.55;
-      if (i === lines.length - 1) Object.assign(this.end, { x: x + q.end[0] * lw, y: y + q.end[1] * lh });
+      Object.assign(this.start, { x: x + q.pen[0][0] * lw, y: y + q.pen[0][1] * lh });
       if (line.fade <= 0 || line.now <= 0 || !this.ink[i]) return;
       this.ink[i].forEach((t, k) => (gl.activeTexture(gl.TEXTURE0 + k), gl.bindTexture(gl.TEXTURE_2D, t)));
       gl.uniform4f(this.at.at, x / wide, y / high, lw / wide, lh / high);

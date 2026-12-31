@@ -12,8 +12,9 @@ import { LINES, Writer } from "./writer";
 import "./style.css";
 
 /*
- * The site is one take. A watch is wound, film A, a feather writes, its line becomes a machine that shows what STEM Racing
- * is, the drawing becomes film B, the car as a drawing, film C, a hand, the desk, and the lamp goes out.
+ * First the entrance: a feather falls and writes. Where it touches the ground the film begins, one film of 80 seconds
+ * without a stop. After it the site, at the pace of the visitor: a machine that shows what STEM Racing is, the car as a
+ * drawing, a hand that puts it on the desk, the team.
  * Films and writing run by themselves, also for who asked for less motion: they are what one came for, and Skip is always there. Whoever scrolls on or presses Skip is at the next part at once. Nothing asks.
  * The order and why: docs/team-site/SITE-FILM.md, section 1.
  */
@@ -43,6 +44,7 @@ const lenis = new Lenis({ lerp: 0.12, anchors: { duration: 1.1 } });
 // ---- the parts of the show ----
 interface Part { kind: string; film: string; el: HTMLElement; top: number; height: number }
 const show = $(".show");
+if (films.entry) $("[data-part=write]").remove(); // the feather is part of the film then
 const parts: Part[] = [...document.querySelectorAll<HTMLElement>(".part")].map((el) => ({ kind: el.dataset.part ?? "", film: el.dataset.name ?? "", el, top: 0, height: 1 }));
 const after = (p: Part) => parts[parts.indexOf(p) + 1];
 let here: Part | null = null;
@@ -101,8 +103,6 @@ for (const kind of ["pointerup", "keydown"]) addEventListener(kind, first, { pas
 soundButton.addEventListener("click", () => ((asked = true), hear(!loud)));
 
 // ---- films ----
-const order = ["a", "b", "c", "end"];
-const rest = $<HTMLImageElement>("#rest");
 const skip = $<HTMLButtonElement>("#skip");
 const again = $<HTMLButtonElement>("#play");
 const need = innerWidth * Math.min(2, devicePixelRatio);
@@ -117,10 +117,7 @@ function fetchFilm(name: string | undefined): void {
   v.src = `${base}films/${name}-${size}.mp4`;
 }
 function picture(name: string, moving: boolean): void {
-  for (const [n, v] of videos) if (n !== "end") v.classList.toggle("on", moving && n === name);
-  const still = !moving && ["a", "b", "c"].includes(name);
-  rest.classList.toggle("on", still);
-  if (still) rest.src = `${base}films/${name}-rest.webp`;
+  for (const [n, v] of videos) v.classList.toggle("on", moving && n === name);
 }
 function stop(): void {
   if (playing) video(playing).pause();
@@ -135,7 +132,7 @@ function play(name: string, done: () => void): void {
   again.hidden = true;
   v.muted = !loud;
   v.currentTime = 0;
-  const begin = () => playing === name && (picture(name, true), body.classList.add("playing"), fetchFilm(order[order.indexOf(name) + 1]));
+  const begin = () => playing === name && (picture(name, true), body.classList.add("playing"));
   if ("requestVideoFrameCallback" in v) v.requestVideoFrameCallback(begin);
   else (v as HTMLVideoElement).addEventListener("playing", begin, { once: true });
   v.onended = () => playing === name && (stop(), done());
@@ -157,68 +154,47 @@ const go = (p: Part | undefined) => p && lenis.scrollTo(inside(p), { immediate: 
 const writer = (() => { try { return new Writer($<HTMLCanvasElement>("#gold")); } catch { return null; } })();
 void writer?.load(base).catch(() => undefined);
 const quill = $(".quill");
-const thread = $(".thread");
-const LONG = [2.9, 2.6, 3.0]; // seconds for each line
-const PAUSE = 0.75;
-const BEGIN = 1.7; // black and silence first
-const STARTS = LONG.map((_, i) => BEGIN + LONG.slice(0, i).reduce((a, b) => a + b + PAUSE, 0));
-const DONE = STARTS[2] + LONG[2];
-const TOTAL = DONE + 1.5;
+const BEGIN = 2.2; // it falls
+const LONG = 4.4; // it writes
+const LET = BEGIN + LONG + 0.7; // it is let go
+const TOUCH = LET + 0.95; // it touches the ground, and there the film begins
 let wrote = -1; // seconds since the writing began, or -1
 let beats = 0;
 $("#written").textContent = LINES.join(" ");
 function write(now: number, dt: number): void {
   if (wrote < 0) return;
   const t = (wrote += dt);
-  // The hand is slow in the turns and quick on the straight.
-  const lines = LONG.map((s, i) => {
-    const u = (t - STARTS[i]) / s;
-    const gone = i < 2 ? soft((t - STARTS[i] - s - 0.45) / 0.5) : 0;
-    return { now: u <= 0 ? 0 : clamp(u) - 0.012 * Math.sin(clamp(u) * 40), fade: 1 - gone, seconds: s };
-  });
-  writer?.draw(lines, vw, vh, now);
+  const u = clamp((t - BEGIN) / LONG);
+  writer?.draw([{ now: u - 0.008 * Math.sin(u * 60), fade: 1 - soft((t - TOUCH + 0.15) / 0.2), seconds: LONG }], vw, vh, now);
   const pen = writer?.pen;
-  const far = Math.min(vw, vh) * 0.32;
   let [x, y, turn, seen] = [0, 0, -52, 1];
+  const start = writer?.start ?? { x: vw * 0.2, y: vh * 0.5 };
   if (t < BEGIN) { // it falls as feathers do, and the point comes down last
-    const u = t / BEGIN;
-    x = vw * 0.22 + Math.sin(u * 7) * 90 * (1 - u);
-    y = -far + (vh * 0.5 + far) * soft(u);
-    turn = -52 + 60 * Math.sin(u * 7 + 1) * (1 - u);
-    seen = clamp(u * 4);
+    const f = t / BEGIN;
+    x = start.x + Math.sin(f * 7.5) * vw * 0.13 * (1 - f);
+    y = -vh * 0.45 + (start.y + vh * 0.45) * (0.25 * f + 0.75 * f * f * (3 - 2 * f));
+    turn = -52 + 62 * Math.sin(f * 7.5 + 1.1) * (1 - f);
   } else if (pen?.down) [x, y, turn] = [pen.x, pen.y, -54 + 5 * Math.sin(now * 5)];
-  else if (writer) {
-    const i = STARTS.findIndex((s, k) => t < s && t >= STARTS[k] - PAUSE - 0.01);
-    const u = i > 0 ? soft((t - STARTS[i] + PAUSE) / PAUSE) : 0;
-    [x, y] = i > 0 ? [writer.pen.x + (vw * 0.2 - writer.pen.x) * u, writer.pen.y - 60 * Math.sin(Math.PI * u)] : [writer.pen.x, writer.pen.y];
-  }
-  // The tail of the last word does not stop: it is the track.
-  const run = clamp((t - DONE) / 0.8);
-  if (writer && run > 0) {
-    const e = writer.end, to = belt();
-    const reach = e.x + (vw - e.x) * run ** 1.6;
-    const down = soft((t - DONE - 0.75) / 0.6);
-    Object.assign(thread.style, { opacity: "1", transform: `translate(${e.x * (1 - down)}px, ${e.y + (to - e.y) * down}px) scaleX(${(reach - e.x * (1 - down)) / vw})` });
-    [x, y] = [reach, e.y - 6 * run];
-    $("#gold").style.opacity = String(1 - down);
-    seen = 1 - soft((run - 0.8) / 0.2);
+  else if (writer) { // nobody holds it any more
+    const f = clamp((t - LET) / (TOUCH - LET));
+    x = writer.pen.x + vw * 0.05 * Math.sin(f * 2.4);
+    y = writer.pen.y + (vh * 0.97 - writer.pen.y) * f * f;
+    turn = -54 + 70 * f * Math.sin(f * 3);
+    seen = 1 - soft((t - TOUCH) / 0.06);
   }
   quill.style.opacity = String(seen);
   quill.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${turn.toFixed(1)}deg)`;
   if (nib && context) nib.gain.setTargetAtTime(pen?.down ? 0.012 + 0.02 * Math.abs(Math.sin(now * 9) * Math.sin(now * 23)) : 0, context.currentTime, 0.03);
-  if (t > 0.3 + beats * 2 * BEAT) (heart(), beats++);
-  if (t >= TOTAL) (quiet(), here && go(after(here)));
+  if (t > 0.4 + beats * 2 * BEAT) (heart(), beats++);
+  if (t >= TOUCH) (bang(), quiet(), here && go(after(here)));
 }
 function quiet(): void {
   wrote = -1;
   if (nib && context) nib.gain.setTargetAtTime(0, context.currentTime, 0.02);
-  for (const e of [quill, thread]) e.style.opacity = "0";
+  quill.style.opacity = "0";
   writer?.draw([], vw, vh, 0);
   body.classList.remove("playing");
 }
-/** Where the golden edge of the belt lies on the screen while the machine is still seen straight on. */
-const belt = () => vh * (vw < vh * 1.05 ? 0.563 : 0.6415);
-
 // ---- the drawings ----
 const drawing = $<HTMLCanvasElement>("#drawing");
 let drawings: Drawings | undefined;
@@ -228,7 +204,6 @@ const fetchDrawings = () => (asking ??= import("./draw").then(async (m) => {
   drawings.size(vw, vh);
 }).catch((e) => console.warn("no drawings", e)));
 let gone = -1; // seconds since the drawn car started
-let still = 0; // 0 the machine, 1 the first picture of film B as a drawing
 const clock = $("#clock");
 const dot = $("#dot");
 const curve = $<SVGPathElement>("#curve path");
@@ -257,17 +232,8 @@ function machine(p: number, now: number, dt: number): void {
     curve.style.strokeDashoffset = String(1 - t);
     clock.textContent = `${Math.min(gone, long).toFixed(2)} s`;
   }
-  still = gone > 1.9 ? Math.min(1, still + dt * 2.2) : 0;
-  body.classList.toggle("becoming", still > 0);
-  if (still > 0) {
-    drawings.clear();
-    const r = pic.getBoundingClientRect();
-    drawing.style.opacity = String(soft(still));
-    drawings.drawStill(r.left, r.top, r.width, r.height);
-  } else {
-    drawing.style.opacity = gone > 1.5 ? String(1 - soft((gone - 1.5) / 0.35)) : String(soft(p * 60));
-    drawings.drawMachine(at, gone, now);
-  }
+  drawing.style.opacity = String(soft(p * 60));
+  drawings.drawMachine(at, gone, now);
 }
 
 // ---- the car as a drawing ----
@@ -375,30 +341,28 @@ function enter(p: Part, from: Part | null): void {
   for (const l of layers) l.classList.toggle("on", l.dataset.in === p.kind);
   again.hidden = true;
   if (wrote >= 0) quiet();
-  if (p.kind !== "machine") { gone = -1; still = 0; body.classList.remove("racing", "becoming"); }
+  if (p.kind !== "machine") { gone = -1; body.classList.remove("racing"); }
   drawing.classList.toggle("on", p.kind === "machine" || p.kind === "apart");
   hand.classList.toggle("on", p.kind === "hand");
   frameIt();
   const next = after(p);
   if (p.kind === "film") {
-    if (p.film === "a") void fetchDrawings();
-    if (p.film === "c") fetchHand();
+    void fetchDrawings(); // while it plays there is time for all the rest
     if (from) hold(inside(p)); // it plays by itself, from whichever side somebody comes
     play(p.film, () => go(next));
   } else {
     stop();
     picture("", false);
-    fetchFilm(p.kind === "write" || p.kind === "machine" ? "b" : p.kind === "apart" ? "c" : "end");
+    if (p.kind === "write") fetchFilm("film");
     if (p.kind === "write") {
       if (down && writer) {
         $("#gold").style.opacity = "1";
         [wrote, beats] = [0, 0];
-        bang();
         if (from) hold(inside(p));
         body.classList.add("playing");
       } else go(down ? next : parts[parts.indexOf(p) - 1]);
     }
-    if (p.kind === "machine") void fetchDrawings();
+    if (p.kind === "machine") (void fetchDrawings(), fetchHand());
     if (p.kind === "apart") (void fetchDrawings(), (drawing.style.opacity = "1"));
     if (p.kind === "hand") fetchHand();
   }
@@ -435,25 +399,6 @@ function look(): void {
 }
 lenis.on("scroll", look);
 
-// ---- the end of the page is the end of the film ----
-const finale = $(".finale");
-new IntersectionObserver(([e]) => {
-  const v = video("end");
-  if (e.isIntersecting && e.intersectionRatio > 0.6) {
-    fetchFilm("end");
-    if (v.paused && !finale.classList.contains("over")) {
-      v.muted = !loud;
-      finale.classList.add("on");
-      v.onended = () => finale.classList.add("over");
-      void v.play().catch(() => ((v.muted = true), v.play().catch(() => undefined)));
-    }
-  } else if (!e.isIntersecting) {
-    v.pause();
-    v.currentTime = 0;
-    finale.classList.remove("on", "over");
-  }
-}, { threshold: [0, 0.65] }).observe(finale);
-
 // ---- one clock for all that moves by itself ----
 let last = performance.now();
 function frame(t: number): void {
@@ -468,7 +413,6 @@ function frame(t: number): void {
 requestAnimationFrame(frame);
 
 skip.addEventListener("click", () => {
-  if (entering) return enterShow();
   if (here) go(after(here));
 });
 const menu = $<HTMLButtonElement>("#open");
@@ -480,33 +424,11 @@ document.addEventListener("visibilitychange", () => {
   else void video(playing).play().catch(() => undefined);
 });
 
-// ---- the entry: a watch is wound while the first film loads ----
-function enterShow(): void {
-  if (!entering) return;
-  entering = false;
-  stop();
-  body.classList.remove("entering");
-  measure();
-  look();
-}
+// ---- begin ----
+entering = false;
+body.classList.remove("entering");
 measure();
+look();
 addEventListener("resize", () => (measure(), look()));
 addEventListener("load", () => (measure(), look()));
-const sent = location.hash.length > 1 && location.hash !== "#top";
-fetchFilm("a");
-skip.hidden = false;
-if (sent) {
-  enterShow();
-  if (sent) requestAnimationFrame(() => document.querySelector(location.hash)?.scrollIntoView());
-} else if (films.entry) {
-  play("entry", enterShow);
-  // On a slow line the spring is wound more slowly. It never stops, and it never shows a number.
-  const v = video("entry"), a = video("a");
-  const pace = window.setInterval(() => {
-    if (!entering) return clearInterval(pace);
-    v.playbackRate = a.readyState >= 3 || v.currentTime > 3.3 ? 1 : 0.55;
-  }, 200);
-} else {
-  const wait = window.setInterval(() => video("a").readyState >= 3 && (clearInterval(wait), enterShow()), 100);
-  window.setTimeout(() => (clearInterval(wait), enterShow()), 6000);
-}
+if (location.hash.length > 1 && location.hash !== "#top") requestAnimationFrame(() => document.querySelector(location.hash)?.scrollIntoView());
