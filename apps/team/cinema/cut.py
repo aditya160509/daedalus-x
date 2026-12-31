@@ -6,6 +6,7 @@ A shot may be rendered coarsely (every 8th frame, say): each frame is then held 
 """
 
 import argparse
+import shutil
 import subprocess
 import tempfile
 from pathlib import Path
@@ -47,38 +48,13 @@ def main() -> None:
     with tempfile.NamedTemporaryFile("w", suffix=".txt", delete=False) as listing:
         listing.write("\n".join(rows))
     song = ["-ss", str(a.start + first / FPS), "-i", str(a.song)] if a.song else []
+    video = ["-r", str(FPS), "-c:v", "libx264", "-crf", "15", "-preset", "slow"]
+    video += ["-pix_fmt", "yuv420p", "-movflags", "+faststart"]
+    audio = ["-c:a", "aac", "-b:a", "192k", "-shortest"]
+    frames = ["-f", "concat", "-safe", "0", "-i", listing.name]
+    ffmpeg = shutil.which("ffmpeg") or "ffmpeg"
     subprocess.run(
-        [
-            "ffmpeg",
-            "-y",
-            "-v",
-            "error",
-            "-f",
-            "concat",
-            "-safe",
-            "0",
-            "-i",
-            listing.name,
-            *song,
-            "-r",
-            str(FPS),
-            "-c:v",
-            "libx264",
-            "-crf",
-            "15",
-            "-preset",
-            "slow",
-            "-pix_fmt",
-            "yuv420p",
-            "-c:a",
-            "aac",
-            "-b:a",
-            "192k",
-            "-shortest",
-            "-movflags",
-            "+faststart",
-            str(a.film),
-        ],
+        [ffmpeg, "-y", "-v", "error", *frames, *song, *video, *audio, str(a.film)],
         check=True,
     )
     Path(listing.name).unlink()

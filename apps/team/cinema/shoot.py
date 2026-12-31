@@ -250,18 +250,16 @@ def card(x: float, side: float, glow: float) -> None:
 def lines(t: float) -> None:
     """A shut door, and the two lines of light that find its edges."""
     garage(0)
-    camera(
-        mix((60, 0, 62), (-20, 0, 60), t),
-        mix((-330, 0, 84), (-330, 0, 78), t),
-        35,
-        5.6,
-        (-330, 0, 80),
-    )
+    look = mix((-330, 0, 58), (-330, 0, 54), t)
+    camera(mix((60, 0, 26), (-20, 0, 28), t), look, 35, 5.6, (-326, 0, 60))
     drawn = min(1, max(0.02, (t - 0.05) / 0.45)) ** 0.7
     for side in (-1, 1):
         far, near = sorted((side * 121.7, side * 123.1))
         shine((-327, far, 176 * (1 - drawn)), (-326, near, 176), 7)
-        lamp((-324, side * 122, 176 - 88 * drawn), (-60, side * 20, 0), (3, 176 * drawn), 14, COLD)
+        middle, long = 176 - 88 * drawn, 176 * drawn
+        lamp((-318, side * 122, middle), (-60, side * 20, 0), (3, long), 14, COLD)
+        # The same light, scraping over the panels.
+        lamp((-320, side * 123, middle), (-326, side * 60, middle), (3, long), 5, COLD)
 
 
 def spine(t: float) -> None:
