@@ -605,7 +605,7 @@ def door(t: float) -> None:
     air((-322, -122, 1), (-190, 122, 190 - 120 * sunk), 0.011 * grow, t * 1.7)
     p = (f - 55) / 16
     if 0 <= p <= 1:  # something crosses the light. Dark, one golden glint, gone: a thought, not a sight
-        glint = 0.5 * math.exp(-(((p - 0.62) / 0.09) ** 2))
+        glint = 0.2 * math.exp(-(((p - 0.62) / 0.09) ** 2))
         feather((150, -25 + 24 * p + 1.5 * math.sin(5 * p), 35 + 10 * p**0.8), (0.4 + 0.8 * p, 1.2 + 0.5 * math.sin(3 * p), 1.2 + 1.1 * p),
                 11, glint, dark=glint < 0.08)  # fmt: skip
     eye, look, *_ = eye_door(t, t)

@@ -112,7 +112,7 @@ def nvidia(shot: str, frame: float) -> None:
         t = min(1.0, max(0.0, (frame - 13) / 25))
         u = t * t * t * (t * (6 * t - 15) + 10)
         aim = (centre[0] + (5.6 - centre[0]) * u, centre[1] + (-7.0 - centre[1]) * u, 14.2 - 2.6 * u)
-        width, power = 10.5 - 0.03 * frame + 66 * u, 0.62 + 0.38 * u
+        width, power = 15.5 - 0.04 * frame + 61 * u, 0.62 + 0.38 * u
         tilt, roll, lens, stop = (0.10 + 0.03 * u, -0.38 + 0.31 * u), -20 + 2 * u, 120, 26 - 2 * u
     normal = Vector((*tilt, 1.0)).normalized()
     turn = Vector((0, 0, 1)).rotation_difference(normal) @ Quaternion((0, 0, 1), math.radians(roll))

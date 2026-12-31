@@ -110,7 +110,7 @@ OPEN = Vector((-104, -300, 74)), Vector((50, 0, 46))  # where the page explains 
 
 
 def eye_open(f):
-    near = 28.3 * 28 / (0.95 * 36 / 2.35)
+    near = 28.3 * 28 / (1.22 * 36 / 2.35)  # as large as the last gear of the flight is
     u = min(1.0, max(0.0, (f - 6) / 23))
     u = 1 - (1 - u) ** 3 if u > 0.5 else 3.5 * u * u  # leaves softly, brakes long
     first, last = Vector((0, HUB.y - near, 14.15)), OPEN[0]
