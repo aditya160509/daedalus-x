@@ -575,6 +575,8 @@ render, so that it can be tuned without rendering again. No softening: in NVIDIA
 | Burned out | at most 0.5 % | same. Only the flash frames may break it |
 
 ## 11. Film A, the show. Frame by frame
+**After the first rough film: read section 26 and 27 too. They list what is wrong and propose a new last third.**
+
 
 658 frames, 27.4 s; the exact cuts in beats stand in section 17. **Eye** is where one looks, in parts of the picture from the left and from the top.
 
@@ -1010,6 +1012,8 @@ A judge or a sponsor gets there with one press from any point of the film.
 **Right when:** someone who has never heard of STEM Racing can say what it is, and did not notice that they were being told.
 
 ## 22. Film B, first half. Into the wheel, and through the machine
+**The order of shots is now Leon's, see section 28. What is said here about each picture stays right.**
+
 
 **Eight words:** a wheel, a heart, a watch, a wheel.
 
@@ -1165,3 +1169,128 @@ The five names are taken from `content.ts`, so they are spelled as on the site.
 | The flight cannot be read | Watch it at 480 wide, once, and say what was there | Fewer gates, 10 frames longer |
 | The movement is heavy: half a million faces near the lens | Time per frame on one machine | Build only the parts the shot sees |
 | The frozen people look like dolls when we fall past them | One frame at 30 | Keep the way over the track, stands only as shapes |
+
+---
+
+# Part five: after the first rough film
+
+Aditya watched take 4 (27.4 s, half size) on 31 December 2026. **This part is only written, nothing of it is repaired yet.** That was his wish: write it, understand it,
+then repair it.
+
+## 26. What is wrong with film A
+
+### What Aditya said
+| Time | His words, in short | State |
+|---|---|---|
+| 0 to 1 s | Flashes: more cinematic. The audience looks odd. Can the course be more like a real circuit? That it runs into the dark is good | to repair |
+| 1 to 16 s | Lines, name, 26: good. Song good | **keep, do not touch** |
+| 16 to 18.8 s | The light on the crest with the "ting": great. "Perfect cinema" | **keep, do not touch** |
+| 19 s | The film loses its charm here | to repair |
+| 20 s | One sees the split: another camera angle, the picture jumps. The camera movement is bad | to repair |
+| 20 to 24 s | Wants a close shot, like McQueen when **half of him** comes into the light. Perhaps a camera at the halo, so that one sees the crowd shouting | to repair |
+| 24 to 27 s | Fine, but the last piece may be shorter | to trim |
+
+### Measured, and it proves him right
+| Shot | Seconds | Picture that is gold | Nearly black | Change per frame |
+|---|---|---|---|---|
+| Crest | 16.1 to 18.8 | **21.9 %** | 16 % | 0.013 |
+| Dark box | 18.8 to 20.2 | **0.0 %** | 62 % | **0.004,** a still picture |
+| Way out | 20.2 to 24.3 | **0.1 %** | 43 % | 0.010 |
+| Stadium | 24.3 to 27.4 | **0.1 %** | 11 % | 0.021 |
+
+**After the peak the hero is gone for 8.6 seconds.** A third of the film is about a grey box.
+
+### Why 20.2 looks like a mistake
+It is one: a **jump cut.** Shot 9 and shot 10 look at the same car, from the same side, nearly equally large. NVIDIA's own rule for their editor says it: "Two shots of the same size from
+the same side of the same thing do not cut together." The eye does not see a new picture, it sees a picture that hopped. Every cut needs another size **or** another side, better both.
+
+### The worst critic in the world
+Written on purpose without mercy, with NVIDIA's watch beside it.
+1. **"You showed me a jewel, and then a garage door."** The song explodes and the picture goes empty. The strongest second of the music gets the weakest picture.
+2. **"Where is the entrance?"** Four seconds of a small dark thing growing slowly. No wheel over the sill, no light running over the body, no weight. It slides like a chess piece.
+3. **"The gold goes out when the lamps go on."** Outside under a hundred lamps the car is darker than in its garage. It should be the other way round.
+4. **"Those are bowling pins."** Round heads, no necks, no cloth, all standing equally straight. In the race flashes they are 60 times nearer than they were made for.
+5. **"The race track is a bowling alley."** Coloured boards, equal lamps, clean floor. No kerb, no rubber, no fence, no dirt. Nothing says 300 km/h except blur.
+6. **"The stadium has a box in it."** The largest and brightest edges belong to the box. The car is at the bottom, where one looks last.
+7. **"Twice you left me in the dark for nothing."** Shot 1 is 84 % black, shot 5 80 %. The first builds tension. The second only waits.
+8. **"The gold is dirty, not old."** Clouds without a cause. In NVIDIA's watch every scratch has a direction, because a tool or a hand made it.
+9. **"There is nothing in the corners."** In NVIDIA's bench there are two hundred things and each has a use. Our garage has shelves with boxes.
+10. **"I was promised a feather."** It cannot be found.
+11. **"The crowd is a machine."** Hiss, not voices. This one a microphone solves, not a computer.
+12. **"All your cameras float."** Same speed, same softness. Only the flashes have a body. A camera that is bolted, carried or dropped feels different each time.
+
+**What he would have to admit:** the name, the wheel, the 26 and the crest hold up at full size, and the light on the crest lands exactly on the drop.
+
+## 27. Proposal: a new last third for film A
+*Waiting for Aditya's yes.* It starts where he said "perfect cinema" ends. Same length in the song, 18.8 s on, but five shots instead of three, and the car fills the picture in the first four.
+
+| # | Frames | Shot | Size of the car | Camera |
+|---|---|---|---|---|
+| N1 | 33 | **Half of it.** The black mouth of the box, very near. The nose comes out of the black and stops the light: one half gold, one half still night. The front wheel rolls over the sill, the body dips | 80 % of the width | 85 mm, very low, on a stand. It does not move, the car does |
+| N2 | 33 | **The car's own eyes** (Aditya's idea). Camera behind the halo, looking forward: black, then the opening grows, light runs over the nose towards us, and the whole stadium bursts open | halo and nose frame the picture | 18 mm, bolted to the car, so it shakes with it |
+| N3 | 41 | **The flank.** The camera drives beside it. GARUDA and the crest pass through the lamps, the crowd is only light behind them | more than the width | 65 mm, on a rail, a little slower than the car |
+| N4 | 41 | **The hero picture.** Low in front, three quarters. It rolls up to the lens and stops. Tyres settle, a drop falls from the wing. One hundred flashes in the gold | 70 % of the width | 35 mm, comes to meet it, 200 mm above the ground at most |
+| N5 | 50 | **The stadium, shorter.** From N4 straight up and back. The box is behind us and never seen again | 20 % at the end, in the middle, not at the bottom | drops upwards like a crane, slows, then every camera fires |
+
+- 198 frames instead of 206. Each cut changes size **and** side. Each falls on a beat.
+- **Never again a frame after the drop with less than 5 % gold.** This is measured for each shot before a film is sent.
+- **My opinion on the halo camera:** yes, but only for N2 and only 1.4 seconds. It shows the crowd better than anything, but not the car, so before and after it the car must be large.
+- **A second possible use:** the live site could let people look around from the halo later. Not now.
+
+### The race flashes
+- **My opinion on the circuit:** yes to real, no to a copy of a famous one. Real circuits are brands, and free models found on GitHub rarely say clearly where they came from. We build one straight and one bend of our own.
+- **What makes it real is small:** red and white kerbs worn grey, black rubber lines, a catch fence, tyre walls, marbles of rubber at the edge, a bridge with lamps, heat over the asphalt, sparks from the floor.
+- **The thought behind it:** the flashes are what the car **dreams.** A real circuit at night, engine screaming. Film C shows the truth: twenty metres, one second, a breath of gas. That makes both better.
+- **Camera from Leon:** wheel height beside the car (his 3A), the car drives over the lens (3G), the narrow chase (3H). Eight frames each, a real flash of white between them, a different shake each time.
+- **People:** near the lens never as figures. Only what an exposure of a race shows: smeared colour, a raised phone, a flag, out of focus.
+
+### The crowd, for the whole film
+NVIDIA's own kit says how near a simple figure may come: **12 % of the picture's height,** nearer than that one sees mitten hands and missing faces. Their figures move with recorded human
+movement. So: beyond that limit figures like theirs, with necks, shoulders, cloth and different clothes, no two alike. Nearer than it only dark shapes, out of focus, with light behind them.
+
+## 28. Film B in Leon's order
+**Agreed with Aditya: we follow Leon's sequence, his camera and his way of cutting, and put NVIDIA's machine and our car into it.** Numbers in brackets are his shots.
+
+| # | Leon's shot | In our film | Machine | Frames |
+|---|---|---|---|---|
+| 1 | (our own) | The last metre to the GARUDA wheel, it becomes a gear | ours | 24 |
+| 2 | 1A, teeth out of the dark | The same, his camera. A lamp slides over huge teeth | Leon's wheels, our gold | 32 |
+| 3 | 1B, anchor and ruby | The tick | **NVIDIA's** escapement | 14 |
+| 4 | 1C, balance and spring | The heart, and then the whole jewel box with 26 RUBIS | **NVIDIA's** | 54 |
+| 5 | 1D and 1E, along the wheels, then the flight | His flight, our five names on the rims, the feather | Leon's, NVIDIA's nearest to the lens | 66 |
+| 6 | 2A, gear is wheel, pull back | Our wheel, then all 23 parts in the air | our car | 30 |
+| | | **It rests here. The parts are explained** (section 23) | | |
+| 7 | 2B, five hits | Our car closes. His circling camera, his shake, his dip of the lamps | our car | 72, stretched to our beat: 88 |
+| 8 | 2C, a lock from very near | The quarter turn | our car | 12 |
+| 9 | 2F, low hero picture, **the engine roars and the car sinks on its wheels** | The same. Its roar pushes the ring of air over the wet floor, and that is the wind | our car | 36 |
+
+220 frames and 136 frames: **9.2 s and 5.7 s,** 14.8 s together.
+
+**Swapping gears for NVIDIA's, how it works:** Leon's scenes and NVIDIA's movement are both Python that builds objects. We keep Leon's camera and timing, leave out his objects in shots 3 and 4, and place NVIDIA's
+movement in their stead, scaled and turned so that the same part stands in the same place of the picture. In the flight both stand in one scene. One gold, one steel and one light for all, or it looks glued together.
+
+**Leon's third row, where the car drives off:** not in film B. His studio breaks up into a canyon, and that is his film. But the driving shots are too good to leave: they go into the
+race flashes (section 27) and into **film C,** the wheel at the start and the car over our lens.
+
+**Going beyond him:** his car is black and generic, ours is a real one with names in it. He has light from real time graphics, we have true mirrors of light in gold. He rushes past the open car, we stop and explain it.
+And his weakest point is ours to win: his gears have no engraving, no screws, no history.
+
+### His sound
+- The sound files are not in his repository. His list says where each one came from. **We take those marked CC0** from Freesound: they may be used and passed on freely. Those from Mixkit may be used in a film, but
+  not lie in our repository as files, so we avoid them.
+- **Engine:** `supercar_rev`, `v8_acceleration`, `v8_revs_amg`, `highrpm_outside`, `passby_loud`, `passby_v8_supercar`. All CC0.
+- **Where:** in the flashes at the very start (raging, cut off dead), very low under N1 and N2, and at the end of film B. **Film C has no engine:** there one hears the truth, a breath of gas.
+- **Honest note:** our real car has no engine, it runs on gas. In a dream that is allowed. On the page it is said clearly, so that no judge thinks we do not know our own car.
+- **Machine:** his ticks at the contact microphone, his two door slams (`slam_door_heavy`, `slam_door_smash`), `slam_heavy_reverb`, `gong`. The five hits get rising loudness, as in his list.
+
+## 29. Rules taken from NVIDIA's own notes
+From `nanolize`, the kit their films were made with. They are now ours too:
+1. Say in five words what a picture is about. If that is not possible, it has no subject.
+2. Look at it 240 points wide. The subject must still be the first thing one sees. **Our way out and our stadium fail this.**
+3. The subject is two of three: brightest, sharpest, most colourful.
+4. A third of the picture may be quiet, but quiet is not empty.
+5. One accent colour.
+6. A move has a start, a reason and an end. Slower than one thinks.
+7. The first and last frame of each shot must hold as pictures.
+8. Wide after close, long after quick. Never two of the same size from the same side.
+9. Cameras tremble irregularly, never like a wave, and differently when bolted, carried or driven.
