@@ -9,11 +9,12 @@ The first seconds of the team site, rendered in Blender 5.3 from code. The plan,
 | `marks.py` | Turns the crest and the wordmark into height maps |
 | `metal.py` | What things are made of |
 | `cuts.py` | Cuts the crest, the name and the 26 into the car as real slopes, and opens the body under them |
+| `fans.py` | Makes the crowd (`people.npz`) with the bodies of Leon Lin's city-after-dark and poses of our own |
 | `kit.py` | Places in millimetres, lamps, camera with its drift, boxes, dust, mist, the garage |
 | `arena.py` | The stands with their people, the ring of lamps, cameras going off, the race track |
 | `shoot.py` | The car, the twelve shots, motion blur |
 | `machine.py` | The gears inside the wheel, and the flight through them |
-| `mix.py` | The sound: song, crowd, chant and silence. The song's drop lands on the crest |
+| `mix.py` | The sound: song, engine, stadium, chant, heart and silence. Recordings: `recordings/CREDITS.md`. The song's drop lands on the crest |
 | `finish.py` | The star on the crest, small stars of lamps, glow, a red edge, fringes, grain. After the render |
 | `cut.py` | Puts the shots on the beats of the song and joins them to one film |
 | `look.sh` | Every shot, small, on one sheet |

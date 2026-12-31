@@ -1224,7 +1224,7 @@ Written on purpose without mercy, with NVIDIA's watch beside it.
 **What he would have to admit:** the name, the wheel, the 26 and the crest hold up at full size, and the light on the crest lands exactly on the drop.
 
 ## 27. Proposal: a new last third for film A
-*Waiting for Aditya's yes.* It starts where he said "perfect cinema" ends. Same length in the song, 18.8 s on, but five shots instead of three, and the car fills the picture in the first four.
+**Agreed on 31 December 2026, and built.** It starts where he said "perfect cinema" ends. Same length in the song, 18.8 s on, but five shots instead of three, and the car fills the picture in the first four.
 
 | # | Frames | Shot | Size of the car | Camera |
 |---|---|---|---|---|
@@ -1337,7 +1337,7 @@ Written after reading Leon's two skills, `cinetic` (film) and `earshot` with `re
 **The old cut at 20.2 fails rule 1, 2 and 3.** That is why one sees it.
 
 ## 31. The dream, and the ending that joins it
-*Waiting for Aditya's yes.*
+**Agreed on 31 December 2026, and built.**
 
 ### The dream, in three sentences
 A car of 20 cm sleeps in the dark. In the first second we see **what it dreams of:** a real circuit at night, 300 km/h, an engine that screams. Then it wakes up in its garage, and the film begins.
@@ -1385,6 +1385,17 @@ The song stays the leader. The engine sits below it and has its loud moments whe
 
 **Length of film A with this:** 452 frames up to the crest, 198 for the new ending, 72 for the frozen moment: **722 frames, 30.1 s.**
 
+### As built
+| Shot in the code | Beats | Frames | What differs from the plan |
+|---|---|---|---|
+| `flashes` | -0.9 to 0.6 | 25 | Our own circuit: two bends, worn kerbs, rubber, rails, tyres, fence, towers, a bridge. Sparks under the car |
+| `half`, `halo` | 26.5, 28.5 | 33, 33 | The halo camera sits higher, or the halo hides the gold |
+| `flank`, `hero` | 30.5, 33.0 | 41, 41 | |
+| `stadium` | 35.5 | 49 | Same camera as `hero`, no cut. The box is gone |
+| `stop` | 38.5 to 43 | 74 | Two frames of white, and in the second one the dream |
+
+Together 723 frames, 30.1 s. The crowd is Leon's people with new poses of ours (`fans.py`).
+
 ## 32. Sound, after Leon's skills
 **What the first rough film did wrong by his rules:** crowd and chant are calculated noise. His first rule for a film is: every sound is a **real recording,** and code only cuts, places and mixes it.
 
@@ -1393,9 +1404,9 @@ The song stays the leader. The engine sits below it and has its loud moments whe
 | Sound | Comes from |
 |---|---|
 | Engine, passing cars | Recordings marked CC0, the list is in section 28 |
-| Stadium | A recording marked CC0, still to be found |
+| Stadium | Found: De Kuip in Rotterdam during a match, CC0. And a cheer, CC0 |
 | **Ga-ru-da** | **The team.** Five people, one phone, ten times, near and far. Laid over each other it becomes thousands. Nothing bought can replace this |
-| Heartbeat | `earshot` or a recording, whichever is better |
+| Heartbeat | A recording, CC0 |
 | Door, tyres, ticks, metal | Recordings marked CC0 |
 
 - **How it is laid:** a hit begins on its frame. A rushing sound has its peak on the fastest frame. A rising one ends a breath **before** the hit.
@@ -1404,5 +1415,6 @@ The song stays the leader. The engine sits below it and has its loud moments whe
 - **No sound on a cut only because it is a cut.** Few sounds, each with a cause one sees.
 - The loudest moment of the film is the light on the crest. Then the roar before the flash. Then silence, which is louder than both.
 - Loudness 14 below full (LUFS), peaks at 1.5 below: right for web and phones.
-- Every recording is written down with name, author, link and licence.
+- Every recording is written down with name, author, link and licence: `apps/team/cinema/recordings/CREDITS.md`.
+- **How the team's chant gets in:** cut each "Ga-ru-da" so that it starts at once, save as `chant-1.mp3`, `chant-2.mp3` and so on in that folder. `mix.py` finds them.
 - **I cannot hear.** His tool can measure and compare for me, but the last word on every sound is Aditya's.

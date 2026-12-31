@@ -200,7 +200,7 @@ def feather(where: Triple, turn: Triple, long=10.0) -> None:
             faces += [(k + q, k + (q + 1) % 6, k + 6 + (q + 1) % 6, k + 6 + q) for q in range(6)]
     mesh = bpy.data.meshes.new("feather")
     mesh.from_pydata([[c * SCALE for c in p] for p in points], [], faces)
-    mesh.materials.append(plain("feather", (1.0, 0.68, 0.27), 0.28, metallic=1.0))
+    mesh.materials.append(plain("feather", (1.0, 0.62, 0.2), 0.3, metallic=1.0, glow=0.10))
     o = bpy.data.objects.new("feather", mesh)
     o.location, o.rotation_euler = at(*where), turn
     solid = o.modifiers.new("solid", "SOLIDIFY")
@@ -362,7 +362,7 @@ def eye_halo(t, _):
 
 
 def eye_flank(t, _):
-    u = 1 - (1 - t) ** 1.7
+    u = 1 - max(0.0, 1 - t) ** 1.7
     x = -gone("flank", t) + mix((-60, 0, 0), (52, 0, 0), u)[0]
     return (x - 16, -152, 21 + 5 * u), (x, -14, 24 + 6 * u), 62, 3.2, (x, -16, 28)
 
@@ -373,7 +373,7 @@ def eye_hero(t, _):
 
 
 def eye_stadium(t, _):
-    u = t * t * (3 - 2 * t) * 0.35 + (1 - (1 - t) ** 2.2) * 0.65
+    u = t * t * (3 - 2 * t) * 0.35 + (1 - max(0.0, 1 - t) ** 2.2) * 0.65
     up = 0.55 * u + 0.45 * u * u
     eye = mix((-1094, -141, 15), (-1560, -330, 262), u)
     return (eye[0], eye[1], 15 + 247 * up), mix((-917, 0, 21), (-760, 30, 78), u), 35, 5.6, (-930, -10, 18)
@@ -385,7 +385,7 @@ def eye_stop(t, _):
     first, last = (-1560, -330, 262), there("stop", 1, (-28, -183, 15.0))
     turn = (-1330, -420, 60)
     eye = mix(mix(first, turn, u), mix(turn, last, u), u)
-    look = mix((-760, 30, 78), there("stop", 1, (-28, -33, 14.4)), min(1.0, u * 1.25) ** 0.8)
+    look = mix((-760, 30, 78), there("stop", 1, (-28, -33, 14.4)), min(1.0, max(0.0, u * 1.25)) ** 0.8)
     return eye, look, 35, 4, mix((-930, -10, 18), there("stop", 1, (-40, -34, 14)), u)
 
 
@@ -511,7 +511,7 @@ def above(t: float) -> None:
     """Straight down: black halo, then gold, then the number, which ends at two thirds of the height."""
     eye, look, *_ = eye_above(t, t)
     x = eye[0]
-    lit = wake(t, 0.2)
+    lit = wake(t + 0.06, 0.16)
     y = 118 - 212 * t
     lamp((x + 6, y, 122), (x + 4, y * 0.08, 40), (240, 30), 4.6 * lit, WHITE, car_only=True, hard=1)
     # Two low strips that only the slopes of the cut can see.
@@ -529,7 +529,7 @@ def face(t: float) -> None:
     eye, look, *_ = eye_face(t, t)
     f = t * (COUNT["face"] - 1)
     out = 1 - max(0.0, min(1.0, (f - 40) / 6))
-    lit = wake((t - 0.28) / 0.72, 0.35) * out if t > 0.28 else 0.0
+    lit = wake((t - 0.2) / 0.8, 0.3) * out if t > 0.2 else 0.0
     for start, seen, power in ((14, (-95, -7, 10), 1.0), (20, (-88, -8.5, 11.2), 0.7)):
         open_ = max(0.0, min(1.0, (f - start) / 2.5)) * (1 - max(0.0, min(1.0, (f - 45) / 2)))
         if open_:
@@ -543,7 +543,8 @@ def face(t: float) -> None:
     lamp((-240, -30, 12), (-98, -14, 6), (6, 60), 7 * min(1, f / 9) * out, COLD, only=True)
     card(-90, -1, 0.3 * lit)
     night(40 * out, 40, 70)
-    feather((-122, -34, 0.35), (0.1, 0.0, 2.5))
+    feather((-116, -30, 0.35), (0.1, 0.0, 2.5), 12)
+    lamp((-112, 4, 16), (-116, -28, 0), (16, 3), 34 * min(1.0, f / 16) * out, WARM)
     left_behind(-66, -58)
     dust(eye, look, t, 40, 0.5, 1.6, 0.03)
 
@@ -568,8 +569,8 @@ def door(t: float) -> None:
     air((-322, -122, 1), (-190, 122, 190 - 120 * sunk), 0.011 * grow, t * 1.7)
     p = max(0.0, (f - 24) / 40)
     if 0 < p < 1.3:  # the first air under the door lifts it
-        feather((-40 + 150 * p, -58 + 26 * p + 9 * math.sin(5 * p), 4 + 62 * p**0.7 + 4 * math.sin(7 * p)),
-                (1.2 * p, 2.0 * math.sin(3 * p), 1.5 + 4 * p), 13)  # fmt: skip
+        feather((-40 + 130 * p, -66 + 52 * p + 9 * math.sin(5 * p), 4 + 96 * p**0.7 + 4 * math.sin(7 * p)),
+                (1.2 * p, 2.0 * math.sin(3 * p), 1.5 + 4 * p), 16)  # fmt: skip
     eye, look, *_ = eye_door(t, t)
     dust(eye, look, t, 60, 0.3, 1.6, 0.045)
 
@@ -733,6 +734,10 @@ def shown(power=1.0) -> None:
     """The lamps for the place where it stops."""
     for y, glow in ((-300, 30), (30, 18), (290, 24)):
         lamp((-1240, y, 330), (-920, y * 0.1, 10), (170, 70), glow * power, (0.9, 0.95, 1.0), hard=1)
+    # A pool of light on the wet floor: the eye goes where the floor is bright.
+    pool = lamp((-930, 40, 620), (-905, 0, 0), (120, 120), 30 * power, (1.0, 0.9, 0.76))
+    pool.data.spread = math.radians(52)
+    pool.visible_glossy = False
     lamp((-960, -230, 40), (-880, -20, 18), (150, 6), 26 * power, WARM, only=True)
     lamp((-700, 60, 170), (-840, 0, 44), (240, 40), 26 * power, COLD, only=True)
 
@@ -764,16 +769,17 @@ def stop(t: float) -> None:
     # With every beat of the heart the gold takes a breath.
     beat = max(math.exp(-(f - b) / 3.2) * min(1.0, (f - b + 1) / 2) for b in (24, 40.5, 57)) if f >= 24 else 0.0
     shown(0.3 * fall)
-    reward("stop", t, 0.5 * fall + 0.05 + 0.16 * beat)
+    reward("stop", t, 0.5 * fall + 0.02 + 0.12 * beat)
     near = min(1.0, max(0.0, (f - 14) / 34))
     seen = there("stop", t, (-54, -33, 14.15))
     # A flat strip over the rubber, a cold line on the flank behind, a warm point on the hub.
     for where, size, glow, colour in (
-        ((-92, -42, 58), (9, 46), 60, WHITE), ((-20, -41, 44), (30, 5), 26, WARM), ((-54, -120, 60), (46, 12), 3.0, COLD),
+        ((-92, -42, 58), (9, 46), 130, WHITE), ((-20, -41, 44), (30, 5), 50, WARM), ((-54, -120, 60), (46, 12), 5.0, COLD),
     ):  # fmt: skip
         lamp(there("stop", t, where), seen, size, glow * near, colour)
     lamp(there("stop", t, (-54, -90, 17)), seen, (5, 5), 26 * near * (0.7 + 0.6 * beat), WARM, only=True)
-    lamp(there("stop", t, (30, -120, 60)), there("stop", t, (30, -16, 28)), (170, 4), (3.5 + 3 * beat) * near, COLD, only=True)
+    lamp(there("stop", t, (30, -120, 60)), there("stop", t, (30, -16, 28)), (170, 4), (1.6 + 2.4 * beat) * near, COLD, only=True)
+    lamp(there("stop", t, (-30, -96, 48)), there("stop", t, (-16, -76, 17)), (12, 12), 34 * near, WARM)  # the feather
     lamp(there("stop", t, (10, 90, 120)), there("stop", t, (10, 0, 42)), (200, 8), 5 * near, COLD, only=True)
     feather(there("stop", t, (-19, -76, 17 + 0.5 * math.sin(f / 23))), (0.5, 0.15 + f / 700, 0.35 + TURNED + f / 260), 13)
     drops(there("stop", t, (-20, -95, 16)), 150, (90, 70, 24))
@@ -784,7 +790,7 @@ def stop(t: float) -> None:
 
 def frozen(eye, look, lens, seconds: float, light: float) -> None:
     """The same arena at the moment of the flash, with its lamps out."""
-    arena.stands(eye, look, lens, seconds, 1.0)
+    arena.stands(eye, look, lens, seconds, 1.0, phones=0.12 + 4 * light)
     arena.floodlights(light)
     arena.ground()
 

@@ -117,7 +117,7 @@ def _oval(row: float, angle: float):
     return CENTRE[0] + a * r * c, CENTRE[1] + b * r * s
 
 
-def stands(eye, look, lens: float, seconds: float, wave=0.0, seed=3) -> None:
+def stands(eye, look, lens: float, seconds: float, wave=0.0, seed=3, phones=1.0) -> None:
     """The bowl: concrete steps, a wall of boards, people on nearly every seat, small lights."""
     ask, turns = _seen(eye, look, lens), 360
     points, faces = [], []
@@ -145,7 +145,7 @@ def stands(eye, look, lens: float, seconds: float, wave=0.0, seed=3) -> None:
             bpy.context.collection.objects.link(bpy.data.objects.new("board", wall))
 
     kinds, pick = _people(), np.random.default_rng(seed)
-    phone, warm = _ball("phone", (0.75, 0.88, 1.0), 14), _ball("warm phone", (1.0, 0.7, 0.35), 7)
+    phone, warm = _ball("phone", (0.75, 0.88, 1.0), 14 * phones), _ball("warm phone", (1.0, 0.7, 0.35), 7 * phones)
     count = 0
     for row in range(ROWS):
         around = 2 * math.pi * (INNER[0] + INNER[1]) / 2 + 2 * math.pi * DEEP * row
@@ -212,7 +212,7 @@ def flashes(eye, look, lens: float, frame: int, each_second: float, seed=8) -> l
 def floodlights(power=1.0) -> None:
     """What the ring throws onto the people: broad, cold, from above, uneven."""
     for x, y, k in ((-1500, 0, 1.0), (900, 700, 0.8), (900, -700, 1.1), (-300, 900, 0.7), (-300, -900, 0.9)):
-        o = lamp((x, y, 1150), (CENTRE[0] - (x - CENTRE[0]) * 0.9, -y * 0.9, 250), (1300, 420), 13 * k * power, (0.5, 0.72, 1.0))
+        o = lamp((x, y, 1150), (CENTRE[0] - (x - CENTRE[0]) * 0.9, -y * 0.9, 250), (1300, 420), 18 * k * power, (0.5, 0.72, 1.0))
         o.visible_glossy = False
         o.data.cycles.max_bounces = 1
 
@@ -227,6 +227,12 @@ def ground() -> None:
         points.extend(at(x, y, 0.12)[:] for x, y in (p, q, r, s))
         faces.append((k, k + 1, k + 2, k + 3))
 
+    for i in range(26):  # what cars and people left: skid marks around the place where it stops
+        a, r = pick.uniform(0, math.tau), pick.uniform(150, 420)
+        for k in range(9):
+            u, v = a + 0.05 * k, a + 0.05 * (k + 1)
+            band(*[(-905 + q * math.cos(w), q * math.sin(w)) for q, w in ((r, u), (r, v), (r + 9, v), (r + 9, u))])
+    skids = len(faces)
     for radius, wide in ((560, 5), (590, 1.6), (1010, 3)):
         for i in range(180):
             if pick.random() < 0.9:  # worn away in places
@@ -243,6 +249,8 @@ def ground() -> None:
     mesh = bpy.data.meshes.new("lines")
     mesh.from_pydata(points, [], faces)
     mesh.materials.append(white)
+    mesh.materials.append(plain("skid", (0.004, 0.004, 0.004), 0.35))
+    mesh.polygons.foreach_set("material_index", [int(k < skids) for k in range(len(faces))])
     bpy.context.collection.objects.link(bpy.data.objects.new("lines", mesh))
 
 

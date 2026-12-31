@@ -25,7 +25,7 @@ get ref/nanolize https://github.com/NVlabs/nanolize
 get render https://github.com/krishna31102004/blender-render-repo film
 
 mkdir -p data
-cp render/film-data/{car.npz,cuts.npz,crest.png,mark.png} data/
+cp render/film-data/{car.npz,cuts.npz,people.npz,crest.png,mark.png} data/
 
 if [ "$(uname)" = Linux ] && [ "$(id -u)" = 0 ] && ! ldconfig -p | grep -q libXxf86vm; then
   apt-get update -qq || true
