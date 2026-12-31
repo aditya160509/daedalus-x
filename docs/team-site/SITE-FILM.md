@@ -937,6 +937,8 @@ made by five people, and when it closes, it breathes.
 | 24 | Film B, second half: the car closes, the air leaves it | 5 s, 120 frames | film |
 
 ## 20. Time stops, frames 1 to 72
+**How it now joins the new ending and the first second of the film: section 31.**
+
 *Everybody took the same picture.*
 
 **Where we come from:** the last frame of the stadium. Car small and gold, bottom centre, stands full, third "da" of the chant.
@@ -1294,3 +1296,113 @@ From `nanolize`, the kit their films were made with. They are now ours too:
 7. The first and last frame of each shot must hold as pictures.
 8. Wide after close, long after quick. Never two of the same size from the same side.
 9. Cameras tremble irregularly, never like a wave, and differently when bolted, carried or driven.
+
+---
+
+# Part six: what we take from whom, and how the ending joins the frozen moment
+
+Written after reading Leon's two skills, `cinetic` (film) and `earshot` with `real-sound` (sound), and his films `cube-to-cafe-racer` and `city-after-dark`. All MIT.
+
+## 30. What we take, one list
+### From NVIDIA (Apache 2.0)
+| What | Where it goes |
+|---|---|
+| The whole movement: bridges, rubies, blue screws, balance, spring, escapement. **Tested, runs in our Blender** | Film B, shots 3 and 4, and nearest to the lens in the flight |
+| How its engraving, wear and screw heads are made | Our gold: scratches with a direction instead of clouds |
+| Slivers of light that wander over metal | Film B, and N3, the flank |
+| How cameras tremble (`tremble.py`): bolted, following, carried | Flashes, N2, film C |
+| How near simple figures may come: 12 % of the height | The crowd |
+| How water on a road is made, from the rally film | The wet floor outside, the circuit |
+| The checklist for a picture (section 29) | Every shot |
+| **Not taken:** their case, their words, their shop, their green cloth | |
+
+### From Leon (MIT)
+| What | From | Where it goes |
+|---|---|---|
+| Order, camera, five hits, flight | `escapement` | Film B |
+| Beside the wheel, over the lens, the narrow chase | `escapement` 3A, 3G, 3H | Race flashes, film C |
+| **People with faces, hair, coats and phones in the hand** (`people.py`, with `standing` and `crowd_far`) | `city-after-dark` | The front rows of our crowd. **To be tested:** they are made for his own renderer, the shapes must be carried over, the materials made again, and arms raised |
+| Wet road at night, lamps in it | `city-after-dark` | Our circuit. To look at, we build our own |
+| Parts that click, not only fly: screws, latches, a pause before the last one | `cube-to-cafe-racer` | The closing car |
+| His rules for joins | `cinetic` | Every cut, see below |
+| His way to make sound | `real-sound` | All three films, section 32 |
+
+### The rules for joins, from `cinetic`
+1. **Every cut carries something:** the thing one is looking at stands at the same place and nearly the same size after it. Or it is a hard cut on an event of the music. Nothing else.
+2. A join is one movement. The old picture's way out is the new picture's way in.
+3. Cut on the fastest frame, not after everything has stopped.
+4. Write a list of all joins before rendering: last thing seen, first thing seen, what is carried, on which beat.
+5. Never a white flash to hide a cut. **Ours has a reason in the story:** the crowd takes a photograph.
+
+**The old cut at 20.2 fails rule 1, 2 and 3.** That is why one sees it.
+
+## 31. The dream, and the ending that joins it
+*Waiting for Aditya's yes.*
+
+### The dream, in three sentences
+A car of 20 cm sleeps in the dark. In the first second we see **what it dreams of:** a real circuit at night, 300 km/h, an engine that screams. Then it wakes up in its garage, and the film begins.
+
+It is never explained and no word says it. It gives the first second a reason, it allows an engine sound for a car without an engine, and it makes film C strong: there is the real thing, twenty metres, one second, and it is enough.
+
+### The first second again
+| Frames | Picture | Carried into the next |
+|---|---|---|
+| 1 to 2 | Black. The engine is already there, as if one had opened a door | |
+| 3 to 10 | **Front wheel beside us,** the letters a pale ring, kerbs red and white under it, sparks from the floor | the round wheel |
+| 11 | One frame of a photographer's flash | |
+| 12 to 18 | Head on, low. Two bends of lamps. It grows from a coin to a wall and goes over the lens | the dark under the car |
+| 19 to 25 | From behind, leaving into the dark, fence and lamps as long lines. This one stays as it was: he liked it | the dark |
+| 26 | Black. The engine is cut, not faded. One hears a drop of water in a garage | |
+
+### The ending, five shots and the frozen moment as one movement
+| Shot | Frames | Last thing one sees | First thing of the next | Carried |
+|---|---|---|---|---|
+| Crest, as it is | | the glint on the tip of the wing | a line of light on the edge of the nose | **the point of light,** same place |
+| N1, half of it | 33 | the front wheel rolls over the sill, the car dips | the picture dips too, we sit on the car | **the movement** |
+| N2, from the halo | 33 | the opening passes over us, all lamps | lamps run over the flank | **the light** |
+| N3, the flank | 41 | the nose reaches the edge of the picture | the nose comes towards us | **the nose** |
+| N4, the hero picture | 41 | it stands. Flashes in the gold | the same car, the camera already lifting off | no cut at all, N4 and N5 are one shot |
+| N5, the stadium | 50 | third "da", every camera fires | white, with the car's dark outline in it | **the car,** same place, same size |
+| Time stops | 72 | the front wheel, turning alone | film B, the same wheel | **the wheel** |
+
+**So the frozen moment is no longer a new shot.** Same camera, same place: up with the crowd, flash, and from there down to the wheel. Up and down are one arc.
+
+**And it closes the circle:** the front wheel of the first second and the wheel of the last second stand **in the same place of the picture, equally large.** In the dream it was a blur, one could not read it. Now it turns so slowly
+that one reads GARUDA. In the white of the flash the dream comes back for a single frame. Few will notice, all will feel it.
+
+### The engine tells it too
+| When | Engine |
+|---|---|
+| First second | Screaming, near, then cut dead |
+| Garage | Nothing. Only once, under the light on the crest, a deep breath of it, almost not there |
+| N1 | It starts. The body shivers |
+| N2 | Low and warm, all around us, because we sit on it |
+| N3, N4 | Two short roars, answered by the crowd |
+| N5 | It climbs, together with the chant, higher and higher |
+| **The flash** | **Cut.** Not a tail, nothing. Then a heartbeat |
+
+The song stays the leader. The engine sits below it and has its loud moments where the song leaves room.
+
+**Length of film A with this:** 452 frames up to the crest, 198 for the new ending, 72 for the frozen moment: **722 frames, 30.1 s.**
+
+## 32. Sound, after Leon's skills
+**What the first rough film did wrong by his rules:** crowd and chant are calculated noise. His first rule for a film is: every sound is a **real recording,** and code only cuts, places and mixes it.
+
+- **`earshot` was tried:** it runs here. A heartbeat, a camera shutter and a car starting come out clean. But it says itself that it has **no stadium and no roaring engine.** So:
+
+| Sound | Comes from |
+|---|---|
+| Engine, passing cars | Recordings marked CC0, the list is in section 28 |
+| Stadium | A recording marked CC0, still to be found |
+| **Ga-ru-da** | **The team.** Five people, one phone, ten times, near and far. Laid over each other it becomes thousands. Nothing bought can replace this |
+| Heartbeat | `earshot` or a recording, whichever is better |
+| Door, tyres, ticks, metal | Recordings marked CC0 |
+
+- **How it is laid:** a hit begins on its frame. A rushing sound has its peak on the fastest frame. A rising one ends a breath **before** the hit.
+- A sound may be 45 ms early or 75 ms late, not more.
+- **One family of materials:** steel, air, rubber. Not a new material for each effect.
+- **No sound on a cut only because it is a cut.** Few sounds, each with a cause one sees.
+- The loudest moment of the film is the light on the crest. Then the roar before the flash. Then silence, which is louder than both.
+- Loudness 14 below full (LUFS), peaks at 1.5 below: right for web and phones.
+- Every recording is written down with name, author, link and licence.
+- **I cannot hear.** His tool can measure and compare for me, but the last word on every sound is Aditya's.
