@@ -1274,7 +1274,7 @@ movement. So: beyond that limit figures like theirs, with necks, shoulders, clot
 | `tick`, `heart` | 14, 54 | **NVIDIA's `region_heart.py`** | 26 RUBIS, 26, GARUDA, ONE SECOND. Our light and camera. It ticks with our song |
 | `open`, `close`, `lock`, `roar` | 30, 88, 12, 36 | ours, after Leon's `explode_assemble` and `shot_2B` | 23 real parts, five hits, a red mark that comes into line, a ring of water |
 
-Still open: the feather between two teeth, the names on wheels instead of beams, the ring of air that turns into the live wind.
+Still open: the feather between two teeth, **the names cannot be read yet** (too small, too fast, hidden by wheels), the names on wheels instead of beams, the ring of air that turns into the live wind.
 
 **Swapping gears for NVIDIA's, how it works:** Leon's scenes and NVIDIA's movement are both Python that builds objects. We keep Leon's camera and timing, leave out his objects in shots 3 and 4, and place NVIDIA's
 movement in their stead, scaled and turned so that the same part stands in the same place of the picture. In the flight both stand in one scene. One gold, one steel and one light for all, or it looks glued together.
