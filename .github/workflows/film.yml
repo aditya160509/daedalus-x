@@ -12,12 +12,18 @@ concurrency:
   cancel-in-progress: true
 jobs:
   probe:
-    runs-on: ubuntu-latest
+    name: probe ${{ matrix.machine }}
+    runs-on: ${{ matrix.machine }}
+    strategy:
+      fail-fast: false
+      matrix:
+        machine: [ubuntu-24.04, ubuntu-22.04, ubuntu-24.04-arm, macos-15, windows-2025]
     timeout-minutes: 15
     steps:
-      - run: lscpu | grep -E "Model name|^CPU\(s\)"; free -h | head -2
+      - run: echo "started on ${{ runner.os }} ${{ runner.arch }}"
       - uses: astral-sh/setup-uv@v6
-      - run: |
+      - if: startsWith(matrix.machine, 'ubuntu-2') && !endsWith(matrix.machine, 'arm')
+        run: |
           uv venv --python 3.13 blender
           uv pip install --python blender/bin/python bpy==5.3.1
           blender/bin/python - <<'PY'
