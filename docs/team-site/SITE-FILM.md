@@ -48,6 +48,27 @@ Gone: the watch of the entry, the gold writing between the films, the end of fil
 - If a device has no WebGL, the pictures stay as the way out.
 - Then the whole site is checked once from top to bottom, on laptop and phone size.
 
+**Targets for speed and battery** (Aditya, 31 December: a fixed list, "95 % optimal"). Measured with `node tools/bench.cjs URL desk|phone`. Must: numbers 1 to 8. If 9 to 12 miss by a little after one honest try, that is good enough.
+
+| | What | Google's "good" or usual advice | Our target | Live now (laptop / phone size) |
+|---|---|---|---|---|
+| 1 | Largest first content is there (LCP) | 2.5 s | **2.0 s** | 0.7 / 1.6 s |
+| 2 | Answer to a tap (INP) | 200 ms | **150 ms** | not measured |
+| 3 | Things jump while loading (CLS) | 0.1 | **0.02** | 0 / 0 |
+| 4 | Main thread blocked at the start | 200 ms (Lighthouse) | **200 ms** | 361 / 402 ms |
+| 5 | Work while nothing moves, in every part | draw on demand | **5 %** | **machine and car 100 %**, hand 5 %, team 3 % |
+| 6 | Work outside the screen or in a hidden tab | none | **no drawing** | not measured |
+| 7 | Weight before the film plays, without the film | | **1.0 MB** | 1.2 MB |
+| 8 | Pixel ratio | 2 at most | **2, phone 1.5** | |
+| 9 | Hand, car and desk together, sent | 1.5 to 3.5 MB for one model | **1.5 MB** (less than the pictures) | pictures 1.8 MB |
+| 10 | Triangles in one picture | 100 000 a model | **100 000, phone 60 000** | |
+| 11 | Draw calls in one picture | 80 on phones | **50** | |
+| 12 | The film | | **1280: 25 MB, 1920: 45 MB**, in pieces while it plays | 20 MB (rough) |
+
+The measuring machine has no graphics card, so it exaggerates the cost of drawing and cannot tell pictures per second. 60 a second (30 at least on an old phone) can only be judged on a real phone.
+
+Known first jobs: the drawn machine and the car as a drawing draw all the time (5); 870 kB of other files load at the start and most can wait (7).
+
 ### The site around the films, second version
 *Talked about on 31 December 2026, after Aditya saw it live. Nothing of this is built. Where it says otherwise above, this holds.*
 
