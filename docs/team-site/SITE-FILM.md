@@ -474,8 +474,8 @@ A change later means rendering that one shot again, not the film.
 
 Added on 31 December 2026 after reading the code of "Escapement" (all work logs, gears, car, edit, sound) and "The Watchmaker" (the
 whole movement, all three shots, light, lens). Part one says **what** happens. Part two says **frame by frame how**, and why it will
-look real. Where a number here differs from part one, part two is newer. Lines marked **IDEA** are proposals by the maker, not yet
-agreed.
+look real. Where a number here differs from part one, part two is newer. The feather, the passing shadow and the real car on a hand
+(once marked as ideas) were agreed with Aditya the same day.
 
 ## 9. Why theirs look expensive and ours not yet
 
@@ -600,7 +600,7 @@ EXR, so that it can be tuned without rendering. No softening: in NVIDIA's blind 
 - **5.** The left lamp flickers once, two frames, and dies.
 - **8 to 34.** Both lines run down, the right one three frames late. Where they touch the floor (frame 32 and 35) the water lights up and
   the panels appear out of nothing.
-- **35 to 48.** Nothing moves but dust and we. Someone's shadow crosses the lower end of the right line for five frames. **IDEA**
+- **35 to 48.** Nothing moves but dust and we. Someone's shadow crosses the lower end of the right line for five frames.
 - **Beside the car:** a cloth over a handle, one bent panel, a strip of yellow tape on the floor, worn away in the middle.
 
 ### 2. The gold edge, frames 1 to 49
@@ -636,7 +636,7 @@ EXR, so that it can be tuned without rendering. No softening: in NVIDIA's blind 
 - **15.** The first eye opens: a short bright glint near the tip. **21.** The second, a little smaller, because it is further away.
 - **22 to 42.** Light runs up the nose behind them. The wheel behind stays a black wall.
 - **43 to 49.** The lamps go out from the back to the front. The eyes are the last to go. Black on the beat, song gone.
-- **On the floor:** a cloth and a nut, out of focus. **IDEA: one small golden feather,** see section 12.
+- **On the floor:** a cloth and a nut, out of focus. **One small golden feather,** see section 12.
 
 ### 6. From behind, frames 1 to 83
 *The door opens. It is ready.*
@@ -686,7 +686,7 @@ EXR, so that it can be tuned without rendering. No softening: in NVIDIA's blind 
 - **56 to 75.** Slowing. The car is one eighth of the width and still the warmest thing. The word GARUDA appears on the page over it.
 - **Then:** every camera at once. White, 2 frames. Time stops.
 
-## 12. The thread through all three films. IDEA
+## 12. The thread through all three films
 
 **One golden feather.** It costs almost nothing, nobody explains it, and it makes three films one.
 
@@ -742,7 +742,7 @@ then only gold.
 
 - The movement of the car is calculated once, 480 steps a second: push, roll, dip, wheel speed. Camera, lamps and gas all read from it.
 - The real run lasts about 1.07 s by our own prediction. The film stretches it and does not pretend otherwise: the page gives the number.
-- **IDEA, the last picture:** after the names, one frame of the real car on a real hand, 20 cm long. Everybody thought it was five
+- **The last picture:** after the names, one frame of the real car on a real hand, 20 cm long. Everybody thought it was five
   metres. That is the smile at the end.
 
 ## 14. Before anyone says "finished"

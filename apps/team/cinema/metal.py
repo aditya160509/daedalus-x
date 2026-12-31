@@ -5,8 +5,8 @@ All patterns are read from the place in space, so a polishing line runs on acros
 
 import bpy
 
-# How far the world has moved past the car, in metres. The car itself always stays where it is.
-SHIFT = [0.0]
+# Paint that belongs to a thing and travels with it. The gears of `machine.py` stay in the room.
+OWN = {"gold", "tyre", "shell", "steel", "turned"}
 
 
 class Paint:
@@ -16,10 +16,10 @@ class Paint:
         self.mat = bpy.data.materials.new(name)
         self.nodes = self.mat.node_tree.nodes
         self.body = self.nodes["Principled BSDF"]
-        self.place = self.nodes.new("ShaderNodeNewGeometry").outputs["Position"]
-        if name in ("floor", "painted") and SHIFT[0]:
-            moved = self.node("VectorMath", self.place, (SHIFT[0], 0, 0), operation="SUBTRACT")
-            self.place = moved.outputs[0]
+        room, thing = (self.nodes.new("ShaderNode" + n) for n in ("NewGeometry", "TexCoord"))
+        own = name.split("-")[0] in OWN
+        self.place = thing.outputs["Object"] if own else room.outputs["Position"]
+        self.facing = thing.outputs["Normal"] if own else room.outputs["Normal"]
 
     def node(self, kind: str, *inputs, **settings):
         n = self.nodes.new("ShaderNode" + kind)
@@ -75,21 +75,9 @@ class Paint:
                 self.feed(n.inputs[key], value)
         return n.outputs[0]
 
-    def picture(self, file: str, centre, wide: float, ratio: float):
-        """A height map laid on both sides of the car, `wide` metres across, 0 outside of it."""
-        x, y, z = self.node("SeparateXYZ", self.place).outputs
-        side = self.math("SIGN", y)  # it reads the right way round on both sides
-        u = self.math("DIVIDE", self.math("SUBTRACT", x, centre[0]), wide)
-        u = self.math("SUBTRACT", 0.5, self.math("MULTIPLY", u, side))
-        v = self.math(
-            "ADD", self.math("DIVIDE", self.math("SUBTRACT", z, centre[1]), wide * ratio), 0.5
-        )
-        image = self.node("TexImage", self.node("CombineXYZ", u, v).outputs[0], extension="CLIP")
-        image.image = bpy.data.images.load(file, check_existing=True)
-        image.image.colorspace_settings.name = "Non-Color"
-        faces_side = self.nodes.new("ShaderNodeNewGeometry").outputs["Normal"]
-        flat = self.math("ABSOLUTE", self.node("SeparateXYZ", faces_side).outputs[1])
-        return self.math("MULTIPLY", image.outputs[0], self.between(flat, 0.5, 0.65, 0, 1))
+    def written(self, name: str):
+        """A number the mesh carries at every point; 0 where it has none."""
+        return self.node("Attribute", attribute_name=name).outputs["Fac"]
 
     def rounded(self, radius: float, samples=6):
         """The direction of the surface with its sharp edges rounded off."""
@@ -109,88 +97,81 @@ class Paint:
         return self.mat
 
 
-def touch(p: Paint, x: float, z: float, unit: float):
-    """A fingerprint on the side of the car, life size: ridges half a millimetre apart."""
-    px, _, pz = p.node("SeparateXYZ", p.place).outputs
-    facing = p.node("SeparateXYZ", p.node("NewGeometry").outputs["Normal"]).outputs[1]
-    side = p.between(p.math("ABSOLUTE", facing), 0.55, 0.8, 0, 1)
-    across = p.math("DIVIDE", p.math("SUBTRACT", px, x), unit)
-    up = p.math("DIVIDE", p.math("SUBTRACT", pz, z), unit * 1.35)
-    far = p.math("SQRT", p.math("ADD", p.math("POWER", across, 2.0), p.math("POWER", up, 2.0)))
-    bent = p.math("ADD", far, p.math("MULTIPLY", p.noise(unit * 5, detail=1), 3.2))
-    ridge = p.between(p.math("SINE", p.math("MULTIPLY", bent, 12.566)), -0.3, 0.5, 0, 1)
-    frayed = p.math("ADD", far, p.math("MULTIPLY", p.noise(unit * 3, detail=3), 2.5))
-    pressed = p.between(frayed, 5.2, 7.8, 1, 0)
-    patchy = p.between(p.noise(unit * 1.6, detail=3), 0.36, 0.56, 0.1, 1)
-    return p.math("MULTIPLY", ridge, p.math("MULTIPLY", side, p.math("MULTIPLY", pressed, patchy)))
+def gold(bore, unit, part="body"):
+    """Hand-polished gold in four finishes: face, edge, wall of a cut, floor of a cut.
 
-
-def gold(bore, unit, prints=(), line=0.0065, along=(0.03, 1, 1), marks=1.0, crest=None):
-    """Hand-polished gold. `line`: width of a polishing line in metres, `along`: its direction."""
-    g = Paint("gold")
+    `part` turns the brushing and shifts the polish, so that no two pieces of the car are the same.
+    """
+    turn, shift, dull = {
+        "body": (0.0, 0.0, 0.0),
+        "nose": (0.05, 7.3, 0.03),
+        "rearwing": (1.45, 3.1, -0.03),
+    }[part]
+    g = Paint(f"gold-{part}")
+    way = g.node("Mapping", g.place, vector_type="POINT")
+    way.inputs["Location"].default_value = (shift, shift * 0.7, shift * 1.3)
+    way.inputs["Rotation"].default_value = (0, 0, turn)
+    whole, g.place = g.place, way.outputs[0]
     stain = g.noise(0.42, detail=4, warp=0.4)
     cloud = g.noise(0.085, detail=5)
-    # Lines run along the car. The flat tail was faced on a lathe: its rings run around the bore.
-    ahead = g.node("SeparateXYZ", g.node("NewGeometry").outputs["Normal"]).outputs[0]
-    ahead = g.between(ahead, 0.93, 0.985, 0, 1)
-    _, y, z = g.node("SeparateXYZ", g.place).outputs
+    fine = g.noise(0.0034, (0.022, 1, 1), detail=2)
+    coarse = g.noise(0.011, (0.03, 1, 1), detail=2)
+    swept = g.math("ADD", g.math("MULTIPLY", fine, 0.6), g.math("MULTIPLY", coarse, 0.4))
+    # The flat tail was faced on a lathe: its rings run around the bore.
+    ahead = g.between(g.node("SeparateXYZ", g.facing).outputs[0], 0.93, 0.985, 0, 1)
+    _, y, z = g.node("SeparateXYZ", whole).outputs
     y, z = g.math("SUBTRACT", y, bore[0]), g.math("SUBTRACT", z, bore[1])
     far = g.math("SQRT", g.math("ADD", g.math("POWER", y, 2.0), g.math("POWER", z, 2.0)))
     rings = g.node("TexNoise", noise_dimensions="1D")
     g.feed(rings.inputs["W"], g.math("DIVIDE", far, unit * 0.11))
     rings.inputs["Detail"].default_value = 2
-    brushed = g.mix(ahead, g.noise(line, along, detail=2), rings.outputs[0])
-    hair = g.noise(line * 0.42, tuple(min(1, v * 1.7) for v in along), detail=1)
-    hair = g.mix(ahead, hair, 0.5)
+    brushed = g.mix(ahead, swept, rings.outputs[0])
     edge_normal = g.rounded(0.011)
     worn = g.edges(edge_normal)
-    tone = g.math("ADD", g.math("MULTIPLY", stain, 0.6), g.math("MULTIPLY", brushed, 0.4))
-    colour = g.mix(g.between(tone, 0.36, 0.64, 0, 1), (0.83, 0.47, 0.125), (1.0, 0.665, 0.25))
-    rough = g.math("ADD", g.math("MULTIPLY", brushed, 0.45), g.math("MULTIPLY", cloud, 0.55))
-    rough = g.between(rough, 0.3, 0.7, 0.27, 0.15)
-    # Hairline scratches: short, nearly straight, in three directions. Never a closed curve.
+
+    tone = g.math("ADD", g.math("MULTIPLY", stain, 0.7), g.math("MULTIPLY", brushed, 0.3))
+    colour = g.mix(g.between(tone, 0.36, 0.64, 0, 1), (0.80, 0.505, 0.18), (1.0, 0.72, 0.315))
+    rough = g.math("ADD", g.math("MULTIPLY", brushed, 0.35), g.math("MULTIPLY", cloud, 0.65))
+    rough = g.between(rough, 0.3, 0.7, 0.29 + dull, 0.17 + dull)
+    # Where hands lift it, where cloths went: patches with a cause and an end, seen only in the light.
+    smear = g.between(g.noise(0.3, (0.7, 1.7, 1.7), detail=6, warp=2.2), 0.56, 0.7, 0, 1)
+    rough = g.math("ADD", rough, g.math("MULTIPLY", smear, 0.08))
+    # A few long scratches, crowded in patches. The hair-fine ones are only roughness at this size.
     scratch = 0.0
-    for turn, seed in ((0.12, 3.1), (-0.35, 17.7), (0.9, 41.3)):
-        way = g.node("Mapping", g.place, vector_type="POINT")
-        way.inputs["Location"].default_value = (seed, seed * 1.7, seed * 0.6)
-        way.inputs["Rotation"].default_value = (turn * 0.4, turn, turn)
-        way.inputs["Scale"].default_value = (2.2, 60, 60)
-        one = g.node("TexNoise", way.outputs[0])
+    for angle, seed in ((0.18, 3.1), (-0.5, 17.7)):
+        path = g.node("Mapping", whole, vector_type="POINT")
+        path.inputs["Location"].default_value = (seed, seed * 1.7, seed * 0.6)
+        path.inputs["Rotation"].default_value = (angle * 0.4, angle, angle)
+        path.inputs["Scale"].default_value = (2.4, 95, 95)
+        one = g.node("TexNoise", path.outputs[0])
         one.inputs["Scale"].default_value, one.inputs["Detail"].default_value = 1.0, 0
-        scratch = g.math("MAXIMUM", scratch, g.between(one.outputs[0], 0.79, 0.81, 0, 0.8))
-    scratch = g.math("MULTIPLY", scratch, g.between(g.noise(0.9, detail=2), 0.52, 0.62, 0, marks))
-    # Where a cloth went last: a dull smear that shows only while light passes over it.
-    smear = g.between(g.noise(0.45, (0.8, 1.7, 1.7), detail=6, warp=2.2), 0.55, 0.7, 0, marks)
-    # Dirt stays in the hollows and beside the edges, and is wiped off the edges themselves.
-    dirt = g.between(g.noise(0.06, detail=6), 0.62, 0.82, 0, 0.16 * marks)
+        scratch = g.math("MAXIMUM", scratch, g.between(one.outputs[0], 0.8, 0.815, 0, 0.7))
+    scratch = g.math("MULTIPLY", scratch, g.between(g.noise(0.6, detail=2), 0.55, 0.63, 0, 1))
+    # Dirt stays in the hollows and is wiped off the edges.
+    dirt = g.between(g.noise(0.06, detail=6), 0.64, 0.84, 0, 0.14)
+
+    wall, sunk = g.written("wall"), g.written("sunk")
+    # The floor of a cut keeps the tool's marks and the dirt; its walls are bright from the tool.
+    chatter = g.noise(0.006, (1, 0.15, 0.15), detail=2)
     colour = g.mix(dirt, colour, (0.05, 0.032, 0.018))
-    colour = g.mix(worn, colour, (0.99, 0.74, 0.38))
-    rough = g.math(
-        "ADD", rough, g.math("ADD", g.math("MULTIPLY", smear, 0.07), g.math("MULTIPLY", dirt, 0.6))
-    )
-    rough = g.math("SUBTRACT", rough, g.math("MULTIPLY", scratch, 0.06))
-    for x, z in prints:
-        rough = g.math("ADD", rough, g.math("MULTIPLY", touch(g, x, z, unit), 0.05 * marks))
-    rough = g.mix(worn, rough, 0.17)
-    if crest:
-        # The crest is cut into the flank: clean floor, bright shoulders, a little dirt.
-        cut = g.picture(*crest)
-        shoulder = g.math("MULTIPLY", g.math("MULTIPLY", cut, g.math("SUBTRACT", 1.0, cut)), 4.0)
-        colour = g.mix(g.math("MULTIPLY", cut, 0.16), colour, (0.32, 0.15, 0.04))
-        colour = g.mix(shoulder, colour, (1.0, 0.76, 0.42))
-        rough = g.mix(shoulder, g.math("ADD", rough, g.math("MULTIPLY", cut, 0.12)), 0.14)
-        edge_normal = g.relief(cut, 0.0026, 1.0, edge_normal, sunk=True)
-    normal = g.relief(brushed, 0.0024, 0.17, edge_normal)
-    normal = g.relief(hair, 0.0014, 0.09, normal)
-    normal = g.relief(scratch, 0.002, 0.4, normal, sunk=True)
+    colour = g.mix(sunk, colour, g.mix(cloud, (0.30, 0.155, 0.05), (0.46, 0.26, 0.09)))
+    colour = g.mix(wall, colour, (1.0, 0.765, 0.40))
+    colour = g.mix(worn, colour, (1.0, 0.77, 0.42))
+    rough = g.math("ADD", rough, g.math("MULTIPLY", dirt, 0.6))
+    rough = g.mix(sunk, rough, g.between(chatter, 0.3, 0.7, 0.34, 0.46))
+    rough = g.mix(wall, rough, 0.15)
+    rough = g.mix(worn, rough, 0.13)
+    quiet = g.math("SUBTRACT", 1.0, g.math("MULTIPLY", wall, 0.85))
+    normal = g.relief(brushed, 0.0015, g.math("MULTIPLY", quiet, 0.13), edge_normal)
+    normal = g.relief(scratch, 0.0016, 0.35, normal, sunk=True)
     return g.finish(
         Base_Color=colour,
         Metallic=1.0,
         Roughness=rough,
         Normal=normal,
-        Anisotropic=0.35,
-        Coat_Weight=0.22,
-        Coat_Roughness=0.1,
+        Anisotropic=g.math("MULTIPLY", quiet, 0.4),
+        Coat_Weight=0.12,
+        Coat_Roughness=0.08,
     )
 
 
@@ -208,7 +189,7 @@ def tyre(word: str, ratio: float, centre: tuple[float, float], unit: float):
         r.math("SQRT", r.math("ADD", r.math("POWER", across, 2.0), r.math("POWER", up, 2.0))),
         unit,
     )
-    facing = r.node("SeparateXYZ", r.nodes.new("ShaderNodeNewGeometry").outputs["Normal"]).outputs[
+    facing = r.node("SeparateXYZ", r.facing).outputs[
         1
     ]
     side = r.math("SIGN", facing)

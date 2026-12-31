@@ -1,39 +1,30 @@
 #!/usr/bin/env bash
-# Small pictures of every shot on one sheet, two at a time. The quickest way to see what a change did.
+# Small pictures of the shots on one sheet, three at a time. The quickest way to see what a change did.
 #
-#   BLENDER=blender/bin/python apps/team/cinema/look.sh <data folder> <new out folder> [wide] [samples]
+#   BLENDER=blender/bin/python look.sh <data folder> <new out folder> <wide> <samples> [shot@moment ...]
 #
-# <data folder> holds car.npz, crest.png and mark.png. A log for each shot lies beside the pictures.
+# Without a list: two or three moments of every shot. A log for each lies beside the pictures.
 # 480 wide and 14 samples show the light and the framing. 960 and 32 show the surfaces.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
-data=$1 out=$2 wide=${3:-640} samples=${4:-24} python=${BLENDER:-python}
+export here data=$1 out=$2 wide=$3 samples=$4 python=${BLENDER:-python}
+shift 4
+[ $# -gt 0 ] || set -- flashes@.15 flashes@.5 flashes@.85 lines@.35 lines@.85 spine@.25 spine@.5 wheel@.3 wheel@.65 \
+  wheel@1 above@.4 above@.95 face@.45 face@.75 door@.3 door@.6 door@.9 crest@.4 crest@.5077 crest@.82 box@.3 out@.35 \
+  out@.7 out@1 stadium@.4 stadium@1
 mkdir -p "$out"
-
-shot() {
-  local name=$1
-  shift
-  "$python" "$here/shoot.py" "$data/car.npz" "$data" "$out" "$name" --wide "$wide" \
-    --samples "$samples" --at "$@" > "$out/$name.log" 2>&1 || echo "$name failed, see $out/$name.log"
-}
-
-(shot lines .7; shot spine .5; shot wheel .5; shot face .6; shot crest .3 .51) &
-(shot above .5; shot door .6; shot out .1 .5 .9) &
-wait
-
-inputs=() scaled="" names="" n=0
-for file in "$out"/*-[0-9]*.png; do
+printf '%s\n' "$@" | xargs -P 3 -I{} bash -c 's=${1%@*} m=${1#*@}
+  "$python" "$here/shoot.py" "$data/car.npz" "$data" "$out" "$s" --wide "$wide" --samples "$samples" --at "$m" \
+    > "$out/$1.log" 2>&1 || { echo "$1 failed"; tail -3 "$out/$1.log"; }' _ {}
+inputs=() names="" n=0 scaled=""
+for one in "$@"; do
+  file=$(printf '%s/%s-%04.0f.png' "$out" "${one%@*}" "$(echo "${one#*@}*1000" | bc)")
+  [ -f "$file" ] || continue
   inputs+=(-i "$file")
-  scaled+="[$n]scale=960:408[v$n];"
-  names+="[v$n]"
-  n=$((n + 1))
-  echo "$n $(basename "$file")"
+  scaled+="[$n]scale=800:340[v$n];" names+="[v$n]" n=$((n + 1))
+  echo "$n $(basename "$file") $(grep -oE '[0-9.]+ s$' "$out/$one.log" | tail -1)"
 done
-if ((n % 2)); then  # the grid has no holes
-  scaled+="color=black:s=960x408:r=1:d=1[v$n];"
-  names+="[v$n]"
-  n=$((n + 1))
-fi
+if ((n % 2)); then scaled+="color=black:s=800x340:r=1:d=1[v$n];" names+="[v$n]" n=$((n + 1)); fi
 ffmpeg -v error -y "${inputs[@]}" -frames:v 1 \
-  -filter_complex "$scaled${names}xstack=inputs=$n:grid=2x$(((n + 1) / 2)):fill=black" "$out/sheet.png"
+  -filter_complex "$scaled${names}xstack=inputs=$n:grid=2x$((n / 2)):fill=black" "$out/sheet.png"
 echo "$out/sheet.png: read left to right, in the order above"

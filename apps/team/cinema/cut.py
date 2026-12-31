@@ -13,10 +13,11 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-FPS, BPM, END = 24, 87.4, 34.5
-# Short, short, long: the wheel is the longest look in the dark, and the way out is the payoff.
-STARTS = {"lines": 0.6, "spine": 3.5, "wheel": 6.5, "above": 11.5}
-STARTS |= {"face": 14.5, "door": 17.5, "crest": 22.5, "out": 26.5}
+FPS, BPM, END = 24, 87.4, 39.0
+# Loud, then nothing. Short, short, long: the wheel is the longest look in the dark, the way out is
+# the reward. The song's drop is beat 24.5, the middle of the crest.
+STARTS = {"flashes": -0.9, "lines": 0.6, "spine": 3.5, "wheel": 6.5, "above": 11.5}
+STARTS |= {"face": 14.5, "door": 17.5, "crest": 22.5, "box": 26.5, "out": 28.5, "stadium": 34.5}
 
 
 def frame(beat: float) -> int:
