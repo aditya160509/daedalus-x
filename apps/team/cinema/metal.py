@@ -108,8 +108,14 @@ def gold(line=0.0065, along=(0.03, 1, 1), marks=1.0, crest=None):
     g = Paint("gold")
     stain = g.noise(0.42, detail=4, warp=0.4)
     cloud = g.noise(0.085, detail=5)
-    brushed = g.noise(line, along, detail=2)
+    # Lines run along the car, but on faces that look back or ahead they run up and down.
+    ahead = g.math(
+        "ABSOLUTE", g.node("SeparateXYZ", g.node("NewGeometry").outputs["Normal"]).outputs[0]
+    )
+    ahead = g.between(ahead, 0.75, 0.9, 0, 1)
+    brushed = g.mix(ahead, g.noise(line, along, detail=2), g.noise(line, (1, 1, 0.03), detail=2))
     hair = g.noise(line * 0.42, tuple(min(1, v * 1.7) for v in along), detail=1)
+    hair = g.mix(ahead, hair, g.noise(line * 0.42, (1, 1, 0.05), detail=1))
     edge_normal = g.rounded(0.011)
     worn = g.edges(edge_normal)
     tone = g.math("ADD", g.math("MULTIPLY", stain, 0.6), g.math("MULTIPLY", brushed, 0.4))

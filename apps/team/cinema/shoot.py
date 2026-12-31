@@ -22,6 +22,7 @@ import metal
 
 SCALE = 0.025  # metres of film for one millimetre of car
 MIDDLE = 53.9  # mm: halfway along the car
+BORE = 31.2  # height of the gas chamber's axis, mm
 Triple = tuple[float, float, float]
 
 
@@ -82,13 +83,13 @@ def car(file: str, art: Path, check: bool) -> None:
 
 def cartridge() -> None:
     """The steel bottle of gas in the tail: 8 g of CO2, a drawn shoulder, a neck and a foil seal."""
-    outline = [(0, -44), (6, -43.6), (8.6, -41.5), (9.2, -38), (9.2, 1), (9.05, 3.2),
+    outline = [(0, -44), (6, -43.6), (8.5, -41.5), (9, -38), (9, 1), (8.9, 3.2),
                (8.4, 5.6), (7.2, 7.6), (5.8, 9), (4.6, 10), (4.15, 11.2), (4.1, 14.6), (3.95, 15.1),
                (3.6, 15.35), (3.1, 15.35), (2.95, 15.05), (2.9, 14.7), (0, 14.62)]  # fmt: skip
     around = 192
     turn = np.linspace(0, 2 * np.pi, around, endpoint=False)
     points = [
-        ((x + 133) * SCALE, r * np.cos(a) * SCALE, (36 + r * np.sin(a)) * SCALE)
+        ((x + 133) * SCALE, r * np.cos(a) * SCALE, (BORE + r * np.sin(a)) * SCALE)
         for r, x in outline
         for a in turn
     ]
@@ -105,7 +106,7 @@ def cartridge() -> None:
     mesh = bpy.data.meshes.new("cartridge")
     mesh.from_pydata(points, [], faces)
     mesh.shade_smooth()
-    mesh.materials.append(metal.turned((0, 36 * SCALE), SCALE))
+    mesh.materials.append(metal.turned((0, BORE * SCALE), SCALE))
     o = bpy.data.objects.new("cartridge", mesh)
     bpy.context.collection.objects.link(o)
     smooth = o.modifiers.new("smooth", "SUBSURF")
@@ -214,13 +215,23 @@ def garage(door: float) -> None:
         top = 11 + i * 10.4 - door * 178
         if top > 0:
             box((x - 4, -121.5, top - 10), (x + 4, 121.5, top), wall)
+    if door < 1:  # a sheet behind the panels, so no light leaks between them
+        box((x - 5.5, -121.5, 0), (x + 3, 121.5, 177.4 * (1 - door)), wall)
 
 
-def shine(low: Triple, high: Triple, glow: float) -> None:
+def shine(low: Triple, high: Triple, glow: float, fade=1.0) -> None:
     """Something that is seen to glow. Lamps light the set but no camera sees them."""
     look = bpy.data.materials.new("shine")
     light = look.node_tree.nodes.new("ShaderNodeEmission")
-    light.inputs["Color"].default_value, light.inputs["Strength"].default_value = (*COLD, 1), glow
+    light.inputs["Color"].default_value = (*COLD, 1)
+    # Brightest at the bottom, where the lit air of the hall is thickest.
+    tree, high_up = look.node_tree, look.node_tree.nodes.new("ShaderNodeMapRange")
+    split = tree.nodes.new("ShaderNodeSeparateXYZ")
+    tree.links.new(tree.nodes.new("ShaderNodeNewGeometry").outputs["Position"], split.inputs[0])
+    tree.links.new(split.outputs[2], high_up.inputs[0])
+    for i, value in enumerate((low[2] * SCALE, high[2] * SCALE, glow, glow * fade), 1):
+        high_up.inputs[i].default_value = value
+    tree.links.new(high_up.outputs[0], light.inputs["Strength"])
     look.node_tree.links.new(light.outputs[0], look.node_tree.nodes["Material Output"].inputs[0])
     box(low, high, look)
 
@@ -248,21 +259,23 @@ def lines(t: float) -> None:
     )
     drawn = min(1, max(0.02, (t - 0.05) / 0.45)) ** 0.7
     for side in (-1, 1):
-        far, near = sorted((side * 121, side * 126))
-        shine((-338, far, 176 * (1 - drawn)), (-336, near, 176), 9)
+        far, near = sorted((side * 121.7, side * 123.1))
+        shine((-327, far, 176 * (1 - drawn)), (-326, near, 176), 7)
         lamp((-324, side * 122, 176 - 88 * drawn), (-60, side * 20, 0), (3, 176 * drawn), 14, COLD)
 
 
 def spine(t: float) -> None:
     """The upper edge of the car, and one light travelling along it."""
-    look = mix((40, 0, 48), (60, 0, 49), t)
+    look = mix((39, 0, 46.5), (59, 0, 47.5), t)
     camera(mix((-28, -128, 63), (4, -124, 61), t), look, 85, 8, (40, -11, 43))
     x = -60 + 120 * t
-    lamp((x, 74, 120), (x + 24, 0, 40), (130, 34), 3.2, WHITE)
+    lamp((x, 74, 120), (x + 24, 0, 40), (230, 34), 3.6, WHITE)
     lamp((x + 34, -80, 120), (x + 26, -10, 36), (60, 3), 9, WHITE, only=True)
+    # The rim: metal seen at a glance mirrors what stands low behind it.
+    lamp((60, 170, 67), (50, 0, 44), (340, 9), 2.4, COLD)
     lamp((190, 170, 70), (70, 0, 40), (30, 90), 1.6, COLD)
     card(40, -1, 0.4)
-    night(30, 10, 90)
+    night(16, 10, 90)
 
 
 def wheel(t: float) -> None:
@@ -271,10 +284,10 @@ def wheel(t: float) -> None:
     focus = mix((-62, -33, 15), (-40, -33, 16), t)
     camera(eye, mix((-44, -26, 18), (10, -22, 21), t), 28, 8, focus)
     x = -120 + 150 * t
-    lamp((x, -110, 120), (x + 36, -24, 20), (170, 44), 16, WHITE)
+    lamp((x, -110, 120), (x + 36, -24, 20), (170, 44), 26, WHITE)
     lamp((x + 50, -130, 46), (x + 46, -20, 22), (70, 4), 16, WHITE, only=True)
-    lamp((-150, 60, 70), (-50, -20, 20), (40, 110), 8, COLD)
-    card(-10, -1, 0.75)
+    lamp((-150, 60, 70), (-50, -20, 20), (40, 110), 14, COLD)
+    card(-10, -1, 1.7)
     night(26, 120, 70)
 
 
@@ -291,9 +304,9 @@ def above(t: float) -> None:
 
 def hole(t: float) -> None:
     """The small seal that all the power comes out of."""
-    camera(mix((178, -44, 50), (172, -30, 46), t), (92, 0, 36.5), 85, 11, (94, -2, 38))
+    camera(mix((184, -38, 42), (178, -25, 39), t), (94, 0, 32.5), 85, 11, (94, -2, 34))
     a = math.radians(-70 + 110 * t)
-    lamp((180, 80 * math.sin(a), 40 + 76 * math.cos(a)), (92, 0, 36), (90, 30), 5, WHITE)
+    lamp((180, 80 * math.sin(a), 40 + 76 * math.cos(a)), (92, 0, 36), (90, 30), 6, WHITE)
     lamp((205, 56 * math.sin(a), 84), (94, 0, 36), (36, 4), 10, WHITE, only=True)
     lamp((40, 120, 110), (100, 0, 44), (110, 26), 4, COLD)
     lamp((250, 70, 60), (94, 0, 36), (160, 120), 0.35, (0.95, 0.93, 1.0))
@@ -306,7 +319,7 @@ def door(t: float) -> None:
     garage(sunk)
     camera(mix((372, 0, 34), (345, 0, 42), t), (0, 0, 48 + 8 * t), 50, 5.6, (100, 0, 44))
     gap = max(1.5, 178 * sunk)
-    shine((-346, -121, 176 - gap), (-344, 121, 176), 2.6)
+    shine((-346, -121, 176 - gap), (-344, 121, 176), 1.5, 0.12)
     lamp((-338, 0, 176 - gap / 2), (120, 0, 30), (238, gap), 9, COLD)
     air = bpy.data.materials.new("air")
     tree = air.node_tree
