@@ -108,12 +108,17 @@ Row 0 is Aditya's: B begins where A ended. The skipped heartbeat of the words co
 
 About 23 seconds. Here there is no engine: only a breath of gas. Film A was the dream, B the heart, C the truth.
 
-**Why the turn is right:** our logo *is* the car seen from the front, with a wing on each side. The turn puts the real car exactly into the logo. From 8 on every line of the crest lies on the real thing: halo, front wing, wheels.
+**Why the turn is right:** our logo *is* the car seen from the front, with a wing on each side. The turn puts the real car into the logo.
+
+**Checked against the CAD:** the *arrangement* is the same (rear wing on top, halo, wheels outside, front wing below), the *lines* are not. The real rear wing is much wider (0.80 of the car's width, in the logo 0.46), the body is thicker, and the arms at the wheels do not exist. So:
+- *The camera stands near,* about 21 cm of the real car before the front wheels, 5 m in the film. The rear wing is further away and shrinks to the logo's size by itself. A long lens from far would spoil it.
+- *The air draws what is missing.* The car sinks into the dark and keeps only thin edges of light. Golden lines of its own wind run along it and settle as the lines of the logo, arms and star last. For one second car and logo lie on each other, then only the logo is left.
+
 Film A shows the crest cut in gold and nobody knows yet what it means. Here one understands it.
 
 **What comes together** (Claude's proposal, on Aditya's wish that something of all three films meets here)
 - **The feather, a secret until here:** a shape in the light of the door and something sinking behind the drops (A), between two teeth (B), and now the last piece of the wing (C). In A and B one notices it, but it is never the subject: small, at the side, soon gone. In C for the first time bright and near.
-- **Five feathers, five people.** Under the large one the logo has exactly five separate feathers on each side. Each of the five names lights up in one of them, in the handwriting of the graver in film B.
+- **Five feathers, five people.** Under the large one the logo has exactly five separate feathers on each side. Each of the five names lights up beside one of them on the left, and its twin on the right glows with it. The writing is that of the graver in film B.
 - **The heart:** each feather locks with the tick of film B. Before the last one the heart skips its beat again, as before film B.
 - **The sound:** the "ting" of film A, the same one, at the moment the logo is whole. Then our `wings`.
 - **The size:** in the dream it was five metres. The hand ends the dream.
@@ -121,12 +126,29 @@ Film A shows the crest cut in gold and nobody knows yet what it means. Here one 
 
 **Nothing cuts from 3 to 8.** Speed goes down into the turn and does not stop dead. Before the last feather it is really silent.
 
+**How each part is made, and what can go wrong**
+| Row | From | What can go wrong, and what we do |
+|---|---|---|
+| 0 | page | The film must start in the same moment as the press: it is loaded while the lights come on, first picture ready. Who presses too early gets a friendly "too early" |
+| 1 | Ours. Gas: NVIDIA's `medium` kit, calculated by Blender | Without a graphics card gas is slow. First one test picture and its time. Gas is white and cold, never orange: nothing burns |
+| 2 | Ours, camera ideas of Leon 3A and 3G, NVIDIA's `simulate.py` for the shake | The same picture as the race in A. So here it is empty, silent and bare: one track, no crowd |
+| 3 | Our own `air.bin` | On the site the lines hide the car. At most forty here, thin, bright only where the air is fast |
+| 4, 5 | Ours | Seen from above the camera goes from the car's left side to its nose. The nose points left in 3, so the turn follows the movement. 90 degrees in 2 s is quick: nothing else may happen meanwhile |
+| 6, 7 | Our feather, enlarged and with real barbs, in the outline of `crest.png`. For reference `blender_wing_generator` (MIT, new, not tested) | **The hardest picture of all films.** Sparks are not wings, that is the fault of the site today. Each line of wind *becomes* one feather, from the root to the tip, twelve large ones, small ones between them. If it looks like a game effect, fewer and larger |
+| 7 | page | If a finger sets the feather in, it is live over a resting film: same light, same size, on every phone. Without that it falls by itself, and that version is made first |
+| 8, 9 | `mark.png`, names of B | Names must be real text on the page too |
+| 10 | Glove: NVIDIA's `operate/build.py` and `region_driver_fine.py` (knit, seams, frays, dirt). Desk: Leon | Not yet run in our Blender. Hands are where everybody sees a fake: gloved, short, in half light. **Better still: a real phone video of a real hand with the real car,** if the team can film it. Ask before building |
+
+**Too much?** 23 s with eleven rows is full. If one goes, it is the second half of 2 (over us): film A has that shot already.
+
 **Decided:** no second wind tunnel. We link to the engineering site: "See the real wind tunnel" ([garuda-f1.vercel.app/simulate](https://garuda-f1.vercel.app/simulate/)).
 
 **Open:** may the visitor do something at 7? *Claude's proposal:* the last feather follows the finger, and the visitor sets it in. Whoever does nothing sees it come down by itself after three seconds. One gesture, no buttons. This takes the place of the earlier idea of gathering the air.
 
 ## 5. What makes it look real
-For all three films, before any new shot. This is what NVIDIA's pictures have and ours do not yet.
+**The measure is our own watch in film B, seconds 3 to 5.** Every picture of the car is laid beside it.
+
+For all three films, before any new shot:
 1. **The lens sees real light.** Keep the full brightness of every lamp, lay glow and glints on that, make the picture last.
 2. **Everything has a past.** Finger, oil, rubber dust, bright edges on our car.
 3. **Things touch.** A rim of water around each tyre.
@@ -135,6 +157,33 @@ For all three films, before any new shot. This is what NVIDIA's pictures have an
 6. **Nothing stands still.** The lamp swings a hair after each tick.
 
 Every cut changes side **and** size, or carries the subject over in the same place. In 240 points of width the subject is still the first thing one sees.
+
+### The car, part by part
+Learned from NVIDIA's rally film. It is filmed from the driver's seat, so it teaches rubber, wear, weight, wet and lens. It has no polished body: for gold we learn from their watch.
+
+| Part | Today | What we do | From |
+|---|---|---|---|
+| **Tyres** | One smooth black ring, letters clean as print | Rubber with the tooth of its mould, a grey waxy film, a thin seam all around, running surface rubbed and dusty, letters worn on top | `wear.py`: `material("rubber")`, `mould_line`, `dust`, `touch` |
+| **Wheel cover** | A flat disc | Rings from turning, bright rim where it was gripped, dirt around the bolt | `wear.py`: `edges`, `grime`; watch: `burnish_wheel` |
+| **Gold** | Pale and beige in the stadium, blotchy like leather in the dark (side pod) | Finer brushing in one direction for each part, no large clouds, polished where hands lift it. It must always mirror one warm thing, one cold thing and one black thing | watch: `patina`, `_metals`; `touch("hand")` |
+| **Side pod** | A plain box, the weakest shape of the car | We cannot change the car. A soft gradient along it, never lit flat from the front | light |
+| **Crest from far** | Almost gone in `flank` | A lamp from the side that catches the walls of the cuts, or a little dark in their floors | light |
+| **Halo** | Black plastic without scale | Seam, two sink marks, fine grain | `mould_line`, `sink` |
+| **Weight** | In `hero` the car seems to hover, its shadow lies apart | Dark line under each tyre, wet track behind it, nose dips 1 mm when it brakes and comes back | `wet.py`: `wetten`, `puddles`; idea of `simulate.py` |
+| **Wetness** | Grey dots in the air | Real drops on the body: each a small lens, they stick, creep and run | `wet.py` (made for glass and ground, on a curved body to be tested) |
+| **Lens** | Glow laid on a finished picture | On the raw light: soft veil, glow, darker and softer corners, grain only as fine as film | `optics.py`, `lensfilm` |
+
+**Tested (31 December 2026):** `wear.py` runs unchanged in our Blender 5.3.1, seam and ageing included. With its normal amounts one hardly sees a difference on a plain test tyre, so the amounts must be set for our light. It works in real metres, and our car is 5 m long in the film: that fits. Not tested: `wet.py`, the gloves, how much slower the pictures get. Too many layers in one material turn it black, their own check (`_settle`) guards against that.
+
+**Mistakes they wrote down, so that we do not make them**
+- A thumb mark is never a round soft disc: it reads as a stamp. It wanders like a palm, with holes.
+- Where hands go there is no dust. Dirt in the corners, bright on the edges, never the other way.
+- Rubber cracks all lie one way, scratches lie in a few families.
+- A sink mark is seen only as a bend in a reflection. No colour.
+- No two lamps, screws or parts are the same: each a little warmer, duller, turned.
+- They judge by looking at a **crop**, not at the whole picture.
+
+**Order:** one full-size still of the front wheel with a piece of body. When that stands beside the watch, everything else gets the same.
 
 ## 6. How it is made and played
 - Render at 1920 wide, never small and enlarged. First a test for flicker: eight pictures in a row at full size.
@@ -214,6 +263,15 @@ A line goes only when the fault is gone in a full-size picture, or in motion if 
 | Same colours in both films | Half: the *gold* is the same everywhere. The light stays different, one colour for each film |
 | No more scenes | Yes. Nothing is added now, what is there gets better |
 
+**Film C, seen before building it**
+| Fault | State |
+|---|---|
+| Car and logo do not lie on each other line by line | Solved on paper: near camera, the air draws the rest. Test with one still first |
+| Wings could become sparks again | Open, hardest: test with one still first |
+| A calculated hand could look false | Open: real video or glove |
+| Finger on the last feather must fit the film on every phone | Open: version without it first |
+| Team photo for the desk missing | Needs the team |
+
 **The site as it is** (garuda-team.vercel.app): the run is empty, the crowd is dots, the wings look like sparks, the lines of wind hide the car. "Shaped by air" is its best scene.
 
 ## 10. What we reuse
@@ -232,6 +290,7 @@ A line goes only when the fault is gone in a full-size picture, or in motion if 
 | | | `script`, `hand`, `k.cut`: cut stroke by stroke | the names | not yet |
 | | | `patina`, `lubricate`, `residues`, `burnish_wheel`: how a thing gets a past | our car | not yet |
 | NVIDIA, rally | Apache 2.0 | `optics.py`: lens on real light. `reveal.py`: out through a skin that fades. `simulate.py`: a car's weight, 480 steps a second | all, B 7, C | not yet |
+| | | `kit/fitout/wear.py`: rubber, seams, wear, dust. `water/wet.py`: drops, puddles, wet ground. `kit/operate`: gloved hands | our car, C 10 | `wear.py` runs, rest not tested |
 | NVIDIA, `nanolize` kit | Apache 2.0 | `medium`: real smoke, `wet`: rings on water, `filmlook.haze`, `tremble`, `burst.py` for flicker, `TELLS.md` for judging | B 10, C, tests | not yet |
 | Freesound | CC0 | Engines, De Kuip stadium, heart, ticks, metal | sound | runs |
 | Ours | | Car from its CAD, gold, cuts, garage, arena, `air.bin`, `pressure.bin` | everything | |
