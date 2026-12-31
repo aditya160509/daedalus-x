@@ -199,9 +199,11 @@ Learned from NVIDIA's rally film. It is filmed from the driver's seat, so it tea
 - [x] Film A built, first rough film seen by Aditya, repaired after his criticism
 - [x] New rough film A (take 6) sent
 - [x] His criticism: almost perfect, three things (section 2)
-- [ ] The three things changed, his yes
+- [x] The three things changed (take 8, rendering since 12:22 UTC)
+- [ ] His yes
 - [x] Film B, first rough version built and sent
-- [ ] His criticism of B, then the final plan of section 3
+- [x] The final plan of B built (take 9, rendering)
+- [ ] His criticism of it
 - [ ] Film C: yes to the ending, then build it rough
 - [ ] The look of section 5 on all three
 - [ ] Flicker test, big render
