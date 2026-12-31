@@ -14,6 +14,7 @@ import bmesh  # isort: skip
 import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
+from mathutils.interpolate import poly_3d_calc
 from PIL import Image
 from scipy.ndimage import distance_transform_edt, gaussian_filter, map_coordinates
 
@@ -108,7 +109,7 @@ def opened(points, normals, faces, saved) -> dict:
 
 def main(car: str, art: Path, out: Path) -> None:
     data = np.load(car)
-    points, faces = data["body/p"], data["body/t"]
+    points, faces, exact = data["body/p"], data["body/t"], data["body/n"]
     tree = BVHTree.FromPolygons([Vector(p) for p in points.tolist()], faces.tolist())
     saved = {}
     for name, (centre, wide, slope, deep, seen) in CUTS.items():
@@ -126,22 +127,28 @@ def main(car: str, art: Path, out: Path) -> None:
         aa = np.arange(a[0] - 1, a[-1] + 1.3, COARSE)
         bb = np.arange(b[0] - 1, b[-1] + 1.3, COARSE)
         far, facing = np.full((len(bb), len(aa)), np.nan), np.zeros((len(bb), len(aa)))
+        lean = np.zeros((2, len(bb), len(aa)))  # how the CAD's own surface slopes, both ways
         for j, v in enumerate(bb):
             for i, u in enumerate(aa):
                 if seen == "side":
-                    hit, normal, *_ = tree.ray_cast(Vector((u + MIDDLE, -80, v)), Vector((0, 1, 0)))
+                    hit, normal, face, _ = tree.ray_cast(Vector((u + MIDDLE, -80, v)), Vector((0, 1, 0)))
                     k, n = 1, 1
                 else:
-                    hit, normal, *_ = tree.ray_cast(Vector((u + MIDDLE, v, 90)), Vector((0, 0, -1)))
+                    hit, normal, face, _ = tree.ray_cast(Vector((u + MIDDLE, v, 90)), Vector((0, 0, -1)))
                     k, n = 2, 2
                 if hit:
                     far[j, i], facing[j, i] = hit[k], abs(normal[n])
+                    three = faces[face]
+                    share = poly_3d_calc([Vector(points[q].tolist()) for q in three], hit)
+                    true = np.array(share) @ exact[three]
+                    lean[:, j, i] = true[0] / max(0.2, abs(true[n])), true[3 - k] / max(0.2, abs(true[n]))
         good = np.isfinite(far) & (facing > 0.32)
         nearest = distance_transform_edt(~np.isfinite(far), return_distances=False, return_indices=True)
         # The CAD's triangles are flat; the real surface is not. A little smoothing takes the facets away.
         smooth = gaussian_filter(far[tuple(nearest)], 1.2)
         rows, columns = np.meshgrid((b - bb[0]) / COARSE, (a - aa[0]) / COARSE, indexing="ij")
         surface = map_coordinates(smooth, (rows, columns), order=3)
+        slopes = [map_coordinates(gaussian_filter(v[tuple(nearest)], 0.8), (rows, columns), order=3) for v in lean]
         solid = map_coordinates(gaussian_filter(good.astype(float), 1.0), (rows, columns), order=1) > 0.93
         up = (centre[1] + high / 2 - b) / dot
         along = (a - centre[0] + broad / 2) / dot
@@ -152,6 +159,8 @@ def main(car: str, art: Path, out: Path) -> None:
             f"{name}/a": a.astype(np.float32),
             f"{name}/b": b.astype(np.float32),
             f"{name}/surface": surface.astype(np.float32),
+            f"{name}/lean_a": slopes[0].astype(np.float16),
+            f"{name}/lean_b": slopes[1].astype(np.float16),
             f"{name}/depth": np.round(depth * 1e5).astype(np.uint16),
             f"{name}/solid": solid,
         }

@@ -43,11 +43,12 @@ def engraved(cuts, name: str, seen: str, look) -> None:
     level = surface + (depth - out if seen == "side" else out - depth)
     aa, bb = np.meshgrid(a, b)
     points = np.stack((aa, level, bb) if seen == "side" else (aa, bb, level), -1)
-    db, da = np.gradient(level, step)
-    one = np.ones_like(level)
-    normals = np.stack((da, -one, db) if seen == "side" else (-da, -db, one), -1)
-    normals /= np.linalg.norm(normals, axis=-1, keepdims=True)
+    # The slope of the car as its CAD gives it, plus the slope of the cut: no seam to the body.
     lean_b, lean_a = np.gradient(depth, step)
+    da, db = (cuts[f"{name}/lean_{k}"].astype(np.float32) + v for k, v in (("a", lean_a), ("b", lean_b)))
+    one = np.ones_like(level)
+    normals = np.stack((da, -one, db) if seen == "side" else (da, db, one), -1)
+    normals /= np.linalg.norm(normals, axis=-1, keepdims=True)
     wall = np.clip(np.hypot(lean_a, lean_b) * 1.6, 0, 1)
     deep = {"crest": 0.12, "mark": 0.28, "number": 0.33}[name]
     sunk = np.clip(depth / deep, 0, 1) ** 2 * (1 - wall)
@@ -208,6 +209,22 @@ def mirror(eye: Triple, seen: Triple, far: float) -> Triple:
         return eye
     p = where + (b - a).normalized().reflect(normal) * far * SCALE
     return p.x / SCALE - MIDDLE, p.y / SCALE, p.z / SCALE
+
+
+def mirror_on(shot: str, t: float, seen: Triple, far: float) -> tuple[Triple, Triple]:
+    """The same for a car that has moved: where the light stands, and the place it lights."""
+    x, y, turn, *_ = MOVE[shot](t, t)
+    c, s = math.cos(turn), math.sin(turn)
+
+    def back(p):  # from the arena into the car's own place, whose centre of turning is its front axle
+        u, v = p[0] - x + MIDDLE, p[1] - y
+        return c * u + s * v - MIDDLE, -s * u + c * v, p[2]
+
+    def there(p):
+        u, v = p[0] + MIDDLE, p[1]
+        return c * u - s * v + x - MIDDLE, s * u + c * v + y, p[2]
+
+    return there(mirror(back(EYE[shot](t, t)[0]), seen, far)), there(seen)
 
 
 def left_behind(x: float, y: float) -> None:
@@ -577,6 +594,19 @@ def box_(t: float) -> None:
     dust(eye, (-330, 0, 40), t, 40, 0.3, 0.95, 0.06)
 
 
+def reward(shot: str, t: float, power: float) -> None:
+    """Broad warm sheets, each just where one part of the car mirrors it: here the gold is richest."""
+    for seen, size, glow in (
+        ((-78, -7.5, 11), (90, 46), 2.0),
+        ((14, -16.5, 18), (150, 40), 1.7),
+        ((33, -16, 30), (110, 60), 1.9),
+        ((66, -12.5, 34), (120, 60), 1.7),
+        ((40, 0, 43.5), (120, 50), 2.2),
+    ):
+        where, place_ = mirror_on(shot, t, seen, 170)
+        lamp(where, place_, size, glow * power, WHITE, only=True, hard=1)
+
+
 def out(t: float) -> None:
     """The reward: it rolls out of the dark into the lamps, and is suddenly all there."""
     outside(t, "out", 34)
@@ -585,9 +615,7 @@ def out(t: float) -> None:
     for y, power in ((-230, 34), (10, 20), (250, 26)):
         lamp((-620, y, 330), (-400, y * 0.1, 10), (170, 70), power, (0.9, 0.95, 1.0), hard=1)
     eye = EYE["out"](t, t)[0]
-    for seen, size, power in (((-70, -9, 12), (110, 60), 3.6), ((33, -16, 30), (130, 60), 3.2), ((0, -16, 20), (150, 26), 3.0)):
-        p = (x + seen[0], seen[1], seen[2])  # big warm sheets where the nose and the flank mirror them
-        lamp((p[0] - 90, -190, p[2] + 70), p, size, power * 2.3, WHITE, only=True, hard=1)
+    reward("out", t, 0.25 + 0.75 * wake((t - 0.1) / 0.9, 0.6) if t > 0.1 else 0.25)
     lamp((-470, -190, 40), (-400, -20, 18), (120, 5), 26, WARM, only=True)
     lamp((-520, 210, 120), (-400, 10, 24), (30, 160), 14, COLD, only=True)
     lamp((x + 190, 60, 150), (x + 80, 0, 44), (200, 18), 26, COLD, only=True)
@@ -600,7 +628,7 @@ def stadium(t: float) -> None:
     outside(t, "stadium", 40 + 60 * t, wave=min(1.0, 0.3 + 1.4 * t))
     for y, power in ((-230, 34), (10, 20), (250, 26)):
         lamp((-620, y, 330), (-400, y * 0.1, 10), (170, 70), power, (0.9, 0.95, 1.0), hard=1)
-    lamp((-520, -190, 90), (-430, 0, 26), (190, 80), 6, WHITE, only=True, hard=1)
+    reward("stadium", t, 1.0)
     lamp((-470, -190, 40), (-400, -20, 18), (120, 5), 26, WARM, only=True)
     lamp((-200, 90, 170), (-350, 0, 44), (260, 60), 18, WHITE, only=True)
 

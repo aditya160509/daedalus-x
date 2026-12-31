@@ -217,7 +217,7 @@ def tyre(word: str, ratio: float, centre: tuple[float, float], unit: float):
     grain = r.noise(0.0045, detail=4)
     ring = r.math("SINE", r.math("DIVIDE", far, unit * 0.055))
     dust = r.between(r.noise(0.14, detail=6), 0.48, 0.75, 0, 0.4)
-    colour = r.mix(dust, (0.011, 0.011, 0.012), (0.04, 0.037, 0.033))
+    colour = r.mix(dust, (0.008, 0.008, 0.009), (0.028, 0.026, 0.023))
     colour = r.mix(letters, colour, (0.05, 0.048, 0.045))
     colour = r.mix(cover, colour, (0.05, 0.05, 0.053))
     rough = r.mix(letters, r.between(grain, 0.3, 0.7, 0.52, 0.78), 0.42)
@@ -231,7 +231,8 @@ def tyre(word: str, ratio: float, centre: tuple[float, float], unit: float):
         Roughness=rough,
         Normal=normal,
         Metallic=r.math("MULTIPLY", cover, 0.8),
-        Sheen_Weight=0.04,
+        Sheen_Weight=0.02,
+        Specular_IOR_Level=r.mix(cover, 0.28, 0.5),
     )
 
 
