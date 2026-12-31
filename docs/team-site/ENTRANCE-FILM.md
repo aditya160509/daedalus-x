@@ -3,6 +3,8 @@
 Written on 31 December 2026, before any of it is built. `FILM.md` describes the live site as it is today.
 This is the plan for replacing the first 18 seconds with a film rendered offline.
 
+> What happens on the whole page, and how the song is used, is now in [`SITE-FILM.md`](SITE-FILM.md).
+
 **Settled with Aditya:** the car's design is final, the direction is McQueen's entrance, and his Mac has an M4.
 
 **The bar.** OpenAI's rally car and "Animating worlds", and NVIDIA's "The Watchmaker". A still of ours is
