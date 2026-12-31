@@ -53,7 +53,7 @@ Sections 1 to 4 are the story, 5 to 8 how we work, 9 to 14 what one needs while 
 **Still to do:** Aditya's yes. The team's own "Ga-ru-da" from a phone (`recordings/chant-1.mp3` and so on).
 
 ## 3. Film B, the machine
-*A first rough version is built and waits for the machines. This is the final plan, agreed.*
+*The first rough version (take 7) is with Aditya. It is older than this plan. This is the final plan, agreed.*
 
 | # | What one sees | Ready code | Frames |
 |---|---|---|---|
@@ -130,8 +130,8 @@ Every cut changes side **and** size, or carries the subject over in the same pla
 - [x] Film A built, first rough film seen by Aditya, repaired after his criticism
 - [x] New rough film A (take 6) sent
 - [ ] His yes
-- [x] Film B, first rough version built
-- [ ] Rough film B, his criticism, then the final plan of section 3
+- [x] Film B, first rough version built and sent
+- [ ] His criticism of B, then the final plan of section 3
 - [ ] Film C: yes to the ending, then build it rough
 - [ ] The look of section 5 on all three
 - [ ] Flicker test, big render
@@ -170,7 +170,10 @@ A line goes only when the fault is gone in a full-size picture, or in motion if 
 | End of A and start of B do not fit: wheel at 0.33 of the width and 43 % of the height, then 0.50 and 28 % | Open, first |
 | Open car: camera jumps from the front left to behind when it begins to close | Open, first |
 | The wheel does not become a gear at the start | Open, first |
-| Car shots 57 to 68 % black, black wheel on black | Open |
+| Car shots 72 to 78 % black in the rough film, black wheel on black | Open |
+| Gear to wheel: the gear is a little larger than the wheel, and golden arms become a black disc. The eye notices | Open |
+| The rear wing hangs outside the picture while the car closes | Open |
+| After the roar the last second stands still | Open |
 | Three kinds of light: orange teeth, grey-gold watch, blue car | Open |
 | Names cannot be read | Replaced by the names under the graver |
 | Flight is brown, without depth. No far end one flies towards | Open: haze, blue steel |
