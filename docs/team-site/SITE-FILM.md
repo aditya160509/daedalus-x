@@ -14,7 +14,7 @@ Sections 1 to 4 are the story, 5 to 8 how we work, 9 to 14 what one needs while 
 | **B** | **The machine,** first half: into the car | 14 s | film | Heart, ticking, metal |
 | | *The open car: what the parts are* | as long as they like | page over the open car | Nearly silent |
 | **B** | **The machine,** second half: the car closes | 8 s | film | Five hits, a lock, the engine |
-| | **C** | **The race, and the wings** | 23 s | film | Five tings, gas, one pass, silence, the ting of the crest, our `wings` |
+| **C** | **The race, and the wings** | 23 s | film | Five tings, gas, one pass, silence, the ting of the crest, our `wings` |
 | | Team, partners, contact | | page | Quiet |
 
 **What always holds**
@@ -55,10 +55,10 @@ Sections 1 to 4 are the story, 5 to 8 how we work, 9 to 14 what one needs while 
 2. **The camera from 25 to 30 s.** It goes back and to the right, then forward and to the left to the wheel. Going out is fine, this zigzag is not. Wanted: up over the car, then down.
 3. **The water in the air** at the end must be more glamorous.
 
-**Proposal, not built:**
-- *Camera, one line up and one down, like a ball thrown into the air.* From the hero picture it rises until it hangs over the car, the stadium a ring of light around it. **The flash comes at the highest point,** where a ball stands still anyway. Then we fall, slowly, straight down to the wheel. Never sideways. Same length, or a little shorter.
+**Agreed, not built:**
+- *Camera, one line up and one down, like a ball thrown into the air.* From the hero picture it rises until it hangs over the car, the stadium a ring of light around it. **The flash comes at the highest point,** where a ball stands still anyway. Then we fall, slowly, and land beside the front wheel, at its height: exactly where film B begins. One curve, never sideways and back. Same length, or a little shorter.
 - *Water:* on the way down we fall past the hanging drops. A few come close to the lens, large and round, each with the golden car upside down in it. They carry the sparkle, the feather no longer does.
-- *Feather:* at the door only a black shape crossing the light, for less than half a second. At the end not on the car: only its reflection lies in the wet floor, and there is nothing above it. Seen by whoever looks twice.
+- *Feather, neither hidden nor obvious* (Aditya). At the door a dark shape crossing the light, with one short golden glint, for half a second. At the end small and a little soft behind the drops, sinking, never over the car and never in the middle. One notices it, and does not know why it is there.
 
 **Still to do:** his yes to this. The team's own "Ga-ru-da" from a phone (`recordings/chant-1.mp3` and so on).
 
@@ -68,12 +68,12 @@ Sections 1 to 4 are the story, 5 to 8 how we work, 9 to 14 what one needs while 
 | # | What one sees | Ready code | Frames |
 |---|---|---|---|
 | 0 | **Time is still stopped,** exactly the last picture of A: the drops hang, the car is wet, beautiful light. The heart beats once, **all drops fall at the same moment,** and with their splash the lights switch off. Only the wheel is left | ours | 36 |
-| 1 | Straight into the wheel. **It becomes a gear,** the heartbeat becomes a tick | ours | 24 |
-| 2 | Huge teeth in the dark, a lamp slides over them | Leon 1A | 32 |
+| 1 | **Into the wheel, and really into it:** the camera does not stop in front of it, it gets faster until the wheel fills the picture | ours | 24 |
+| 2 | **Click.** On one tick the wheel is the wheel of the watch: same middle, same size, same turn. The silver hub is now the red stone, the ring is the golden rim, the spokes are the blue spring | NVIDIA | 20 |
 | 3 | Tooth and ruby. **Tick** | NVIDIA | 14 |
 | 4 | The blue spring breathes. **In the red stone stands the frozen stadium,** small, upside down | NVIDIA | 40 |
 | 5 | Bare gold. **Five ticks, five names,** cut by an invisible hand | NVIDIA's graver | 82 |
-| 6 | Along the gears and through them. The feather between two teeth | Leon 1D, 1E | 72 |
+| 6 | Huge teeth, a lamp slides over them, then along the gears and through them. The feather between two teeth | Leon 1A, 1D, 1E | 84 |
 | 7 | The gear is our wheel. All 23 parts hang over black water | Leon 2A, our car | 30 |
 | | *It rests. The page explains the parts, one group at a time* | page | |
 | 8 | Five hits close it, each part with its own weight | Leon 2B, our car | 88 |
@@ -84,6 +84,8 @@ Sections 1 to 4 are the story, 5 to 8 how we work, 9 to 14 what one needs while 
 From 0 to 7 one sees no cut. 13.8 s, then the page, then 7.8 s: **21.6 s together.** The rough version was 15 s and showed both halves glued together.
 
 Row 0 is Aditya's: B begins where A ended. The skipped heartbeat of the words comes just before it.
+
+**Row 1 and 2 are Aditya's criticism of the rough version:** it goes towards the wheel, stops, and then cuts to dark teeth. Going in must mean going in, and then it clicks into the clock. The dark teeth move to row 6.
 
 **To repair first:** the wheel stands elsewhere at the end of A than at the start of B. The open car jumps when it begins to close. The wheel does not become a gear yet. The car is too dark, the names cannot be read, the sparks are straight sticks.
 
@@ -110,7 +112,7 @@ About 23 seconds. Here there is no engine: only a breath of gas. Film A was the 
 Film A shows the crest cut in gold and nobody knows yet what it means. Here one understands it.
 
 **What comes together** (Claude's proposal, on Aditya's wish that something of all three films meets here)
-- **The feather, a secret until here:** a shape in the light of the door and a reflection in the water (A), between two teeth (B), and now the last piece of the wing (C). In A and B never lit, never in the middle, never longer than half a second. In C for the first time bright and near.
+- **The feather, a secret until here:** a shape in the light of the door and something sinking behind the drops (A), between two teeth (B), and now the last piece of the wing (C). In A and B one notices it, but it is never the subject: small, at the side, soon gone. In C for the first time bright and near.
 - **Five feathers, five people.** Under the large one the logo has exactly five separate feathers on each side. Each of the five names lights up in one of them, in the handwriting of the graver in film B.
 - **The heart:** each feather locks with the tick of film B. Before the last one the heart skips its beat again, as before film B.
 - **The sound:** the "ting" of film A, the same one, at the moment the logo is whole. Then our `wings`.
@@ -186,7 +188,7 @@ A line goes only when the fault is gone in a full-size picture, or in motion if 
 |---|---|
 | End of A and start of B do not fit: wheel at 0.33 of the width and 43 % of the height, then 0.50 and 28 % | Open, first |
 | Open car: camera jumps from the front left to behind when it begins to close | Open, first |
-| The wheel does not become a gear at the start | Open, first |
+| The camera stops before the wheel and then cuts to something else | Open, first: section 3, rows 1 and 2 |
 | Car shots 72 to 78 % black in the rough film, black wheel on black | Open |
 | Gear to wheel: the gear is a little larger than the wheel, and golden arms become a black disc. The eye notices | Open |
 | The rear wing hangs outside the picture while the car closes | Open |
@@ -197,6 +199,20 @@ A line goes only when the fault is gone in a full-size picture, or in motion if 
 | All parts land the same way. Sparks are straight sticks. Water is white ovals | Open |
 | Lock lasts half a second. The roar has no cause | In the plan: 24 frames, a cause |
 | Feather missing | Open |
+
+**Both films** (a second reader, ChatGPT, who saw single pictures only: no movement, no sound; and what we do with it)
+| Said | We |
+|---|---|
+| The watch is the best picture of all, the car does not reach it | Yes, **the most important one.** The watch at 3 to 5 s of film B is the measure for every picture of the car. Section 5 |
+| Tyres look like clean CAD | Yes: grain, seam of the mould, worn edges, dust |
+| Stadium looks like a very good racing game, light too even | Yes: fewer lamps and more dark, one side lit, haze, people in groups, floor with real wear |
+| Gold turns to brass in the stadium | Yes: it mirrors too much grey there. Give it something warm and something black to mirror |
+| Car has little weight | Yes: dark contact, water rim, it settles on its wheels. No squashed tyres: ours are hard |
+| Open car: parts cannot be told apart, light each one | Yes: its own light and its own material for each group, space between them |
+| Light bars in the hall look like a showroom | Yes: out of the picture, only their reflection stays |
+| Ending of film B is weak | Already in the plan: rows 9 to 11 |
+| Same colours in both films | Half: the *gold* is the same everywhere. The light stays different, one colour for each film |
+| No more scenes | Yes. Nothing is added now, what is there gets better |
 
 **The site as it is** (garuda-team.vercel.app): the run is empty, the crowd is dots, the wings look like sparks, the lines of wind hide the car. "Shaped by air" is its best scene.
 
