@@ -26,9 +26,12 @@ STARTS |= {"flank": 30.5, "hero": 33.0, "stadium": 35.5, "stop": 38.5}
 # Film B, in frames: Leon's order (section 3 of docs/team-site/SITE-FILM.md). It rests after `open`: there the page speaks.
 MACHINE = {"still": 36, "into": 24, "click": 20, "tick": 14, "heart": 40, "names": 82, "teeth": 24, "train": 12}
 MACHINE |= {"flight": 48, "open": 30, "close": 88, "lock": 24, "roar": 36, "leaf": 40}
+# Film C, in frames: 33 beats. `wind` is one take without a cut. The page plays the five lights before it.
+RACE = {"pin": 25, "gone": 24, "beside": 40, "over": 26, "wind": 264, "five": 66, "desk": 99}
 # Which program renders a shot.
 WHO = dict.fromkeys(("click", "tick", "heart", "names", "teeth", "train", "flight"), "works.py")
 WHO |= dict.fromkeys(("into", "open", "close", "lock", "roar", "leaf"), "parts.py")
+WHO |= dict.fromkeys(RACE, "race.py")
 
 
 def frame(beat: float) -> int:
@@ -37,9 +40,10 @@ def frame(beat: float) -> int:
 
 def spans(film: str | None = None) -> dict[str, tuple[int, int]]:
     """For each shot, its first frame in the film and how many frames it lasts."""
-    if (film or os.environ.get("FILM")) == "b":
-        firsts = [sum(list(MACHINE.values())[:k]) for k in range(len(MACHINE))]
-        return {shot: (a, n) for a, (shot, n) in zip(firsts, MACHINE.items(), strict=True)}
+    for word, shots in (("b", MACHINE), ("c", RACE)):
+        if (film or os.environ.get("FILM")) == word:
+            firsts = [sum(list(shots.values())[:k]) for k in range(len(shots))]
+            return {shot: (a, n) for a, (shot, n) in zip(firsts, shots.items(), strict=True)}
     marks = [frame(b) for b in (*STARTS.values(), END)]
     return {shot: (a, b - a) for shot, a, b in zip(STARTS, marks[:-1], marks[1:], strict=True)}
 

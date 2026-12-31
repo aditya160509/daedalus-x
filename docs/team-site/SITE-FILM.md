@@ -92,7 +92,7 @@ Row 0 is Aditya's: B begins where A ended. The skipped heartbeat of the words co
 **Repaired:** the wheel stands elsewhere at the end of A than at the start of B. The open car jumps when it begins to close. The wheel does not become a gear yet. The car is too dark, the names cannot be read, the sparks are straight sticks.
 
 ## 4. Film C, the race
-*Nothing is built. The race is the original plan, the ending is Aditya's idea of 31 December 2026.*
+*Built, first rough version (take 10): `race.py`, `mix_c.py`, `blueprint.py`. The race is the original plan, the ending is Aditya's idea of 31 December 2026.*
 
 **One sentence for the light:** from the moment time stops, *only the wind gives light.* The golden lines really light the car, so gold, floor and hand get their light from something one sees.
 
@@ -108,7 +108,7 @@ Row 0 is Aditya's: B begins where A ended. The skipped heartbeat of the words co
 | 7 | One feather is missing. Silence. **The feather of films A and B comes down and fills the gap** | 3 | It rocks from side to side as real ones fall, slower and slower |
 | 8 | *Ting.* **The car is our logo** | 2 | Everything still. The wings breathe once |
 | 9 | The five names | 4 | One on each beat but the last |
-| 10 | The hand of our site comes down, takes the car out of the air and puts it on **a real desk. It is 20 cm long.** Below it lies the blueprint of the same car | 6 | The hand hesitates, grips, and the car dips a little in it: it has weight |
+| 10 | A gloved hand (**NVIDIA's operator**, Aditya's choice) brings the car down on **a real desk. It is 20 cm long.** Below it lies the blueprint of the same car | 6 | The hand hesitates, grips, and the car dips a little in it: it has weight |
 
 33 beats of our song, **22.7 s, 544 pictures.**
 
@@ -143,7 +143,7 @@ Film A shows the crest cut in gold and nobody knows yet what it means. Here one 
 | 6, 7 | Our feather, enlarged and with real barbs, in the outline of `crest.png`. For reference `blender_wing_generator` (MIT, new, not tested) | **The hardest picture of all films.** Sparks are not wings, that is the fault of the site today. Each line of wind *becomes* one feather, from the root to the tip, twelve large ones, small ones between them. If it looks like a game effect, fewer and larger |
 | 7 | page | If a finger sets the feather in, it is live over a resting film: same light, same size, on every phone. Without that it falls by itself, and that version is made first |
 | 8, 9 | `mark.png`, names of B | Names must be real text on the page too |
-| 10 | **The hand the site already has** (Aditya): black glove, sleeve with a gold band, posed on our car, one pose holding and one letting go (`apps/team/tools/hand.py`, `public/film/hand.bin`, CC0). Desk: Leon | On the site it is thinned out for phones. For the film: the full model, seams and leather from NVIDIA's glove code if it runs, half light. No new hand, no video needed |
+| 10 | **NVIDIA's operator** (Aditya: "just use the NVIDIA guy"): a whole person at the desk, black leather glove with gold thread, a gold cuff. It holds the car, sets it down, opens and leaves. The drawing is made from our CAD in real size, and the car lands exactly on its own view from above. Desk and pencils: Leon | Built |
 
 **Why a hand at all:** it is the one thing that shows how small the car is. And it hands over to the page: the film rests on the car the hand has just put down, and there the partners' part begins, "Your name here", on the same car.
 
@@ -208,7 +208,8 @@ Learned from NVIDIA's rally film. It is filmed from the driver's seat, so it tea
 - [x] Film B, first rough version built and sent
 - [x] The final plan of B built (take 9, rendering)
 - [ ] His criticism of it
-- [ ] Film C: yes to the ending, then build it rough
+- [x] Film C built rough (take 10), sound included
+- [ ] His criticism of C
 - [ ] The look of section 5 on all three
 - [ ] Flicker test, big render
 - [ ] The page: clips, words, open car, lights, phones
@@ -284,14 +285,15 @@ A line goes only when the fault is gone in a full-size picture, or in motion if 
 **Film C, seen before building it**
 | Fault | State |
 |---|---|
-| Car and logo do not lie on each other line by line | Solved on paper: near camera, the air draws the rest. Test with one still first |
-| Wings could become sparks again | Open, hardest: test with one still first |
-| The site's hand has few points and smooth leather, near the lens one would see it | Open: full model, seams, half light |
+| Car and logo do not lie on each other line by line | Solved: near camera, the air draws the rest |
+| Wings could become sparks again | Solved in stills: 42 real lines of wind become the shafts of twelve feathers |
+| Wind behind the car is still a tangle | Open |
+| Gas in the first second is drawn, not solved | Good enough in stills |
+| Finger on the last feather | Not built: it falls by itself |
 | Finger on the last feather must fit the film on every phone | Open: version without it first |
 | Team photo for the desk missing | Needs the team |
 | Rows 3 to 8 are one take of 16 beats without a cut. One change there means all of it again | Rough and small until the timing is right |
 | Gas solver of Blender does not run here | Two ways out, see section 10 |
-| The hand on the site has only two poses and no bones. A living movement needs the original model with its skeleton | Open: fetch it again, it is free (CC0) |
 | The race could look like the opening of film A | Here empty, no crowd, no engine, one thin track |
 | A desk full of things steals the ending | One lamp, one blueprint, two pencils, the photo. Not more |
 | Eleven things in 23 s | Row 2 can lose its second half |

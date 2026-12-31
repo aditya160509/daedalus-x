@@ -160,6 +160,8 @@ def letters() -> dict:
     """Their alphabet, and the seven letters it has not, drawn in the same hand."""
     import region_heart as h
 
+    if not hasattr(h, "Garuda_alphabets"):
+        h.Garuda_alphabets = h.alphabets
     old = h.Garuda_alphabets()
     line = lambda *v: list(zip(v[::2], v[1::2], strict=True))  # noqa: E731
     foot = lambda x, y, d=17: (0.062, line(x - d, y, x + d, y))  # noqa: E731
@@ -185,9 +187,6 @@ def graver(_: str, frame: float) -> None:
     import region_heart as h
 
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    if not hasattr(h, "Garuda_alphabets"):
-        h.Garuda_alphabets = h.alphabets
-        h.alphabets = letters
     scene = bpy.context.scene
     h.EDGES, h.LETTERS, h.M, h.rng = [], {}, {}, random.Random(h.SEED)
     h.COL = bpy.data.collections.new("NAMES")
