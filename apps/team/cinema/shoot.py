@@ -249,6 +249,8 @@ def card(x: float, side: float, glow: float) -> None:
 
 def lines(t: float) -> None:
     """A shut door, and the two lines of light that find its edges."""
+    for o in bpy.data.objects:  # the camera stands where the car is, and the car is not seen yet
+        o.hide_render = o.name != "Plane"
     garage(0)
     look = mix((-330, 0, 46), (-330, 0, 40), t)
     camera(mix((60, 0, 26), (-20, 0, 28), t), look, 35, 5.6, (-326, 0, 60))
