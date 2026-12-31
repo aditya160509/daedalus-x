@@ -25,6 +25,44 @@ Sections 1 to 4 are the story, 5 to 8 how we work, 9 to 14 what one needs while 
 - From McQueen, Leon and NVIDIA we take ideas, and code where the licence allows it. Never pictures.
 - Only the picture counts for the visitor. Whose code it is, nobody asks.
 
+### The site around the films, second version
+*Talked about on 31 December 2026, after Aditya saw it live. Nothing of this is built. Where it says otherwise above, this holds.*
+
+**What is wrong with it now** (S1 to S8 from Aditya, S9 to S11 from Claude)
+| No. | Fault | |
+|---|---|---|
+| S1 | Entry is only a logo and two buttons | **A** |
+| S2 | "Play the film", "Play with sound", "Press to start the lights": the visitor is asked. **It is our call.** Films start by themselves, only Skip is always there | **A** |
+| S3 | The stops between the films are bad: the picture freezes and words lie on it | **A** |
+| S4 | The part with the explanations of the parts is weak. The video runs through, and who wants to know more gets a 2D version | **A** |
+| S5 | Five lights must not be pressed, need sound and a commentator, and must look better | **A** |
+| S6 | The hand that comes down while one scrolls is missing | **A** |
+| S7 | Too little site around the videos | **A** |
+| S8 | Flow from part to part | **A** |
+| S9 | On phones much of each film is cut off | **A** |
+| S10 | After the films the page is suddenly white and plain, as if from someone else | **A** |
+| S11 | Nothing says what a visitor should do at the end: partner, judge, new member | B |
+
+**Proposed order** (Claude, not agreed yet)
+| | What one sees | Moves by | From |
+|---|---|---|---|
+| 1 | **Entry: a watch is wound.** Black, one tick. The spring of the watch tightens while the films load: that *is* the loading bar. Full: it ticks once, we fall into it, flash, film A | itself, 4 to 6 s | our watch from film B, a short new clip |
+| 2 | Film A | itself | done |
+| 3 | **Bang, black.** One second of nothing. Then the five sentences hit one after the other on the beat, large, each another way. No frozen car behind them | itself | page |
+| 4 | **2D: what is STEM Racing.** The track as a thin line across the screen, 20 metres. A small drawn car runs along it in real time: 1.07 s. Speed, time and force are drawn below it | scrolling | page, our race data, idea of `telemetry.py` (NVIDIA) |
+| 5 | Film B, in one piece, without the stop in the middle | itself | done |
+| 6 | **2D: the car as a drawing** one can turn and pull apart. Touch a part: what it does, what it weighs, why it looks so. In the way of `anatomy` by Ryan (MIT), from our own CAD | the visitor, if they want | new |
+| 7 | **Five lights,** real glass lamps, near, on the beat. The commentator. Out. The same moment film C begins | itself | a short new clip |
+| 8 | Film C up to the logo and the names | itself | done |
+| 9 | **The hand brings the car down while one scrolls.** Back up: it lifts it again. On the desk: "Your name here" | scrolling | 91 pictures of film C |
+| 10 | The rest of the site, on the desk's paper instead of plain white: how a car is made (idea, CAD, air, milling, race), the ones that failed, team and photo wall, numbers, next race, partners | scrolling | page |
+| 11 | **The end of the page is the end of the film:** low over the desk, the lamp goes out, the engine wakes in the dark | itself | film C |
+
+**Limits**
+- Sound: browsers forbid sound until the visitor has touched the page once. Nobody can get round that. So everything starts at once, and the first touch anywhere switches the sound on. One small line says so.
+- Commentator: the recordings of Formula 1 belong to Formula 1. We need a voice of our own: somebody of the team shouts it into a phone, in his own words.
+- Who asks for less motion gets the stills and the 2D.
+
 ## 2. Film A, the show
 *Built. The new rough film (take 6) is with Aditya. 723 frames, 30.1 s, on the beat of the song (87.4 a minute). The timing lives in `cut.py`.*
 
