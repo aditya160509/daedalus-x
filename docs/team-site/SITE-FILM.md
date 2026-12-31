@@ -1016,6 +1016,8 @@ A judge or a sponsor gets there with one press from any point of the film.
 | The way parts fly home: hover, dart in 7 frames, 2.5 cm too far, back, rest | Leon, `explode_assemble` | MIT | Our 23 parts, smaller overshoot |
 | Three rings that hand over from wheel to gear | Leon's idea | | built already in `machine.py` |
 
+**Agreed with Aditya: take as much of their code as possible.** We write something new only where theirs does not run in our Blender, does not fit our car, or would make it look like their film. The closing car (section 24) is built on Leon's `explode_assemble`.
+
 **Yes, we may use it as it is.** Both licences allow using, changing and publishing. What they ask for: their licence text and their copyright line go into our repository with the
 first file (`apps/team/cinema/licenses/`), and for NVIDIA's we write into the file that we changed it. Their names and logos are never shown as if they made our film.
 **But it must become ours.** A visitor who knows the watch film must not say "that is the watch film". So these change for certain: every engraved word, the case (ours has none: it is a
