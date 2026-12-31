@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Garuda | STEM Racing team</title>
+    <meta name="description" content="A race car you can take apart. Meet Garuda, a student STEM Racing team." />
+    <meta name="theme-color" content="#0b0a09" />
+    <meta name="robots" content="noindex" />
+    <meta property="og:title" content="Garuda" />
+    <meta property="og:description" content="A race car you can take apart." />
+    <meta property="og:image" content="photos/wings.webp" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-20 -26 154 154'%3E%3Crect x='-20' y='-26' width='154' height='154' rx='34' fill='%230b0a09'/%3E%3Cpath d='M0 100 40 0h34l40 100H86L57 26 28 100zM41 100l16-41 16 41z' fill='%23dba95a'/%3E%3C/svg%3E" />
+    <script type="module" src="/src/old.ts"></script>
+  </head>
+  <body class="loading">
+    <a class="skip" href="#team">Skip to the team</a>
+    <canvas id="film" aria-hidden="true"></canvas>
+    <img id="still" alt="" hidden />
+    <div id="gate" role="status" aria-label="Loading"><div class="crest" id="fill"></div><div id="choose" hidden><button id="loud" type="button">Play with sound</button><button id="quiet" type="button">Play without</button></div></div>
+
+    <header>
+      <a class="home" href="#top" aria-label="Garuda, back to the start"><span class="crest"></span><span class="mark"></span></a>
+      <nav id="menu" aria-label="Main">
+        <a href="#apart">The car</a><a href="#run">The run</a><a href="#team">Team</a><a href="#partners">Partners</a>
+      </nav>
+      <button id="open" type="button" aria-expanded="false" aria-controls="menu">Menu</button>
+      <button id="sound" type="button" aria-pressed="false">Sound off</button>
+    </header>
+
+    <i class="mat top" aria-hidden="true"></i><i class="mat low" aria-hidden="true"></i>
+    <button id="skip" type="button">Skip</button>
+    <main id="top">
+      <section class="scene" data-scene="hero" style="--long: 1.35">
+        <div class="stay">
+          <h1 class="hidden">Garuda</h1>
+          <p class="lead bl" data-rise data-show="-1 .4">The logo is missing<br />its wings</p>
+          <p class="note br" data-show="-1 .4"><span class="fine">Scroll. The lights go out</span><span class="touch">Scroll. The lights go out</span></p>
+        </div>
+      </section>
+
+      <section class="scene" data-scene="fire" style="--long: 1.3">
+        <div class="stay">
+          <h2 class="big bl" data-rise data-show=".52 .96">Eight grams of gas</h2>
+          <p class="body tl" data-show=".56 .96">That is all the power there is. It leaves in a fraction of a second, and the car goes the other way.</p>
+        </div>
+      </section>
+
+      <section class="scene" data-scene="apart" style="--long: 3.6">
+        <i class="anchor" id="apart" style="top: 14%"></i>
+        <div class="stay">
+          <h2 class="big bl" data-rise data-show=".04 .2">23 parts,<br />nothing spare</h2>
+          <div id="tags" data-show=".7 .86" aria-label="The parts of the car"></div>
+        </div>
+      </section>
+
+      <section class="scene" data-scene="wind" style="--long: 1.9">
+        <div class="stay">
+          <h2 class="big bl" data-rise data-show=".14 .9">Shaped by air</h2>
+          <p class="body br" data-show=".2 .9">Our own simulation of the air around this car. It is brightest where it moves fastest. <span class="fine">Touch the car to see the pressure on it.</span><span class="touch">Touch the car to see the pressure on it.</span></p>
+        </div>
+      </section>
+
+      <section class="scene" data-scene="run" style="--long: 2.6">
+        <i class="anchor" id="run" style="top: 2%"></i>
+        <div class="stay">
+          <h2 class="big bl" data-rise data-show=".05 .5">Twenty metres,<br />1.07 seconds</h2>
+          <p class="body tl" data-show=".05 .5">That is our prediction, tuned on seven real cars.<br /><button class="link" id="real" type="button">Watch it at real speed</button></p>
+        </div>
+      </section>
+
+      <section class="scene" data-scene="wings" style="--long: 3.4">
+        <div class="stay">
+          <div class="title-card" data-show=".47 1.6"><h2 class="hidden">Garuda</h2><span class="mark" aria-hidden="true"></span><p class="body">The air became its wings.</p></div>
+        </div>
+      </section>
+
+      <div class="page">
+        <section id="hand" hidden><video playsinline muted loop preload="none"></video></section>
+
+        <section class="what">
+          <h2 class="title" data-rise>School teams design, build and race a tiny car down a 20 metre track</h2>
+          <p class="body">It is called STEM Racing, and used to be F1 in Schools. A gas cartridge does all the pushing, so everything depends on the shape. Judges also score the engineering, the brand and how well a team explains itself. Ours is 204 millimetres long.<br /><button class="link" id="actual" type="button">See it at actual size</button></p>
+        </section>
+
+        <section id="start">
+          <button id="lights" type="button" aria-describedby="reaction"><i></i><i></i><i></i><i></i><i></i></button>
+          <p class="title" id="reaction" role="status">Press to start the lights, press again when they go out</p>
+        </section>
+
+        <figure class="bleed"><img src="photos/nose.webp" width="2200" height="1238" loading="lazy" alt="The front of the gold car, close up on a dark floor" /></figure>
+
+        <section id="team">
+          <h2 class="title" data-rise>The team</h2>
+          <ul id="people"></ul>
+        </section>
+
+        <section id="failed" hidden>
+          <h2 class="title" data-rise>The ones that failed</h2>
+          <div id="shelf"></div>
+        </section>
+
+        <section id="predicted-time">
+          <h2 class="title" data-rise>The time we expect</h2>
+          <div class="seal">
+            <div><p class="figure" id="predicted"></p><p class="body">seconds, and most likely between <span id="range"></span></p></div>
+            <p class="body quiet">A simulation of our own car, tuned on 55 real runs from the <a href="https://doi.org/10.5281/zenodo.24063810">PiSim data by E. Tatsis</a> (CC BY 4.0).</p>
+          </div>
+        </section>
+      </div>
+
+      <section class="scene" data-scene="partners" id="partners" style="--long: 1.25">
+        <div class="stay">
+          <div class="offer" data-show="-.75 2">
+            <h2 class="title" data-rise>Your name here</h2>
+            <p class="body">Type it and see it on the car. It stays on your device.</p>
+            <form id="logo">
+              <label class="hidden" for="brand">Your brand name</label>
+              <input id="brand" maxlength="14" placeholder="Your name" autocomplete="organization" />
+              <label class="link" for="file">Use a logo file</label>
+              <input id="file" class="hidden" type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp" />
+            </form>
+            <p id="contact"></p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="ends">
+        <nav aria-label="Footer"><a href="#top">Start</a><a href="#apart">The car</a><a href="#team">Team</a><a href="#partners">Partners</a></nav>
+        <p><a href="https://www.instagram.com/teamgaruda_stemracing/">Instagram</a></p><p><a href="https://garuda-f1.vercel.app">The engineering behind it</a></p>
+      </div>
+      <button class="mark" id="fly" type="button" aria-label="Garuda, take off"></button>
+    </footer>
+
+    <dialog id="real-size" aria-labelledby="real-title">
+      <button class="link close" type="button">Close</button>
+      <h2 id="real-title">Actual size</h2>
+      <p class="body">Hold a bank card against the screen and move the slider until the outline matches it.</p>
+      <div class="bench"><svg id="tiny" role="img" aria-label="Outline of the car at its real size"><path /></svg><div id="bank"></div></div>
+      <label for="fit">Match the card</label>
+      <input id="fit" type="range" min="2.4" max="9" step="0.01" />
+    </dialog>
+  </body>
+</html>

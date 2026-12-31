@@ -8,7 +8,8 @@ const make = (tag: string, cls: string, text = "") => {
   return e;
 };
 
-export function fillPage(base: string): void {
+/** `old`: the page before the films, with the live car: its own start lights, and the name on the live car. */
+export function fillPage(base: string, old = true): void {
   const paint = make("div", "hidden");
   paint.innerHTML = `<svg width="0" height="0"><linearGradient id="leaf" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#7a4a12"/><stop offset=".45" stop-color="#dba95a"/><stop offset=".62" stop-color="#ffe3ae"/><stop offset="1" stop-color="#b87a2c"/></linearGradient></svg>`;
   document.body.append(paint);
@@ -54,15 +55,15 @@ export function fillPage(base: string): void {
     contact.append(a);
   }
 
-  void data(base);
-  logo();
+  void data(base, old);
+  if (old) logo();
 }
 
-async function data(base: string): Promise<void> {
+async function data(base: string, old: boolean): Promise<void> {
   const film = await fetch(`${base}film/film.json`).then((r) => r.json());
   $("#predicted").textContent = film.race.time_s.toFixed(2);
   $("#range").textContent = `${film.race.low_s.toFixed(2)} and ${film.race.high_s.toFixed(2)}`;
-  lights(film.race);
+  if (old) lights(film.race);
 
   // Actual size: a bank card is 85.60 by 53.98 mm everywhere in the world.
   const dialog = $<HTMLDialogElement>("#real-size");

@@ -1,2 +1,5 @@
 node_modules/
 dist/
+
+# rough films, until the full render: made by tools/films.sh
+public/films/*.mp4

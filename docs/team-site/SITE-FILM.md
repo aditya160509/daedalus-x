@@ -213,7 +213,10 @@ Learned from NVIDIA's rally film. It is filmed from the driver's seat, so it tea
 - [ ] His criticism of C
 - [ ] The look of section 5 on all three
 - [ ] Flicker test, big render
-- [ ] The page: clips, words, open car, lights, phones
+- [x] The page is written around the three films (31 December), with the rough films in it: `apps/team/index.html`, `src/main.ts`, `src/plate.ts`, `src/style.css`
+- [ ] The full films into it: `tools/films.sh a.mp4 b.mp4 c.mp4`, nothing else changes
+- [ ] Own framing of the films for upright phones. Now a phone sees the middle of the picture
+- The page before the films is kept: `old.html`, `src/old.ts`, `src/old.css`, `src/film/`
 - [ ] Live
 
 ## 8. How we work

@@ -17,3 +17,6 @@ from sine waves, noise and the CC0 recordings above. Nothing of the original dru
 
 `film/hand.bin` is made by `tools/hand.py` from "3D Human Hand Model", CC0 1.0,
 https://willitblender.dev/assets/1fda09d0-bcdd-4696-a555-aff3022443ea
+
+- `heart.mp3`: the same recording as in the films, see `../../cinema/recordings/CREDITS.md` (CC0).
+- `ting.mp3`: made by `bell` in `../../cinema/mix_c.py`, our own.
