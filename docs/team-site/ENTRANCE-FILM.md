@@ -3,6 +3,8 @@
 Written on 31 December 2026, before any of it is built. `FILM.md` describes the live site as it is today.
 This is the plan for replacing the first 18 seconds with a film rendered offline.
 
+**Settled with Aditya:** the car's design is final, the direction is McQueen's entrance, and his Mac has an M4.
+
 **The bar.** OpenAI's rally car and "Animating worlds", and NVIDIA's "The Watchmaker". A still of ours is
 finished when it can lie next to a frame of those and not be the obvious weaker one.
 
@@ -42,6 +44,32 @@ the station, The Watchmaker. OpenAI's own page and X blocked our browser, so the
 $4,500 in model fees, 33 hours, and 342 seconds a frame on an H100 at 4K. Reviewers saw 126 frames of its six
 early films and took none for a photograph at first glance. Our film is far smaller: one hard object, dark, no
 people, no forest, a finished model. That is the reason to believe we can reach the bar, and not a reason to rush.
+
+### Read in the source code
+
+**"The Watchmaker" (NVIDIA).** The nearest thing to our film that exists: warm metal, close up, in the dark.
+
+- It has more than 30 separate metals. No two neighbouring parts share one. Edges are their own, brighter metal.
+- Every metal has two noises, a large stain and a fine brushed line. Both drive **colour, roughness and relief together**.
+- Over that lies one painted wear map with three channels: dirt (dark, rough), grease (shiny), scratches (bright, sunk in). It holds eight half-wiped fingerprints and about 1,500 scratches, most of them near edges and screws.
+- Its close-up uses a 139 mm lens at f/24, not a wide-open one. The camera travels 9 mm in five seconds, at constant speed, turning by one degree.
+- It is lit by some thirty small lamps. The ones that matter are slivers a few millimetres wide, seen only as reflections (they do not light matte things at all).
+- Their blind votes: grain and a trace of red halation beat the clean render 8 to 0 for "more like a photograph". Softening the picture lost.
+
+**"Escapement" (Leon Lin).** A car film made by an agent like ours in Blender, on a laptop. Its work logs list what went wrong:
+
+| What they saw | The cause | What we do |
+|---|---|---|
+| Milky, grey, no blacks | Fog at 0.03 everywhere | Fog in small pools only, 0.002 to 0.004 elsewhere |
+| "Too crazy bright", by the client, three times | Lamp strength 20 to 100 | Lamps you can see: strength 2 to 8, with a gradient, never a solid white bar |
+| Paint looked like chrome | One colour, too smooth | Layered metal (section 6) |
+| Seams sparkled white | You could see the bright room through the gap | A matte black inner shell behind every part line |
+| A comb pattern on every face | Zero-size faces in the mesh | Clean the mesh and check normals before any material |
+| Weave and moire on brushed metal | Two scratch directions crossing at a right angle, lines finer than a pixel | One main direction, and nothing finer than 2 pixels |
+| Close-up was mush | f/2 at real scale | f/8 and up, checked on the picture |
+| Dust looked like snow | Thousands of glowing specks | Few, dull, clumped, only visible where light falls |
+| Lamps showed as cards in the wet floor | A mirror floor reflects hidden lamps | Link such lamps to the car only; ripple in the water |
+| Frames appeared in a strange folder | Blender reads relative paths from the drive | Absolute paths only |
 
 ## 3. The one idea
 
@@ -86,17 +114,57 @@ The web model is light on purpose. Close up it is too plain. The film gets its o
 
 ## 6. Materials
 
-Starting values. Everything is judged on a picture, at 100 %.
+**Tested, not guessed.** Shot 2 on our real car, 960 wide. Above: one plain gold. Below: the recipe.
+
+![Plain gold above, layered gold below](img/gold-plain-and-layered.webp)
+
+### The gold, layer by layer
+
+One stage unit is 100 mm of the real car. Noise is read from the position in space, so lines run on across a part line.
+
+| Layer | How | Values that worked |
+|---|---|---|
+| 1. Two golds | Mix by 60 % large stain and 40 % brushed line | (0.80, 0.40, 0.105) to (1.0, 0.62, 0.22) |
+| 2. Polishing lines | Noise stretched 33 to 1 along the car | Scale 150 across; relief 0.16 at 0.0010 |
+| 3. Finer lines on top | Stretched 20 to 1 | Scale 420; relief 0.10 at 0.0006 |
+| 4. Roughness | 45 % lines and 55 % medium noise | 0.125 to 0.30, never one number |
+| 5. Hands | Soft smeared patches, roughness only | Plus 0.10 |
+| 6. Hairline scratches | Thin contour lines of a stretched noise, only inside patches | Relief 0.35, sunk in, a little smoother than the rest |
+| 7. Direction | Anisotropy | 0.35 |
+| 8. Lacquer | A separate thin coat | Weight 0.25, roughness 0.09 |
+| 9. Edges | Real bevels in the mesh; on them a lighter, smoother gold | (0.99, 0.74, 0.38), roughness 0.17 |
+
+It cost 18 s against 11 s for the plain gold. Still to add: the painted wear map (one fingerprint, dirt along part
+lines), and real bevels in place of the shader trick, which costs 11 to 28 % more time against 5 %.
+
+**What the test also showed.** The hottest line is nearly white: lower the lamp or spread it, so gold stays gold even
+at its brightest. And too much of the frame is empty black: it needs a breath of haze and a dim edge behind the car.
+
+### The rest
 
 | Material | Recipe |
 |---|---|
-| Gold | Metal 1, colour (1.0, 0.56, 0.17), roughness 0.12 to 0.28 driven by a large soft noise. Polishing lines along the body, stretched about 25 to 1. A thin lacquer on top with its own smoother normal. Edges a little brighter, hollows a little darker |
-| Marks on the gold | One or two fingerprints and faint wipe arcs, in **roughness only**. They show when the light passes and vanish after |
 | Rubber | Colour 0.02 to 0.03, never pure black. Roughness 0.55 to 0.8. Fine grain, a little sheen for dust |
 | Halo | Colour 0.02, roughness 0.3 to 0.45, faint grain |
 | Bare metal | Metal 1, roughness 0.2 to 0.35, turned rings with anisotropy |
 | Floor | Near-black concrete. Roughness 0.05 where wet and 0.5 where dry, with real water edges, not one even mirror |
 | Dust | Only on faces that look up, thin, and wiped off where a hand would go |
+
+### Down to the pixel
+
+In a 1920 wide frame one pixel covers `distance x 0.01875 / lens`. That decides how fine a detail may be: **2 to 30
+pixels is seen. Under 2 it crawls and flickers. Over 30 it is a shape, so it must be modelled.**
+
+| Shot | Lens | About one pixel on the real car | Visible detail | So we model |
+|---|---|---|---|---|
+| 2 The spine | 85 mm | 0.03 mm | 0.06 to 1 mm | Part line, bevels |
+| 3 The wheel | 28 mm | 0.03 mm | 0.07 to 1 mm | Lettering, seam, hub screw |
+| 4 From above | 50 mm | 0.06 mm | 0.1 to 1.7 mm | Screws, halo edges |
+| 5 The gas hole | 100 mm | 0.02 mm | 0.04 to 0.6 mm | Machining rings, rim, soot |
+| 6 The door | 50 mm | 0.1 mm | 0.2 to 3 mm | Drops, wing edges |
+| 7 The crest | 85 mm | 0.02 mm | 0.05 to 0.7 mm | The whole engraving, with tool marks in it |
+
+Noise scales are set from this table for each shot, and faded out where the car turns away or is far off.
 
 Rule of three: every surface has a large variation, a medium one and a fine one. If one is missing it looks like plastic.
 
@@ -107,15 +175,22 @@ Rule of three: every surface has a large variation, a medium one and a fine one.
 3. On gold use almost neutral light (measured on the live site: blue light turns gold green). Put the cold colour in the mist, the floor and the edges.
 4. The subject is half a stop to one stop above everything else. Shadows we should be able to read stay within 4 stops of the key.
 5. Real black is allowed here, unlike in daylight films, but something always lives in it: an edge, a glint, dust.
-6. Blender's motion blur ignores moving lamps. Fast light must be rendered in sub-frames or stay slow.
+6. Build each highlight from two or three lamps: one long soft strip for the shape, one sliver a few centimetres wide for the glint, one dim cold edge from behind.
+7. Give strips a gradient, brightest in the middle and dying at the ends. An even white bar is the mark of a game.
+8. Lamps that only make a reflection are switched off for matte surfaces, and bounce once. Cleaner and faster.
+9. Dark cards on the far side cut black shapes into the metal. On polished things the dark reflections matter as much as the bright.
+10. Blender's motion blur ignores moving lamps. Fast light must be rendered in sub-frames or stay slow.
 
 ## 8. Camera
 
 - Real lenses and a real sensor (36 mm). One lens per shot. No zoom to fake a move.
-- Curves with weight: slow start, never a dead stop, never a plain sine. Tiny irregular movement from seeded noise.
+- Almost constant speed. We join a move that has already begun and leave before it ends; a move that starts and stops inside a shot looks like a demonstration. Tiny irregular drift from seeded noise, about 2 to 5 pixels.
+- Small moves. In a close-up a few centimetres of travel is plenty.
+- f/8 to f/16 in the close shots. Less blur, more detail, and the car stays big.
 - Focus is a decision. It may move once in a shot, to the thing the light has just found.
 - Shutter 180 degrees. Blur comes from real movement only.
-- Grain, halation and lens softness are added **after** rendering, once, the same for all shots.
+- Grain 5 % of a pixel's own brightness, a trace of red halation, very slight colour fringes in the corners. No softening. Bloom at most 0.12.
+- All of that is added **after** rendering, once, the same for every shot.
 
 ## 9. Air and water
 
@@ -135,11 +210,13 @@ page plays the sound, as it does now, so the change to the live part cannot be h
 | Setting | Value | Reason |
 |---|---|---|
 | Size | 1920 x 1080 frames, 24 a second | The page's black bars crop it. The spare height is for other screen shapes |
-| Samples | Start at 128 with a noise threshold, then lower the threshold until **playback** is clean | A clean still can still crawl |
+| Samples | Noise threshold 0.03, at least 32 samples, at most 1024 | The setting of the watch film. Lower it if **playback** crawls: a clean still proves nothing |
 | Denoiser | OpenImageDenoise, high, with albedo and normal guides, accurate prefilter | It is not stable over time, so it needs clean input |
 | Seed | Animated | A fixed one looks like a dirty lens |
-| Fireflies | Clamp indirect light at 10, direct off | Clamping direct light kills the glints |
-| Bounces | 6 total, 4 glossy, caustics off | Enough for gold on a wet floor |
+| Fireflies | Clamp indirect light at 5, direct at 36 | Clamping direct light low kills the glints |
+| Bounces | 8 total, 4 glossy, caustics off, light tree on | Close shots need the extra glossy ones |
+| Mist | Only in shots 1 and 6 | It costs 1.9 to 2.5 times the render time |
+| Shutter | Half a frame; shorter where the crest must stay crisp | |
 | Files | 16 bit OpenEXR with the noisy picture and guides kept | Grade and denoise again without rendering again |
 | Colour | AgX | Keeps hot gold from turning flat yellow |
 
@@ -149,7 +226,7 @@ until one frame of each shot has been timed.
 
 **Machines, in order of preference.**
 1. GitHub Actions, free on this public repository: 20 jobs at once, 4 cores each, 6 hours a job at most. Jobs were still stuck in the queue when this was written, so prove it with one job first. Keep it to one or two full renders. Artifact storage is 500 MB, so jobs hand over finished frames in small parts.
-2. Aditya's own Mac, if it has an Apple chip: Blender uses its graphics part.
+2. Aditya's M4 Mac. Blender uses its graphics part, and the M4 has ray tracing built in (switch on Metal, then MetalRT, and compare). It may well beat one GitHub machine many times over, so **time one frame there before the full render**. Best use: tests and stills during the day, a whole shot overnight.
 3. Sunfield, rented: $1 free, then $1.08 an hour, with a hard spending limit.
 
 ## 12. Into the page
@@ -178,13 +255,31 @@ until one frame of each shot has been timed.
 | Render from an old scene file | It fails silently. Write the scene's checksum beside the frames |
 | Let the maker be the only judge | Whoever wrote the shot sees what they meant, not what is there |
 | Change engine, look and shot together | One change at a time, or nobody knows what helped |
+| Use fine lines thinner than 2 pixels | They shimmer in motion, whatever the still looks like |
+| Leave gaps open behind part lines | Light leaks through and the seam sparkles |
+| Let a highlight go white over an area | Only a pinpoint may clip. Gold must stay gold |
+| Trust a lamp you cannot explain | It shows up in the wet floor |
+| Fix brightness in the grade | Fix the lamp. A grade cannot bring back a white patch |
 | Copy Pixar's shots or the MF DOOM recording | We take the idea and the energy. Shots, set and drums are our own |
+
+### Numbers every still must pass
+
+| Measure | Limit |
+|---|---|
+| Clipped pixels | at most 0.5 % |
+| Near-white area | at most 2 % |
+| Darkest 5 % of the frame | below 0.08 brightness (no milk) |
+| Brightest part of the gold | still clearly yellow: red above blue by at least a quarter |
+| Difference between neighbouring frames in still areas | not visible at four times brightness |
+| 100 % crops | three per still: the hero, an edge, a dark corner. All three hold |
+
+Numbers can only say no. The eye says yes.
 
 ## 14. The order, with gates
 
 Nothing moves on until its gate is passed. If a gate fails twice, stop and talk.
 
-1. **The car for close-ups** (section 5). *Gate:* a grey render with striped reflections shows no dents.
+1. **The car for close-ups** (section 5): clean mesh, inner shell, real bevels, part lines, tyres, crest. *Gate:* a grey render with striped reflections shows no dents, combs or leaks.
 2. **Hero still: shot 2.** *Gate:* next to The Watchmaker, at 100 %, it holds. Aditya says yes.
 3. **Two seconds of shot 2, moving, with the track.** *Gate:* no flicker, no crawling, the light feels heavy.
 4. **Stills of the other six shots**, wide and tall, on one sheet. *Gate:* someone who has not read this plan can say what happens in each. Aditya approves all seven.
@@ -199,9 +294,8 @@ change to the car's shape or gold means the whole film again, so the car is lock
 
 ## 15. Still open
 
-- Is the car's design final?
-- Is Aditya's Mac an Apple chip (M1 or newer)?
-- Aditya's suggestion for the entrance, mentioned but not yet told.
+- How fast the M4 renders one of our frames.
+- Whether the invented details (screws, lettering on the tyres, scratches) are welcome.
 - Where the melody of the track first came from.
 - Whether GitHub's machines run again.
 
@@ -209,6 +303,7 @@ change to the car's shape or gold means the whole film again, so the car is lock
 
 - [Animating worlds](https://openai.com/index/animating-worlds/) (OpenAI), with frames from [Sulat's report](https://news.sulat.com/2026/12/24/gpt-ada-animation/)
 - [Rally comparison](https://nanolize.github.io/nanolize-rally/) and [nano-code2video's rules](https://github.com/NVlabs/nanolize/tree/main/nano-code2video) (NVIDIA, Apache 2.0). Cost figures as reported by [KOCPC](https://en.kocpc.com.tw/archives/29924)
+- [The Watchmaker, source](https://github.com/NVlabs/nanolize/tree/code2video-watchmaker) (NVIDIA, Apache 2.0) and [Escapement](https://github.com/Leonxlnx/escapement) (Leon Lin, MIT). We learned from their numbers and logs; the code and the shots are our own
 - [A film over several sessions](https://github.com/digitalsamba/agent-video-toolkit/blob/main/docs/blender/film-over-sessions.md) (Digital Samba)
 - [Automotive rendering in Blender](https://geturna.com/en/guides/automotive-rendering-blender), [the craft of automotive CGI](https://xix3d.com/blog/photoreal-cgi-craft)
 - [Denoising without flicker](https://fxrender.com/blog/blender-denoise-animation-flicker)
