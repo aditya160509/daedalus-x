@@ -1,0 +1,338 @@
+"""Shoots the entrance film in Blender 5.3.
+
+python apps/team/cinema/shoot.py <car.npz> <art folder> <out folder> <shot> [--at 0.5] [--wide 960] [--samples 64] [--check]
+
+The car is 20 cm long and is filmed as if it were five metres: SCALE is the only place that says so.
+Every frame depends on its own number alone, so any machine can render any frame.
+"""
+
+import argparse
+import math
+import sys
+import time
+from pathlib import Path
+
+import bpy
+import numpy as np
+from mathutils import Vector
+
+sys.path.insert(0, str(Path(__file__).parent))
+import metal
+
+SCALE = 0.025  # metres of film for one millimetre of car
+MIDDLE = 53.9  # mm: halfway along the car
+Triple = tuple[float, float, float]
+
+
+def at(x: float, y: float, z: float) -> Vector:
+    """A place given in millimetres of the real car: x from its middle to the tail, y to its left, z up."""
+    return Vector(((x + MIDDLE) * SCALE, y * SCALE, z * SCALE))
+
+
+def car(file: str, art: Path, check: bool) -> None:
+    data = np.load(file)
+    looks = {
+        "gold": metal.gold(
+            crest=(
+                str(art / "crest.png"),
+                (at(33, 0, 0).x, at(0, 0, 29.5).z),
+                19 * SCALE,
+                1675 / 2176,
+            )
+        ),
+        "halo": metal.shell(),
+        "steel": metal.steel(),
+    }
+    if check:
+        looks = dict.fromkeys([*looks, "wheel"], metal.stripes())
+    for name in sorted({k.split("/")[0] for k in data.files}):
+        p, n, t = (data[f"{name}/{k}"] for k in "pnt")
+        mesh = bpy.data.meshes.new(name)
+        mesh.from_pydata(p * SCALE, [], t)
+        mesh.shade_smooth()
+        mesh.normals_split_custom_set_from_vertices(n)
+        kind = name.split("_")[0]
+        if kind == "wheel" and not check:
+            middle = (p.min(axis=0) + p.max(axis=0)) / 2 * SCALE
+            looks["wheel"] = metal.tyre(
+                str(art / "mark.png"), 431 / 2176, (middle[0], middle[2]), SCALE
+            )
+        mesh.materials.append(
+            looks[
+                "gold"
+                if kind in ("body", "nose", "rearwing")
+                else kind
+                if kind in looks
+                else "steel"
+            ]
+        )
+        bpy.context.collection.objects.link(bpy.data.objects.new(name, mesh))
+
+
+def plug() -> None:
+    """The driver is left out of the film. This closes the hole they are pushed into."""
+    bpy.ops.mesh.primitive_cylinder_add(vertices=96, radius=6.2 * SCALE, depth=2 * SCALE)
+    o = bpy.context.object
+    o.location = Vector((49 * SCALE, 0, 26.9 * SCALE))
+    o.data.materials.append(metal.shell())
+
+
+def lamp(where: Triple, to: Triple, size: tuple[float, float], glow: float, colour: Triple, only=False):
+    """A soft strip, brightest in its middle. `glow` is how bright it looks in a mirror: 1 is white paper.
+
+    Metal shows the lamp itself, so its looks are set, not its power. `only` makes it a reflection
+    and nothing else: matte things never see it.
+    """
+    light = bpy.data.lights.new("lamp", "AREA")
+    light.shape = "RECTANGLE"
+    light.size, light.size_y = (v * SCALE for v in size)
+    light.energy, light.color = glow * math.pi * light.size * light.size_y, colour
+    light.cycles.max_bounces = 1 if only else 4
+    tree = light.node_tree
+    place = tree.nodes.new("ShaderNodeNewGeometry").outputs["Parametric"]
+    u, v, _ = tree.nodes.new("ShaderNodeSeparateXYZ").outputs
+    tree.links.new(place, u.node.inputs[0])
+    fall = None
+    for way in (u, v):
+        away = tree.nodes.new("ShaderNodeMath")
+        away.operation, away.inputs[1].default_value = "SUBTRACT", 0.5
+        tree.links.new(way, away.inputs[0])
+        soft = tree.nodes.new("ShaderNodeMath")
+        soft.operation = "MULTIPLY_ADD"
+        square = tree.nodes.new("ShaderNodeMath")
+        square.operation = "MULTIPLY"
+        tree.links.new(away.outputs[0], square.inputs[0])
+        tree.links.new(away.outputs[0], square.inputs[1])
+        tree.links.new(square.outputs[0], soft.inputs[0])
+        soft.inputs[1].default_value, soft.inputs[2].default_value = -3.7, 1.0
+        if fall:
+            both = tree.nodes.new("ShaderNodeMath")
+            both.operation = "MULTIPLY"
+            tree.links.new(fall, both.inputs[0])
+            tree.links.new(soft.outputs[0], both.inputs[1])
+            fall = both.outputs[0]
+        else:
+            fall = soft.outputs[0]
+    tree.links.new(fall, tree.nodes["Emission"].inputs["Strength"])
+    o = bpy.data.objects.new("lamp", light)
+    o.visible_diffuse = not only
+    bpy.context.collection.objects.link(o)
+    o.location = at(*where)
+    o.rotation_euler = (at(*to) - at(*where)).to_track_quat("-Z", "Y").to_euler()
+    return o
+
+
+def camera(eye: Triple, look: Triple, lens: float, stop: float, focus: Triple) -> None:
+    c = bpy.data.cameras.new("camera")
+    o = bpy.data.objects.new("camera", c)
+    bpy.context.collection.objects.link(o)
+    bpy.context.scene.camera = o
+    o.location = at(*eye)
+    turn = (at(*look) - at(*eye)).to_track_quat("-Z", "Y")
+    o.rotation_euler = turn.to_euler()
+    c.lens, c.clip_end = lens, 500
+    c.dof.use_dof, c.dof.aperture_fstop, c.dof.aperture_blades = True, stop, 9
+    c.dof.focus_distance = (at(*focus) - at(*eye)).dot(turn @ Vector((0, 0, -1)))
+
+
+def mix(a: Triple, b: Triple, t: float) -> Triple:
+    return tuple(p + (q - p) * t for p, q in zip(a, b, strict=True))
+
+
+WARM, WHITE, COLD = (1.0, 0.86, 0.7), (1.0, 0.95, 0.9), (0.5, 0.72, 1.0)
+
+
+def box(low: Triple, high: Triple, look) -> None:
+    """A block between two corners, with its edges broken as a real one's are."""
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(at(*low) + at(*high)) / 2)
+    o = bpy.context.object
+    o.scale = at(*high) - at(*low)
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    edge = o.modifiers.new("edge", "BEVEL")
+    edge.width, edge.segments = min(0.02, min(o.dimensions) * 0.2), 2
+    o.data.materials.append(look)
+
+
+def garage(door: float) -> None:
+    """The box the car waits in. The door stands in front of its nose and sinks by `door`, 0 to 1."""
+    wall, x = metal.painted(), -330.0
+    for side in (-1, 1):
+        for i in range(46):  # folded steel, one fold every 24 mm
+            box((x + i * 24, side * 150 - 6, 0), (x + i * 24 + 13, side * 150 + 6, 210), wall)
+        box((x, side * 156 - 1, 0), (x + 1110, side * 156 + 1, 210), wall)
+        box((x - 8, side * 137 - 15, 0), (x + 8, side * 137 + 15, 210), wall)
+    box((x, -157, 210), (x + 1110, 157, 214), wall)
+    box((x - 8, -124, 176), (x + 8, 124, 210), wall)
+    for i in range(17):
+        top = 11 + i * 10.4 - door * 178
+        if top > 0:
+            box((x - 4, -121.5, top - 10), (x + 4, 121.5, top), wall)
+
+
+def night(lit: float, x: float, tall: float) -> None:
+    """A wall far behind, just bright enough that the dark has a depth and the car an outline."""
+    box((-1400, 900, 0), (1400, 910, 900), metal.painted())
+    lamp((x, 640, 420), (x, 900, tall), (700, 160), lit, COLD).visible_glossy = False
+
+
+def card(x: float, side: float, glow: float) -> None:
+    """A big, dim sheet that shows the shape of the metal where no lamp reaches."""
+    lamp((x, side * 190, 210), (x, 0, 25), (360, 190), glow, (0.95, 0.93, 1.0))
+
+
+def lines(t: float) -> None:
+    """A shut door, and the two lines of light that find its edges."""
+    garage(0)
+    camera(
+        mix((60, 0, 62), (-20, 0, 60), t), mix((-330, 0, 84), (-330, 0, 78), t), 35, 5.6, (-330, 0, 80)
+    )
+    drawn = min(1, max(0.02, (t - 0.05) / 0.45)) ** 0.7
+    for side in (-1, 1):
+        place = (-337, side * 123.4, 176 - 88 * drawn)
+        lamp(place, (0, side * 40, 60), (176 * drawn, 3.4), 60, COLD)
+
+
+def spine(t: float) -> None:
+    """The upper edge of the car, and one light travelling along it."""
+    look = mix((38, 0, 44), (58, 0, 45), t)
+    camera(mix((-28, -128, 60), (4, -124, 58), t), look, 85, 8, (40, -11, 43))
+    x = -60 + 120 * t
+    lamp((x, 74, 120), (x + 24, 0, 40), (130, 34), 3.2, WHITE)
+    lamp((x + 34, -80, 120), (x + 26, -10, 36), (60, 3), 9, WHITE, only=True)
+    lamp((190, 170, 70), (70, 0, 40), (30, 90), 1.6, COLD)
+    card(20, -1, 0.09)
+    night(2.2, 10, 90)
+
+
+def wheel(t: float) -> None:
+    """Past a front wheel that is as tall as a house, and along the flank behind it."""
+    eye = mix((-126, -78, 13), (-62, -84, 16), t)
+    focus = mix((-62, -33, 15), (-40, -33, 16), t)
+    camera(eye, mix((-44, -26, 18), (10, -22, 21), t), 28, 8, focus)
+    x = -120 + 150 * t
+    lamp((x, -110, 120), (x + 36, -24, 20), (150, 34), 5, WHITE)
+    lamp((x + 50, -130, 46), (x + 46, -20, 22), (60, 3), 8, WHITE, only=True)
+    lamp((-150, 60, 70), (-50, -20, 20), (30, 100), 2, COLD)
+    card(-10, -1, 0.12)
+    night(2, 120, 70)
+
+
+def above(t: float) -> None:
+    """Straight down, nose to tail, while a band of light crosses the car."""
+    x = -74 + 128 * t
+    camera((x, -0.01, 178), (x, 0, 24), 50, 11, (x, 0, 36))
+    y = 130 - 260 * t
+    lamp((x + 20, y, 120), (x + 10, y * 0.1, 24), (280, 34), 3, WHITE)
+    lamp((x, y * 0.7, 150), (x, 0, 24), (200, 3), 8, WHITE, only=True)
+    lamp((-190, 0, 60), (0, 0, 20), (120, 20), 1.5, COLD)
+    card(x, 1, 0.1)
+
+
+def hole(t: float) -> None:
+    """The one small hole that all the power comes out of."""
+    camera(mix((196, -54, 47), (190, -40, 43), t), (99, 0, 34), 100, 11, (100, -4, 38))
+    a = math.radians(-60 + 120 * t)
+    lamp((190, 90 * math.sin(a), 40 + 80 * math.cos(a)), (100, 0, 34), (80, 20), 4, WHITE)
+    lamp((210, 60 * math.sin(a), 90), (100, 0, 36), (30, 3), 9, WHITE, only=True)
+    lamp((40, 120, 110), (100, 0, 44), (110, 20), 2, COLD)
+    lamp((260, -60, 120), (100, 0, 34), (160, 120), 0.12, (0.95, 0.93, 1.0))
+
+
+def door(t: float) -> None:
+    """From behind. The door sinks and the cold comes in over the top of a black shape."""
+    sunk = 0.42 * (3 * t * t - 2 * t**3)
+    garage(sunk)
+    camera(mix((372, 0, 34), (345, 0, 42), t), (0, 0, 48 + 8 * t), 50, 5.6, (100, 0, 44))
+    gap = max(1.5, 178 * sunk)
+    lamp((-344, 0, 176 - gap / 2), (120, 0, 30), (238, gap), 7, COLD)
+    air = bpy.data.materials.new("air")
+    tree = air.node_tree
+    mist = tree.nodes.new("ShaderNodeVolumePrincipled")
+    mist.inputs["Density"].default_value, mist.inputs["Anisotropy"].default_value = 0.035, 0.5
+    tree.links.new(mist.outputs[0], tree.nodes["Material Output"].inputs["Volume"])
+    tree.nodes.remove(tree.nodes["Principled BSDF"])
+    box((-326, -145, 1), (330, 145, 205), air)
+
+
+def crest(t: float) -> None:
+    """The light runs down the flank, reaches the crest halfway, and the crest answers."""
+    look = mix((22, -20, 29.5), (33, -20, 29), t)
+    camera(mix((-2, -118, 38), (28, -108, 35), t), look, 85, 8, (33, -14, 29))
+    run = min(1, t / 0.5)
+    x = -150 + 175 * run**1.4 + 34 * max(0, t - 0.5)
+    lamp((x, -118, 104), (x + 30, -20, 26), (90, 26), 2.6, WHITE)
+    flash = math.exp(-7 * (t - 0.5)) if t >= 0.5 else max(0.0, 1 - (0.5 - t) / 0.03)
+    lamp((56, -126, 62), (33, -16, 29), (36, 4), 3 + 60 * flash, WHITE, only=True)
+    lamp((-60, 120, 90), (30, 0, 36), (120, 20), 1.6, COLD)
+    card(20, -1, 0.08)
+    night(1.8, 40, 70)
+
+
+SHOTS = {f.__name__: f for f in (lines, spine, wheel, above, hole, door, crest)}
+
+
+def moments(shot: str, count: int, first: int, last: int, every: int) -> list[tuple[str, float]]:
+    """Frame names and times for a run of `count` frames; the coarse ones first, so a rough film exists early."""
+    wanted = [i for i in range(first, last + 1) if i % every == 0]
+    wanted.sort(
+        key=lambda i: next(k for k, step in enumerate((32, 16, 8, 4, 2, 1)) if i % step == 0)
+    )
+    return [(f"{shot}/{i:04}", i / (count - 1)) for i in wanted]
+
+
+def main() -> None:
+    p = argparse.ArgumentParser()
+    p.add_argument("car")
+    p.add_argument("art", type=Path)
+    p.add_argument("out", type=Path)
+    p.add_argument("shot")
+    p.add_argument("--at", type=float, nargs="+", default=[0.5])
+    p.add_argument("--run", type=int, nargs=4, metavar=("COUNT", "FIRST", "LAST", "EVERY"))
+    p.add_argument("--wide", type=int, default=960)
+    p.add_argument("--samples", type=int, default=64)
+    p.add_argument("--check", action="store_true")
+    a = p.parse_args(sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else None)
+    named = [(f"{a.shot}-{round(t * 1000):04}{'-check' if a.check else ''}", t) for t in a.at]
+    for name, t in moments(a.shot, *a.run) if a.run else named:
+        file = a.out.resolve() / f"{name}.png"
+        if a.run and file.exists():
+            continue
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+        s = bpy.context.scene
+        car(a.car, a.art, a.check)
+        bpy.ops.mesh.primitive_plane_add(size=120)
+        bpy.context.object.data.materials.append(metal.floor())
+        plug()
+        SHOTS[a.shot](t)
+        s.world = bpy.data.worlds.new("night")
+        s.world.color = (0, 0, 0)
+        ground = s.world.node_tree.nodes["Background"] if s.world.node_tree else None
+        if ground:
+            ground.inputs[0].default_value = (0.0008, 0.001, 0.0015, 1)
+        s.render.engine = "CYCLES"
+        c = s.cycles
+        c.samples, c.use_adaptive_sampling, c.adaptive_threshold, c.adaptive_min_samples = (
+            a.samples,
+            True,
+            0.03,
+            32,
+        )
+        c.max_bounces, c.glossy_bounces, c.diffuse_bounces = 8, 4, 2
+        c.caustics_reflective = c.caustics_refractive = False
+        c.sample_clamp_direct, c.sample_clamp_indirect = 36, 5
+        c.use_light_tree = c.use_denoising = True
+        c.denoiser, c.denoising_input_passes, c.denoising_prefilter = (
+            "OPENIMAGEDENOISE",
+            "RGB_ALBEDO_NORMAL",
+            "ACCURATE",
+        )
+        s.render.resolution_x, s.render.resolution_y = a.wide, round(a.wide / 2.35 / 2) * 2
+        s.view_settings.view_transform, s.view_settings.look = "AgX", "AgX - Medium High Contrast"
+        c.seed = round(t * 1e6) % 9973
+        s.render.filepath = str(file)
+        start = time.time()
+        bpy.ops.render.render(write_still=True)
+        print(f"{a.shot} at {t}: {time.time() - start:.1f} s")
+
+
+main()
