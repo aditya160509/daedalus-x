@@ -833,6 +833,9 @@ def stop(t: float, after=0.0, beat=None, on=1.0) -> None:
     for x, y, z, r in ((-80, -84, 27, 2.3), (-66, -92, 6.5, 1.3), (6, -78, 30, 1.7), (18, -96, 8, 1.1), (-22, -70, 5, 0.8), (-92, -62, 15, 1.0), (30, -66, 21, 0.9),
                        (-60, -96, 92, 2.4), (34, -84, 150, 2.6), (-30, -70, 236, 2.8), (40, -52, 330, 3.0)):  # fmt: skip
         kit.drop(there("stop", t, (x, y, z)), r)
+    for o in tuple(group("water").objects):  # one that passes right before the lens is only a white stripe
+        if (o.location - kit.at(*eye)).length < (70 if o.scale.x > 0.6 * SCALE else 30) * SCALE:
+            bpy.data.objects.remove(o)
     for k, o in enumerate(group("water").objects):  # some of them catch a lamp just so
         p = o.location / SCALE
         p = Vector((p.x - MIDDLE, p.y, p.z))

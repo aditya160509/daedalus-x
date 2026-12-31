@@ -203,7 +203,7 @@ Learned from NVIDIA's rally film. It is filmed from the driver's seat, so it tea
 - [x] Film A built, first rough film seen by Aditya, repaired after his criticism
 - [x] New rough film A (take 6) sent
 - [x] His criticism: almost perfect, three things (section 2)
-- [x] The three things changed (take 8, rendering since 12:22 UTC)
+- [x] The three things changed (take 8, sent)
 - [ ] His yes
 - [x] Film B, first rough version built and sent
 - [x] The final plan of B built (take 9, rendering)
@@ -239,7 +239,9 @@ A line goes only when the fault is gone in a full-size picture, or in motion if 
 | Halo shot shows little of the car | Open |
 | **Stadium:** same people, same distances, same lamps, nothing small on the floor, everything lit alike. The weakest place of the film | **Open, first** |
 | Side pod is a plain box | Open: only light can help |
-| Movement of the new end (up and down) | Not seen yet, take 8 |
+| A drop passes before the lens at 29.3 s, a white stripe | Repaired after take 8 |
+| From above the floor is empty and grey, the flash has no crowd in the picture | Open |
+| Movement of the new end (up and down) | Aditya watches take 8 |
 | Brightest gold a little too pale (blue should be at most 0.75 of red) | Open |
 | `half` hardly moves in its first half second, and is 67 % black | Open |
 | `hero`: the car is small at first, the gold there is dull (0.9 % of the picture is bright gold, crest 22.6 %) | Open |
