@@ -18,6 +18,17 @@ credit required. We name the people anyway. Each file is a cut from the public p
 | heart | [SLOW HEARTBEAT](https://freesound.org/s/249716/) | daandraait |
 | flash, flash-charge | [Flash crackle](https://freesound.org/s/406614/), [flash charge](https://freesound.org/s/125326/) | _stubb, adeluc4 |
 | door | [door metal big heavy close](https://freesound.org/s/406197/) | kyles |
+| tick-near | [Clock Close Mic](https://freesound.org/s/538797/) | Daleonfire |
+| watch | [watch-ticking-contact-mic.wav](https://freesound.org/s/478738/) | Astounded |
+| winding | [Antique Pocket Watch Ticking and Winding](https://freesound.org/s/847217/) | apintofmild |
+| ratchet | [Ratchet drill - Unbranded - Tighten fast and short](https://freesound.org/s/386209/) | ldezem |
+| click | [MECHRtch_Ratchet01_InMotionAudio_FREESampleSunday.wav](https://freesound.org/s/689528/) | InMotionAudio |
+| slam-smash | [Door Smash 1](https://freesound.org/s/218890/) | qubodup |
+| slam-heavy | [Metal Door Slam Heavy Reverb 1](https://freesound.org/s/570004/) | Sheyvan |
+| slam-long | [Foley_Impact_Metal_Long_Mono.wav](https://freesound.org/s/569555/) | Nox_Sound |
+| hoist | [Homemade hydraulic hoist.aif](https://freesound.org/s/403075/) | chainsaw_dinner_party |
+| sparks | [machine metal cutter grinder rollers switch on spark really cool.flac](https://freesound.org/s/453327/) | kyles |
+| rush | [wind_synth_high_altitude.wav](https://freesound.org/s/570890/) | android_lime |
 
 The list of engines comes from Leon Lin's [escapement](https://github.com/Leonxlnx/escapement) (`audio/manifest.json`).
 The real car has no engine. It runs on gas. The engine is what it dreams of.

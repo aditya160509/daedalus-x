@@ -31,17 +31,17 @@ COUNT = {"into": 24, "open": 30, "close": 88, "lock": 12, "roar": 36}
 HITS = [round(k * BEAT) for k in (1, 2, 3, 4, 5)]  # 16, 33, 49, 66, 82
 # Which hit brings it home, how far away it waits, how it is turned there (degrees).
 AWAY = {
-    "body": (0, (0, 0, 40), (0, 2, 0)),
+    "body": (0, (0, 0, 33), (0, 2, 0)),
     "ballast": (0, (-8, 0, 22), (0, 0, 14)),
     "axle_front": (0, (0, 0, 2), (0, 0, 0)), "axle_rear": (0, (0, 0, 2), (0, 0, 0)),
     "tube_front": (0, (0, 0, 14), (0, 0, 0)), "tube_rear": (0, (0, 0, 14), (0, 0, 0)),
     "tether_front": (0, (-16, 0, 7), (0, 0, 20)), "tether_rear": (0, (16, 0, 7), (0, 0, -20)),
     "bearing": (1, (0, 15, 0), (0, 0, 0)), "wheel": (1, (0, 44, 0), (0, 0, 0)),
-    "cartridge": (2, (74, 0, 40), (0, 0, 0)),
-    "halo": (3, (-8, 0, 78), (0, -7, 0)), "rearwing": (3, (44, 0, 62), (0, 12, 0)),
-    "nose": (4, (-58, 0, 26), (0, 8, 0)),
+    "cartridge": (2, (66, 0, 33), (0, 0, 0)),
+    "halo": (3, (-10, 0, 62), (0, -7, 0)), "rearwing": (3, (34, 0, 50), (0, 12, 0)),
+    "nose": (4, (-46, 0, 24), (0, 8, 0)),
 }  # fmt: skip
-RIDES = {"crest": "body", "mark": "body", "number": "body", "Cylinder": "halo"}  # fixed to another part
+RIDES = {"crest": "body", "mark": "body", "number": "body", "Cylinder": "halo", "notch": "cartridge", "sign": "body"}  # fixed to another part
 
 
 def kind(name: str) -> str:
@@ -104,18 +104,18 @@ def eye_open(f):
     near = 28.3 * 28 / (0.95 * 36 / 2.35)
     u = min(1.0, max(0.0, (f - 6) / 23))
     u = 1 - (1 - u) ** 3 if u > 0.5 else 3.5 * u * u  # leaves softly, brakes long
-    first, last = Vector((0, HUB.y - near, 14.15)), Vector((-150, -330, 92))
+    first, last = Vector((0, HUB.y - near, 14.15)), Vector((-118, -292, 80))
     eye = first.lerp(last, u) + Vector((-40, -30, 0)) * math.sin(math.pi * u)
-    look = Vector((0, HUB.y, 14.15)).lerp(Vector((48, 0, 50)), min(1.0, u * 1.1))
+    look = Vector((0, HUB.y, 14.15)).lerp(Vector((54, 0, 51)), min(1.0, u * 1.1))
     return eye, look, 28, 2.8 + 6 * u, Vector((0, HUB.y, 14.15)).lerp(Vector((20, -20, 40)), u)
 
 
 def eye_close(f):
     u = min(1.0, max(0.0, f / 87))
     ease = u**1.5 / (u**1.5 + (1 - u) ** 1.5)
-    a, far = math.radians(-64 + 122 * ease), 372 - 104 * u
+    a, far = math.radians(-64 + 122 * ease), 318 - 88 * u
     high = 24 + 30 * math.sin(math.pi * min(1.0, u * 1.15)) - 8 * u
-    middle = Vector((52, 0, 42 - 20 * ease))
+    middle = Vector((54, 0, 50 - 27 * ease))
     eye = middle + Vector((-far * math.sin(a), -far * math.cos(a), high - middle.z)) + shaken(f, 4.0)
     return eye, middle + shaken(f, 2.2), 28, 4, (20, -14, 26)
 
@@ -150,7 +150,7 @@ def pose(shot: str, f: float) -> dict:
             up = -sum(0.35 * math.exp(-(f - s) / 1.6) for s in HITS if f >= s and s != HITS[hit])
         if shot == "roar" and not o.name.startswith(("wheel", "axle", "bearing")):
             up = -1.1 * rev(f)  # the engine pushes the car down on its wheels
-        if shot == "lock" and o.name == "cartridge":
+        if shot == "lock" and o.name in ("cartridge", "notch"):
             q = min(1.0, max(0.0, (f - 2) / 5))
             q = q * q * (3 - 2 * q)
             off, turn = Vector((1.6 * (1 - q), 0, 0)), [math.radians(-90) * (1 - q), 0, 0]
@@ -163,6 +163,8 @@ def pose(shot: str, f: float) -> dict:
             elif shot == "close":
                 spin = math.radians(26) * 9 + 0.02 * f * max(0.0, 1 - f / HITS[1])
         axis = Vector((middle.x, 0, 14.15)) if spin else middle
+        if o.name == "notch":  # it sits off the middle of the bottle and turns with it
+            axis = Vector((149, 0, kit.BORE))
         turned = Euler(turn).to_matrix() if not spin else Matrix.Rotation(spin, 3, "Y")
         out[o.name] = (axis - turned @ axis + off + Vector((0, 0, up)), turned.to_quaternion())
     return out
@@ -194,12 +196,16 @@ def studio(shot: str, f: float, power: float, seen: float) -> None:
     across = Vector((-side.y, side.x, 0))
     lamp(middle + side * 200 + across * 170 + Vector((0, 0, 120)), middle, (180, 90), 2.6 * power, WARM, only=True, hard=1)
     lamp(middle + side * 190 - across * 190 + Vector((0, 0, 20)), middle, (12, 150), 9 * power, WHITE, only=True)
+    # Rubber and black parts mirror nothing: these are for them.
+    lamp(middle + side * 150 + across * 210 + Vector((0, 0, 60)), (50, 0, 14), (60, 90), 15 * power, WHITE, car_only=True)
+    lamp(middle - side * 170 - across * 130 + Vector((0, 0, 110)), (50, 0, 20), (150, 40), 34 * power, COLD, car_only=True)
+    lamp(middle - side * 170 + across * 150 + Vector((0, 0, 70)), (50, 0, 14), (40, 90), 24 * power, WARM, car_only=True)
     if seen:
         for k in range(-4, 5):  # they are seen, and light the water under them
             a = math.atan2(-side.y, -side.x) + 0.24 * k + 0.05 * math.sin(7 * k)
-            far = 620 + 60 * math.cos(5 * k)
+            far = 760 + 90 * math.cos(5 * k)
             x, y = 50 + far * math.cos(a), far * math.sin(a)
-            shine((x - MIDDLE - 1.6, y - 1.6, 4), (x - MIDDLE + 1.6, y + 1.6, 150 + 40 * ((k * 7) % 3)), 5.5 * power * seen, 1.0, (1.0, 0.80, 0.56) if k % 3 else COLD)
+            shine((x - MIDDLE - 1.1, y - 1.1, 4), (x - MIDDLE + 1.1, y + 1.1, 150 + 40 * ((k * 7) % 3)), 2.6 * power * seen, 1.0, (1.0, 0.80, 0.56) if k % 3 else COLD)
     lamp((50, 0, 420), (50, 0, 0), (420, 300), 0.12 * power, COLD).visible_glossy = False
     dust((eye.x - MIDDLE, eye.y, eye.z), (look.x - MIDDLE, look.y, look.z), f / 60, 60, 0.3, 1.5, 0.05)
 
@@ -235,7 +241,7 @@ def into(f: float) -> None:
     t = f / 23
     far = -33 - eye_into(f)[0][1]
     for side in (-1, 1):
-        lamp((side * 60, -40, 48), (0, -33, 14), (12, 50), 34 * t, WHITE, car_only=True)
+        lamp((side * 60, -40, 48), (0, -33, 14), (12, 50), 80 * t, WHITE, car_only=True)
     lamp((0, -33 - far * 1.6, 84), (0, -33, 14), (60, 26), 9 * t, COLD, car_only=True)
     lamp((-38, -42, 58), (0, -33, 14), (9, 46), 120 * (1 - 0.6 * t), WHITE, car_only=True)
     lamp((34, -41, 44), (0, -33, 14), (30, 5), 46 * (1 - 0.6 * t), WARM, car_only=True)
@@ -248,8 +254,9 @@ def open_(f: float) -> None:
     grown = min(1.0, max(0.0, (f - 5) / 20))
     studio("open", f, 0.05 + 0.95 * grown, grown)
     for side in (-1, 1):  # the same light as before the cut, for the three rings
-        lamp((side * 60, HUB.y - 9, 48), HUB, (12, 50), 30 * (1 - 0.7 * grown), WHITE, car_only=True)
-    lamp((0, HUB.y - 80, 70), HUB, (50, 20), 9 * (1 - 0.7 * grown), COLD, car_only=True)
+        lamp((side * 60, HUB.y - 9, 48), HUB, (12, 50), 90 * (1 - 0.7 * grown), WHITE, car_only=True)
+    lamp((0, HUB.y - 80, 70), HUB, (50, 20), 22 * (1 - 0.7 * grown), COLD, car_only=True)
+    lamp((0, HUB.y + 20, 14.15), (0, HUB.y - 10, 14.15), (26, 26), 9 * (1 - grown), WARM, car_only=True)  # through the hub
 
 
 def close(f: float) -> None:
@@ -260,9 +267,11 @@ def close(f: float) -> None:
 
 def lock(f: float) -> None:
     """A quarter turn, from very near. Now it is tight."""
-    a = math.radians(-70 + 9 * f)
-    lamp((236, 84 * math.sin(a), 36 + 80 * math.cos(a)), (170, 0, 31), (100, 22), 11, WHITE)
-    lamp((250, 60 * math.sin(a), 36 + 60 * math.cos(a)), (150, 0, 31), (40, 4), 16, WHITE, only=True)
+    a = math.radians(-70 + 11 * f)
+    lamp((330, -20, 60), (149, 0, 31), (90, 60), 5, WHITE, only=True, hard=1)
+    lamp((230, -150, 90), (149, -10, 34), (70, 30), 14, WARM, car_only=True)
+    lamp((236, 84 * math.sin(a), 36 + 80 * math.cos(a)), (150, 0, 31), (100, 22), 24, WHITE)
+    lamp((250, 60 * math.sin(a), 36 + 60 * math.cos(a)), (150, 0, 31), (40, 4), 40, WHITE, only=True)
     lamp((94, 120, 110), (150, 0, 44), (110, 26), 5, COLD)
     lamp((300, -80, 70), (150, 0, 31), (120, 70), 1.2, WARM)
     if 7 <= f < 11:
@@ -277,13 +286,15 @@ def roar(f: float) -> None:
     if age > 0:  # a ring of torn-off water runs outwards, low over the floor
         pick, far = np.random.default_rng(12), 40 + 26 * age - 0.28 * age * age
         kit.drops((900, 0, 0), 1, (1, 1, 1))  # makes the drop
-        drop = bpy.data.meshes["drop"]
-        for _ in range(520):
+        drop = bpy.data.meshes["drop"].copy()
+        drop.materials.clear()  # so small and so fast it is white, not clear
+        drop.materials.append(plain("foam", (0.75, 0.85, 1.0), 0.4, glow=0.35 * max(0.0, 1 - age / 26)))
+        for _ in range(1500):
             a, r = pick.uniform(0, math.tau), far * pick.normal(1, 0.07) + pick.uniform(-6, 10)
             o = bpy.data.objects.new("spray", drop)
-            o.location = kit.at(50 + 1.25 * r * math.cos(a) - MIDDLE, 0.85 * r * math.sin(a), abs(pick.normal(0, 2.2)) * min(1, age / 6) + 0.4)
+            o.location = kit.at(50 + 1.25 * r * math.cos(a) - MIDDLE, 0.85 * r * math.sin(a), abs(pick.normal(0, 3.4)) * min(1, age / 6) + 0.4)
             o.rotation_euler = (0, math.pi / 2, a)
-            size = 0.22 * pick.lognormal(0, 0.5) * max(0.2, 1 - age / 34) * SCALE
+            size = 0.17 * pick.lognormal(0, 0.55) * max(0.2, 1 - age / 34) * SCALE
             o.scale = (size, size, size * 7)  # torn long by its speed
             bpy.context.collection.objects.link(o)
 
@@ -326,6 +337,16 @@ def main() -> None:
             for home in tuple(o.users_collection):
                 home.objects.unlink(o)
             group("car").objects.link(o)
+        if a.shot == "lock":  # a line on the bottle, a line on the car: they meet
+            red = plain("sign", (0.75, 0.03, 0.02), 0.4)
+            for word, inner, outer, x in (("notch", 1.2, 3.0, 149.35), ("sign", 11.6, 14.6, 148.9)):
+                before = set(bpy.data.objects)
+                kit.tube((x - MIDDLE, 0, kit.BORE + inner), (x - MIDDLE, 0, kit.BORE + outer), 0.22, red)
+                o = (set(bpy.data.objects) - before).pop()
+                bpy.context.collection.objects.unlink(o)
+                group("car").objects.link(o)
+                o.name = word
+            bpy.context.view_layer.update()
         for o in group("car").objects:
             corners = [o.matrix_world @ Vector(c) for c in o.bound_box]
             o["middle"] = [(min(c[k] for c in corners) + max(c[k] for c in corners)) / 2 / SCALE for k in range(3)]
@@ -356,7 +377,7 @@ def main() -> None:
         scene.render.use_motion_blur, scene.render.motion_blur_shutter = True, shutter
         scene.render.motion_blur_position = "CENTER"
         scene.frame_set(1)
-        shoot.world(0.05)
+        shoot.world(0.022)
         cycles(a.wide, a.samples, round(f * 997) % 9973)
         scene.render.filepath = str(file)
         built = time.time()

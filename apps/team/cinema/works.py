@@ -44,6 +44,8 @@ def leon(shot: str, frame: float) -> None:
         setattr(act1_kit, name, nothing)
     act1_gears.hash = lambda s: sum(map(ord, s))  # Python's own differs from machine to machine
     act1_gears.SHOTS[shot]()
+    if shot == "1E":
+        names()
     scene = bpy.context.scene
     bpy.app.handlers.frame_change_pre.clear()
     scene.render.use_compositing = False
@@ -102,8 +104,8 @@ def nvidia(shot: str, frame: float) -> None:
     else:  # the heart, then everything it belongs to
         t = min(1.0, max(0.0, (frame - 16) / 34))
         u = t * t * t * (t * (6 * t - 15) + 10)
-        aim = (centre[0] + (5.6 - centre[0]) * u, centre[1] + (-9.0 - centre[1]) * u, 13.2 - 1.6 * u)
-        width, power = 25.5 - 0.02 * frame + 48 * u, 0.72 + 0.28 * u
+        aim = (centre[0] + (5.6 - centre[0]) * u, centre[1] + (-7.0 - centre[1]) * u, 13.2 - 1.6 * u)
+        width, power = 25.5 - 0.02 * frame + 51 * u, 0.72 + 0.28 * u
         tilt, roll, lens, stop = (0.10 + 0.03 * u, -0.38 + 0.31 * u), -20 + 2 * u, 120, 18 + 6 * u
     normal = Vector((*tilt, 1.0)).normalized()
     turn = Vector((0, 0, 1)).rotation_difference(normal) @ Quaternion((0, 0, 1), math.radians(roll))
@@ -130,6 +132,28 @@ def nvidia(shot: str, frame: float) -> None:
     scene.world = world
     world.node_tree.nodes["Background"].inputs[0].default_value = (0.012, 0.013, 0.017, 1)
     scene.render.use_motion_blur, scene.render.motion_blur_shutter = True, 0.12
+
+
+TEAM = ("JAINAM", "SIDDHANT", "VEVAAN", "ANSHUL", "ADITYA")  # the first names of apps/team/content/site.json
+
+
+def names() -> None:
+    """The people who built the car, one on each of five beams of his corridor. Nobody will read them all."""
+    gold = bpy.data.materials.new("name")
+    body = gold.node_tree.nodes["Principled BSDF"]
+    body.inputs["Base Color"].default_value, body.inputs["Metallic"].default_value = (1.0, 0.8, 0.5, 1), 1.0
+    body.inputs["Roughness"].default_value = 0.25
+    body.inputs["Emission Color"].default_value, body.inputs["Emission Strength"].default_value = (1.0, 0.72, 0.38, 1), 0.9
+    for k, name in enumerate(TEAM):
+        beam = bpy.data.objects[f"beam{k + 2}"]
+        word = bpy.data.curves.new(name, "FONT")
+        word.body, word.size, word.extrude, word.bevel_depth = name, 0.27, 0.012, 0.003
+        word.align_x, word.align_y, word.space_character = "CENTER", "CENTER", 1.25
+        word.materials.append(gold)
+        o = bpy.data.objects.new(name, word)
+        o.location = beam.location + Vector((0.5 if k % 2 else -0.5, -0.065, 0))
+        o.rotation_euler = (math.pi / 2, 0, 0)
+        bpy.context.scene.collection.objects.link(o)
 
 
 def cycles(wide: int, samples: int, seed: int) -> None:

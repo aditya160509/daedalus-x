@@ -56,10 +56,11 @@ Tick a line only when it has been looked at, not when it has been written.
 **The machine (film B)**
 - [x] The cut from wheel to gear, tested: the rings hand over in place
 - [x] NVIDIA's whole watch movement builds in our Blender 5.3 (4 seconds, 75 parts, one small change)
-- [ ] Gears from both libraries in our gold and steel
-- [ ] Flight through the machine, rough
-- [ ] The open car
-- [ ] The car closes and pushes out the air
+- [x] Leon's gears and NVIDIA's watch run in our Blender, with our words
+- [x] Flight through the machine, rough
+- [x] The open car, rough
+- [x] The car closes and pushes out the water, rough
+- [ ] Rough film B with sound, yes from Aditya
 
 **The race (film C)**
 - [ ] Gas and run, rough
@@ -1263,7 +1264,17 @@ movement. So: beyond that limit figures like theirs, with necks, shoulders, clot
 | 8 | 2C, a lock from very near | The quarter turn | our car | 12 |
 | 9 | 2F, low hero picture, **the engine roars and the car sinks on its wheels** | The same. Its roar pushes the ring of air over the wet floor, and that is the wind | our car | 36 |
 
-220 frames and 136 frames: **9.2 s and 5.7 s,** 14.8 s together.
+226 frames and 136 frames: **9.4 s and 5.7 s,** 15.1 s together.
+
+**As built** (rough, 31 December 2026)
+| Shot in the code | Frames | Whose code runs | Ours in it |
+|---|---|---|---|
+| `into` | 24 | ours | The GARUDA wheel |
+| `teeth`, `train`, `flight` | 32, 16, 56 | **Leon's `act1_gears.py`, as it is** | Rendered in Cycles, without his fog. Five first names on five beams of his corridor |
+| `tick`, `heart` | 14, 54 | **NVIDIA's `region_heart.py`** | 26 RUBIS, 26, GARUDA, ONE SECOND. Our light and camera. It ticks with our song |
+| `open`, `close`, `lock`, `roar` | 30, 88, 12, 36 | ours, after Leon's `explode_assemble` and `shot_2B` | 23 real parts, five hits, a red mark that comes into line, a ring of water |
+
+Still open: the feather between two teeth, the names on wheels instead of beams, the ring of air that turns into the live wind.
 
 **Swapping gears for NVIDIA's, how it works:** Leon's scenes and NVIDIA's movement are both Python that builds objects. We keep Leon's camera and timing, leave out his objects in shots 3 and 4, and place NVIDIA's
 movement in their stead, scaled and turned so that the same part stands in the same place of the picture. In the flight both stand in one scene. One gold, one steel and one light for all, or it looks glued together.
