@@ -47,6 +47,7 @@ def car(file: str, art: Path, check: bool) -> None:
         "gold": metal.gold(
             (0, at(0, 0, BORE).z),
             SCALE,
+            prints=[(at(58, 0, 0).x, at(0, 0, 37).z), (at(71, 0, 0).x, at(0, 0, 33).z)],
             crest=(
                 str(art / "crest.png"),
                 (at(33, 0, 0).x, at(0, 0, 29.5).z),
@@ -210,7 +211,7 @@ def mix(a: Triple, b: Triple, t: float) -> Triple:
     return tuple(p + (q - p) * t for p, q in zip(a, b, strict=True))
 
 
-WARM, WHITE, COLD = (1.0, 0.86, 0.7), (1.0, 0.95, 0.9), (0.5, 0.72, 1.0)
+WARM, WHITE, COLD = (1.0, 0.86, 0.7), (1.0, 0.92, 0.82), (0.5, 0.72, 1.0)
 
 
 def box(low: Triple, high: Triple, look) -> None:
@@ -273,7 +274,7 @@ def tube(a: Triple, b: Triple, r: float, look) -> None:
 
 def fittings(side: float, x0: float, x1: float, out: float) -> None:
     """What hangs and stands along a wall: pipes with clamps, shelves, boxes."""
-    dark, bare = metal.painted(), metal.steel()
+    dark, bare, rubber = metal.painted(), metal.steel(), metal.shell()
     y = side * out
     for z, r, look in ((150, 3.2, bare), (142, 2, dark), (187, 4.5, dark)):
         tube((x0, y, z), (x1, y, z), r, look)
@@ -291,12 +292,19 @@ def fittings(side: float, x0: float, x1: float, out: float) -> None:
             spot = x + 3
             while spot < x + wide - 14:
                 w, h = pick.uniform(8, 22), pick.uniform(7, 24)
-                if pick.random() < 0.72:
-                    box(
-                        (spot, low + 2, z + 1.6),
-                        (min(spot + w, x + wide), high - 2, z + 1.6 + h),
-                        dark,
-                    )
+                kind, stop = pick.random(), min(spot + w, x + wide)
+                foot, middle = z + 1.6, (low + high) / 2
+                if kind < 0.4:
+                    box((spot, low + 2, foot), (stop, high - 2, foot + h), dark)
+                elif kind < 0.62:  # tins and bottles
+                    r, px = min(4.2, (stop - spot) / 2), spot + min(4.2, (stop - spot) / 2)
+                    tube((px, middle, foot), (px, middle, foot + h * 0.8), r, bare)
+                    tube((px, middle, foot), (px, middle, foot + h * 0.95), r * 0.35, dark)
+                elif kind < 0.82 and w > 11:  # spare wheels, on edge
+                    r = min(w, 22) / 2
+                    px, pz = spot + r, foot + r
+                    tube((px, low + 3, pz), (px, high - 3, pz), r, rubber)
+                    tube((px, low + 2.6, pz), (px, high - 2.6, pz), r * 0.6, bare)
                 spot += w + pick.uniform(1, 8)
         for px in (x, x + wide - 2):
             box((px, high - 2, 0), (px + 2, high, 118), dark)

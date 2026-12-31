@@ -87,7 +87,7 @@ def plate(loops, where, thick: float, turn: float, look, at, unit: float, edge=0
 
 def finish(where, colours, at, unit: float):
     p = at(*where)
-    return metal.turned((p.x, p.z), unit, "y", *colours)
+    return metal.turned((p.x, p.z), unit, "y", *colours, age=0.72)
 
 
 def gear(where, tip, teeth, thick, arms, turn, colours, at, unit) -> None:

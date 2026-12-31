@@ -103,7 +103,23 @@ class Paint:
         return self.mat
 
 
-def gold(bore, unit, line=0.0065, along=(0.03, 1, 1), marks=1.0, crest=None):
+def touch(p: Paint, x: float, z: float, unit: float):
+    """A fingerprint on the side of the car, life size: ridges half a millimetre apart."""
+    px, _, pz = p.node("SeparateXYZ", p.place).outputs
+    facing = p.node("SeparateXYZ", p.node("NewGeometry").outputs["Normal"]).outputs[1]
+    side = p.between(p.math("ABSOLUTE", facing), 0.55, 0.8, 0, 1)
+    across = p.math("DIVIDE", p.math("SUBTRACT", px, x), unit)
+    up = p.math("DIVIDE", p.math("SUBTRACT", pz, z), unit * 1.35)
+    far = p.math("SQRT", p.math("ADD", p.math("POWER", across, 2.0), p.math("POWER", up, 2.0)))
+    bent = p.math("ADD", far, p.math("MULTIPLY", p.noise(unit * 5, detail=1), 3.2))
+    ridge = p.between(p.math("SINE", p.math("MULTIPLY", bent, 12.566)), -0.3, 0.5, 0, 1)
+    frayed = p.math("ADD", far, p.math("MULTIPLY", p.noise(unit * 3, detail=3), 2.5))
+    pressed = p.between(frayed, 5.2, 7.8, 1, 0)
+    patchy = p.between(p.noise(unit * 1.6, detail=3), 0.36, 0.56, 0.1, 1)
+    return p.math("MULTIPLY", ridge, p.math("MULTIPLY", side, p.math("MULTIPLY", pressed, patchy)))
+
+
+def gold(bore, unit, prints=(), line=0.0065, along=(0.03, 1, 1), marks=1.0, crest=None):
     """Hand-polished gold. `line`: width of a polishing line in metres, `along`: its direction."""
     g = Paint("gold")
     stain = g.noise(0.42, detail=4, warp=0.4)
@@ -147,15 +163,17 @@ def gold(bore, unit, line=0.0065, along=(0.03, 1, 1), marks=1.0, crest=None):
         "ADD", rough, g.math("ADD", g.math("MULTIPLY", smear, 0.07), g.math("MULTIPLY", dirt, 0.6))
     )
     rough = g.math("SUBTRACT", rough, g.math("MULTIPLY", scratch, 0.06))
+    for x, z in prints:
+        rough = g.math("ADD", rough, g.math("MULTIPLY", touch(g, x, z, unit), 0.16 * marks))
     rough = g.mix(worn, rough, 0.17)
     if crest:
         # The crest is cut into the flank: clean floor, bright shoulders, a little dirt.
         cut = g.picture(*crest)
         shoulder = g.math("MULTIPLY", g.math("MULTIPLY", cut, g.math("SUBTRACT", 1.0, cut)), 4.0)
-        colour = g.mix(g.math("MULTIPLY", cut, 0.3), colour, (0.32, 0.15, 0.04))
+        colour = g.mix(g.math("MULTIPLY", cut, 0.16), colour, (0.32, 0.15, 0.04))
         colour = g.mix(shoulder, colour, (1.0, 0.76, 0.42))
         rough = g.mix(shoulder, g.math("ADD", rough, g.math("MULTIPLY", cut, 0.12)), 0.14)
-        edge_normal = g.relief(cut, 0.0035, 1.0, edge_normal, sunk=True)
+        edge_normal = g.relief(cut, 0.0026, 1.0, edge_normal, sunk=True)
     normal = g.relief(brushed, 0.0024, 0.17, edge_normal)
     normal = g.relief(hair, 0.0014, 0.09, normal)
     normal = g.relief(scratch, 0.002, 0.4, normal, sunk=True)
@@ -236,8 +254,14 @@ def shell():
     grain = s.noise(0.0055, detail=4)
     smear = s.between(s.noise(0.3, detail=6, warp=1.6), 0.5, 0.7, 0, 0.12)
     rough = s.math("ADD", s.between(grain, 0.3, 0.7, 0.3, 0.44), smear)
-    normal = s.relief(grain, 0.0016, 0.14, s.rounded(0.008))
-    return s.finish(Base_Color=(0.017, 0.017, 0.019), Roughness=rough, Normal=normal)
+    cast = s.noise(0.016, detail=5)
+    edge = s.rounded(0.012)
+    worn = s.math("MULTIPLY", s.edges(edge), s.between(s.noise(0.05, detail=5), 0.4, 0.6, 0.15, 1))
+    colour = s.mix(cast, (0.012, 0.012, 0.014), (0.024, 0.024, 0.026))
+    colour = s.mix(worn, colour, (0.09, 0.09, 0.092))
+    rough = s.mix(worn, rough, 0.22)
+    normal = s.relief(cast, 0.003, 0.22, s.relief(grain, 0.0016, 0.14, edge))
+    return s.finish(Base_Color=colour, Roughness=rough, Normal=normal)
 
 
 def steel():
@@ -288,6 +312,7 @@ def turned(
     along="x",
     light=(0.5, 0.5, 0.51),
     dark=(0.3, 0.285, 0.27),
+    age=1.0,
 ):
     """Drawn steel, polished on a lathe: fine rings around the axis and a few stains."""
     s = Paint("turned")
@@ -305,7 +330,7 @@ def turned(
     rings = s.node("TexNoise", noise_dimensions="1D")
     s.feed(rings.inputs["W"], s.math("DIVIDE", s.math("ADD", far, x), unit * 0.16))
     rings.inputs["Detail"].default_value = 3
-    stain = s.noise(0.12, detail=6, warp=1.0)
+    stain = s.math("MULTIPLY", s.noise(0.12, detail=6, warp=1.0), age)
     rough = s.math(
         "ADD",
         s.between(rings.outputs[0], 0.3, 0.7, 0.13, 0.27),
