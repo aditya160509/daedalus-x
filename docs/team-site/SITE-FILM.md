@@ -48,6 +48,14 @@ Gone: the watch of the entry, the gold writing between the films, the end of fil
 - If a device has no WebGL, the pictures stay as the way out.
 - Then the whole site is checked once from top to bottom, on laptop and phone size.
 
+**A commentator at the start lights** (Aditya, 31 December). When the five lamps go out, a voice calls "Lights out and here we go!" or something close to it.
+
+1. Look for a free recording: Freesound, Pixabay, Wikimedia, OpenGameArt. Only CC0, CC BY or a licence that clearly allows use on a public site, and only if the uploader made it. A clip cut from a Formula 1 broadcast is not free, whatever its page says.
+2. If there is none that is good: a voice made by an open text to speech model whose licence allows it. An excited voice of its own, never a copy of a real commentator.
+3. If that sounds fake: leave the lamps as they are, without a voice. The team can still record it.
+
+Mixed into film d (`mix_d.py`) as if from the loudspeakers of the stadium, under the engines. Source and licence go into `public/sound/CREDITS.md`.
+
 **Targets for speed and battery** (Aditya, 31 December: only what the site takes from the computer, at very good levels). Measured with `node tools/bench.cjs URL desk|phone`.
 
 | | Target | Live now |
