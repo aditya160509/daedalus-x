@@ -301,6 +301,19 @@ A line goes only when the fault is gone in a full-size picture, or in motion if 
 - NVIDIA's wheels go near the lens, Leon's behind. Leon's fog, made for a game engine, stays out.
 - Smoke is calculated by Blender itself (Mantaflow): our machines have no graphics card. For live air on the page, to be checked: `three-windline`, `force-field-vfx`.
 
+### Commercials we learn from
+Ideas and craft only, never pictures. Links checked on 31 December 2026; of the films I saw single pictures and the makers' own words, not the movement.
+
+| Film | What we take |
+|---|---|
+| [McLaren P1, light painting](https://vimeo.com/49665148) (James Medcraft, Marshmallow Laser Feast) | **The wind draws the car.** One sees no car, only light that runs around it, from the real wind tunnel data. Exactly film C, 4 to 8. It has few, thick lines with gaps, and black where the car is |
+| [Porsche 911 Turbo S, Encounter](https://vimeo.com/260363413) (Arevera), all calculated | A black car on a black road that one still reads: a cold sky as one large soft surface, one thin warm line. They decided on one word for the whole film: brutality |
+| [How to light a car](https://vimeo.com/208515491), Bill Bennett, ASC, on a **model car** ([tools](https://nofilmschool.com/2017/03/how-to-light-car-commercial)) | Two huge soft walls, **warm on one side, cold on the other,** black above, and a black strip as a horizon that the body mirrors. No small lamps on the body. Shutter 0.75 |
+| [Ferrari SF-26](https://www.youtube.com/watch?v=SkSrX2rM8jk) | From straight above, a car as a black shape in one band of coloured light. For the highest point of film A |
+| [Jaeger-LeCoultre 184](https://www.youtube.com/watch?v=IcVEyjpZB2k) | A dark glove puts the thing on a desk with a few tools, one soft light on the wall behind. The end of film C |
+| [Honda, Cog](https://www.youtube.com/watch?v=_ve4M4UsJQo) | One part sets off the next, one always knows where to look. For the closing car in film B |
+| [Mercedes, First of a New Kind](https://vimeo.com/224434475) (Sehsucht), all calculated | Show enough, never all. For the first half of film A |
+
 ## 11. Rules for pictures and cuts
 **Picture**
 - Say in five words what it is about. The subject is two of three: brightest, sharpest, most colourful.
