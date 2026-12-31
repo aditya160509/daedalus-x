@@ -43,20 +43,87 @@ Sections 1 to 4 are the story, 5 to 8 how we work, 9 to 14 what one needs while 
 | S10 | After the films the page is suddenly white and plain, as if from someone else | **A** |
 | S11 | Nothing says what a visitor should do at the end: partner, judge, new member | B |
 
-**Proposed order** (Claude, not agreed yet)
-| | What one sees | Moves by | From |
-|---|---|---|---|
-| 1 | **Entry: a watch is wound.** Black, one tick. The spring of the watch tightens while the films load: that *is* the loading bar. Full: it ticks once, we fall into it, flash, film A | itself, 4 to 6 s | our watch from film B, a short new clip |
-| 2 | Film A | itself | done |
-| 3 | **Bang, black.** One second of nothing. Then the five sentences hit one after the other on the beat, large, each another way. No frozen car behind them | itself | page |
-| 4 | **2D: what is STEM Racing.** The track as a thin line across the screen, 20 metres. A small drawn car runs along it in real time: 1.07 s. Speed, time and force are drawn below it | scrolling | page, our race data, idea of `telemetry.py` (NVIDIA) |
-| 5 | Film B, in one piece, without the stop in the middle | itself | done |
-| 6 | **2D: the car as a drawing** one can turn and pull apart. Touch a part: what it does, what it weighs, why it looks so. In the way of `anatomy` by Ryan (MIT), from our own CAD | the visitor, if they want | new |
-| 7 | **Five lights,** real glass lamps, near, on the beat. The commentator. Out. The same moment film C begins | itself | a short new clip |
-| 8 | Film C up to the logo and the names | itself | done |
-| 9 | **The hand brings the car down while one scrolls.** Back up: it lifts it again. On the desk: "Your name here" | scrolling | 91 pictures of film C |
-| 10 | The rest of the site, on the desk's paper instead of plain white: how a car is made (idea, CAD, air, milling, race), the ones that failed, team and photo wall, numbers, next race, partners | scrolling | page |
-| 11 | **The end of the page is the end of the film:** low over the desk, the lamp goes out, the engine wakes in the dark | itself | film C |
+**The order** (Claude's proposal, Aditya's yes on 31 December). Not built yet, he says when. The words in 3 are not chosen yet.
+
+**One thread:** the golden feather leads through the whole site. It falls at the end of film A, it is the pen that writes, its line becomes the track,
+the track draws the car, it passes between the gears in film B, and it closes the wing in film C. So each part hands something to the next.
+
+#### 1. Entry: a watch is wound (4 to 6 s, by itself)
+- Black. One tick, seen before it is heard: a spark of light on one ruby.
+- Very near: the blue spring of our watch. While the films load, it is wound tighter, turn by turn. The light climbs with it. **It shows how much is loaded, there is no bar and no number.**
+- Loaded: the wheel is let go, ticks once, the picture falls through the ruby, flash of two frames, film A.
+- At the edge, small, once: "Tap anywhere for sound". Gone after the first tap. Skip from the first second.
+- *How:* about 100 pictures of our own watch, the shots of film B. The page shows the picture that fits what is loaded, and never jumps back. Fast line: at least 3 s. Slow line: when half of film A is there it starts.
+- *Risk:* the watch comes again in film B. So here only spring and ruby, in the dark, never the whole.
+
+#### 2. Film A
+Unchanged. Its last picture is the car among the drops, with the feather sinking.
+
+#### 3. Bang, black, and gold writing (about 12 s, by itself)
+- The flash of every camera, a bang, black, one second of nothing. Only the feather still falls.
+- It touches the black as a pen touches paper, and **writes, in one golden line, by hand.** The gold is wet where the pen is and dries behind it. A line stays until the next one is written. Sound: a real nib on paper, below it the heart.
+- *Words, three to choose from:*
+  - **A, the bird** (Claude's choice, because it explains the name):
+    *They say Garuda flew faster than the wind.* / *We are five. We built him wheels.* / *He only needs one second.*
+  - **B, the second:** *Months of nights.* / *Five pairs of hands.* / *All of it, for one second.*
+  - **C, the breath:** *Five lights.* / *One breath.* / *And everything we are, gone in a second.*
+- The tail of the last word does not stop. It runs out to the right, straight: **it is the track.**
+- *How:* real strokes, not a typeface that fades in. Best of all: one of the five writes the lines on paper, we follow their strokes. Until then a free script font, its strokes drawn by hand. Also there as real text for readers and search.
+
+#### 4. What is STEM Racing: one drawn machine (scrolling)
+- The golden line goes on and becomes the edge of a drawing: a small machine as from an old engineer's book, seen from above at an angle. A belt with **five stations.** Scrolling turns the belt. A plain block rides on it and becomes our car:
+  1. **Think.** A pencil on an arm draws the shape over the block.
+  2. **Test.** A small fan blows, lines of air run over it, a needle shows the drag.
+  3. **Make.** A cutter takes away what is too much, chips fly.
+  4. **Build.** Wheels, bearings, wings and the gas come down from above and click in.
+  5. **Race.** Five lights, a pin, and the car is gone, out of the picture, along the golden line: 20 metres in 1.07 s, **in real time.** While it runs its speed is drawn below, from our own race data.
+- One short sentence at each station, never more. At the end: "Judges also score the engineering, the brand, and how well a team explains itself. This is us, explaining."
+- Drag to turn it, press a station to run it again. Alone it goes round by itself.
+- *How:* in the way of `anatomy` by Ryan (MIT): one camera, solid parts, four tones, one thing in gold, every number from the model that moves it. The car and its parts come from our CAD.
+
+#### 5. Film B, in one piece
+- At the end of 4 the drawn car stands exactly as in the first picture of film B, from the same camera. The lines fill with gold and the drawing *is* the film. That replaces the direct cut from A to B.
+- No stop in the middle. 25 s.
+
+#### 6. The car as a drawing, for who wants more
+- After film B one line, in passing: "Take it apart yourself". Who scrolls on misses nothing.
+- Our car as a drawing. Drag turns it, a second drag pulls it apart along its axis, all 23 parts. Touch a part: it turns gold, the others go pale, and beside it stands what it does, what it is made of, what it weighs, and **one thing we got wrong before.**
+- Three small switches: *parts, air, weight.* Air: the real lines of our wind tunnel. Weight: each part as heavy as it is drawn dark.
+- Link: "See the real wind tunnel".
+
+#### 7. Five lights (5 s, by itself)
+- Dark. Near before us five real glass lamps, with dust, a thread of glowing wire, drops. One by one on the beat, each with a deep hit one feels. The breath of the crowd is held.
+- The voice, ours: "Five red lights ... and it's lights out! Garuda is away!" (or whatever our speaker likes to shout).
+- Out. The same frame: the pin of film C.
+- *How:* a new clip, about 120 pictures, joined to the front of film C, so that nothing can load in between.
+
+#### 8. Film C up to the logo and the names
+The feather closes the wing. The names. The logo turns out to be a card on a desk, and there the film rests.
+
+#### 9. The hand (scrolling)
+- Scrolling brings the hand with the car down onto its drawing. Scroll up and it lifts it again. It never plays by itself, the visitor holds the car.
+- When it stands: "Your name here", written on the car while one types.
+- *How:* the 91 pictures of `desk`, about 4 MB, fetched while film C runs.
+
+#### 10. The rest, on the paper of the desk
+Not white: the page is the desk. Blueprint blue, warm paper, gold only for what matters. Each part is a thing that lies there:
+| | | Needs |
+|---|---|---|
+| **Us** | Five large portraits, name, job, one honest sentence each | photos, sentences |
+| **Photo wall** | Prints lying about, as many as there are. Take one, it comes near | photos |
+| **From idea to car** | A row in time: sketch, CAD, air, cutting, paint, track | dates, photos |
+| **The ones that failed** | Cars and ideas that did not work, and what they taught us. *No other team shows this* | the team |
+| **Numbers** | 20 m, 1.07 s expected, 23 parts, 8 g. Large, each with a drawing | exists |
+| **Next race** | Date, place, days left | the team |
+| **Partners** | Who helps us, what they get, one button: "Talk to us" | email, names |
+| **How this film was made** | Three pictures: drawing, grey model, finished | exists |
+
+#### 11. The end of the page is the end of the film
+At the very bottom the camera flies low over the desk towards the car, the lamp goes out, click, dark, one heartbeat, and the engine wakes. "Again?" leads back to the entry.
+
+**Upright phones:** each film gets a list of which part of the picture one sees at which second, changed only at cuts. Names and logos are always whole. The drawings are made for a thumb.
+
+**In which order we build:** 3 and 5 (the feather writes, the drawing turns into the film), 8, 9 and 11 (film C cut in three), 4, 6, 10, then the two new clips for 1 and 7.
 
 **Limits**
 - Sound: browsers forbid sound until the visitor has touched the page once. Nobody can get round that. So everything starts at once, and the first touch anywhere switches the sound on. One small line says so.
