@@ -112,7 +112,7 @@ Row 0 is Aditya's: B begins where A ended. The skipped heartbeat of the words co
 
 33 beats of our song, **22.7 s, 544 pictures.**
 
-Here there is no engine: only a breath of gas. Film A was the dream, B the heart, C the truth.
+**The engine rages here too** (Aditya, 31 December, after take 10): from the hit of the pin until time stops. Then it is gone at once, and only the wind is left. On the desk there is the truth. The page says that the real car has no engine.
 
 **Why the turn is right:** our logo *is* the car seen from the front, with a wing on each side. The turn puts the real car into the logo.
 
@@ -211,7 +211,8 @@ Learned from NVIDIA's rally film. It is filmed from the driver's seat, so it tea
 - [x] His criticism of it: scenes between teeth and flight, slower, Leon's camera round the car (B10 to B15)
 - [ ] B1 to B15 built
 - [x] Film C built rough (take 10), sound included
-- [ ] His criticism of C
+- [x] His criticism of C: ticking out, engine in, fuller desk, a better ending (C11 to C15)
+- [ ] His yes to the new ending
 - [ ] The look of section 5 on all three
 - [ ] Flicker test, big render
 - [x] The page is written around the three films (31 December), with the rough films in it: `apps/team/index.html`, `src/main.ts`, `src/plate.ts`, `src/style.css`
@@ -298,6 +299,20 @@ Film B gets about 3.4 s longer, about 25 s together. The sound is laid anew, on 
 | C8 | Glove has no wear | A little shine at the finger tips, creases | C |
 | C9 | The last feather cannot be placed by the visitor | Later, on the page. It falls by itself | C |
 | C10 | Photo of the team on the desk | A photo | needs the team |
+| C11 | **Ticking from 2 to 3.7 s** (Aditya): each lamp that passes has its own short sound | Out. The lamps are only seen, or one soft long swell | **A** |
+| C12 | **No engine** (Aditya: it shall rage) | Fires with the gas, revs up through the ride, screams over us, cut off when time stops | **A** |
+| C13 | **Desk is empty** (Aditya marked Leon's desk) | Leon's cutting mat, books, cup with pencils, calipers, rubber, shavings, magnifier, photo of the team (`desk_more.py`, MIT). From NVIDIA's table the idea of a steaming cup and many small parts. Ours: spare wheels, bearings, an empty gas cartridge. Order: all of it round the car, none before it | **A** |
+| C14 | Two seconds before the last feather nothing moves | Two beats shorter | B |
+| C15 | Names are small and pushed to the left | Larger, beside the wings | B |
+
+**The new ending, Claude's proposal, not agreed yet.** Setting down the car stays as it is (Aditya: "nice").
+1. *Logo becomes a thing.* The golden logo on black does not cut away: the camera pulls back fast, and it is printed on a black card on the desk (Leon's `act5` 5A, there with a photo). Everything before was *in this room*.
+2. The hand sets the car down, as now.
+3. *Low over the drawing* (Leon's 5B): the camera runs a hand's breadth above the blueprint towards the car. White lines look like a track, the car grows until it is as large as in film A. About 2 s.
+4. *Lamp off, click.* The hand has reached for the lamp. Dark, a thin edge of gold. One heartbeat. Then, very low, the engine: it dreams again. That is the first picture of film A, and the three films are a ring.
+5. For the page the lamp goes on again: "Your name here" on the same car.
+
+About 3 s longer, 25 to 26 s together.
 
 ### All three
 | No. | What is wrong | Repair | |
