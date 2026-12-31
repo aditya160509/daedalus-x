@@ -254,6 +254,10 @@ airButton.addEventListener("click", () => {
     const [dx, dy] = [e.clientX - from.x, e.clientY - from.y];
     from.far += Math.hypot(dx, dy);
     [from.x, from.y] = [e.clientX, e.clientY];
+    if (here?.kind === "hand") {
+      if (drawings.desk) drawings.desk.goal = clamp(drawings.desk.goal + dx * 0.007, -1.1, 1.1);
+      return;
+    }
     const m = here?.kind === "apart" ? drawings.apart : drawings.machine;
     m.yaw -= dx * 0.006;
     if (e.pointerType === "mouse" || here?.kind === "apart") m.pitch += dy * 0.004;
@@ -274,17 +278,24 @@ airButton.addEventListener("click", () => {
 // ---- the hand ----
 const hand = $<HTMLCanvasElement>("#hand");
 const pictures: HTMLImageElement[] = [];
-function fetchHand(): void {
-  if (pictures.length) return;
+let desking: Promise<void> | undefined;
+/** The models of the film, live. Only where a browser cannot draw them, the pictures of the film. */
+const fetchHand = () => (desking ??= fetchDrawings().then(async () => {
+  if (!drawings) throw new Error("no drawings");
+  await drawings.loadDesk(base, $<HTMLCanvasElement>("#plate"));
+  body.classList.add("live");
+}).catch((e) => {
+  console.warn("the hand as pictures", e);
   for (let i = 0; i < films.hand; i++) {
     const im = new Image();
     im.decoding = "async";
     im.src = `${base}films/hand/${String(i).padStart(3, "0")}.webp`;
     pictures.push(im);
   }
-}
+}));
 let shown = -1;
 function bring(p: number): void {
+  if (!pictures.length) return;
   const i = Math.round(clamp(p / 0.72) * (films.hand - 1));
   let im = pictures[i];
   for (let k = i; k >= 0 && !im?.complete; k--) im = pictures[k];
@@ -296,9 +307,14 @@ function bring(p: number): void {
 
 // ---- where the picture lies ----
 const pic = $(".pic");
-const lay = plate($<HTMLCanvasElement>("#plate"), $<HTMLInputElement>("#brand"), $<HTMLInputElement>("#file"));
+const lay = plate($<HTMLCanvasElement>("#plate"), $<HTMLInputElement>("#brand"), $<HTMLInputElement>("#file"), () => {
+  if (!drawings?.desk) return;
+  drawings.desk.name.needsUpdate = true;
+  drawings.stale = true;
+});
 $("#logo").addEventListener("submit", (e) => e.preventDefault());
 let wide = 1;
+const where = { x: 0, y: 0, w: 1, h: 1 };
 /** On an upright phone one sees the middle of the film, large. Where there is something to read, all of it. */
 let near = 1;
 function reading(dt: number): void {
@@ -315,7 +331,9 @@ function frameIt(): void {
   const zoom = !upright ? 1 : kind === "hand" ? 1.75 : Math.min(2.1, (vh * 0.56 * 2.353) / vw) * (kind === "film" ? Math.max(near, vw / (Math.min(2.1, (vh * 0.56 * 2.353) / vw) * vw)) : 1);
   wide = Math.min(vw * zoom, vh * 2.353 * (upright ? 9 : 1));
   const high = wide / 2.353, middle = !upright ? 0.5 : kind === "hand" ? 0.38 : 0.47, seen = upright && kind === "hand" ? 0.54 : 0.5;
-  Object.assign(pic.style, { width: `${wide}px`, height: `${high}px`, left: `${upright ? Math.min(0, Math.max(vw - wide, vw / 2 - seen * wide)) : (vw - wide) / 2}px`, top: `${vh * middle - high / 2}px` });
+  Object.assign(where, { x: upright ? Math.min(0, Math.max(vw - wide, vw / 2 - seen * wide)) : (vw - wide) / 2, y: vh * middle - high / 2, w: wide, h: high });
+  Object.assign(pic.style, { width: `${wide}px`, height: `${high}px`, left: `${where.x}px`, top: `${where.y}px` });
+  if (drawings) drawings.stale = true;
   $(".stage").style.setProperty("--under", `${vh * middle + high / 2}px`);
   lay(wide, high);
 }
@@ -346,6 +364,12 @@ const words = [...document.querySelectorAll<HTMLElement>(".stage [data-show]")].
 });
 const hint = $("#hint");
 
+let leaving = 0;
+/** The film has been seen: its memory is given back. Who scrolls up gets it again. */
+function release(): void {
+  for (const v of videos.values()) if (v.getAttribute("src") && playing !== v.dataset.film) (v.removeAttribute("src"), v.load());
+}
+
 function enter(p: Part, from: Part | null): void {
   const down = !from || parts.indexOf(from) < parts.indexOf(p);
   body.dataset.at = p.kind;
@@ -353,7 +377,9 @@ function enter(p: Part, from: Part | null): void {
   again.hidden = true;
   if (wrote >= 0) quiet();
   if (p.kind !== "machine") { gone = -1; body.classList.remove("racing"); }
-  drawing.classList.toggle("on", p.kind === "machine" || p.kind === "apart");
+  drawing.classList.toggle("on", p.kind !== "film" && p.kind !== "write");
+  if (drawings) drawings.stale = true;
+  stir = performance.now();
   hand.classList.toggle("on", p.kind === "hand");
   frameIt();
   const next = after(p);
@@ -373,11 +399,13 @@ function enter(p: Part, from: Part | null): void {
         body.classList.add("playing");
       } else go(down ? next : parts[parts.indexOf(p) - 1]);
     }
-    if (p.kind === "machine") (void fetchDrawings(), fetchHand());
-    if (p.kind === "apart") (void fetchDrawings(), (drawing.style.opacity = "1"));
-    if (p.kind === "hand") fetchHand();
+    if (p.kind === "machine") (void fetchDrawings());
+    if (p.kind === "apart") (void fetchHand(), (drawing.style.opacity = "1"));
+    if (p.kind === "hand") (void fetchHand(), (drawing.style.opacity = "1"));
   }
   skip.hidden = !(p.kind === "film" || p.kind === "write");
+  clearTimeout(leaving);
+  if (p.kind !== "film" && p.kind !== "write") leaving = window.setTimeout(release, 4000);
 }
 
 let entering = true;
@@ -410,6 +438,30 @@ function look(): void {
 }
 lenis.on("scroll", look);
 
+// ---- drawing only when there is something new to see ----
+let stir = 0; // when somebody last scrolled or touched anything
+let own = 0; // the clock of all that turns and flows by itself: it runs down when nobody does anything
+const wake = () => (stir = performance.now());
+for (const kind of ["pointerdown", "pointermove", "keydown", "input", "wheel", "touchmove"]) addEventListener(kind, wake, { passive: true });
+lenis.on("scroll", wake);
+function draw(t: number, dt: number): void {
+  if (!drawings || !here) return;
+  const idle = (t - stir) / 1000, kind = here.kind;
+  if (kind === "hand") {
+    const p = clamp((scrollY - here.top) / Math.max(1, here.height - vh));
+    if (drawings.desk && (drawings.desk.move(p, dt) || drawings.stale)) (drawings.drawDesk(where.x, where.y, where.w, where.h), (drawings.stale = false));
+    return;
+  }
+  if (kind !== "machine" && kind !== "apart") return;
+  const long = kind === "apart" && drawings.apart.windy ? 8 : 2.5;
+  const pace = 1 - soft((idle - long) / 0.8);
+  if (pace <= 0 && !drawings.stale && !(gone >= 0 && gone < 3)) return;
+  own += dt * pace;
+  if (kind === "machine") machine(clamp((scrollY - here.top) / here.height), own, dt);
+  else drawings.drawApart(own, dt);
+  drawings.stale = false;
+}
+
 // ---- one clock for all that moves by itself ----
 let last = performance.now();
 function frame(t: number): void {
@@ -418,8 +470,7 @@ function frame(t: number): void {
   last = t;
   write(now, dt);
   reading(dt);
-  if (here?.kind === "machine") machine(clamp((scrollY - here.top) / here.height), now, dt);
-  if (here?.kind === "apart" && drawings) drawings.drawApart(now, dt);
+  if (!document.hidden) draw(t, dt);
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

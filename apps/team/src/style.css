@@ -44,7 +44,9 @@ body[data-at="desk"] header { mix-blend-mode: difference; color: #fff; }
 .pic video, #rest, #hand { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; visibility: hidden; }
 .pic video.on, #rest.on, #hand.on { visibility: visible; }
 #plate { position: absolute; left: 0; top: 0; transform-origin: 0 0; opacity: 0; transition: opacity .5s; mix-blend-mode: hard-light; }
-body[data-at="hand"].standing #plate { opacity: .92; }
+body[data-at="hand"].standing:not(.live) #plate { opacity: .92; }
+#desk { position: absolute; inset: 0; width: 100%; height: 100%; visibility: hidden; }
+body.live[data-at="hand"] #desk { visibility: visible; }
 #drawing, #gold { position: absolute; inset: 0; width: 100%; height: 100%; }
 #drawing { visibility: hidden; touch-action: pan-y; }
 #drawing.on { visibility: visible; }

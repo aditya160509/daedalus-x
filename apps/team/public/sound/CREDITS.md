@@ -20,3 +20,6 @@ https://willitblender.dev/assets/1fda09d0-bcdd-4696-a555-aff3022443ea
 
 - `heart.mp3`: the same recording as in the films, see `../../cinema/recordings/CREDITS.md` (CC0).
 - `ting.mp3`: made by `bell` in `../../cinema/mix_c.py`, our own.
+
+The call at the start lights (`cinema/call.mp3`, in the film) is a computer voice: Kokoro 82M by hexgrad, Apache 2.0, preset voice `bm_george`,
+made into a stadium loudspeaker by `cinema/call.py`. It copies no real commentator and uses no recording of a race.

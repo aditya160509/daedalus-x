@@ -28,7 +28,14 @@ for w in $sizes; do
     graph+="[$n:v]scale=$w:$h:flags=lanczos$sharp,setsar=1,fps=24[ve];[$n:a]aresample=44100[se];" n=$((n + 1))
   fi
   for k in 0 1 2; do graph+="[$k:v]scale=$w:$h:flags=lanczos$sharp,setsar=1,fps=24[v$k];[$k:a]aresample=44100[s$k];"; done
-  code "${in[@]}" -filter_complex "$graph${order}concat=n=$n:v=1[v];$sound" -map "[v]" -map "[s]" -c:v libx264 $speed $form "$out/film-$w.mp4"
+  heard="[s]"
+  if [ -n "$d" ]; then  # the lamps go out, and somebody calls it over the loudspeakers, into the first pictures of film C
+    long=0; for file in $e "$a" "$b"; do long="$long+$(ffprobe -v error -select_streams v -show_entries stream=duration -of csv=p=0 "$file")"; done
+    from_=$(python3 -c "print(round(1000*($long+103/24)))")
+    in+=(-i cinema/call.mp3)
+    sound+=";[$n:a]aresample=44100,volume=0.9,adelay=$from_:all=1[call];[s][call]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.95[all]" heard="[all]"
+  fi
+  code "${in[@]}" -filter_complex "$graph${order}concat=n=$n:v=1[v];$sound" -map "[v]" -map "$heard" -c:v libx264 $speed $form "$out/film-$w.mp4"
 done
 desk=$(at c desk 0) hand=$(at c desk 1)
 code -i "$c" -vf "trim=start_frame=$desk:end_frame=$((desk + hand)),scale=1280:-2:flags=lanczos$sharp" -fps_mode passthrough -f image2 -c:v libwebp -quality 74 -start_number 0 "$out/hand/%03d.webp"

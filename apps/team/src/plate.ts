@@ -12,7 +12,7 @@ export function onto(w: number, h: number, [a, b, c, d]: number[][]): string {
 }
 
 /** A visitor's name or logo on the side of the car, in the last picture of the films. Drawn here, sent nowhere. */
-export function plate(canvas: HTMLCanvasElement, input: HTMLInputElement, file: HTMLInputElement): (width: number, height: number) => void {
+export function plate(canvas: HTMLCanvasElement, input: HTMLInputElement, file: HTMLInputElement, changed: () => void = () => undefined): (width: number, height: number) => void {
   const g = canvas.getContext("2d") as CanvasRenderingContext2D;
   const { width: w, height: h } = canvas;
   // Cut into the gold: a dark floor, and a thin light along its lower edge.
@@ -25,6 +25,7 @@ export function plate(canvas: HTMLCanvasElement, input: HTMLInputElement, file: 
     draw();
     g.restore();
     draw();
+    changed();
   };
   const write = () => {
     const text = (input.value.trim() || "Your name").toUpperCase();
