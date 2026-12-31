@@ -35,22 +35,23 @@ Tick a line only when it has been looked at, not when it has been written.
 - [x] Workshop, wet floor, dust
 - [x] Gas hole out, nose in
 - [x] McQueen's order and rhythm in the code
-- [ ] 0 race flashes
-- [ ] 2 the name along the edge
-- [ ] 3 the wheel ends closer
-- [ ] 4 the number 26 from above
-- [ ] 6 light pours over the car
-- [ ] 8 the star of light on the crest
-- [ ] 9 and 10 the dark box and the way out
-- [ ] 11 the stadium, chanting
-- [ ] Rough film of all of it, yes from Aditya
-- [ ] Everything moves like film: motion blur, a camera with weight (section 10)
-- [ ] Crest, name and number really cut into the gold (section 10)
-- [ ] The gold has a world to mirror (section 10)
+- [x] 0 race flashes: built, judged in small pictures
+- [x] 2 the name along the edge: built, judged in small pictures
+- [x] 3 the wheel ends closer: built, judged in small pictures
+- [x] 4 the number 26 from above: built, judged in small pictures
+- [x] 6 light pours over the car: built, judged in small pictures
+- [x] 8 the star of light on the crest: built, judged in small pictures
+- [x] 9 and 10 the dark box and the way out: built, judged in small pictures
+- [x] 11 the stadium, chanting: built, judged in small pictures
+- [ ] Rough film of all of it (rendering as take 4), yes from Aditya
+- [x] Everything moves like film: motion blur, a camera with weight: built, not yet judged in motion
+- [x] Crest, name and number really cut into the gold
+- [x] The gold has a world to mirror
 - [ ] Time stops, with the words over it
 
 **The machine (film B)**
 - [x] The cut from wheel to gear, tested: the rings hand over in place
+- [x] NVIDIA's whole watch movement builds in our Blender 5.3 (4 seconds, 75 parts, one small change)
 - [ ] Gears from both libraries in our gold and steel
 - [ ] Flight through the machine, rough
 - [ ] The open car
@@ -70,8 +71,8 @@ Tick a line only when it has been looked at, not when it has been written.
 
 **Finish**
 - [ ] One frame of each shot timed on the M4
-- [ ] Yes to the timing, then yes to the look
-- [ ] Final render, about 1,300 frames
+- [ ] Yes to the timing, then yes to the look, for all three films
+- [ ] Final render of **all three films in one run,** about 1,290 frames (agreed: not film by film)
 - [ ] Live, scene by scene
 
 ### What is wrong with the pictures
@@ -712,7 +713,9 @@ then only gold.
 
 ## 13. Films B and C, shot by shot
 
-### Film B, the machine. 12 s, 288 frames, and it rests in the middle
+### Film B, the machine. 12 s, and it rests in the middle
+**The full script is in part four, sections 20 to 25. Where this short table differs, part four is right.**
+
 | # | Frames | Shot | Lens, light | Sound |
 |---|---|---|---|---|
 | B1 | 24 | The frozen world. Flashes hang like stars, the feather hangs. Only the front wheel turns, one turn in 8 s. We go straight at it | 50 mm. All lights die but a flat one across the rubber | One heartbeat |
@@ -905,3 +908,251 @@ Order of work: 1. the blue world, 2. paler gold, four finishes, small wear, 3. t
 [Neil Oseman on Deakins](https://neiloseman.com/roger-deakins-oscar-winning-cinematography-blade-runner-2049),
 [Murch's rule and the research on cuts](https://vinc.ai/blog/walter-murch-rule-of-six), [Cars, production](https://en.wikipedia.org/wiki/Cars_(film)),
 and the cards in `ref/nanolize`. Read as summaries, not the original books.
+
+---
+
+# Part four: from the last flash to the closed car
+
+The script for the frozen moment and for film B, as deep as film A. Written on 31 December 2026 after reading the site's own code
+(`main.ts`, `sound.ts`, `keys.ts`), Leon's gears and assembly line by line, and after building NVIDIA's watch in our own Blender.
+
+**The feeling of this part in one line:** the world was as loud as it can be, and now you hear a heart. You go inside it, and it is a machine
+made by five people, and when it closes, it breathes.
+
+| | What | How long | Made as |
+|---|---|---|---|
+| 20 | Time stops | 3 s | film, last piece of A (72 frames, shot `stop`) |
+| 21 | Five lines of words in the frozen world | until they scroll | page over a still, with four small live things |
+| 22 | Film B, first half: into the wheel, through the machine, out again | 8 s, 192 frames | film |
+| 23 | The open car, explained | until they scroll | page over a still |
+| 24 | Film B, second half: the car closes, the air leaves it | 5 s, 120 frames | film |
+
+## 20. Time stops, frames 1 to 72
+*Everybody took the same picture.*
+
+**Where we come from:** the last frame of the stadium. Car small and gold, bottom centre, stands full, third "da" of the chant.
+
+- **1 to 2. White.** Every camera in the bowl fires. Not a white card: 400 stars that run together, the car's outline still in it, dark on
+  white. Two frames, no more.
+- **3.** The picture is back, and it is **dark**: a quarter of the light. The ring of lamps is out. The eye was blinded, so it accepts it.
+  What burns now are the flashes themselves. They did not go out. **They stand in the air as points**, one for each camera, like stars.
+- **3 on, nothing moves.** People with their arms up, one in the middle of a jump, drops in the air behind the tyres, dust. The sound was cut
+  with a knife at frame 1.
+- **4 to 50.** Only the camera is free. It falls from its height, forwards and down, in one long curve, past hanging drops as big as
+  marbles, towards the front wheel. Slower and slower.
+- **Behind it the stars go out, from the back row to the front.** A wave of darkness comes down the stands and closes around the car.
+- **24.** The first heartbeat. Low, soft, felt more than heard. The second at 41, the third at 57: 16.5 frames apart, one beat of the song.
+- **With each beat a very small thing happens:** the gold gets a breath brighter and falls back, over six frames.
+- **50 to 72.** We stand 330 mm in front of the wheel, straight on its axle, a little to the left of the picture's centre. The right half is
+  quiet and dark: that is where the words will be. **The wheel turns.** One turn in eight seconds. It is the only thing in the world that does.
+- **The feather hangs beside it,** sharp, 40 mm before the tyre, seen a little from its edge. The first time one sees that it is a feather.
+
+**Camera:** 28 mm at the start to 50 mm at the end is a zoom, and we do not zoom. So it is 35 mm all the way, and it goes closer instead.
+**Light at the end:** one flat strip over the rubber, one cold line on the flank behind, one tiny warm point on the hub. Nothing else.
+**Made with:** the arena of film A, frozen: same people, same seed, at the frame of the last beat. The flashes become small balls that shine.
+Their order of dying is the row they sit in. Drops: 300 of them, 0.1 to 0.6 mm, on the paths they had when time stopped.
+**Right when:** the visitor stops scrolling without being asked to.
+
+**The last frame is the most important one.** It becomes the still the words stand on, the picture film B starts from, and the picture people with a
+slow connection see. It is rendered at full quality, 2560 wide, and in an upright version for phones (wheel above, words below).
+
+## 21. The words in the frozen world. This is normal website code
+
+**What the visitor sees.** The film has come to rest on its last frame. It does not look like a pause. It looks like the world is holding its breath. Out of the
+dark half comes a line, large and calm:
+
+| Line | Stands | Beside it, in the picture |
+|---|---|---|
+| Five students. | alone | five of the hanging stars light up a little, one after another |
+| One tiny car. | alone | the edge of the car's gold gets its breath of light |
+| Twenty metres. | alone | a hair-thin line runs over the floor from the front wheel into the dark |
+| About one second. | alone | the wheel turns once, quickly, and is slow again |
+| **This is STEM Racing.** | stays | all of it goes quiet. Under it, small: *Tell me more* and *Go on* |
+
+**How it moves on.** By scrolling, one line for about 60 % of a screen's height, five lines are three screens. Nothing runs by itself here: this is the one place
+where the visitor sets the pace. Whoever stops scrolling can stay as long as they like, and the heart goes on beating.
+
+**How it is built, piece by piece**
+
+| Piece | What it does | Built with |
+|---|---|---|
+| The film | One `<video>`, muted, `playsinline`. Plays by itself when its section arrives. On `ended` it stays on its last frame | new file `clip.ts`: one class `Clip`: load, play, rest, go to end |
+| The still | The same last frame as a picture (AVIF, WebP), under the video. It is there **first**, so there is never a black hole, and it takes over when the video rests: sharper than a video frame | `<picture>` with a wide and an upright file |
+| The hand-over | Video fades onto the still in 200 ms. They are the same picture, so nobody sees it | CSS `opacity` |
+| The turning wheel | The wheel turns in the frozen world. **A short loop of its own:** 192 frames, 8 s, only the square around the wheel, soft edge, laid exactly over the still. The cover has one line across it, so half a turn is a full loop | second small `<video loop>`, 480 by 480 points, under 700 KB |
+| The hanging stars | About sixty points of light at the places `shoot.py` writes into its list. They tremble very little. A finger or the mouse makes the near ones brighter | one `<canvas>`, 2D, drawn only while seen, stopped after 8 s without movement |
+| The heart | Every 0.6865 s x 2 the still gets 3 % brighter and falls back. Same clock as the sound | one CSS variable, set by the sound's own clock |
+| The words | Real text in `<h2>` and `<p>`. Each letter group comes up out of the dark with the light, not from below | `data-show` and `rises` as they are now |
+| Sound | On frame 1 everything is cut (`sound.hush()` exists). Then one new loop: `heart` | `sound.ts`, one more loop |
+
+**Order of loading.** While film A plays, the still, the loop and the first half of film B are fetched. Nothing is fetched that is not one scene away.
+**Scrolling on in the middle of film A** jumps to its rest. Scrolling back shows the still, never the film again by itself.
+**Weight:** still 250 KB, loop 700 KB, nothing else.
+
+**For everyone**
+- **Phone, upright:** wheel in the upper half, words below it, own still and own loop.
+- **Less motion:** no white flash. The still fades in, the wheel stands still, the words are all there.
+- **No video, old device, saving data:** the still and the words. The story is complete.
+- **Screen reader and search engine:** five sentences in the right order, as text.
+- **Keyboard:** the words are reached by scrolling, *Tell me more* and *Go on* are real links.
+- **Flashing light:** one flash of two frames in the whole site. The stars never blink more than twice a second.
+
+**Tell me more** opens the normal text about the competition on the same page: what is raced, how long the track is, who judges, what the five of us each do.
+A judge or a sponsor gets there with one press from any point of the film.
+
+**Right when:** someone who has never heard of STEM Racing can say what it is, and did not notice that they were being told.
+
+## 22. Film B, first half. Into the wheel, and through the machine
+
+**Eight words:** a wheel, a heart, a watch, a wheel.
+
+### What we take, exactly
+| Part | From | Licence | What we change |
+|---|---|---|---|
+| **The hero movement**: bridges, screws, rubies, balance, blue spring, escapement, all of `region_heart.py` | NVIDIA, The Watchmaker | Apache 2.0 | Tested: all 75 parts build in Blender 5.3 in four seconds after one small change (how curves are read). Our words instead of theirs, our gold, our light |
+| The cut of screw heads, the slivers of light, the camera of `shot_s3.py` | NVIDIA | Apache 2.0 | Our picture shape 2.35 to 1 |
+| The flight: `gear_wall`, `gear_chain`, gates, the path, the speed curve of shot 1E | Leon | MIT | Cycles instead of EEVEE, so his lamps and fog go. Gold and steel of ours |
+| `castle_nut`, `hairspring`, `jewel`, `bridge_plate` for the middle distance | Leon | MIT | as they are |
+| The way parts fly home: hover, dart in 7 frames, 2.5 cm too far, back, rest | Leon, `explode_assemble` | MIT | Our 23 parts, smaller overshoot |
+| Three rings that hand over from wheel to gear | Leon's idea | | built already in `machine.py` |
+
+**Yes, we may use it as it is.** Both licences allow using, changing and publishing. What they ask for: their licence text and their copyright line go into our repository with the
+first file (`apps/team/cinema/licenses/`), and for NVIDIA's we write into the file that we changed it. Their names and logos are never shown as if they made our film.
+**But it must become ours.** A visitor who knows the watch film must not say "that is the watch film". So these change for certain: every engraved word, the case (ours has none: it is a
+machine without an end), the camera, the light, the colours beside the gold, and what it does in the story.
+
+**What is engraved instead**
+| Theirs | Ours | Where |
+|---|---|---|
+| 15 RUBIS | **26 RUBIS** | the silver bridge. 26 is the car's number |
+| No 317 | **No 26** | the rose-gold bridge, large |
+| SUISSE | **GARUDA** | along the rim |
+| ANCRE | **ONE SECOND** | the centre bridge, very small |
+| A / R on the scale of the regulator | **F / S**, faster, slower | the fan |
+| M. Perrin, by hand | **the five first names,** in the same handwriting | rims of five wheels, and all five on the back of one bridge |
+
+The five names are taken from `content.ts`, so they are spelled as on the site.
+
+### The rhythm
+192 frames, 8.0 s. The clock is the **tick**: every 8.24 frames, half a beat. No music. Everything one hears is made by something one sees.
+
+| # | Frames | Long | Shot | Eye at the end | Feeling |
+|---|---|---|---|---|---|
+| B1 | 1 to 33 | 33 | The last metre to the wheel | centre | pulled in |
+| B2 | 34 | cut | **The wheel is a gear** | centre | did I see that? |
+| B3 | 34 to 74 | 41 | The jewel box | 26 RUBIS, 0.6 / 0.4 | wonder |
+| B4 | 75 to 99 | 25 | The heart | blue spring, 0.45 / 0.5 | tenderness |
+| B5 | 100 to 116 | 17 | The tick | ruby on the tooth, 0.5 / 0.5 | precision |
+| B6 | 117 to 172 | 56 | The flight | far gear, centre | speed, joy |
+| B7 | 173 to 192 | 20 | **The gear is the wheel**, and it lets go of us | the open car | oh |
+
+### B1. The last metre, frames 1 to 33
+- Begins exactly on the frozen still: same wheel, same place, turning.
+- **1 to 24.** We go straight at it. The tyre grows from 35 % of the height to 95 %. All the light in the world dies but one flat strip across the rubber.
+- **The letters of GARUDA pass the strip one after another as the wheel turns,** and flash. The turning is getting faster: a turn in 8 s, then in 3 s, then 12 degrees a frame.
+- **25 to 33.** Rubber, cover, hub are only three rings of light on black. Everything else has gone. The heart beats at 1, 17, 33. The third beat is the cut.
+
+### B2. The cut, between 33 and 34
+- Edge of the tyre, edge of the cover, hub: 95, 64 and 20 % of the height. In the next frame they are the tips of blackened teeth, a polished steel ring, a gold centre.
+- Same place to within two pixels, same direction, same 12 degrees a frame, same smear (shutter 0.75), darkest moment of the film.
+- **The heartbeat ends as a tick.** Same frame. One was soft, the other is metal.
+- **Why the eye accepts it:** it follows the three rings, not what they are made of. It understands four frames later.
+
+### B3. The jewel box, frames 34 to 74
+- **34 to 41.** The gear slows and the light comes up, as if somebody had opened a lid. After thirty seconds of night this is the first **bright** picture: warm gold, silver, blue screws,
+  one violet, rubies like drops of wine.
+- We have not moved: the gear we looked at is one wheel of a whole movement, and it lies in the middle of it.
+- **42 to 74.** The camera drifts, one degree and 9 mm, no more. A sliver of light wanders over the silver bridge and reads **26 RUBIS**, then the rose bridge: **No 26**.
+- **Lens** 139 mm, f/24, all of it sharp. Shutter 1/200, so that the timing screws of the balance can be counted.
+- **Beside it, soft:** a spare ruby on a black cloth, a pair of tweezers left open, brass dust. Somebody has just gone to fetch something.
+- **Light:** NVIDIA's family of slivers (4 by 36 mm, 24 by 8, 4 by 21), the first hanging on a lamp that swings very slowly.
+- **Colour:** gold 60, silver 25, blue 10, ruby 4, violet 1. The blue is what makes the gold golden.
+- **Right when:** one wants to stop the film and read it.
+
+### B4. The heart, frames 75 to 99
+- The balance fills the picture, a quarter from above, 30 to 40 degrees. The gold ring swings one way, waits, swings back. **The blue spring breathes:** it opens and closes like a chest.
+- One swing takes 33 frames, two beats. It is the heartbeat we heard in the frozen world, and now one sees it.
+- A small light goes through the ruby in the middle when the spring is at its smallest.
+- Lens 100 mm, f/11. The rim runs out of focus in front, that is our dark soft thing near the lens.
+
+### B5. The tick, frames 100 to 116
+- One tooth, one ruby, filling the picture. The tooth leans on the stone.
+- **100 to 107.** Nothing. The tooth goes **back** by one percent as the stone slides off.
+- **108.** It jumps. One frame, half a tooth. **109** seven percent too far. **110** back. **111** it stands. A glint runs over its tip and is gone in four frames.
+- The oil on the stone trembles until 114.
+- Exactly on 108: the clearest tick of the film. The picture shakes by one pixel.
+- Lens 150 mm, f/16, 24 degrees above the plane. Seen from the side one would understand nothing (Leon's first mistake).
+
+### B6. The flight, frames 117 to 172
+- The tick opens the way: the escape wheel turns on and we fall past it, down into the machine.
+- **117 to 130.** Slow. Between two bridges, a wheel turns so close that its teeth cross the lens as dark soft waves.
+- **131 to 155.** Faster. Eight gates of big wheels, left and right. At 142 we go **through the window between two spokes** of a wheel as large as a door. We bank into each curve, up to 25 degrees.
+- **On the rims of five wheels, one after another, a name.** Each is lit for six frames. Nobody will read all five. Someone will stop the video.
+- **The feather** (its place is agreed, section 12) sinks between two teeth at 148. For one tick everything holds. Then a tooth lets it go, and it is behind us.
+- **156 to 172.** Braking. The way opens into black. Far ahead, straight on, one gear, blackened teeth and a polished ring. 45 % of the height at 160, 95 % at 172. It spins up to 26 degrees a frame. Never 30: with six
+  arms it would seem to run backwards.
+- **Lens** 28 mm, f/4. Shutter 0.3 in the flight, 0.75 at the end. Warm pools of light every 60 mm, cold haze from the side, never a lamp into the lens.
+- **All that turns, turns rightly:** neighbours in opposite directions, speeds by the number of teeth, a tooth always in a gap.
+
+### B7. The wheel again, frames 173 to 192, and it rests
+- **173.** Cut on the three rings, backwards: teeth become rubber. The spinning dies in half a second.
+- **177 to 192.** We are pulled back, fast and then slower, and **the car is open.** All 23 parts hang in the dark, in the order in which they belong together, each with one thin line of light on its edge.
+- The gold is quiet. The floor under it is black water, and in it hangs the same car upside down.
+- **192** is the next still.
+
+**Sound of the whole half:** heart, tick, tick, a low hum of the plate, close metal, the rush of the flight as the air between wheels, a long note that rises with the last gear, and then nothing: a large, quiet room.
+
+## 23. The open car, explained. Website code again
+- The still of frame 192, 2560 wide, and an upright one. `shoot.py` writes where each part's middle lies in the picture (as it does for the stars), so the lines always point at the right thing on every screen.
+- **One part at a time,** by scrolling. The named part keeps its light, the others sink to a fifth. This needs one more picture per group: five of them, each with only that group lit, laid over each other and faded. No live 3D.
+
+| Step | Lit | Line | Numbers we can prove |
+|---|---|---|---|
+| 1 | Body, nose | The shape that lets the air go | from our own simulation |
+| 2 | Wheels, bearings, axles | What turns must turn for nothing | eight bearings |
+| 3 | Wings | What presses it to the track | from our own simulation |
+| 4 | Halo | What the rules ask for, made light | |
+| 5 | Gas chamber, cartridge | All the power there is | 8 grams of gas |
+
+- The words are the team's to write. The lines above only hold the place. No number stands there that the team has not confirmed.
+- It ends with all parts lit once, softly, together: **23 parts.** The next scroll closes the car.
+
+## 24. Film B, second half. The car closes, frames 1 to 120
+*Now it is one thing.*
+
+**The beat:** hits at frames 16, 33, 49, 66 and 82, one beat of the heart apart. The lock comes at 99.
+
+| Hit | What comes home | From | Sound |
+|---|---|---|---|
+| 16 | axles, tubes, ballast into the body | below | low iron |
+| 33 | four wheels, all at once | the sides | rubber and bearing |
+| 49 | the cartridge into the bore | behind | a dry steel "tock" |
+| 66 | halo and rear wing | above | light metal, ringing |
+| 82 | the nose | in front | the heaviest |
+| 99 | **the lock.** A quarter turn, seen from very near | | the bolt of the door in film A, the same sound |
+
+- **Each part:** hovers and drifts a little, is drawn together in 7 frames, faster and faster, goes 0.4 mm too far, comes back, rests after three. Neighbours feel it: the body dips by 0.3 mm.
+- **The lamps dip** to a third on each hit and are back in three frames, as if it took their power.
+- **Sparks:** none at the wheels, four to seven at iron and nose, 3 to 8 frames long, falling, bouncing once.
+- **Camera:** one half circle from low behind to low in front, 35 mm, never stopping, shaken by each hit: 1, -0.6, 0.35, -0.15, 0.05.
+- **99 to 104.** Nothing. The car stands closed on the water. One hears that it is **tight**.
+- **105 to 120. It breathes out.** The air that was between the parts leaves as a ring, low over the wet floor: the water shivers in a circle that runs outwards, the mist is pushed away, the feather is carried off.
+  The ring runs past us, and the first thin lines of the wind are already in it. Here the live wind takes over.
+- **The last frame** has the car from the side, as the wind scene shows it now, so that film and live air fit on each other.
+- **Right when:** one would like to knock on it.
+
+## 25. Order of work for film B, and what could go wrong
+1. Port of the movement: `watch.py` in our folder, with licence and note, our words, our light. One still of B3 beside theirs.
+2. B2 and B7: both cuts, small, in motion. If the eye stumbles, nothing else is built.
+3. B5 and B4, because their movement is exact and can be checked by numbers.
+4. B6 with grey materials first: is the way free, is it readable at that speed?
+5. The shot `stop`, then the closing car.
+6. Rough film of all of it with sound, then Aditya looks.
+
+| What could go wrong | How we notice early | Then |
+|---|---|---|
+| It looks like NVIDIA's film with other words | Lay both stills side by side after step 1 | Other camera height, no case, black cloth, our gold |
+| Leon's gears look poor beside NVIDIA's | One frame of B6 with both | NVIDIA's within 80 mm of the lens, Leon's behind |
+| The flight cannot be read | Watch it at 480 wide, once, and say what was there | Fewer gates, 10 frames longer |
+| The movement is heavy: half a million faces near the lens | Time per frame on one machine | Build only the parts the shot sees |
+| The frozen people look like dolls when we fall past them | One frame at 30 | Keep the way over the track, stands only as shapes |
