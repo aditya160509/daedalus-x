@@ -319,6 +319,9 @@ Learned from NVIDIA's rally film. It is filmed from the driver's seat, so it tea
 - [ ] Flicker test, big render
 - [x] The page is written around the three films (31 December), with the rough films in it: `apps/team/index.html`, `src/main.ts`, `src/plate.ts`, `src/style.css`
 - [x] Live with the rough films since 31 December: garuda-team.vercel.app. Its Vercel project builds `apps/team` from the branch `main`; this version was sent there by hand from our branch
+- [x] Aditya's yes to films B and C (31 December). Full renders asked for: A = take 16, watch and lamps = 17, B = 18, C = 19
+- [x] The second version of the site is built and lies on a test link for him. The live site is still the first version
+- [ ] His judgement of its flow. If it stops too often: shorten the drawn machine first; if that is not enough, the films become one of about 80 s, which needs no new render
 - [ ] The full films into it: `tools/films.sh a.mp4 b.mp4 c.mp4`, nothing else changes
 - [ ] Own framing of the films for upright phones. Now a phone sees the middle of the picture
 - The page before the films is kept: `old.html`, `src/old.ts`, `src/old.css`, `src/film/`
