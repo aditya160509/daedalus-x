@@ -262,13 +262,16 @@ def steel():
     )
 
 
-def floor():
-    """An old workshop floor: ground concrete with stones in it, cracks, and thin water."""
+def floor(outside=False):
+    """An old workshop floor: ground concrete with stones in it, cracks, and thin water.
+
+    Outside it is a track after rain: damp all over, water only in long shallow hollows.
+    """
     f = Paint("floor")
     stone, sand = f.noise(0.16, detail=8), f.noise(0.018, detail=4)
     # Water lies in the low places, so its shape is round and quiet, not a coast.
-    low = f.noise(1.5, (0.8, 1.2, 1), detail=1.2)
-    water = f.between(f.math("ADD", low, f.math("MULTIPLY", stone, 0.05)), 0.515, 0.56, 0, 1)
+    low = f.noise(7.0, (0.45, 1.3, 1), detail=3) if outside else f.noise(1.5, (0.8, 1.2, 1), detail=1.2)
+    water = f.between(f.math("ADD", low, f.math("MULTIPLY", stone, 0.05)), *((0.56, 0.66) if outside else (0.515, 0.56)), 0, 1)
     damp = f.between(low, 0.44, 0.53, 0, 1)
     cell = f.node(
         "TexVoronoi",

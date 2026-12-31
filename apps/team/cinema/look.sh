@@ -20,6 +20,7 @@ inputs=() names="" n=0 scaled=""
 for one in "$@"; do
   file=$(printf '%s/%s-%04.0f.png' "$out" "${one%@*}" "$(echo "${one#*@}*1000" | bc)")
   [ -f "$file" ] || continue
+  if "$python" "$here/finish.py" "$out/done" "$file" 2> /dev/null; then file=$out/done/$(basename "$file"); fi
   inputs+=(-i "$file")
   scaled+="[$n]scale=800:340[v$n];" names+="[v$n]" n=$((n + 1))
   echo "$n $(basename "$file") $(grep -oE '[0-9.]+ s$' "$out/$one.log" | tail -1)"

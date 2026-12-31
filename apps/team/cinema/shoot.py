@@ -199,6 +199,17 @@ def feather(where: Triple, turn: Triple, long=10.0) -> None:
     bpy.context.collection.objects.link(o)
 
 
+def mirror(eye: Triple, seen: Triple, far: float) -> Triple:
+    """Where a light must stand, `far` mm away, for the camera to see it in the metal at `seen`."""
+    bpy.context.view_layer.update()
+    a, b = at(*eye), at(*seen)
+    hit, where, normal, *_ = bpy.context.scene.ray_cast(bpy.context.evaluated_depsgraph_get(), a, (b - a).normalized())
+    if not hit:
+        return eye
+    p = where + (b - a).normalized().reflect(normal) * far * SCALE
+    return p.x / SCALE - MIDDLE, p.y / SCALE, p.z / SCALE
+
+
 def left_behind(x: float, y: float) -> None:
     """A wheel nut in its own small puddle, a cloth, a line of worn tape: somebody was just here."""
     steel = metal.steel()
@@ -267,19 +278,19 @@ def eye_crest(t, _):
 
 
 def eye_box(t, _):
-    return (-838 + 26 * t, 0, 22), (-330, 0, 58), 40, 6.3, (-330, 0, 30)
+    return (-838 + 26 * t, 0, 22), (-330, 0, 58), 40, 1.8, (-340, 0, 30)
 
 
 def eye_out(t, _):
     u = 0.5 * t + 0.5 * t * t * (3 - 2 * t)
-    eye = mix((-812, 0, 22), (-742, -118, 27), u)
-    return eye, mix((-330, 0, 50), (-424, 2, 24), min(1, u * 1.15)), 40, 5.6, (travel(t)[0] - 85, -4, 14)
+    eye = mix((-812, 0, 22), (-662, -122, 25), u)
+    return eye, mix((-330, 0, 50), (-424, 2, 24), min(1, u * 1.15)), 40, 1.8, (travel(t)[0] - 45, -16, 16)
 
 
 def eye_stadium(t, _):
-    u = 1 - (1 - t) ** 2.1
-    eye = mix((-742, -118, 27), (-1560, -330, 430), u)
-    return eye, mix((-424, 2, 30), (-300, 60, 175), u), 28, 8, (-430, 0, 20)
+    u = 1 - max(0.0, 1 - t) ** 2.1
+    eye = mix((-662, -122, 25), (-1250, -310, 300), u)
+    return eye, mix((-424, 2, 30), (-300, 60, 172), u), 28, 5.6, (-430, 0, 20)
 
 
 def eye_flashes(t, middle):
@@ -295,28 +306,30 @@ def eye_flashes(t, middle):
 
 def travel_flashes(t, middle):
     f, part = t * 24, min(2, int(middle * 24 + 0.01) // 8)
-    x = (-60 - 105 * f, -20 - 122 * (f - 8), -100 - 118 * (f - 16))[part]
+    x = (-60 - 105 * f, -330 - 122 * (f - 8), -100 - 118 * (f - 16))[part]
     bump = 0.35 * kit.sway(f / 5, 40)
     return x, 0, 0, 0.35 * kit.sway(f / 6, 44), bump * 0.5
 
 
 def travel(t, _=0):
     """The way out: gentle, then rolling, still moving at the end. x, y, turn, height, dip of the nose."""
-    far = 428 * (0.25 * t + 0.75 * t * t * (3 - 2 * t))
+    far = WAITS + (428 - WAITS) * (0.25 * t + 0.75 * t * t * (3 - 2 * t))
     turn = math.radians(-12) * max(0.0, min(1.0, (t - 0.42) / 0.5)) ** 1.6
     after = (t * 97 - 60) / 8  # frames since the front wheels left the ramp, in eighths
     dip = math.exp(-after * 0.9) * math.sin(2.2 * after) if after > 0 else 0.0
     return -far, 0, turn, -1.0 * dip, math.radians(0.45) * dip
 
 
+WAITS = 150  # mm: how far forward in the box it stands before it rolls
 EYE = {k[4:]: v for k, v in list(globals().items()) if k.startswith("eye_")}
 MOVE = {
+    "box": lambda t, _: (-WAITS, 0, 0, 0, 0),
     "out": travel,
     "stadium": lambda t, _: (*travel(1.0)[:1], 0, travel(1.0)[2], 0, 0),
     "flashes": travel_flashes,
 }
 SHUTTER = {"flashes": 0.95, "crest": 0.2, "spine": 0.3, "above": 0.35}
-NIGHT = {"flashes": 0.5, "box": 0.22, "out": 0.34, "stadium": 0.3, "crest": 0.12, "lines": 0.02, "door": 0.015}
+NIGHT = {"flashes": 0.16, "box": 0.22, "out": 0.34, "stadium": 0.3, "crest": 0.12, "lines": 0.02, "door": 0.015}
 COUNT = {shot: length for shot, (_, length) in cut.spans().items()}
 
 
@@ -419,11 +432,14 @@ def face(t: float) -> None:
     f = t * (COUNT["face"] - 1)
     out = 1 - max(0.0, min(1.0, (f - 40) / 6))
     lit = wake((t - 0.28) / 0.72, 0.35) * out if t > 0.28 else 0.0
-    for start, (px, py, pz), power in ((14, (-168, -72, 58), 1.0), (20, (-150, -40, 74), 0.75)):
+    for start, seen, power in ((14, (-95, -7, 10), 1.0), (20, (-88, -8.5, 11.2), 0.7)):
         open_ = max(0.0, min(1.0, (f - start) / 2.5)) * (1 - max(0.0, min(1.0, (f - 45) / 2)))
-        lamp((px, py, pz), (-93, -10, 11), (7, 7), 120 * open_ * power, WHITE, only=True)
+        if open_:
+            lamp(mirror(eye, seen, 60), seen, (6, 6), 260 * open_ * power, WHITE, only=True)
+            hit = mirror(eye, seen, 0)
+            GLINTS.append((hit, 0.045 * open_ * power, "flash"))
     x = -200 + 125 * t
-    lamp((x, -92, 98), (x + 46, -6, 13), (120, 22), 4.4 * lit, WHITE, hard=1)
+    lamp((x, -92, 98), (x + 46, -6, 13), (120, 22), 7 * lit, WHITE, hard=1)
     lamp((x + 20, -120, 34), (-84, -10, 12), (70, 4), 8 * lit, WHITE, only=True)
     lamp((-60, 120, 70), (-84, 0, 14), (120, 12), 3.2 * min(1, f / 10) * out, COLD)
     lamp((-240, -30, 12), (-98, -14, 6), (6, 60), 7 * min(1, f / 9) * out, COLD, only=True)
@@ -439,16 +455,17 @@ def door(t: float) -> None:
     f = t * (COUNT["door"] - 1)
     u = max(0.0, (f - 5) / (COUNT["door"] - 6))
     sunk = 0.015 + 0.63 * u**1.5 * (1.5 - 0.5 * u) if f > 5 else 0.0
-    garage(sunk)
+    garage(sunk, full=False, long=700.0)
     if not sunk:
         return
     # One blaze high in the middle: no edge, no picture, only more or less light.
-    blaze((-700, 0, 170), 560, 26, (0.72, 0.9, 1.0))
+    blaze((-700, 0, 205), 235, 11, (0.6, 0.86, 1.0))
+    black((420, 0, 90), (100, 0, 48), (420, 330))
     grow = min(1.0, u * 2.4)
     # It lies on whatever points up, and on nothing else.
-    lamp((-190, 0, 150), (96, 0, 50), (150, 26), 34 * grow, (0.72, 0.88, 1.0), only=True)
+    lamp((-190, 0, 150), (96, 0, 50), (150, 26), 13 * grow, (0.72, 0.88, 1.0), only=True)
     lamp((-120, 0, 120), (110, 0, 28), (300, 14), 26 * max(0.0, min(1.0, (u - 0.2) * 2.5)), COLD, only=True)
-    lamp((-330, 0, 186), (120, 0, 0), (230, 24), 8 * grow, COLD)
+    lamp((-330, 0, 172), (60, 0, 0), (200, 14), 5 * grow, COLD)
     air((-322, -138, 1), (250, 138, 205), 0.0028 * grow, t)
     air((-322, -122, 1), (-190, 122, 190 - 120 * sunk), 0.011 * grow, t * 1.7)
     p = max(0.0, (f - 24) / 40)
@@ -506,7 +523,8 @@ def crest(t: float) -> None:
     lamp((x - 60, -70, 40), (x + 46, -16, 29), (8, 60), (8 + 9 * open_) * lit, WARM, only=True)
     lamp((118, -78, 34), (34, -16, 29), (8, 60), 1.4 + 10 * open_, COLD, only=True)
     lamp((52, -128, 60), (33, -16, 27), (14, 14), 55 * burst, WHITE, only=True)
-    black((40, -150, -10), (33, -16, 26), (150, 40))
+    if since >= 0:
+        lamp(mirror(eye, (35, -16, 31), 120), (35, -16, 31), (120, 46), 1.1 * open_, WARM, only=True, hard=1)
     lamp((-60, 120, 90), (30, 0, 36), (120, 16), 2.4, COLD, only=True)
     card(20, -1, 0.16 + 0.12 * open_)
     night(34, 170, 70)
@@ -524,20 +542,25 @@ def outside(t: float, shot: str, each_second: float, wave=0.0) -> None:
     arena.stands(eye, look, lens, seconds, wave)
     arena.ring(eye, look, lens)
     arena.floodlights()
+    arena.ground()
     lit = arena.flashes(eye, look, lens, round(t * (COUNT[shot] - 1)), each_second, len(shot))
     for p, age in lit[:3]:  # the nearest ones are seen in the gold
         lamp(p, (-330, 0, 25), (60, 60), 90 * (1, 0.3, 0.1)[age], (0.9, 0.95, 1.0), only=True)
     garage(1.0, 420.0, full=False)
-    paint, steel = plain("frame", (0.42, 0.045, 0.025), 0.42), metal.painted()
+    paint, steel = plain("frame", (0.022, 0.03, 0.05), 0.35), metal.painted()
+    white = plain("mark", (0.5, 0.5, 0.48), 0.5)
     for side in (-1, 1):  # the painted frame, worn; a ramp; a tripod and a drum of cable
         box((-341, side * 131 - 8, 0), (-336, side * 131 + 8, 182), paint)
+        for i in range(17):  # a worn white line up the frame, broken where things knocked against it
+            if (i * 7 + side) % 5:
+                box((-341.6, side * 131 - 1.2, 3 + 10.4 * i), (-341, side * 131 + 1.2, 12.6 + 10.4 * i), white)
         box((-420, side * 74 - 34, 0), (-332, side * 74 + 34, 1.1), steel)
     box((-341, -139, 178), (-336, 139, 206), paint)
     kit.tube((-372, 186, 0), (-366, 180, 62), 1.2, steel)
     kit.tube((-352, 170, 0), (-364, 179, 62), 1.2, steel)
     kit.tube((-380, 170, 0), (-368, 179, 62), 1.2, steel)
     box((-376, 173, 60), (-358, 186, 72), plain("camera", (0.02, 0.02, 0.022), 0.4))
-    kit.tube((-380, -196, 16), (-380, -176, 16), 16, plain("drum", (0.4, 0.2, 0.05), 0.7))
+    kit.tube((-380, -196, 16), (-380, -176, 16), 16, plain("drum", (0.12, 0.07, 0.03), 0.7))
     kit.tube((-380, -193, 16), (-380, -179, 16), 13, plain("cable", (0.02, 0.02, 0.02), 0.5))
 
 
@@ -545,9 +568,13 @@ def box_(t: float) -> None:
     """Outside for the first time. In the black box there is one thin line of gold."""
     f = t * (COUNT["box"] - 1)
     outside(t, "box", 14 + 16 * t)
-    lamp((-420, 0, 150), (-102, 0, 12), (90, 5), 5 + 3 * t, WHITE, only=True)
-    lamp((-420, 0, 14), (-102, 0, 9), (120, 3), 3.5 * max(0.0, min(1.0, (f - 19) / 8)), WHITE, only=True)
-    dust(EYE["box"](t, t)[0], (-330, 0, 40), t, 40, 0.3, 0.95, 0.06)
+    eye = EYE["box"](t, t)[0]
+    for seen, size, power in (((-92, 0, 12.2), (150, 5), 11 + 6 * t), ((-72, 0, 16), (90, 3), 6.0)):
+        # The car is put into its place later, so the mirror is asked as if we had moved instead.
+        a, b, c = mirror((eye[0] + WAITS, eye[1], eye[2]), seen, 90)
+        lamp((a - WAITS, b, c), (seen[0] - WAITS, seen[1], seen[2]), size, power, WHITE, only=True)
+    lamp((-560, 0, 14), (-102 - WAITS, 0, 9), (120, 5), 16 * max(0.0, min(1.0, (f - 19) / 8)), WHITE, only=True)
+    dust(eye, (-330, 0, 40), t, 40, 0.3, 0.95, 0.06)
 
 
 def out(t: float) -> None:
@@ -555,24 +582,27 @@ def out(t: float) -> None:
     outside(t, "out", 34)
     x = travel(t)[0]
     # Three high lamps in front of the opening; the car drives into their light.
-    for y, power in ((-230, 9.0), (10, 6.0), (250, 7.0)):
-        lamp((-620, y, 330), (-400, y * 0.1, 10), (170, 70), power, (0.8, 0.9, 1.0), hard=1)
-    lamp((-560, -210, 74), (-400, -10, 22), (150, 60), 4.6, WHITE, only=True, hard=1)
-    lamp((-470, -190, 40), (-400, -20, 18), (120, 5), 13, WARM, only=True)
-    lamp((-520, 210, 120), (-400, 10, 24), (30, 160), 8, COLD, only=True)
-    lamp((x + 190, 60, 150), (x + 80, 0, 44), (200, 18), 10, COLD, only=True)
-    dust(EYE["out"](t, t)[0], (-400, 0, 25), t, 50, 0.4, 1.6, 0.05)
+    for y, power in ((-230, 34), (10, 20), (250, 26)):
+        lamp((-620, y, 330), (-400, y * 0.1, 10), (170, 70), power, (0.9, 0.95, 1.0), hard=1)
+    eye = EYE["out"](t, t)[0]
+    for seen, size, power in (((-70, -9, 12), (110, 60), 3.6), ((33, -16, 30), (130, 60), 3.2), ((0, -16, 20), (150, 26), 3.0)):
+        p = (x + seen[0], seen[1], seen[2])  # big warm sheets where the nose and the flank mirror them
+        lamp((p[0] - 90, -190, p[2] + 70), p, size, power * 2.3, WHITE, only=True, hard=1)
+    lamp((-470, -190, 40), (-400, -20, 18), (120, 5), 26, WARM, only=True)
+    lamp((-520, 210, 120), (-400, 10, 24), (30, 160), 14, COLD, only=True)
+    lamp((x + 190, 60, 150), (x + 80, 0, 44), (200, 18), 26, COLD, only=True)
+    lamp((eye[0] - 60, eye[1] - 40, 120), (x, 0, 25), (220, 60), 1.6, WARM, only=True)
+    dust(eye, (-400, 0, 25), t, 50, 0.4, 1.6, 0.05)
 
 
 def stadium(t: float) -> None:
     """All this, for something this small."""
     outside(t, "stadium", 40 + 60 * t, wave=min(1.0, 0.3 + 1.4 * t))
-    for y, power in ((-230, 9.0), (10, 6.0), (250, 7.0)):
-        lamp((-620, y, 330), (-400, y * 0.1, 10), (170, 70), power, (0.8, 0.9, 1.0), hard=1)
-    lamp((-700, -260, 260), (-420, 0, 26), (260, 120), 5.5, WARM, only=True)
-    lamp((-470, -190, 40), (-400, -20, 18), (120, 5), 13, WARM, only=True)
-    lamp((-200, 90, 170), (-350, 0, 44), (200, 30), 10, COLD, only=True)
-    lamp((-560, -60, 330), (-460, -10, 0), (330, 330), 1.3, WARM).visible_glossy = False
+    for y, power in ((-230, 34), (10, 20), (250, 26)):
+        lamp((-620, y, 330), (-400, y * 0.1, 10), (170, 70), power, (0.9, 0.95, 1.0), hard=1)
+    lamp((-520, -190, 90), (-430, 0, 26), (190, 80), 6, WHITE, only=True, hard=1)
+    lamp((-470, -190, 40), (-400, -20, 18), (120, 5), 26, WARM, only=True)
+    lamp((-200, 90, 170), (-350, 0, 44), (260, 60), 18, WHITE, only=True)
 
 
 def hole(t: float) -> None:
@@ -691,7 +721,7 @@ def expose(shot: str, t: float, count: int) -> None:
         now, frame = t + part * shutter * step, 1 + part * shutter
         if shot in EYE:
             where, look, *_ = EYE[shot](now, t)
-            loose, tilt = (0.012, 5.0) if shot == "flashes" else (0.0007, 0.0)
+            loose, tilt = (0.005, 5.0) if shot == "flashes" else (0.0007, 0.0)
             eye.location, turned = place(where, look, now * count / FPS, 3 + len(shot), loose, tilt)
             turned.make_compatible(eye.rotation_quaternion)
             eye.rotation_quaternion = turned
@@ -717,8 +747,13 @@ def expose(shot: str, t: float, count: int) -> None:
 
 def burned_in(scene) -> list:
     """Where the lights lie that burn into the lens, for `finish.py`: left, top, size, kind."""
-    found = []
+    found, eye = [], scene.camera.matrix_world.translation
+    solid = bpy.context.evaluated_depsgraph_get()
     for where, size, kind in GLINTS:
+        way = at(*where) - eye  # not through a wall
+        room = 60 * SCALE if kind == "lamp" else 9 * SCALE if way.length > 10 else 0.04
+        if scene.ray_cast(solid, eye, way.normalized(), distance=max(0.01, way.length - room))[0]:
+            continue
         u, v, deep = world_to_camera_view(scene, scene.camera, at(*where))
         if deep > 0 and size > 0.002:
             found.append([round(u, 5), round(1 - v, 5), round(size, 4), kind])
@@ -759,7 +794,7 @@ def main() -> None:
             metal.OWN.clear()
         car(a.car, a.art, a.check)
         bpy.ops.mesh.primitive_plane_add(size=120)
-        bpy.context.object.data.materials.append(metal.floor())
+        bpy.context.object.data.materials.append(metal.floor(a.shot in ("box", "out", "stadium", "flashes")))
         plug()
         cartridge()
         for name in ("cartridge", "Cylinder"):  # they are lit with the car

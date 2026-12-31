@@ -41,7 +41,7 @@ def star(light: np.ndarray, u: float, v: float, power: float) -> None:
     x, y = x - u, y - v * high / wide
     far = np.hypot(x, y)
     spread = 0.45 + 0.55 * power  # the rays draw in from their ends
-    light += (power * 0.10 * np.exp(-far / 0.32))[..., None] * (0.75, 0.88, 1.0)
+    light += (power * 0.055 * np.exp(-far / 0.26))[..., None] * (0.75, 0.88, 1.0)
     light += (power * 1.5 * np.exp(-((far / 0.03) ** 1.2)))[..., None] * (0.9, 0.96, 1.0)
     light += (min(1, 1.6 * power) * 6 * np.exp(-((far / 0.0125) ** 2)))[..., None]
     for angle, long, strong in RAYS:
@@ -69,7 +69,7 @@ def spark(light: np.ndarray, u: float, v: float, size: float, kind: str) -> None
     high, wide, _ = light.shape
     cx, cy = u * wide, v * high
     long = size * wide * (1.1 if kind == "flash" else 1.6)
-    reach = int(long * 1.2) + 2
+    reach = int(long * 2) + 2
     x0, x1, y0, y1 = int(cx) - reach, int(cx) + reach, int(cy) - reach, int(cy) + reach
     x0, x1, y0, y1 = max(0, x0), min(wide, x1), max(0, y0), min(high, y1)
     if x0 >= x1 or y0 >= y1:
@@ -82,6 +82,7 @@ def spark(light: np.ndarray, u: float, v: float, size: float, kind: str) -> None
         glow = 1.8 * glow + sum(0.7 * ray(x, y, a, long, wide * 0.0011) for a in (0, 90, 45, -45))
     else:
         glow = 0.6 * glow + 0.35 * ray(x, y, 0, 1.6 * long, wide * 0.0012)
+    glow *= np.clip(1.6 - 1.6 * np.maximum(abs(x), abs(y)) / reach, 0, 1)  # gone before its square ends
     light[y0:y1, x0:x1] += glow[..., None] * (0.72, 0.88, 1.0)
 
 

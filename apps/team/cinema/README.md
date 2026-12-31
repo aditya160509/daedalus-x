@@ -8,10 +8,13 @@ The first seconds of the team site, rendered in Blender 5.3 from code. The plan,
 | `mesh.py` | Takes the car from its CAD, with the exact direction of the surface at every point |
 | `marks.py` | Turns the crest and the wordmark into height maps |
 | `metal.py` | What things are made of |
-| `shoot.py` | The set, the lamps, the cameras and the seven shots |
+| `cuts.py` | Cuts the crest, the name and the 26 into the car as real slopes, and opens the body under them |
+| `kit.py` | Places in millimetres, lamps, camera with its drift, boxes, dust, mist, the garage |
+| `arena.py` | The stands with their people, the ring of lamps, cameras going off, the race track |
+| `shoot.py` | The car, the twelve shots, motion blur |
 | `machine.py` | The gears inside the wheel, and the flight through them |
-| `mix.py` | The sound: the song comes closer, holds its breath, and lands on the crest |
-| `finish.py` | Lens glow, a red edge, colour fringes and grain, added after the render |
+| `mix.py` | The sound: song, crowd, chant and silence. The song's drop lands on the crest |
+| `finish.py` | The star on the crest, small stars of lamps, glow, a red edge, fringes, grain. After the render |
 | `cut.py` | Puts the shots on the beats of the song and joins them to one film |
 | `look.sh` | Every shot, small, on one sheet |
 | `judge.py` | Says no to a picture that is too bright, too grey or too empty |
@@ -19,6 +22,7 @@ The first seconds of the team site, rendered in Blender 5.3 from code. The plan,
 ```bash
 uv run python apps/team/cinema/mesh.py source.step car.npz          # source.step: the design on the `site` branch
 uv run --no-project --with numpy --with scipy --with pillow --with cairosvg python apps/team/cinema/marks.py art
+blender/bin/python apps/team/cinema/cuts.py car.npz art cuts.npz      # beside car.npz
 uv venv --python 3.13 blender && uv pip install --python blender/bin/python bpy==5.3.1
 blender/bin/python apps/team/cinema/shoot.py car.npz art out spine --at 0.5            # one still
 blender/bin/python apps/team/cinema/shoot.py car.npz art out spine --run 66 0 65 1     # the whole shot

@@ -58,9 +58,9 @@ def _many(name: str, colours, rough: float):
 
 def _people() -> list:
     """Twelve kinds of people, 7 cm high in the car's scale. The first four hold their arms up."""
-    cloth = _many("clothes", [(0.03, 0.04, 0.09), (0.35, 0.05, 0.03), (0.4, 0.27, 0.06), (0.05, 0.05, 0.05),
-        (0.3, 0.3, 0.32), (0.04, 0.12, 0.2), (0.5, 0.36, 0.1), (0.02, 0.02, 0.025), (0.14, 0.03, 0.05),
-        (0.45, 0.45, 0.45)], 0.85)  # fmt: skip
+    cloth = _many("clothes", [(0.02, 0.03, 0.07), (0.16, 0.03, 0.025), (0.05, 0.07, 0.12), (0.035, 0.035, 0.04),
+        (0.2, 0.21, 0.24), (0.03, 0.08, 0.14), (0.24, 0.17, 0.06), (0.015, 0.015, 0.02), (0.09, 0.1, 0.13),
+        (0.3, 0.31, 0.33)], 0.85)  # fmt: skip
     skin = _many("skin", [(0.42, 0.24, 0.15), (0.2, 0.1, 0.055), (0.3, 0.16, 0.09), (0.55, 0.36, 0.26)], 0.6)
     hair = _many("hair", [(0.01, 0.008, 0.007), (0.03, 0.017, 0.01), (0.3, 0.2, 0.08), (0.02, 0.02, 0.02)], 0.7)
     kinds, pick = [], random.Random(5)
@@ -125,8 +125,8 @@ def stands(eye, look, lens: float, seconds: float, wave=0.0, seed=3) -> None:
     mesh.from_pydata(points, [], faces)
     mesh.materials.append(plain("concrete", (0.09, 0.092, 0.1), 0.8))
     bpy.context.collection.objects.link(bpy.data.objects.new("steps", mesh))
-    boards = [plain(f"board{i}", c, 0.5) for i, c in enumerate(((0.5, 0.33, 0.08), (0.03, 0.035, 0.05),
-        (0.42, 0.43, 0.45), (0.03, 0.035, 0.05), (0.35, 0.04, 0.02)))]  # fmt: skip
+    boards = [plain(f"board{i}", c, 0.5) for i, c in enumerate(((0.16, 0.1, 0.02), (0.02, 0.025, 0.04),
+        (0.13, 0.14, 0.16), (0.02, 0.03, 0.05), (0.03, 0.05, 0.1)))]  # fmt: skip
     for i in range(0, turns, 4):
         (x, y), (u, v) = (_oval(-0.3, 2 * math.pi * k / turns) for k in (i + 0.1, i + 3.9))
         if ask(((x + u) / 2, (y + v) / 2, 20)):
@@ -137,7 +137,7 @@ def stands(eye, look, lens: float, seconds: float, wave=0.0, seed=3) -> None:
 
     kinds, pick = _people(), np.random.default_rng(seed)
     phone = _merge([((0, 0, 0), (1.0, 1.0, 1.0), 0)])
-    phone.materials.append(plain("phone", (0.75, 0.88, 1.0), 0.5, glow=9))
+    phone.materials.append(plain("phone", (0.75, 0.88, 1.0), 0.5, glow=14))
     warm = _merge([((0, 0, 0), (1.0, 1.0, 1.0), 0)])
     warm.materials.append(plain("warm phone", (1.0, 0.7, 0.35), 0.5, glow=7))
     link, count = bpy.context.collection.objects.link, 0
@@ -217,9 +217,38 @@ def flashes(eye, look, lens: float, frame: int, each_second: float, seed=8) -> l
 def floodlights(power=1.0) -> None:
     """What the ring throws onto the people: broad, cold, from above, uneven."""
     for x, y, k in ((-1500, 0, 1.0), (900, 700, 0.8), (900, -700, 1.1), (-300, 900, 0.7), (-300, -900, 0.9)):
-        o = lamp((x, y, 1150), (CENTRE[0] - (x - CENTRE[0]) * 0.9, -y * 0.9, 250), (1300, 420), 5.5 * k * power, COLD)
+        o = lamp((x, y, 1150), (CENTRE[0] - (x - CENTRE[0]) * 0.9, -y * 0.9, 250), (1300, 420), 13 * k * power, (0.5, 0.72, 1.0))
         o.visible_glossy = False
         o.data.cycles.max_bounces = 1
+
+
+def ground() -> None:
+    """Lines on the floor of the arena: rings around the car's place, and the lane it drives in."""
+    pick, white = random.Random(6), plain("line", (0.42, 0.42, 0.4), 0.55)
+    points, faces = [], []
+
+    def band(p, q, r, s):
+        k = len(points)
+        points.extend(at(x, y, 0.12)[:] for x, y in (p, q, r, s))
+        faces.append((k, k + 1, k + 2, k + 3))
+
+    for radius, wide in ((560, 5), (590, 1.6), (1010, 3)):
+        for i in range(180):
+            if pick.random() < 0.9:  # worn away in places
+                a, b = (2 * math.pi * v / 180 for v in (i, i + 0.96))
+                ring_ = [(CENTRE[0] - 330 + r * math.cos(v), r * math.sin(v)) for r, v in
+                         ((radius, a), (radius, b), (radius + wide, b), (radius + wide, a))]  # fmt: skip
+                if ring_[0][0] < -345:
+                    band(*ring_)
+    for y in (-78, 78):
+        for i in range(40):
+            if pick.random() < 0.9:
+                x = -430 - 40 * i
+                band((x, y - 1.4), (x, y + 1.4), (x - 38, y + 1.4), (x - 38, y - 1.4))
+    mesh = bpy.data.meshes.new("lines")
+    mesh.from_pydata(points, [], faces)
+    mesh.materials.append(white)
+    bpy.context.collection.objects.link(bpy.data.objects.new("lines", mesh))
 
 
 def track() -> None:
@@ -231,8 +260,8 @@ def track() -> None:
     for i in range(24):
         x = -2600 + 150 * i
         box((x, -1.6, 0.05), (x + 70, 1.6, 0.25), white)
-    paints = [plain(f"hoard{i}", c, 0.45, glow=g) for i, (c, g) in enumerate((((0.9, 0.36, 0.03), 0.6),
-        ((0.75, 0.78, 0.82), 0.5), ((0.02, 0.09, 0.4), 0.7), ((0.8, 0.55, 0.12), 0.5), ((0.5, 0.03, 0.02), 0.5)))]  # fmt: skip
+    paints = [plain(f"hoard{i}", c, 0.45, glow=g) for i, (c, g) in enumerate((((0.42, 0.15, 0.02), 0.12),
+        ((0.34, 0.36, 0.4), 0.1), ((0.015, 0.035, 0.12), 0.1), ((0.05, 0.05, 0.055), 0.0), ((0.2, 0.02, 0.015), 0.1)))]  # fmt: skip
     for side in (-1, 1):
         for i in range(30):
             x = -2600 + 118 * i

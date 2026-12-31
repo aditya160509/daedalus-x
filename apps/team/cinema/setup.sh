@@ -7,7 +7,7 @@
 #   ref/escapement  Leon Lin's film          ref/watch     NVIDIA, The Watchmaker
 #   ref/nanolize    NVIDIA's lesson cards    ref/rally     NVIDIA, the rally car
 #   render          the second repository, whose twenty machines render
-#   data            car.npz, crest.png, mark.png
+#   data            car.npz, cuts.npz, crest.png, mark.png
 #   blender         Python with Blender 5.3.1
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
@@ -25,7 +25,7 @@ get ref/nanolize https://github.com/NVlabs/nanolize
 get render https://github.com/krishna31102004/blender-render-repo film
 
 mkdir -p data
-cp render/film-data/{car.npz,crest.png,mark.png} data/
+cp render/film-data/{car.npz,cuts.npz,crest.png,mark.png} data/
 
 if [ "$(uname)" = Linux ] && [ "$(id -u)" = 0 ] && ! ldconfig -p | grep -q libXxf86vm; then
   apt-get update -qq || true
