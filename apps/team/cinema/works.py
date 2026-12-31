@@ -20,6 +20,7 @@ from mathutils import Quaternion, Vector
 
 HERE = Path(__file__).parent
 sys.path[:0] = [str(HERE), str(HERE / "leon"), str(HERE / "nvidia")]
+import lens as glass  # noqa: E402
 
 # Our shot: whose, his shot, the first of his frames, how many we take.
 PLAN = {
@@ -27,10 +28,18 @@ PLAN = {
     "tick": ("nvidia", "tick", 0, 14),
     "heart": ("nvidia", "heart", 0, 40),
     "names": ("graver", "names", 0, 82),
-    "teeth": ("leon", "1A", 13, 24),
-    "train": ("leon", "1D", 11, 12),
-    "flight": ("leon", "1E", 15, 48),
+    "teeth": ("leon", "1A", 13, 33),
+    "anchor": ("leon", "1B", 5, 17),
+    "balance": ("leon", "1C", 4, 16),
+    "train": ("leon", "1D", 2, 33),
+    "flight": ("leon", "1E", 0, 66),
 }
+
+
+def slower(i: float) -> float:
+    """Which of his frames of the flight we show: we take our time between the gears, and leave as fast as he does."""
+    u = i / 65
+    return 15 + 47 * (0.81 * u + 0.19 * u**3)
 
 
 def leon(shot: str, frame: float) -> None:
@@ -45,12 +54,119 @@ def leon(shot: str, frame: float) -> None:
         module.compositor = nothing
     for name in ("haze", "haze_glow", "haze_window", "vol", "vol_only", "dof_settings"):
         setattr(act1_kit, name, nothing)
+    if not hasattr(act1_kit, "Garuda_brass"):  # one gold in the whole film: his brass goes half the way to ours
+        act1_kit.Garuda_brass, act1_kit.Garuda_all = act1_kit.mat_brass_x, act1_kit.materials
+    half = lambda c, to, u: tuple(a + (b - a) * u for a, b in zip(c, to, strict=True))  # noqa: E731
+    act1_kit.mat_brass_x = lambda name, light, dark, *a, **k: act1_kit.Garuda_brass(name, half(light, (1.0, 0.68, 0.29), 0.6), half(dark, (0.62, 0.36, 0.12), 0.35), *a, **k)
+
+    def materials() -> dict:
+        found = act1_kit.Garuda_all()
+        if shot == "1E":  # blue steel between the brass
+            found["rust"] = found["blued"]
+        return found
+
+    act1_kit.materials = materials
     act1_gears.hash = lambda s: sum(map(ord, s))  # Python's own differs from machine to machine
     act1_gears.SHOTS[shot]()
     scene = bpy.context.scene
     bpy.app.handlers.frame_change_pre.clear()
     scene.render.use_compositing = False
-    scene.frame_set(int(frame), subframe=frame % 1)
+    if shot == "1E":
+        frame = slower(frame)
+        quill(frame)
+        darker("HeroBrass", min(1.0, max(0.0, (frame - 55) / 7)) ** 1.5 * 0.85)  # its arms go dark: ours are
+    scene.frame_set(math.floor(frame), subframe=frame % 1)
+    near = scene.camera.data.dof.focus_distance
+    if shot == "1E":
+        air(2.0, 11.0, 1 - 0.92 * min(1.0, max(0.0, (frame - 46) / 12)))
+    else:
+        air(near * 1.12, near * 1.5, {"1A": 0.6, "1B": 1.0, "1C": 1.0, "1D": 0.55}[shot])
+
+
+MIST = (0.021, 0.056, 0.092)
+
+
+def air(near: float, deep: float, strong: float) -> None:
+    """Blue mist between us and what is far, as in his film. Not a cloud that is calculated: each thing fades into
+    the colour of the air by its distance, so it costs nothing and has no grain."""
+
+    def veil(tree, world=False) -> None:
+        out = next((n for n in tree.nodes if n.type == ("OUTPUT_WORLD" if world else "OUTPUT_MATERIAL") and n.is_active_output), None)
+        if not out or not out.inputs[0].links:
+            return
+        old, new = out.inputs[0].links[0].from_socket, lambda kind: tree.nodes.new("ShaderNode" + kind)  # noqa: E731
+        sees = new("LightPath").outputs["Is Camera Ray"]
+        part = new("Math")
+        part.operation = "MULTIPLY"
+        if world:
+            part.inputs[1].default_value = 1.0
+        else:
+            far, power, less = new("CameraData"), new("Math"), new("MapRange")
+            for i, v in enumerate((near, near + 2.2 * deep, 0.0, 1.0), 1):
+                less.inputs[i].default_value = v
+            tree.links.new(far.outputs["View Z Depth"], less.inputs[0])
+            power.operation, power.inputs[1].default_value = "POWER", 0.75
+            tree.links.new(less.outputs[0], power.inputs[0])
+            tree.links.new(power.outputs[0], part.inputs[1])
+        tree.links.new(sees, part.inputs[0])
+        # The mist is not even: brighter in the middle of the way, with slow clouds in it.
+        window, noise, glow = new("TexCoord"), new("TexNoise"), new("MapRange")
+        noise.inputs["Scale"].default_value, noise.inputs["Detail"].default_value = 2.3, 3
+        tree.links.new(window.outputs["Window"], noise.inputs["Vector"])
+        for i, v in enumerate((0.32, 0.68, 0.12 * strong, 1.45 * strong), 1):
+            glow.inputs[i].default_value = v
+        tree.links.new(noise.outputs[0], glow.inputs[0])
+        shine = new("Background" if world else "Emission")
+        shine.inputs[0].default_value = (*MIST, 1)
+        tree.links.new(glow.outputs[0], shine.inputs[1])
+        both = new("MixShader")
+        tree.links.new(part.outputs[0], both.inputs[0])
+        tree.links.new(old, both.inputs[1])
+        tree.links.new(shine.outputs[0], both.inputs[2])
+        tree.links.new(both.outputs[0], out.inputs[0])
+
+    for m in bpy.data.materials:
+        if m.users and m.node_tree:
+            m.cycles.emission_sampling = "NONE" if not m.name.startswith("spark") else m.cycles.emission_sampling
+            veil(m.node_tree)
+    if bpy.context.scene.world:
+        veil(bpy.context.scene.world.node_tree, True)
+
+
+def darker(name: str, much: float) -> None:
+    tree = bpy.data.materials[name].node_tree
+    out = next(n for n in tree.nodes if n.type == "OUTPUT_MATERIAL")
+    old, both, black = out.inputs[0].links[0].from_socket, tree.nodes.new("ShaderNodeMixShader"), tree.nodes.new("ShaderNodeBsdfPrincipled")
+    black.inputs["Base Color"].default_value, black.inputs["Roughness"].default_value = (0.012, 0.012, 0.014, 1), 0.3
+    both.inputs[0].default_value = much
+    tree.links.new(old, both.inputs[1])
+    tree.links.new(black.outputs[0], both.inputs[2])
+    tree.links.new(both.outputs[0], out.inputs[0])
+
+
+PASSED = 41  # his frame in which the camera goes past the feather
+
+
+def quill(frame: float) -> None:
+    """Between two gears something golden sinks. For half a second, and only at the edge."""
+    if not PASSED - 13 < frame < PASSED + 1:
+        return
+    import shoot
+
+    scene = bpy.context.scene
+    scene.frame_set(PASSED)
+    way = scene.camera.matrix_world
+    place = way @ Vector((0.42, 0.10 - 0.016 * (frame - PASSED), -0.9))
+    turn = way.to_quaternion() @ Quaternion((0, 0, 1), 0.5 + 0.045 * (frame - PASSED)) @ Quaternion((1, 0, 0), 0.5)
+    before = set(bpy.data.objects)
+    shoot.feather((0, 0, 0), (0, 0, 0), 15.0, 0.5)
+    home = bpy.data.objects.new("quill", None)
+    scene.collection.objects.link(home)
+    for o in set(bpy.data.objects) - before - {home}:
+        if not o.parent:
+            o.parent, o.location = home, (0, 0, 0)
+    home.rotation_mode = "QUATERNION"
+    home.location, home.rotation_quaternion = place, turn
 
 
 WHEEL = 2 * 11.7 / 0.95 * 2.35 * 0.92  # mm of picture, so that their balance wheel fills it as our tyre does
@@ -71,13 +187,12 @@ def nvidia(shot: str, frame: float) -> None:
     shot_s3._metals(scene)
     shot_s3._screw_heads(scene)
     root = region_heart.ROOT
-    for word in ("Case_axes",):  # their lid, chain and hands: ours is a machine without a case
-        for o in list(bpy.data.objects):
-            up = o
-            while up:
-                if word in up.name:
-                    o.hide_render = True
-                up = up.parent
+    for o in list(bpy.data.objects):  # their lid, chain and hands go. The silver case stays
+        up = o
+        while up:
+            if "Case_axes" in up.name and not any(w in o.name for w in ("Boite_argent", "Couronne")):
+                o.hide_render = True
+            up = up.parent
     # Their watch ticks four times a second. Ours ticks with the song. A tick falls on frame 8 of `tick`.
     # `click` begins on a tick, `tick` has its own, and `heart` goes on from there.
     theirs = base.BEAT_ZERO + 24 + {"click": frame, "tick": frame - 8, "heart": frame + 6}[shot] * base.BEAT_FRAMES / TICK
@@ -99,6 +214,21 @@ def nvidia(shot: str, frame: float) -> None:
         o.location = mm(*where)
         o.rotation_euler = (mm(*to) - o.location).to_track_quat("-Z", "Y").to_euler()
 
+    if shot == "heart":  # it lies on the green table of a watchmaker
+        cloth = bpy.data.materials.new("table")
+        tree, body = cloth.node_tree, cloth.node_tree.nodes["Principled BSDF"]
+        grain, tone, bump = tree.nodes.new("ShaderNodeTexNoise"), tree.nodes.new("ShaderNodeValToRGB"), tree.nodes.new("ShaderNodeBump")
+        grain.inputs["Scale"].default_value, grain.inputs["Detail"].default_value = 260, 8
+        tree.links.new(tree.nodes.new("ShaderNodeTexCoord").outputs["Object"], grain.inputs["Vector"])
+        tone.color_ramp.elements[0].color, tone.color_ramp.elements[1].color = (0.0016, 0.0062, 0.0040, 1), (0.0044, 0.0135, 0.0088, 1)
+        tree.links.new(grain.outputs[0], tone.inputs[0])
+        tree.links.new(tone.outputs[0], body.inputs["Base Color"])
+        bump.inputs["Strength"].default_value, bump.inputs["Distance"].default_value = 0.35, 0.0002
+        tree.links.new(grain.outputs[0], bump.inputs["Height"])
+        tree.links.new(bump.outputs[0], body.inputs["Normal"])
+        body.inputs["Roughness"].default_value, body.inputs["Specular IOR Level"].default_value = 0.75, 0.12
+        bpy.ops.mesh.primitive_plane_add(size=0.6, location=mm(0, 0, -0.02), rotation=place.to_euler())
+        bpy.context.object.data.materials.append(cloth)
     centre = region_heart.B
     if shot == "click":  # our wheel, of a sudden, is their balance wheel: same middle, same size. We go on in
         u = (frame / 19) ** 1.25
@@ -200,11 +330,11 @@ def graver(_: str, frame: float) -> None:
     body.inputs["Anisotropic"].default_value = 0.55
     for n in tree.nodes:
         if n.type == "VALTORGB":
-            n.color_ramp.elements[0].color, n.color_ramp.elements[1].color = (0.80, 0.47, 0.155, 1), (1.0, 0.66, 0.27, 1)
+            n.color_ramp.elements[0].color, n.color_ramp.elements[1].color = (0.96, 0.62, 0.245, 1), (1.0, 0.67, 0.28, 1)
         if n.type == "VECT_MATH" and n.operation == "MULTIPLY":
-            n.inputs[1].default_value = (0.03, 1.0, 1.0)
+            n.inputs[1].default_value = (0.10, 3.0, 1.0)
         if n.type == "MAP_RANGE":
-            n.inputs[3].default_value, n.inputs[4].default_value = 0.36, 0.19
+            n.inputs[3].default_value, n.inputs[4].default_value = 0.30, 0.24
     cut, tip = h.Part("burin"), None
     h.LETTERS[0.0] = cut
     chars, beat = letters(), 2 * TICK
@@ -237,13 +367,26 @@ def graver(_: str, frame: float) -> None:
             if left < much:
                 tip = (*kept[-1], w, math.atan2(kept[-1][1] - kept[-2][1], kept[-1][0] - kept[-2][0]))
             left -= much
-        for side in (-1, 1):  # a hair line above and below each row, drawn before the letters
-            y = -k * ROW + side * ROW / 2
-            if side > 0 or k == len(TEAM) - 1:
-                cut.cut([(-13 + 26 * i / 40, y + 0.012 * math.sin(i * 1.7 + k)) for i in range(41)], 0.0, 0.05, "antique", "edge", 0.8)
+        # What was there before the names: flowers at both ends of each row, as they cut them.
+        for side in (-1, 1):
+            h.vine(cut, (side * 7.75, -k * ROW + 0.1 * side), 0.74, 0.25 * side + (math.pi if side < 0 else 0), 0.0, invert=(k + (side > 0)) % 2 == 0)
+    rim = lambda y: 9.35 + 0.55 * math.sin(y * 0.21 + 0.6)  # noqa: E731  the plate is one of the bridges of a watch: its side is curved
+    for off, w in ((0.42, 0.085), (0.60, 0.035)):  # a double line follows its edge
+        for side in (-1, 1):
+            cut.cut([(side * (rim(y / 4) - off), y / 4) for y in range(-100, 41)], 0.0, w, "honey", "edge", 0.8)
     plate = h.Part("Plaque_doree")
-    plate.mill([(-24, -26), (24, -26), (24, 12), (-24, 12)], -1.2, 1.2, "ormolu", 0.06, "edge")
+    plate.mill([(rim(y / 2), y / 2) for y in range(-52, 23)] + [(-rim(y / 2), y / 2) for y in range(22, -53, -1)], -1.2, 1.2, "ormolu", 0.16, "edge")
     plate.top(0.0)
+    under = h.Part("Platine")
+    under.mill([(-40, -40), (40, -40), (40, 26), (-40, 26)], -4.2, 1.0, "antique", 0.06, "edge")
+    under.top_z = -99  # not the plate: nothing is cut into it
+    under.finish()
+    blue = h.Part("Vis_bleues")
+    for k in range(4):
+        for side in (-1, 1):
+            h.driver(blue, (side * 7.75 + 0.05 * k, -(k + 0.5) * ROW), 0.46, 0.0, "blue", 0.7 * k + side, False, False)
+    blue.top_z = -99
+    blue.finish()
     plate.finish()
     rnd = random.Random(8)
     curls = h.Part("Copeaux")  # what was cut away: one curl grows at the tool, others lie about
@@ -270,8 +413,8 @@ def graver(_: str, frame: float) -> None:
     row = max(0.0, min(4.0, (frame - 5) / beat))
     u = row - math.floor(row)
     row = math.floor(row) + u * u * (3 - 2 * u)
-    aim, width, lens = Vector((0.5 - 0.25 * row, -row * ROW - 0.15, 0)), 17.6 - 0.35 * row, 120
-    normal = Vector((-0.06 + 0.03 * row, -0.62, 1.0)).normalized()
+    aim, width, lens = Vector((0.7 - 0.25 * row, -row * ROW + 0.35, 0)), 19.6 - 0.35 * row, 120
+    normal = Vector((-0.06 + 0.03 * row, -0.45, 1.0)).normalized()
     turn = normal.to_track_quat("Z", "Y") @ Quaternion((0, 0, 1), math.radians(-5 + 1.4 * row))
     data = bpy.data.cameras.new("camera")
     camera = bpy.data.objects.new("camera", data)
@@ -280,7 +423,7 @@ def graver(_: str, frame: float) -> None:
     far = width * lens / 36
     camera.location, camera.rotation_euler = (aim + normal * far) * 0.001, turn.to_euler()
     data.lens, data.clip_start = lens, 0.001
-    data.dof.use_dof, data.dof.aperture_fstop, data.dof.aperture_blades = True, 13, 9
+    data.dof.use_dof, data.dof.aperture_fstop, data.dof.aperture_blades = True, 34, 9
     data.dof.focus_distance = far * 0.001
 
     def strip(where, size, watts, colour, seen=False):
@@ -353,8 +496,10 @@ def main() -> None:
         built = time.time()
         cycles(a.wide, a.samples, round(i * 997) % 9973)
         bpy.context.scene.render.filepath = str(file)
-        bpy.ops.render.render(write_still=True)
-        file.with_suffix(".json").write_text(json.dumps([]))
+        bpy.ops.render.render()
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.with_suffix(".json").write_text(json.dumps([[0, 0, 1, "raw"]]))
+        glass.develop(file)
         print(f"{a.shot} at {i}: built in {built - begun:.1f} s, {time.time() - built:.1f} s")
 
 

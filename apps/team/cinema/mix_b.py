@@ -41,8 +41,8 @@ def main(sounds: Path, out: Path) -> None:
         x = x[skip : skip + n - a]
         mix[a : a + len(x)] += x
 
-    still, into, click, tick, heart, names, teeth, flight, open_ = (
-        START[k] for k in ("still", "into", "click", "tick", "heart", "names", "teeth", "flight", "open"))  # fmt: skip
+    still, into, click, tick, heart, names, teeth, anchor, balance, flight, open_ = (
+        START[k] for k in ("still", "into", "click", "tick", "heart", "names", "teeth", "anchor", "balance", "flight", "open"))  # fmt: skip
     close, lock, roar, leaf = START["close"], START["lock"], START["roar"], START["leaf"]
     # The heart beats once, all the water falls, and with its splash the lights go out.
     beat_shape = ((0, 1), (0.5, 1), (0.62, 0), (2.6, 0))
@@ -81,18 +81,26 @@ def main(sounds: Path, out: Path) -> None:
             p = round(a * RATE)
             mix[p : p + long] += (low(x, 7500) - low(x, 1700))[: max(0, n - p)]
     for k in range(int((flight + 0.4 - teeth) / (BEAT / 2)) + 1):
-        put("tick-near", teeth + k * BEAT / 2, 0.3, None, (0.36, 0.64)[k % 2], None, (0.9, 0.96)[k % 2])
+        at = teeth + k * BEAT / 2
+        if abs(at - anchor - 8 / FPS) > 0.1:
+            put("tick-near", at, 0.3, None, (0.36, 0.64)[k % 2], None, (0.9, 0.96)[k % 2])
+    # The anchor lets one tooth go: here it is as large as a door. Then the spring breathes, once out and once back.
+    put("tick-near", anchor + 8 / FPS, 1.0, None, 0.6, None, 0.62)
+    put("latch0", anchor + 8 / FPS, 0.34, 2400, 0.55, None, 1.3, True)
+    for k in (0, 1):
+        put("pass", balance + (0.17 + 0.37 * k), 0.20, 2200, (0.25, 0.75)[k], None, 1.9, True)
     plate = endless(level_to(load(sounds / "ember.mp3"), 0.05), n)
     mix += low(plate, 240) * curve(t, (0, 0.5), (still + 0.9, 0.6), (still + 1.0, 0.1), (click, 0.1), (click + 0.6, 1), (names, 0.6), (teeth, 0.8), (flight, 1.0), (open_ - 0.05, 1.7), (open_ + 0.1, 0.2), (close, 0.5), (LONG, 0.5))[:, None]
     watch = endless(level_to(load(HERE / "watch.mp3"), 0.05), n)
-    mix += watch * curve(t, (0, 0), (click - 0.02, 0), (click + 0.1, 0.8), (names, 0.9), (names + 0.3, 0.25), (teeth, 0.9), (flight + 1.2, 0), (LONG, 0))[:, None]
+    mix += watch * curve(t, (0, 0), (click - 0.02, 0), (click + 0.1, 0.8), (names, 0.9), (names + 0.3, 0.25), (teeth, 0.9), (flight + 1.8, 0), (LONG, 0))[:, None]
     put("winding", heart + 0.7, 0.20, 5000, 0.62)
-    put("ratchet", START["train"], 0.20, None, 0.35, ((0, 1), (0.5, 0.8), (0.8, 0), (3, 0)))
+    put("ratchet", START["train"], 0.16, None, 0.35, ((0, 0), (0.1, 1), (1.0, 0.8), (1.5, 0), (3, 0)), 0.8)
     # The flight: air between wheels, faster and higher, until the last gear is our wheel. Then nothing.
     rush = endless(level_to(load(HERE / "rush.mp3"), 0.12), n)
-    mix += rush * curve(t, (0, 0), (flight, 0.05), (flight + 1.3, 1.4), (open_ - 0.02, 2.2), (open_ + 0.02, 0), (LONG, 0))[:, None]
+    mix += rush * curve(t, (0, 0), (flight, 0.05), (flight + 1.9, 1.2), (open_ - 0.02, 2.2), (open_ + 0.02, 0), (LONG, 0))[:, None]
+    shown = np.array([47 * (0.81 * i / 65 + 0.19 * (i / 65) ** 3) for i in range(66)])  # `slower` in works.py
     for k, f in enumerate((3, 9, 15, 20, 25, 29, 33, 37)):  # each gate goes past one ear
-        put("pass", flight + f / FPS, 0.16 + 0.02 * k, 5200, (0.12, 0.88)[k % 2], None, 1.5 + 0.06 * k, True)
+        put("pass", flight + float(np.interp(f, shown, np.arange(66))) / FPS, 0.16 + 0.02 * k, 5200, (0.12, 0.88)[k % 2], None, 1.5 + 0.06 * k, True)
     put("rise", open_ - 0.02 - 0.05, 0.32, None, 0.5, None, 1.0, True)
     put("hit", open_, 0.65)
     put("hoist", open_ + 0.3, 0.12, 2600)

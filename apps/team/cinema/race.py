@@ -18,12 +18,13 @@ from pathlib import Path
 
 import bpy
 import numpy as np
-from mathutils import Matrix, Quaternion, Vector
+from mathutils import Matrix, Vector
 
 HERE = Path(__file__).parent
 sys.path.insert(0, str(HERE))
 import cut
 import kit
+import lens as glass
 import metal
 import shoot
 from kit import COLD, GLINTS, MIDDLE, SCALE, WARM, WHITE, group, plain
@@ -33,7 +34,7 @@ FPS, BEAT = 24, 24 * 60 / 87.4
 COUNT = cut.RACE
 GOLD = (1.0, 0.62, 0.22)
 # The one take: when each part of it begins.
-SLOW, SWING, WINGS, LAST, TING = (round(k * BEAT) for k in (2, 4, 7, 11, 14))
+SLOW, SWING, WINGS, LAST, TING = (round(k * BEAT) for k in (2, 4, 7, 10, 12))
 
 
 def smooth(x: float) -> float:
@@ -188,7 +189,7 @@ def gold(name: str, glow=0.0, rough=0.24, reveal=None):
     noise.inputs["Scale"].default_value, noise.inputs["Detail"].default_value = 22, 5
     tree.links.new(tree.nodes.new("ShaderNodeTexCoord").outputs["Object"], noise.inputs["Vector"])
     span = tree.nodes.new("ShaderNodeMapRange")
-    for i, v in enumerate((0.3, 0.7, rough - 0.03, rough + 0.04), 1):
+    for i, v in enumerate((0.3, 0.7, rough - 0.05, rough + 0.06), 1):
         span.inputs[i].default_value = v
     tree.links.new(noise.outputs[0], span.inputs[0])
     tree.links.new(span.outputs[0], body.inputs["Roughness"])
@@ -215,7 +216,7 @@ def feather(k: int, side: int, open_: float, grown: float, place_, look, hot=0.0
     step = np.linalg.norm(along, axis=1)
     along /= step[:, None]
     long = step.sum()
-    count = int(long * 1.15)
+    count = int(long * 1.9)
     pick = np.random.default_rng((26, k))
     points, faces, own = [], [], []
 
@@ -238,7 +239,7 @@ def feather(k: int, side: int, open_: float, grown: float, place_, look, hot=0.0
             n = np.array((-d[1], d[0])) * s
             young = min(1.0, max(0.0, (grown - u) * 5)) * open_
             angle = lean0 * (0.25 + 0.75 * young) + 0.05 * gap
-            size = wide / math.sin(lean0) * (0.12 + 0.88 * young) * (1 - 0.05 * pick.random())
+            size = wide / math.sin(lean0) * (0.12 + 0.88 * young) * (1 - 0.07 * pick.random())
             thin = 0.5 * long / count * 0.86
             first = len(points)
             curl = pick.normal(0, 0.10)
@@ -246,7 +247,7 @@ def feather(k: int, side: int, open_: float, grown: float, place_, look, hot=0.0
                 v = q / 5
                 way = d * math.cos(angle * (1 + 0.35 * v)) + n * math.sin(angle * (1 + 0.35 * v))
                 w = thin * (1 - 0.72 * v**2)
-                high = relief * (0.9 + 1.5 * math.sin(math.pi * u) ** 0.5 * (1 - v**1.6) - 0.55 * v + curl * v) + 0.35 * (i % 2) + 0.25 * pick.random()
+                high = relief * (0.9 + 1.5 * math.sin(math.pi * u) ** 0.5 * (1 - v**1.6) - 0.55 * v + curl * v) + 0.22 * (i % 2) + 0.16 * pick.random()
                 c = p + way * size * v
                 points.append(put(c - d * w, high))
                 points.append(put(c + d * w, high + 0.10 * relief))
@@ -348,9 +349,13 @@ def streams(count: int, seed=5) -> tuple[np.ndarray, np.ndarray]:
             v[i] = np.interp(fine, np.arange(64), v[i])
     pick, chosen = np.random.default_rng(seed), []
     near = np.abs(p[:, 12:40, 1]).min(1) + 0.35 * p[:, 12:40, 2].min(1) + pick.uniform(0, 14, len(p))
+    # Only lines that leave the car cleanly: those that wander behind it make a tangle.
+    behind = np.where(p[:, 1:, 0] > 95, np.linalg.norm(np.diff(p[..., 1:], axis=1), axis=2), 0).sum(1)
+    turned = np.abs(np.diff(p[..., 2], 2, axis=1)).sum(1) + np.abs(np.diff(p[..., 1], 2, axis=1)).sum(1)
+    near += 1.1 * behind + 1.4 * turned
     for i in np.argsort(near):
         q = p[i, ::6]
-        if all(np.linalg.norm(q - p[j, ::6], axis=1).mean() > 7.5 for j in chosen):
+        if all(np.linalg.norm(q - p[j, ::6], axis=1).mean() > 6.0 for j in chosen):
             chosen.append(i)
         if len(chosen) == count:
             break
@@ -485,24 +490,34 @@ def wind(f: float) -> None:
     t = take(f)
     x = t["x"]
     dark = t["dark"]
-    track(f, 1 - dark, x)
+    track(f, max(1 - dark, 0.13 * (1 - smooth((f - WINGS - 10) / 40))), x)
     made = smooth((f - WINGS) / 46)
     # The lines of air. Each turns into the shaft of one feather, root first, and is gone when the feather is there.
-    lines, fast = streams(42)
+    lines, fast = streams(26)
+    calm = smooth((f - SWING - 4) / 34)  # while we go round, each line becomes one long curve
     seen = smooth((f + 4) / 12)
     points, faces, own = [], [], []
     pick = np.random.default_rng(3)
     clock = driven(f) * 0.9 + 3.2 * f  # the light on them runs on even when the car hardly moves
-    left_first = np.argsort(lines[:, 30, 1])
-    for n, i in enumerate(left_first):
-        # seen from the front, +y lies on our left... so the right wing takes what flows at -y
-        side = 1 if lines[i, 30, 1] < 0 else -1
-        k = (0, 1, 0, 2, 3, 0, 4, 1, 5, 2)[n % 10]
+    # Half of them flow on each side of the car, and each goes to the wing of its own side: the highest to the first
+    # feather, the lowest to the last. So no line has to cross another.
+    order = np.argsort(lines[:, 24:44, 1].mean(1))
+    places_ = {}
+    for side, ours in ((1, order[: len(order) // 2]), (-1, order[len(order) // 2 :])):
+        for n, i in enumerate(sorted(ours, key=lambda i: -lines[i, 24:44, 2].mean())):
+            places_[int(i)] = (side, min(5, n * 6 // len(ours)))
+    for i in order:
+        side, k = places_[int(i)]
         line = lines[i]
-        bright, late = pick.uniform(0.35, 1.0), pick.uniform(0, 14) + 3 * k
+        bright, late = pick.uniform(0.35, 1.0), pick.uniform(0, 3) + 4 * k
         s = np.linspace(0, 1, 150)
         fine = np.stack([np.interp(s, np.linspace(0, 1, 64), line[:, c]) for c in range(3)], 1)
         v = np.interp(s, np.linspace(0, 1, 64), fast[i])
+        if calm > 0:
+            long = np.stack([np.polyval(np.polyfit(s, fine[:, c], 3), s) for c in range(3)], 1)
+            long[:, 1] = side * -np.maximum(2.0, np.abs(long[:, 1]))  # and stays on its side
+            long[:, 2] = np.maximum(3.0, long[:, 2])
+            fine = fine * (1 - calm) + long * calm
         far = np.r_[0, np.cumsum(np.linalg.norm(np.diff(fine, axis=0), axis=1))]
         beat = 0.5 + 0.5 * np.sin((far - clock * (0.8 + 0.4 * bright)) / (17 + 9 * bright) + 6 * i)
         lit = (0.10 + 0.9 * beat**5) * bright * (0.4 + 0.9 * v) * seen
@@ -519,7 +534,7 @@ def wind(f: float) -> None:
                 goal.append(place_(2.6 + pick.uniform(-0.3, 0.3), -side * y, z))
             goal = np.array(goal)
             go = np.array([smooth(m * 1.5 - 0.5 * w) for w in s])[:, None]  # the root arrives first
-            bow = np.sin(np.pi * go) * np.array((0, -side * 16.0, 10.0))
+            bow = np.sin(np.pi * go) * np.array((0, -side * 9.0, 4.0))
             fine = fine * (1 - go) + goal * go + bow
             lit = lit * (1 - 0.0 * go[:, 0]) + 0.5 * go[:, 0]
             lit *= 1 - smooth((m - 1.15) / 0.7)
@@ -710,7 +725,38 @@ def pin(f: float) -> None:
         for n in range(3):
             r = (2.2 + 1.6 * n) * (1 + 0.95 * k)
             cloud((151 + 0.75 * r * (0.6 + 0.4 * n), (-1) ** n * 0.25 * r, b + 0.22 * r * n), r, 22 / (1 + 0.5 * k), k, 0.95, 3.7 * n, 0.55)
-        GLINTS.append(((0, 0, 0), 0.94 * smooth((k - 2.2) / 5.5), "white"))
+        needle(k)
+        GLINTS.append(((0, 0, 0), 0.94 * smooth((k - 3.0) / 5.0), "white"))
+
+
+def needle(k: float) -> None:
+    """Gas under pressure: for a moment it is as thin and hard as glass. Bits of ice fly in it."""
+    b, points, faces = kit.BORE, [], []
+    long = min(46.0, 16.0 * (k + 0.6))
+    for i in range(12):
+        u = i / 11
+        r = (0.55 + 5.2 * u**1.5) * (1 + 0.10 * math.sin(9 * u + 2.7 * k)) * (1 if i < 11 else 0.02)
+        points += [(150.4 + long * u, r * math.cos(q * math.tau / 20), b + r * math.sin(q * math.tau / 20)) for q in range(20)]
+        if i:
+            faces += [(20 * i - 20 + q, 20 * i - 20 + (q + 1) % 20, 20 * i + (q + 1) % 20, 20 * i + q) for q in range(20)]
+    look = plain("needle", (0.9, 0.95, 1.0), 0.6, glow=5.0 * math.exp(-k / 5))
+    look.node_tree.nodes["Principled BSDF"].inputs["Alpha"].default_value = 0.62
+    mesh_of("needle", points, faces, look)
+    ice(np.array((151.0, 0, b)), np.array((1.0, 0, 0.05)), k, 220, 21, 0.33)
+
+
+def ice(start, way, age: float, count: int, fast: float, wide: float, size=0.16) -> None:
+    pick, points, faces = np.random.default_rng(12), [], []
+    for _ in range(count):
+        go = (way + pick.normal(0, wide, 3)) * fast * pick.uniform(0.25, 1.0)
+        p = start + go * age * (0.6 + 0.4 * math.exp(-age / 8)) - (0, 0, 0.035 * age * age)
+        if p[2] < 0.3:
+            continue
+        r, first = size * pick.uniform(0.4, 1.7), len(points)
+        points += [p + np.array(q) * r for q in ((1, 0, 0), (-0.5, 0.9, 0), (-0.5, -0.9, 0.1), (0, 0, 1.3))]
+        faces += [(first, first + 1, first + 3), (first + 1, first + 2, first + 3), (first + 2, first, first + 3), (first, first + 2, first + 1)]
+    if points:
+        mesh_of("ice", points, faces, plain("ice", (0.85, 0.93, 1.0), 0.12, glow=0.4)).data.shade_flat()
 
 
 def gone_by(f: float) -> float:
@@ -726,6 +772,7 @@ def gone(f: float) -> None:
     track(f, 1.0, -gone_by(f))
     for n, side in enumerate((-1, 1, -1)):  # it rolls away to both sides and leaves the middle free
         cloud((130 - 60 * n, side * (34 + 3.6 * f), 16 + 4 * n + 0.6 * f), 44 + 12 * n + 3.0 * f, 1.5 * math.exp(-f / 14), f, 0.6, 1.3 * n, 0.6)
+    ice(np.array((150.0, 0, 26)), np.array((0.8, 0, 0.16)), f + 7, 260, 13, 0.42, 0.42)
     lamp((-30 - gone_by(f), 0, 90), (150 - gone_by(f), 0, 20), (120, 60), 26, (0.8, 0.9, 1.0), car_only=True)
     lamp((240 - gone_by(f), 0, 90), (150 - gone_by(f), 0, 30), (110, 50), 14, (0.95, 0.97, 1.0), car_only=True)
     lamp((-40, 60, 190), (110, 0, 10), (200, 90), 85, (0.78, 0.89, 1.0)).visible_glossy = False
@@ -779,16 +826,25 @@ HOLD = COUNT["wind"] - 1
 def eye_five(f):
     eye, look, lens, stop, focus = eye_wind(HOLD + min(f, 6) * 0.3)
     u = smooth(f / 34)
-    move = Vector((0, 25 * u, 2.5 * u))
+    move = Vector((0, 27 * u, 1.0 * u))
     return Vector(eye) + move, Vector(look) + move, lens, stop, focus
 
 
 def five(f: float) -> None:
     """Each name lies beside one feather of the left wing. Its twin on the right glows with it."""
+    t = signed(f)
+    light(HOLD, t, 1.0, 0.0)
+    for o in list(group("car").objects):  # the car has done its part: what one sees is the logo
+        o.hide_render = True
+    track(HOLD, 0.0, t["x"])
+
+
+def signed(f: float) -> dict:
+    """The logo and the five names, as far as they are written."""
     from works import letters
 
     t = take(HOLD)
-    t["up"], g = rising(HOLD), HOLD + 1 + f
+    t["up"] = rising(HOLD)
     look, bright = gold("feather gold"), gold("logo gold", 0.05, 0.2)
     when = [k * 0.75 * BEAT for k in range(5)]
     for side in (1, -1):
@@ -800,15 +856,13 @@ def five(f: float) -> None:
             feather(k, side, 1.0, 1.0, wing_place(t, k, side, 0.0), look, hot, 0.55)
     flat = wing_place({**t, "wide": 1.0, "flat": 1.0}, 0, 1, 0.0)
     emblem(1.4, flat, bright)
-    chars, tall = letters(), 3.7
+    chars, tall = letters(), 5.6
     for k, name in enumerate(TEAM):
         done = (f - when[k]) / 13
         if done <= 0:
             continue
         done = 1 - (1 - min(1.0, done)) ** 1.4
-        tip = FEATHERS[k + 1]["mid"][-1]
-        y0, z0 = onto(*tip)
-        right = abs(y0) + 6.5  # it ends a little before the feather
+        right, z0 = 47.0, 51.0 - 8.6 * k  # a column of its own, as high as the wings
         width = (sum(chars[c][0] + 24 for c in name) - 24) * tall / 100
         cursor, points, faces, own = 0.0, [], [], []
         strokes = []
@@ -838,10 +892,7 @@ def five(f: float) -> None:
                     b = first + 3 * i
                     faces += [(b - 3 + e, b - 2 + e, b + 1 + e, b + e) for e in range(2)]
         mesh_of("name", points, faces, bright, {"own": own}, group("wings"))
-    light(HOLD, t, 1.0, 0.0)
-    track(HOLD, 0.0, t["x"])
-    if f > 55:
-        GLINTS.append(((0, 0, 0), 1 - 0.9 * smooth((f - 55) / 10), "level"))
+    return t
 
 
 # --- the desk ---------------------------------------------------------------------------------------
@@ -858,27 +909,78 @@ def carried(seconds: float) -> tuple[float, float]:
     return 92 * (1 - u), math.radians(6.5) * (1 - smooth((seconds - 0.55) / (DOWN - 0.45)))
 
 
+TOLD = {"card": 0, "desk": 0, "low": COUNT["desk"], "off": COUNT["desk"] + COUNT["low"]}  # where each begins in the story of the hand
+CARD, SMALL = (-52.0, 96.0), 0.40  # where the card lies, and how large the picture of the logo is on it
+CLICK = round(BEAT / 2)  # frame of `off` in which the lamp goes out
+LAMP = (232.0, 196.0)
+
+
+def on_card(p) -> Vector:
+    """From the plane of the logo (as the camera of `five` sees it at its end) to the card on the desk."""
+    eye, look, *_ = eye_five(COUNT["five"] - 1)
+    return Vector((CARD[0] - (p[1] - eye.y) * SMALL, CARD[1] + (p[2] - eye.z) * SMALL, 0.45 + max(0.0, (-driven(HOLD) - 14.4 - p[0])) * SMALL * 0.35))
+
+
+def eye_card(f):
+    """The logo is printed. We fall back from it, and there is the whole desk."""
+    u = f / (COUNT["card"] - 1)
+    u = 1 - (1 - min(1.0, max(0.0, (u - 0.10) / 0.90))) ** 3.2
+    eye, look, lens, *_ = eye_five(COUNT["five"] - 1)
+    high = (eye - Vector((-driven(HOLD) - 14.4, eye.y, eye.z))).length * SMALL
+    first, last = Vector((CARD[0], CARD[1] - 0.6, high)), Vector((34, -330, 236))
+    where = first.lerp(last, u) + Vector((0, 0, 74)) * math.sin(math.pi * min(1.0, u)) * (1 - u)
+    return where, Vector((CARD[0], CARD[1], 0)).lerp(Vector((52, 26, 4)), smooth(u * 1.05)), lens + (30 - lens) * u, 6 + 3 * u, Vector((CARD[0], CARD[1], 0)).lerp(Vector((20, 40, 0)), u)
+
+
 def eye_desk(f):
     u = f / 98
     return (4 + 14 * u, -352 + 26 * u, 146 - 14 * u), (60, 6, 25 + 38 * (1 - smooth(f / 40))), 38, 4.5, (40, -26, 22)
 
 
-def desk(f: float) -> None:
+def eye_low(f):
+    """A hand's breadth over the desk. The lines run away under us like a track, and the car is as large as in the dream."""
+    u = min(1.0, max(0.0, f / (COUNT["low"] - 1)))
+    u = 1 - (1 - u) ** 2.6
+    x = -560 + (-139 + 560) * u
+    eye = Vector((x, -92 + 38 * smooth(u) + 14 * math.sin(3.1 * u), 13.5 + 5 * math.sin(math.pi * u)))
+    look = Vector((x + 220, -70 * (1 - u), 11)).lerp(Vector((44, 3, 22)), smooth((u - 0.25) / 0.75))
+    return eye, look, 26, 9, Vector((max(x + 150, -44), -20, 14))
+
+
+def eye_off(f):
+    eye, look, lens, stop, focus = eye_low(COUNT["low"] - 1)
+    return Vector(eye) + Vector((0.10 * f, 0.03 * f, 0.01 * f)), look, lens, stop, focus
+
+
+def desk(f: float, shot="desk") -> None:
     """It was never five metres long. A gloved hand puts it down on its own drawing, and lets go."""
     sys.path[:0] = [str(HERE / "nvidia"), str(HERE / "leon")]
     import desk as leons
-    import operate
-    from operate import Bar, Body, Plan, Target, mount
 
+    told = f + TOLD[shot]
+    lit = 1.0 if shot != "off" or f < CLICK else 0.0
     big = bpy.data.objects.new("real size", None)  # everything here is made in metres; our car is 25 times as large
     bpy.context.scene.collection.objects.link(big)
     big.scale = (25, 25, 25)
     big.location = spot((0, 0, 0))
     things = bpy.data.collections.new("desk")
     bpy.context.scene.collection.children.link(things)
+    if shot != "card":
+        seated(big)
+    laid(leons, big, things, lit)
+    printed()
+    if shot == "card":
+        for o in group("car").objects:  # the hand brings it only after this
+            o.hide_render = True
+    glow(shot, f, told, lit)
+
+
+def seated(big) -> None:
+    import operate
+    from operate import Bar, Body, Plan, Target, mount
 
     # --- the person: NVIDIA's operator, in our black and gold
-    rate, seconds = 48, COUNT["desk"] / FPS
+    rate, seconds = 48, (COUNT["desk"] + COUNT["low"] + COUNT["off"]) / FPS
     n = int(seconds * rate) + 1
     person = Body(stature=1.78, build=-0.1, recline=-3, cover="gloves")
     mounts = []
@@ -893,6 +995,8 @@ def desk(f: float) -> None:
     plan = Plan(person, rate, steps=n)
     plan.hold("R", held)
     plan.hold("R", away, t=FREE, seconds=1.5)
+    switch = Target("switch", Bar(0.020, 0.06), mount((REACH[0] - (LAMP[0] - 6 - GRIP[0]) / 1000, REACH[1] - (LAMP[1] - 14) / 1000, DESK + 0.176), (1, 0.25, 0.1)))
+    plan.hold("R", switch, t=(COUNT["desk"] - 4) / FPS, seconds=1.7)
     plan.hold("L", rest)
     motion = plan.solve(hands="allow", strict=False)
     man = operate.figure("man", body=person, head="cap", harness=False, leather=True, glove=(0.010, 0.010, 0.011), palm=(0.009, 0.009, 0.010),
@@ -909,7 +1013,19 @@ def desk(f: float) -> None:
             if m.type == "SUBSURF":
                 m.render_levels = m.levels = 1
 
-    # --- the desk: Leon's walnut and pencils, our drawing
+
+def laid(leons, big, things, lit: float) -> None:
+    """The desk: walnut, cutting mat, pencils, books, magnifier, calipers and lamp of Leon Lin's Escapement, our drawing,
+    and what lies about where a car like ours is built."""
+    import random
+
+    import desk_more as more
+
+    def put(o, x, y, turn=0.0, z=0.0):  # mm of our car, degrees
+        o.parent = big
+        o.location, o.rotation_euler = (x / 1000, y / 1000, z / 1000), (o.rotation_euler.x, o.rotation_euler.y, math.radians(turn))
+        return o
+
     top = leons.box("top", (1.7, 0.95, 0.045), loc=(0.10, 0.12, -0.0232), coll=things, bev=0.004, seg=3)
     leons.set_mat(top, leons.mat_walnut())
     top.parent = big
@@ -950,35 +1066,227 @@ def desk(f: float) -> None:
     sheet = bpy.data.objects.new("sheet", mesh)
     things.objects.link(sheet)
     sheet.parent = big
-    mats = (leons.mat_cedar(), leons.mat_graphite(), metal.steel(), plain("eraser", (0.5, 0.2, 0.18), 0.85))
-    for k, (x, y, turn, colour) in enumerate(((0.262, -0.105, 0.42, (0.62, 0.36, 0.04)), (0.300, -0.062, 0.62, (0.02, 0.02, 0.022)))):
-        pencil = leons.make_pencil(f"pencil{k}", colour, 0.150 - 0.022 * k, things, k == 0, True, mats)
+    rnd = random.Random(26)
+    steel, dark = metal.steel(), plain("dark metal", (0.02, 0.02, 0.022), 0.4, metallic=0.6)
+    brass = plain("CaseGold", (0.86, 0.58, 0.24), 0.26, metallic=1.0)
+    brushed = leons.mat_steel_brushed()
+    mats = (leons.mat_cedar(), leons.mat_graphite(), steel, plain("eraser", (0.5, 0.2, 0.18), 0.85))
+    mat_on(big, things)
+    for k, (x, y, turn, colour, long) in enumerate(((262, -105, 24, (0.62, 0.36, 0.04), 150), (300, -62, 36, (0.02, 0.02, 0.022), 128),
+                                                    (-262, -34, 171, (0.015, 0.09, 0.045), 160), (-330, -128, 188, (0.42, 0.03, 0.02), 116))):
+        pencil = leons.make_pencil(f"pencil{k}", colour, long / 1000, things, k == 0, True, mats)
         pencil.parent = big
-        pencil.location, pencil.rotation_euler = (x, y, 0.0036), (0.3 * k, 0, turn + math.pi)
+        pencil.location, pencil.rotation_euler = (x / 1000, y / 1000, 0.0038 + 0.0022 * (x < -90)), (0.3 * k, 0, math.radians(turn) + math.pi)
+    put(leons.make_mech_pencil("mech", things, (steel, dark, steel)), -168, 150, -14, 7.0)
+    put(leons.make_calipers("calipers", things, brushed, dark), 96, 104, 5)
+    glass = leons.mat_lens_glass()
+    put(leons.make_loupe("loupe", things, brass, glass, dark), -90, 14, 24, 0.3)
+    cloths = [more.mat_cloth("cloth0", (0.03, 0.05, 0.10)), more.mat_cloth("cloth1", (0.16, 0.025, 0.02)), more.mat_cloth("cloth2", (0.02, 0.07, 0.05))]
+    put(more.make_books("books", things, (0, 0, 0), 0, [(0.24, 0.17, 0.032, 0, 0.0), (0.22, 0.155, 0.026, 1, 0.08), (0.20, 0.14, 0.030, 2, -0.05)], cloths, more.mat_pages()), -285, 330, -12)
+    put(more.make_pencil_cup("cup", things, (0, 0, 0), leons.mat_ceramic("mug", (0.012, 0.035, 0.07)),
+                             [(0.55, 0.30, 0.03), (0.03, 0.03, 0.035), (0.35, 0.03, 0.02), (0.03, 0.12, 0.06), (0.05, 0.10, 0.28)], mats, rnd), -128, 262, 0)
+    rubber = leons.box("rubber", (0.042, 0.019, 0.011), coll=things, bev=0.0015, seg=3)
+    leons.set_mat(rubber, plain("rubber block", (0.62, 0.62, 0.58), 0.8))
+    put(rubber, -150, -152, -30, 8)
+    sleeve = leons.box("sleeve", (0.026, 0.0196, 0.0116), coll=things, bev=0.0006)
+    leons.set_mat(sleeve, plain("rubber sleeve", (0.02, 0.07, 0.24), 0.6))
+    put(sleeve, -155, -149, -30, 8)
+    for k, (x, y) in enumerate(((236, -58), (222, -42), (-118, -118))):
+        o = leons.make_shaving(f"shaving{k}", things, plain(f"shaving{k}", ((0.62, 0.36, 0.04), (0.02, 0.02, 0.022), (0.015, 0.09, 0.045))[k], 0.4), mats[0], k)
+        put(o, x, y, 70 * k, 1.5)
+    spares(big, things, steel, brass, rnd)
+    tea(leons, big, things)
+    enamel = plain("enamel", (0.012, 0.016, 0.020), 0.25)
+    inner = plain("lamp inside", (0.9, 0.86, 0.78), 0.5, glow=0.7 * lit)
+    root, head = leons.make_lamp("lamp", things, enamel, brushed, plain("bulb", (1.0, 0.72, 0.42), 0.4, glow=26 * lit), inner)
+    put(root, *LAMP)
+    head.parent = big
+    head.location, head.rotation_euler = ((LAMP[0] - 26) / 1000, (LAMP[1] - 26) / 1000, 0.172), (math.radians(-26), math.radians(28), 0)
+    kit.tube((LAMP[0] - MIDDLE, LAMP[1], 20), (LAMP[0] + 16 - MIDDLE, LAMP[1] + 12, 238), 4, enamel)
+    kit.tube((LAMP[0] + 16 - MIDDLE, LAMP[1] + 12, 238), (LAMP[0] - 20 - MIDDLE, LAMP[1] - 20, 232), 3.4, enamel)
 
-    # --- one lamp over the desk, a cold window far away
-    main = lamp((-150, -90, 420), (60, -20, 0), (80, 80), 150, (1.0, 0.78, 0.52))
-    main.data.spread = math.radians(62)
-    main.visible_glossy = False
-    # The gold mirrors a warm sheet over us, a line along the shoulder, and a cold window at the nose.
-    lamp((50, -260, 210), (60, 0, 24), (300, 130), 2.6, (1.0, 0.82, 0.58), car_only=True, hard=1)
-    lamp((20, -40, 330), (60, 0, 30), (260, 60), 6.0, (1.0, 0.82, 0.58), only=True, hard=1)
-    lamp((-260, -130, 80), (0, 0, 20), (50, 150), 5.0, (0.55, 0.74, 1.0), only=True)
-    lamp((60, -230, 24), (60, -20, 14), (240, 8), 5.0, WARM, only=True)
-    lamp((-60, -220, 60), (40, -33, 14), (60, 60), 7, (1.0, 0.86, 0.68), car_only=True)
-    rim = lamp((120, 300, 300), (80, 60, 60), (200, 50), 30, (0.62, 0.78, 1.0))  # the edge of the hand
-    rim.visible_glossy = False
-    window = lamp((560, 460, 420), (120, 160, 120), (260, 300), 3.2, (0.40, 0.58, 1.0))
-    window.visible_glossy = False
-    lamp((-420, 420, 330), (60, 220, 150), (160, 200), 1.6, (0.45, 0.62, 1.0)).visible_glossy = False
-    if f < 9:
-        GLINTS.append(((0, 0, 0), 0.1 + 0.9 * smooth((f + 1) / 9), "level"))
+
+def mat_on(big, things) -> None:
+    """A cutting mat with its grid, drawn in the material. Worn, with knife marks."""
+    look = bpy.data.materials.new("cutting mat")
+    tree, body = look.node_tree, look.node_tree.nodes["Principled BSDF"]
+    here = tree.nodes.new("ShaderNodeTexCoord")
+    split = tree.nodes.new("ShaderNodeSeparateXYZ")
+    tree.links.new(here.outputs["Object"], split.inputs[0])
+
+    def math_(op, a, b=0.0):
+        n = tree.nodes.new("ShaderNodeMath")
+        n.operation = op
+        for i, v in enumerate((a, b)):
+            if hasattr(v, "node"):
+                tree.links.new(v, n.inputs[i])
+            else:
+                n.inputs[i].default_value = v
+        return n.outputs[0]
+
+    def grid(step, wide):  # 1 on the lines
+        both = []
+        for axis in (0, 1):
+            part = math_("FRACT", math_("ADD", math_("DIVIDE", split.outputs[axis], step), 100.0))
+            both.append(math_("LESS_THAN", math_("ABSOLUTE", math_("SUBTRACT", part, 0.5)), wide / step / 2))
+        return math_("MAXIMUM", *both)
+
+    ink = math_("MAXIMUM", math_("MULTIPLY", grid(0.01, 0.00035), 0.55), grid(0.05, 0.0006))
+    wear = tree.nodes.new("ShaderNodeTexNoise")
+    wear.inputs["Scale"].default_value, wear.inputs["Detail"].default_value = 26, 7
+    tree.links.new(here.outputs["Object"], wear.inputs["Vector"])
+    ink = math_("MULTIPLY", ink, math_("ADD", wear.outputs[0], 0.25))
+    tone = tree.nodes.new("ShaderNodeMixRGB")
+    tone.inputs[1].default_value, tone.inputs[2].default_value = (0.012, 0.020, 0.019, 1), (0.52, 0.56, 0.54, 1)
+    tree.links.new(ink, tone.inputs[0])
+    tree.links.new(tone.outputs[0], body.inputs["Base Color"])
+    body.inputs["Roughness"].default_value = 0.5
+    bump = tree.nodes.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value, bump.inputs["Distance"].default_value = 0.25, 0.004
+    tree.links.new(wear.outputs[0], bump.inputs["Height"])
+    tree.links.new(bump.outputs[0], body.inputs["Normal"])
+    import desk as leons
+
+    o = leons.box("mat", (0.60, 0.45, 0.002), coll=things, bev=0.0006)
+    leons.set_mat(o, look)
+    o.parent, o.location, o.rotation_euler = big, (-0.414, -0.02, 0.0011), (0, 0, math.radians(0.7))
+
+
+def spares(big, things, steel, brass, rnd) -> None:
+    """What was left over: wheels, bearings, an empty cartridge, screws, dust of the milling."""
+    source = bpy.data.objects["wheel_front_right"]
+    middle = sum((Vector(c) for c in source.bound_box), Vector()) / 8
+    for k, (x, y, z, turn) in enumerate(((186, 74, 6.9, 0.3), (176, 106, 6.9, 1.4), (180, 90, 20.0, 2.2))):  # two lie, one on top of them
+        o = bpy.data.objects.new(f"spare{k}", source.data)
+        things.objects.link(o)
+        lying = Matrix.Rotation(turn, 4, "Z") @ Matrix.Rotation(math.radians(90 if k < 2 else 84), 4, "X")
+        o.matrix_world = Matrix.Translation(spot((x, y, z))) @ lying @ Matrix.Translation(-middle)
+    race_ = bpy.data.objects.get("bearing_1")
+    if race_:
+        middle = sum((Vector(c) for c in race_.bound_box), Vector()) / 8
+        for k, (x, y) in enumerate(((206, 40), (213, 47), (201, 51), (220, 33))):
+            o = bpy.data.objects.new(f"bearing spare{k}", race_.data)
+            things.objects.link(o)
+            o.matrix_world = Matrix.Translation(spot((x, y, 1.3))) @ Matrix.Rotation(k * 1.1, 4, "Z") @ Matrix.Rotation(math.radians(90), 4, "X") @ Matrix.Translation(-middle)
+    empty = bpy.data.objects["cartridge"]
+    corners = [Vector(c) for c in empty.bound_box]
+    middle = sum(corners, Vector()) / 8
+    low = min(max(c[a] for c in corners) - min(c[a] for c in corners) for a in (1, 2)) / 2
+    o = bpy.data.objects.new("empty cartridge", empty.data)
+    things.objects.link(o)
+    o.matrix_world = Matrix.Translation(spot((-92, 60, 0)) + Vector((0, 0, low + 0.05))) @ Matrix.Rotation(math.radians(38), 4, "Z") @ Matrix.Translation(-middle)
+    points, faces = [], []
+    for _ in range(26):  # screws: a head and a thread
+        x, y, a = rnd.gauss(196, 26), rnd.gauss(30, 22), rnd.uniform(0, math.tau)
+        if -60 < x < 168 and abs(y) < 48:
+            continue
+        kit.tube((x - MIDDLE, y, 0.9), (x + 5 * math.cos(a) - MIDDLE, y + 5 * math.sin(a), 0.7), 0.55, steel)
+        kit.tube((x - MIDDLE, y, 0.9), (x - 0.9 * math.cos(a) - MIDDLE, y - 0.9 * math.sin(a), 1.0), 1.1, steel)
+    for _ in range(900):  # dust and crumbs lie where work is done
+        x, y, r = rnd.gauss(-150, 120), rnd.gauss(-30, 80), rnd.uniform(0.08, 0.38)
+        if -108 < x < 312 and rnd.random() < 0.7:
+            continue
+        first, z = len(points), 2.3 if x < -66 else 0.35
+        points += [(x + r * q[0], y + r * q[1], z + r * q[2]) for q in ((1, 0, 0), (-0.5, 0.9, 0), (-0.5, -0.9, 0), (0.1, 0, 0.9))]
+        faces += [(first, first + 1, first + 3), (first + 1, first + 2, first + 3), (first + 2, first, first + 3)]
+    mesh_of("crumbs", points, faces, plain("crumbs", (0.30, 0.27, 0.22), 0.9), None, things).data.shade_flat()
+
+
+def tea(leons, big, things) -> None:
+    """A cup that still steams: somebody was here until just now."""
+    china = leons.mat_ceramic("china", (0.72, 0.70, 0.64))
+    cup = leons.revolve("cup", [(0, 0.002), (0.022, 0.002), (0.030, 0.012), (0.037, 0.040), (0.040, 0.062), (0.0385, 0.0625), (0.0355, 0.041), (0.028, 0.014), (0, 0.010)], 72, things)
+    plate = leons.revolve("saucer", [(0, 0.0), (0.036, 0.0), (0.060, 0.008), (0.066, 0.011), (0.065, 0.0125), (0.040, 0.005), (0, 0.004)], 72, things)
+    drink = leons.cyl("tea", 0.0372, 0.0006, loc=(0, 0, 0.052), segs=64, coll=things)
+    leons.set_mat(cup, china), leons.set_mat(plate, china), leons.set_mat(drink, plain("tea", (0.10, 0.028, 0.006), 0.05))
+    for o, up in ((cup, 0.004), (plate, 0.0), (drink, 0.056)):
+        o.parent, o.location = big, (0.262, 0.118, up)
+    points, faces = [], []
+    for i in range(25):  # the handle
+        a = math.radians(-100 + 200 * i / 24)
+        c = np.array((262 - 38 - 15 * math.cos(a), 118, 38 + 17 * math.sin(a)))
+        for q in range(10):
+            b = q * math.tau / 10
+            points.append(c + np.array((-math.cos(a) * math.cos(b) * 3.0, 4.2 * math.sin(b), math.sin(a) * math.cos(b) * 3.0)))
+        if i:
+            faces += [(10 * i - 10 + q, 10 * i - 10 + (q + 1) % 10, 10 * i + (q + 1) % 10, 10 * i + q) for q in range(10)]
+    mesh_of("handle", points, faces, china, None, things)
+
+
+def printed() -> None:
+    """The card: black board, and the logo with the names pressed into it in gold."""
+    before = set(group("wings").objects)
+    signed(COUNT["five"] - 1)
+    bpy.context.view_layer.update()
+    for o in set(group("wings").objects) - before:
+        if o.type == "MESH":
+            for v in o.data.vertices:
+                p = o.matrix_world @ v.co / SCALE
+                v.co = on_card(p) * SCALE
+            for m in o.modifiers:
+                m.thickness *= SMALL
+            o.matrix_world = Matrix.Identity(4)
+        else:  # the filled pieces of the drawing are curves in a plane of their own
+            place_ = o.matrix_world.copy()
+            a, x, y, z = (on_card((place_ @ Vector(v)) / SCALE) * SCALE for v in ((0, 0, 0), (1, 0, 0), (0, 1, 0), (0, 0, 0)))
+            o.matrix_world = Matrix.Translation(a) @ Matrix((x - a, y - a, Vector((0, 0, SMALL * 0.4)))).transposed().to_4x4()
+    board = plain("board", (0.004, 0.0042, 0.005), 0.55)
+    wide, tall = 211 * SMALL / 2 + 5, 90 * SMALL / 2 + 6
+    kit.box((CARD[0] - wide - MIDDLE, CARD[1] - tall, 0.02), (CARD[0] + wide - MIDDLE, CARD[1] + tall, 0.42), board)
+
+
+def glow(shot: str, f: float, told: float, lit: float) -> None:
+    """One lamp over the desk, a cold window far away. When the lamp is out there is only the window, and an edge of gold."""
+    near = {"card": smooth((f - 2) / 10)}.get(shot, 1.0)  # while the card fills the picture one must not know yet
+    warm = lit * near
+    if warm:
+        main = lamp((-150, -90, 420), (60, -20, 0), (80, 80), 200 * warm, (1.0, 0.78, 0.52))
+        main.data.spread = math.radians(88)
+        main.visible_glossy = False
+        if shot != "desk":  # the lamp one sees lights the desk below it
+            o = lamp((LAMP[0] - 24, LAMP[1] - 26, 165), (LAMP[0] - 90, LAMP[1] - 90, 0), (60, 60), 34 * warm, (1.0, 0.72, 0.42))
+            o.visible_glossy = False
+            lamp((-330, -230, 300), (-300, -40, 0), (120, 120), 60 * warm, (1.0, 0.80, 0.56)).visible_glossy = False
+        # The gold mirrors a warm sheet over us, a line along the shoulder, and a cold window at the nose.
+        lamp((50, -260, 210), (60, 0, 24), (300, 130), 2.6 * warm, (1.0, 0.82, 0.58), car_only=True, hard=1)
+        lamp((20, -40, 330), (60, 0, 30), (260, 60), 6.0 * warm, (1.0, 0.82, 0.58), only=True, hard=1)
+        lamp((-260, -130, 80), (0, 0, 20), (50, 150), 5.0 * warm, (0.55, 0.74, 1.0), only=True)
+        lamp((60, -230, 24), (60, -20, 14), (240, 8), 5.0 * warm, WARM, only=True)
+        lamp((60, -150, 3), (60, -14, 12), (260, 30), 5.0 * warm, (1.0, 0.72, 0.42), only=True)  # its belly is warm too, not the colour of the paper
+        lamp((-60, -220, 60), (40, -33, 14), (60, 60), 7 * warm, (1.0, 0.86, 0.68), car_only=True)
+        if shot in ("low", "off"):  # from its nose it is gold again, as in the dream
+            lamp((-210, -150, 90), (-10, -10, 18), (120, 90), 9 * warm, (1.0, 0.80, 0.54), car_only=True, hard=1)
+            lamp((-150, 90, 60), (10, 10, 24), (40, 110), 12 * warm, (0.62, 0.78, 1.0), car_only=True)
+            lamp((120, -60, 120), (60, 0, 40), (160, 14), 26 * warm, WARM, only=True)
+    # The logo mirrors what it had round it in the dark.
+    far = 1.0 if shot == "card" else 0.35 * lit
+    for where, size, power, colour in (((40, -60, 150), (120, 60), 7.0, (1.0, 0.84, 0.60)), ((-190, 130, 90), (40, 120), 5.0, (0.60, 0.77, 1.0)), ((-52, 190, 130), (180, 40), 5.0, (1.0, 0.74, 0.42)),
+                                       ((-52, 60, 260), (260, 160), 2.2, (1.0, 0.76, 0.46))):  # fmt: skip
+        o = lamp(where, (*CARD, 0), size, power * far, colour)
+        o.light_linking.receiver_collection = group("wings")
+    if shot != "card" or near > 0.2:
+        rim = lamp((120, 300, 300), (80, 60, 60), (200, 50), 30 * near * (0.05 + 0.95 * lit), (0.62, 0.78, 1.0))  # the edge of the hand
+        rim.visible_glossy = False
+        window = lamp((560, 460, 420), (120, 160, 120), (260, 300), 3.2 * near * (0.35 + 0.65 * lit), (0.40, 0.58, 1.0))
+        window.visible_glossy = False
+        lamp((-420, 420, 330), (60, 220, 150), (160, 200), 1.6 * near * (0.35 + 0.65 * lit), (0.45, 0.62, 1.0)).visible_glossy = False
+    if not lit:  # dark. With the beat of its heart the edge of the car takes a breath of light, then the engine wakes in it
+        s = f - CLICK
+        beat = sum(math.exp(-(s - b) / 4.5) * (s >= b) for b in (BEAT, 2 * BEAT))
+        wake = smooth((s - 1.6 * BEAT) / 14)
+        edge = 0.35 + 0.5 * beat + 0.7 * wake
+        lamp((130, 60, 150), (40, 0, 30), (220, 10), 9 * edge, (1.0, 0.66, 0.32), only=True)
+        lamp((40, -120, 60), (40, -14, 26), (200, 4), 2.6 * edge, (0.7, 0.84, 1.0), only=True)
+        lamp((-20, 90, 60), (-20, 6, 14), (90, 8), 5 * edge, (0.7, 0.84, 1.0), only=True)
+        end = COUNT["off"] - 1
+        GLINTS.append(((0, 0, 0), 1 - smooth((f - end + 9) / 9), "level"))
 
 
 # --- running it -------------------------------------------------------------------------------------
 
-EYE = {"pin": eye_pin, "gone": eye_gone, "beside": eye_beside, "over": eye_over, "wind": eye_wind, "five": eye_five, "desk": eye_desk}
-SHOTS = {"pin": pin, "gone": gone, "beside": beside, "over": over, "wind": wind, "five": five, "desk": desk}
+EYE = {"pin": eye_pin, "gone": eye_gone, "beside": eye_beside, "over": eye_over, "wind": eye_wind, "five": eye_five, "card": eye_card, "desk": eye_desk, "low": eye_low, "off": eye_off}
+SHOTS = {"pin": pin, "gone": gone, "beside": beside, "over": over, "wind": wind, "five": five}
+SHOTS |= {k: (lambda f, k=k: desk(f, k)) for k in TOLD}
 SHUTTER = {"wind": 0.6, "gone": 0.6, "beside": 0.9, "over": 0.8, "pin": 0.4}
 
 
@@ -990,8 +1298,8 @@ def car_at(shot: str, f: float) -> tuple[Vector, tuple, float]:
         return Vector((x, 0, rising(f) + shoot.SINKS)), (0, -nod, 0), x / 14.15
     if shot == "five":
         return Vector((-driven(HOLD), 0, rising(HOLD) + shoot.SINKS)), (0, 0, 0), -driven(HOLD) / 14.15
-    if shot == "desk":
-        high, nose = carried(f / FPS)
+    if shot in TOLD:
+        high, nose = carried((f + TOLD[shot]) / FPS)
         return Vector((0, 0, high)), (0, -nose, 0), 0.4
     if shot in ("gone", "beside", "over"):
         x = -{"gone": gone_by, "beside": ridden, "over": over_at}[shot](f)
@@ -1008,7 +1316,7 @@ def scene_of(shot: str, f: float, data: str, art: Path) -> None:
     kit.FALLEN[0] = 0.0
     metal.FAR[0] = True
     shoot.car(data, art, False)
-    if shot != "desk":
+    if shot not in TOLD:
         bpy.ops.mesh.primitive_plane_add(size=900)
         bpy.context.object.data.materials.append(metal.floor())
     shoot.plug()
@@ -1046,14 +1354,14 @@ def scene_of(shot: str, f: float, data: str, art: Path) -> None:
         for o, home in homes:  # the wind travels with the car, or it would be a smear
             o.location = home + (spot_ - car_at(shot, f)[0]) * SCALE
             o.keyframe_insert("location", frame=key)
-    if shot == "desk":  # the person is baked over the whole shot: here its curves are moved to our one frame
+    if shot in TOLD and shot != "card":  # the person is baked over the whole story: here its curves are moved to our one frame
         for o in bpy.data.objects:
             data = o.animation_data
             if data and data.action and (o.name.startswith("man") or o.type == "ARMATURE"):
-                shift_keys(data.action, -f)
+                shift_keys(data.action, -(f + TOLD[shot]))
         for block in (*bpy.data.shape_keys, *bpy.data.armatures):
             if block.animation_data and block.animation_data.action:
-                shift_keys(block.animation_data.action, -f)
+                shift_keys(block.animation_data.action, -(f + TOLD[shot]))
     for o in group("car").objects:
         o.cycles.motion_steps = 3
     scene = bpy.context.scene
@@ -1084,7 +1392,7 @@ def LOOSE(shot: str, f: float) -> tuple[float, float]:
     """How the camera trembles: carried by a car at first, on a rail when time stands."""
     if shot == "wind":
         return 0.0022 * (1 - smooth((f - 30) / 14)) + 0.0004, 0.4 * (1 - smooth((f - 30) / 14))
-    return {"beside": (0.0042, 0.9), "gone": (0.0014, 0.3), "over": (0.002, 0.3), "desk": (0.0009, 0.05), "five": (0.0004, 0.0)}.get(shot, (0.0006, 0.0))
+    return {"beside": (0.0042, 0.9), "gone": (0.0014, 0.3), "over": (0.002, 0.3), "desk": (0.0009, 0.05), "low": (0.0016, 0.3), "card": (0.0, 0.0), "off": (0.0006, 0.0), "five": (0.0004, 0.0)}.get(shot, (0.0006, 0.0))
 
 
 def main() -> None:
@@ -1115,8 +1423,10 @@ def main() -> None:
         scene = bpy.context.scene
         scene.render.filepath = str(file)
         built = time.time()
-        bpy.ops.render.render(write_still=True)
-        file.with_suffix(".json").write_text(json.dumps(shoot.burned_in(scene)))
+        bpy.ops.render.render()
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.with_suffix(".json").write_text(json.dumps([*shoot.burned_in(scene), [0, 0, 1, "raw"]]))
+        glass.develop(file)
         print(f"{a.shot} at {f}: built in {built - begun:.1f} s, {time.time() - built:.1f} s")
 
 

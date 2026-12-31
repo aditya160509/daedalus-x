@@ -212,7 +212,7 @@ Learned from NVIDIA's rally film. It is filmed from the driver's seat, so it tea
 - [ ] B1 to B15 built
 - [x] Film C built rough (take 10), sound included
 - [x] His criticism of C: ticking out, engine in, fuller desk, a better ending (C11 to C15)
-- [ ] His yes to the new ending
+- [x] His yes to the new ending, and to building B and C
 - [ ] The look of section 5 on all three
 - [ ] Flicker test, big render
 - [x] The page is written around the three films (31 December), with the rough films in it: `apps/team/index.html`, `src/main.ts`, `src/plate.ts`, `src/style.css`
@@ -305,7 +305,7 @@ Film B gets about 3.4 s longer, about 25 s together. The sound is laid anew, on 
 | C14 | Two seconds before the last feather nothing moves | Two beats shorter | B |
 | C15 | Names are small and pushed to the left | Larger, beside the wings | B |
 
-**The new ending, Claude's proposal, not agreed yet.** Setting down the car stays as it is (Aditya: "nice").
+**The new ending** (Claude's idea, Aditya's yes on 31 December). Setting down the car stays as it is (Aditya: "nice").
 1. *Logo becomes a thing.* The golden logo on black does not cut away: the camera pulls back fast, and it is printed on a black card on the desk (Leon's `act5` 5A, there with a photo). Everything before was *in this room*.
 2. The hand sets the car down, as now.
 3. *Low over the drawing* (Leon's 5B): the camera runs a hand's breadth above the blueprint towards the car. White lines look like a track, the car grows until it is as large as in film A. About 2 s.

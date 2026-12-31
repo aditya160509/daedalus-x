@@ -1,5 +1,6 @@
-"""The sound of film C. No engine: a pin, a breath of gas, one pass. Then the wind alone, feathers that lock with the
-tick of film B, the bell of the crest, and our own `wings`.
+"""The sound of film C. A pin, gas, and an engine that rages until time stops: then it is gone at once. The wind alone,
+feathers that lock with the tick of film B, the bell of the crest, our own `wings`, a quiet room, and a lamp that goes
+out. In the dark the engine wakes again.
 
 FILM=c python apps/team/cinema/mix_c.py <sounds> <out.wav>          (numpy, scipy, ffmpeg)
 """
@@ -49,7 +50,7 @@ def main(sounds: Path, out: Path) -> None:
             x = x * curve(np.arange(len(x)) / RATE, *shape)[:, None]
         lay(x, at - (np.abs(x).max(axis=1).argmax() / RATE if peak else 0))
 
-    gone, beside, over, wind, five, desk = (START[k] for k in ("gone", "beside", "over", "wind", "five", "desk"))
+    gone, beside, over, wind, five, card, desk, near, off = (START[k] for k in ("gone", "beside", "over", "wind", "five", "card", "desk", "low", "off"))
     strike = BEAT
     # The pin: a thin tremble of steel, drawn back, then the blow, and all the gas at once.
     k = round((strike - 0.02) * RATE)
@@ -67,13 +68,19 @@ def main(sounds: Path, out: Path) -> None:
     mix += roll * curve(t, (0, 0), (gone + 0.2, 0), (beside, 0.8), (over, 1.4), (wind, 0.9), (wind + 1.3, 1.0), (wind + 2.0, 0), (LONG, 0))[:, None]
     rush = endless(level_to(load(HERE / "rush.mp3"), 0.14), n)
     mix += rush * curve(t, (0, 0), (gone, 0.0), (gone + 0.5, 0.4), (beside, 0.8), (over - 0.05, 1.6), (over, 0.25), (over + 0.2, 0.5), (over + 0.35, 0.3), (wind, 0.6), (wind + 1.2, 1.3), (wind + 2.0, 0.05), (LONG, 0))[:, None]
-    far, k = 0.0, 0
-    for f in range(RACE["beside"]):
-        now = 24 * f + 0.62 * f * f
-        if now // 420 != far // 420:
-            put("pass", beside + f / FPS, 0.12 + 0.012 * k, 5200, 0.5 + 0.35 * (-1) ** k, None, 2.6 + 0.12 * k, True)
-            k += 1
-        far = now
+    # The engine. It fires with the gas, climbs beside us, screams over us, and dies in the moment time stops.
+    stop = wind + 1.85 * BEAT
+    put("engine-roar", strike + 0.04, 0.95, None, 0.5, ((0, 0.9), (0.12, 1), (0.9, 0.8), (1.5, 0.35), (2.2, 0), (99, 0)))
+    put("engine-revs", gone + 0.25, 0.62, None, 0.58, ((0, 0), (0.1, 1), (1.6, 0.9), (2.1, 0), (99, 0)), 1.06)
+    climb = load(HERE / "engine-climb.mp3")
+    climb = climb / np.abs(climb).max()
+    k = np.clip(np.cumsum(np.interp(np.arange(round((over + 0.3 - beside) * RATE)) / RATE, (0, over - beside), (0.9, 1.5))), 0, len(climb) - 2)
+    climb = np.stack([np.interp(k, np.arange(len(climb)), climb[:, c]) for c in (0, 1)], 1)  # higher and higher
+    lay(climb * 0.80 * curve(np.arange(len(climb)) / RATE, (0, 0), (0.12, 1), (over - beside, 1.15), (over - beside + 0.25, 0.4), (99, 0.4))[:, None] * (0.8, 1.2), beside)
+    put("engine-pass", over + 6 / FPS, 1.2, None, 0.5, None, 1.05, True)
+    put("engine-gone", over + 8 / FPS, 0.6, None, 0.5, ((0, 1), (0.7, 0.6), (1.1, 0), (99, 0)))
+    put("engine-near", wind + 0.75, 0.95, None, 0.45, ((0, 0.2), (0.25, 1), (stop - wind - 0.80, 1), (stop - wind - 0.70, 0), (99, 0)), 1.0)
+    put("engine-roar", stop - 0.05, 0.30, 700, 0.5, ((0, 1), (0.25, 0.4), (0.8, 0), (99, 0)), 0.45)  # what is left of it sinks away
     put("pass", over + 6 / FPS, 1.0, None, 0.5, None, 1.15, True)  # over us
     put("hit", over + 6 / FPS, 0.4, 300)
     put("pass", wind + 1.05, 0.75, 7000, 0.45, None, 0.9, True)
@@ -83,12 +90,12 @@ def main(sounds: Path, out: Path) -> None:
     put("heart", slow + BEAT, 0.8, 240, 0.5, ((0, 1), (0.5, 1), (0.62, 0), (2.6, 0)))
     # The wind that is left: it turns with us from one ear to both.
     air = endless(level_to(load(sounds / "air.mp3"), 0.10), n)
-    swing, wings, last, ting = (wind + b * BEAT for b in (4, 7, 11, 14))
+    swing, wings, last, ting = (wind + b * BEAT for b in (4, 7, 10, 12))
     mix += low(air, 2600) * curve(t, (0, 0), (slow + 0.4, 0), (swing, 0.7), (wings, 1.2), (last - 0.1, 1.5), (last + 0.25, 0.0), (LONG, 0))[:, None]
     # Our own `wings`, low at first; it holds its breath for the last feather.
     song = load(sounds / "wings.mp3")
     song = level_to(song, 0.13)
-    lay(song * curve(np.arange(len(song)) / RATE, (0, 0), (0.8, 0.7), (last - swing - 0.2, 1.1), (last - swing + 0.15, 0.05), (ting - swing - 0.02, 0.0), (ting - swing + 0.05, 1.25), (desk - swing - 0.4, 1.0), (desk - swing + 0.8, 0.30), (LONG - swing - 1.2, 0.22), (LONG - swing, 0), (99, 0))[:, None], swing)
+    lay(song * curve(np.arange(len(song)) / RATE, (0, 0), (0.8, 0.7), (last - swing - 0.2, 1.1), (last - swing + 0.15, 0.05), (ting - swing - 0.02, 0.0), (ting - swing + 0.05, 1.25), (card - swing + 0.1, 1.0), (desk - swing + 0.5, 0.32), (near - swing, 0.30), (near - swing + 1.4, 0.75), (off - swing + 0.25, 0.5), (off - swing + 0.36, 0), (99, 0))[:, None], swing)
     # Each feather locks: the tick of the watch.
     for side in (0, 1):
         for k in range(6):
@@ -100,7 +107,7 @@ def main(sounds: Path, out: Path) -> None:
             x = band(pick.normal(0, 1, (m, 2)), 1500, 7000) * np.sin(np.pi * np.arange(m) / m)[:, None] ** 2 * 0.05
             lay(x * ((0.4, 1.0) if side == 0 else (1.0, 0.4)), at - 0.12)
     # One is missing. It rocks down through nothing: a breath left, a breath right.
-    for k, (at, ear) in enumerate(((0.35, 0.2), (0.85, 0.8), (1.3, 0.3), (1.65, 0.6))):
+    for k, (at, ear) in enumerate(((0.22, 0.2), (0.58, 0.8), (0.9, 0.3), (1.12, 0.6))):
         m = int(0.42 * RATE)
         x = band(pick.normal(0, 1, (m, 2)), 700, 3800) * np.sin(np.pi * np.arange(m) / m)[:, None] ** 2 * (0.034 - 0.005 * k)
         lay(x * (1 - ear, ear), last + at - 0.2)
@@ -115,7 +122,19 @@ def main(sounds: Path, out: Path) -> None:
         put("tick-near", at, 0.2, None, 0.3)
     # The desk: a quiet room, leather, the car stands, and the hand goes.
     room = level_to(low(pick.normal(0, 1, (n, 2)), 420), 0.0045)
-    mix += room * curve(t, (0, 0), (desk - 0.3, 0), (desk + 0.5, 1), (LONG, 1))[:, None]
+    mix += room * curve(t, (0, 0), (card, 0), (card + 0.5, 1), (LONG, 1))[:, None]
+    put("rush", card + 0.42, 0.42, 3800, 0.5, ((0, 0), (0.12, 1), (0.6, 0.5), (1.3, 0), (99, 0)), 1.2, False)  # back from the card
+    put("set0", card + 0.98, 0.16, 2600, 0.4, None, 0.8)
+    # Low over the desk: air again, and far away, as a memory, the engine.
+    put("rush", near, 0.40, 2600, 0.5, ((0, 0), (0.35, 1), (1.0, 0.7), (1.7, 0), (99, 0)), 0.85)
+    put("engine-climb", near + 0.1, 0.10, 420, 0.5, ((0, 0), (0.7, 1), (1.5, 0), (99, 0)))
+    # The lamp goes out. A heart. And then, very low, it dreams again.
+    dark = off + round(BEAT * FPS / 2) / FPS
+    put("click", dark, 0.42, 5200, 0.62, None, 1.15, True)
+    for k in (1, 2):
+        put("heart", dark + k * BEAT, 0.55 + 0.1 * k, 240, 0.5, ((0, 1), (0.5, 1), (0.62, 0), (2.6, 0)))
+    wake = dark + 1.55 * BEAT
+    put("engine-start", wake, 0.75, 520, 0.5, ((0, 0), (0.25, 0.8), (LONG - wake - 0.22, 1), (LONG - wake, 0), (99, 0)))
     for at, level in ((0.12, 0.5), (1.02, 0.6), (2.0, 1.0), (2.22, 0.8), (2.75, 0.4)):  # leather gives
         m = int(pick.uniform(0.09, 0.2) * RATE)
         x = band(pick.normal(0, 1, (m, 2)), 350, 2300) * (np.sin(np.pi * np.arange(m) / m) ** 1.5 * (1 + 0.8 * np.sin(np.arange(m) / RATE * 2 * np.pi * pick.uniform(55, 90))))[:, None]

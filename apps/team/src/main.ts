@@ -140,6 +140,8 @@ const words = [...document.querySelectorAll<HTMLElement>(".stage [data-show]")].
 const spot = $("#spot");
 const pic = $(".pic");
 let picWide = 1;
+/** Upright: which part of each film lies in the middle of the screen, from the left (0) to the right (1). */
+const WHERE: Record<string, number> = { a: 0.5, b1: 0.5, b2: 0.5, c: 0.55 };
 let picHigh = 1;
 const lay = plate($<HTMLCanvasElement>("#plate"), $<HTMLInputElement>("#brand"), $<HTMLInputElement>("#file"));
 $("#logo").addEventListener("submit", (e) => e.preventDefault());
@@ -154,15 +156,18 @@ function measure(): void {
   frameIt();
 }
 
-/** The picture is always whole on a wide screen. Upright it is larger than the screen, and one sees its middle. */
+/** The picture is always whole on a wide screen. Upright it fills more than half of the height, and one sees the part
+ *  of it where something happens. */
 function frameIt(): void {
   const w = innerWidth;
   const upright = w < vh * 1.05;
-  const zoom = !upright ? 1 : here?.kind === "parts" ? 1.12 : here?.kind === "partners" ? 1.35 : 1.62;
+  const rests = here?.kind === "parts" || here?.kind === "partners";
+  const zoom = !upright ? 1 : here?.kind === "parts" ? 1.25 : here?.kind === "partners" ? 1.75 : Math.min(2.1, (vh * 0.56 * 2.353) / w);
   picWide = Math.min(w * zoom, vh * 2.353 * (upright ? 9 : 1));
   picHigh = picWide / 2.353;
-  const middle = upright ? 0.4 : 0.5;
-  Object.assign(pic.style, { width: `${picWide}px`, height: `${picHigh}px`, left: `${(w - picWide) / 2}px`, top: `${vh * middle - picHigh / 2}px` });
+  const middle = !upright ? 0.5 : rests ? 0.38 : here?.kind === "film" ? 0.47 : 0.4;
+  const seen = !upright ? 0.5 : here?.kind === "partners" ? 0.54 : here?.kind === "parts" ? 0.53 : (WHERE[here?.film ?? "a"] ?? 0.5);
+  Object.assign(pic.style, { width: `${picWide}px`, height: `${picHigh}px`, left: `${Math.min(0, Math.max(w - picWide, w / 2 - seen * picWide))}px`, top: `${vh * middle - picHigh / 2}px` });
   $(".stage").style.setProperty("--under", `${vh * middle + picHigh / 2}px`);
   lay(picWide, picHigh);
 }

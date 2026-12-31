@@ -11,8 +11,8 @@ out=public/films quality=${QUALITY:-23}
 mkdir -p "$out"
 rest=$(FILM=b python3 -c "import sys; sys.path.insert(0,'cinema'); import cut; print(cut.spans()['close'][0])")
 width() { ffprobe -v error -select_streams v -show_entries stream=width -of csv=p=0 "$1"; }
-make() { # name, film, first frame, frames (0: to the end)
-  local name=$1 film=$2 first=$3 count=$4 end="" aend=""
+make() { # name, film, first frame, frames (0: to the end), frame in which it rests (else its last)
+  local name=$1 film=$2 first=$3 count=$4 still=${5:-} end="" aend=""
   local from; from=$(python3 -c "print($first/24)")
   [ "$count" -gt 0 ] && end=":end_frame=$((first + count))" aend=":end=$(python3 -c "print(($first+$count)/24)")"
   for wide in 1920 1280 960; do
@@ -23,12 +23,13 @@ make() { # name, film, first frame, frames (0: to the end)
       -color_primaries bt709 -color_trc bt709 -colorspace bt709 -c:a aac -b:a 160k -movflags +faststart "$out/$name-$wide.mp4"
   done
   local all=$count; [ "$all" -gt 0 ] || all=$(($(ffprobe -v error -count_packets -select_streams v -show_entries stream=nb_read_packets -of csv=p=0 "$film") - first))
-  ffmpeg -v error -y -i "$film" -vf "select='eq(n,$((first + all - 1)))'" -frames:v 1 -quality 86 "$out/$name-rest.webp"
+  ffmpeg -v error -y -i "$film" -vf "select='eq(n,${still:-$((first + all - 1))})'" -frames:v 1 -quality 86 "$out/$name-rest.webp"
 }
 make a "$1" 0 0
 make b1 "$2" 0 "$rest"
 make b2 "$2" "$rest" 0
-make c "$3" 0 0
+# Film C ends in the dark. The page rests on the car the hand has just put down, with the lamp on.
+make c "$3" 0 0 "$(FILM=c python3 -c "import sys; sys.path.insert(0,'cinema'); import cut; print(cut.spans()['low'][0] - 1)")"
 sizes=$(cd "$out" && ls ./*-1920.mp4 > /dev/null 2>&1 && echo "[1920, 1280]" || (ls ./*-1280.mp4 > /dev/null 2>&1 && echo "[1280]" || echo "[960]"))
 echo "{ \"sizes\": $sizes }" > content/films.json
 ls -la "$out"

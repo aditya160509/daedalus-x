@@ -20,14 +20,16 @@ import numpy as np
 from mathutils import Euler, Matrix, Vector
 
 sys.path.insert(0, str(Path(__file__).parent))
+import cut
 import kit
+import lens as glass
 import metal
 import shoot
-from kit import COLD, GLINTS, MIDDLE, SCALE, WARM, WHITE, dust, group, mix, plain, shine
+from kit import COLD, GLINTS, MIDDLE, SCALE, WARM, WHITE, dust, group, plain
 from works import cycles
 
 FPS, BEAT = 24, 24 * 60 / 87.4
-COUNT = {"into": 24, "open": 30, "close": 88, "lock": 24, "roar": 36, "leaf": 40}
+COUNT = {k: cut.MACHINE[k] for k in ("into", "open", "close", "lock", "roar", "leaf")}
 HITS = [round(k * BEAT) for k in (1, 2, 3, 4, 5)]  # 16, 33, 49, 66, 82
 # Which hit brings it home, how far away it waits, how it is turned there (degrees).
 AWAY = {
@@ -58,15 +60,21 @@ def waiting(name: str) -> tuple[int, Vector, tuple]:
     return hit, off, turn
 
 
-def share(hit: int, f: float) -> float:
-    """1 while a part waits, 0 when it is home, a little below 0 when it has gone too far."""
-    s = f - HITS[hit]
-    if s <= -7:
-        return 1.0 - 0.06 * max(0.0, f) / (HITS[hit] - 7)
+# How it comes home: how many frames it flies, how far it goes too far or springs back (share of its way), how long that takes.
+WEIGHT = {"body": (11, -0.010, 7), "ballast": (10, 0.0, 1), "cartridge": (9, 0.020, 4), "halo": (6, 0.075, 7), "rearwing": (6, 0.095, 8),
+          "nose": (7, 0.050, 6), "wheel": (8, 0.030, 5), "bearing": (6, 0.040, 4)}  # fmt: skip
+
+
+def share(what: str, f: float) -> float:
+    """1 while a part waits, 0 when it is home. What is heavy comes slowly and lies still, what is light springs back once."""
+    long, spring, after = WEIGHT.get(what, (7, -0.016, 3))
+    hit = HITS[AWAY[what][0]]
+    s = f - hit
+    if s <= -long:
+        return 1.0 - 0.06 * max(0.0, f) / (hit - long)
     if s < 0:  # drawn in faster and faster
-        return 0.94 * (1 - 2 ** (10 * ((s + 7) / 7 - 1)))
-    way = {0: -0.016, 1: 0.005, 2: 0.002}
-    return way.get(int(s), 0.0) + (way.get(int(s) + 1, 0.0) - way.get(int(s), 0.0)) * (s % 1) if s < 3 else 0.0
+        return 0.94 * (1 - 2 ** (10 * ((s + long) / long - 1)))
+    return spring * math.sin(math.pi * s / after) if s < after else 0.0
 
 
 def shaken(f: float, much: float) -> Vector:
@@ -106,29 +114,32 @@ def eye_into(f):
     return (x, -33 - far, 15 - 0.85 * side), (x, -33, 14.4 - 0.25 * side), 35, 6.3 + 2 * u, (0, -36, 14.15)
 
 
-OPEN = Vector((-104, -300, 74)), Vector((50, 0, 46))  # where the page explains the parts: `close` begins here
+OPEN = Vector((236, -276, 40)), Vector((54, 0, 45))  # where the page explains the parts: `close` begins here
 
 
 def eye_open(f):
     near = 28.3 * 28 / (1.22 * 36 / 2.35)  # as large as the last gear of the flight is
-    u = min(1.0, max(0.0, (f - 6) / 23))
+    u = min(1.0, max(0.0, (f - 6) / 26))
     u = 1 - (1 - u) ** 3 if u > 0.5 else 3.5 * u * u  # leaves softly, brakes long
     first, last = Vector((0, HUB.y - near, 14.15)), OPEN[0]
-    eye = first.lerp(last, u) + Vector((-26, -30, 0)) * math.sin(math.pi * u)
+    eye = first.lerp(last, u) + Vector((-10, -62, 6)) * math.sin(math.pi * u)
     look = Vector((0, HUB.y, 14.15)).lerp(OPEN[1], min(1.0, u * 1.1))
     return eye, look, 28, 2.8 + 6 * u, Vector((0, HUB.y, 14.15)).lerp(Vector((20, -20, 40)), u)
 
 
 def eye_close(f):
-    """Around the car once, from its left front past its nose to the other side, down to the floor."""
+    """Low beside the hanging parts, then past the flank and the nose, until the car faces us as
+    the last part comes home. The way of `shot_2B` of Escapement, a third of a circle in one breath."""
     u = min(1.0, max(0.0, f / 87))
-    ease = u * u * (3 - 2 * u) * 0.7 + 0.3 * u**1.4
+    ease = 0.75 * u * u * (3 - 2 * u) + 0.25 * u
     begin = OPEN[0] - OPEN[1]
-    a = math.atan2(begin.y, begin.x) - math.radians(24) * ease
-    far = math.hypot(begin.x, begin.y) * (1 - 0.30 * ease)
-    middle = OPEN[1].lerp(Vector((44, 0, 22)), ease)
-    eye = Vector((middle.x + far * math.cos(a), middle.y + far * math.sin(a), OPEN[0].z + (17 - OPEN[0].z) * ease)) + shaken(f, 3.0)
-    return eye, middle + shaken(f, 1.7), 28, 8 - 3 * ease, (4, -30, 26 - 8 * ease)
+    first = math.atan2(begin.y, begin.x)
+    a = first + (math.radians(-163) - first) * ease
+    far = math.hypot(begin.x, begin.y) * (1 - 0.24 * ease)
+    middle = OPEN[1].lerp(Vector((34, 0, 21)), ease)
+    high = OPEN[0].z + (15 - OPEN[0].z) * ease + 9 * math.sin(math.pi * u) ** 2
+    eye = Vector((middle.x + far * math.cos(a), middle.y + far * math.sin(a), high)) + shaken(f, 3.6)
+    return eye, middle + shaken(f, 2.0), 28, 8 - 3 * ease, Vector((60, -40, 34)).lerp(Vector((-30, -8, 16)), ease)
 
 
 def eye_lock(f):
@@ -159,7 +170,7 @@ def pose(shot: str, f: float) -> dict:
     for o in group("car").objects:
         middle = Vector(o["middle"])
         hit, off, turn = waiting(o.name)
-        part = {"into": 0.0, "open": 1.0, "close": share(hit, f)}.get(shot, 0.0)
+        part = {"into": 0.0, "open": 1.0, "close": share(kind(o.name), f) if shot == "close" else 0.0}.get(shot, 0.0)
         off, turn = off * part, [math.radians(v) * max(0.0, part) for v in turn]
         if part > 0.5:  # it hangs, and breathes
             seed = sum(map(ord, kind(o.name)))
@@ -181,7 +192,7 @@ def pose(shot: str, f: float) -> dict:
             elif shot == "open":  # 26 degrees a frame at the cut, as the gear had; then it runs out
                 spin = math.radians(26) * 9 * (1 - math.exp(-max(-1.0, f) / 9))
             elif shot == "close":
-                spin = math.radians(26) * 9 + 0.02 * f * max(0.0, 1 - f / HITS[1])
+                spin = math.radians(26) * 9 + 0.02 * min(f, HITS[1]) + 1.5 * math.pi * min(1.0, max(0.0, (f - HITS[1] + 8) / 13)) ** 2  # it arrives turning
         axis = Vector((middle.x, 0, 14.15)) if spin else middle
         if o.name == "notch":  # it sits off the middle of the bottle and turns with it
             axis = Vector((149, 0, kit.BORE))
@@ -213,13 +224,13 @@ def studio(shot: str, f: float, power: float, seen: float) -> None:
     across = Vector((-side.y, side.x, 0)).normalized()
     flat = Vector((side.x, side.y, 0)).normalized()
     # The walls. They go with the camera, so whatever is looked at has something large to mirror.
-    lamp(middle + across * 250 + flat * 60 + Vector((0, 0, 70)), middle, (330, 150), 2.3 * power, (1.0, 0.86, 0.66), car_only=True, hard=1)
-    lamp(middle - across * 260 + flat * 20 + Vector((0, 0, 60)), middle, (330, 130), 1.9 * power, (0.55, 0.74, 1.0), car_only=True, hard=1)
-    lamp((50, -10, 250), (50, 0, 30), (330, 90), 3.4 * power, WHITE, car_only=True, hard=1)
+    lamp(middle + across * 250 + flat * 60 + Vector((0, 0, 70)), middle, (330, 150), 3.0 * power, (1.0, 0.82, 0.60), car_only=True, hard=1)
+    lamp(middle - across * 260 + flat * 20 + Vector((0, 0, 60)), middle, (330, 130), 1.7 * power, (0.86, 0.90, 1.0), car_only=True, hard=1)  # cold light on gold turns green: only a breath of it
+    lamp((50, -10, 250), (50, 0, 30), (330, 90), 3.4 * power, (1.0, 0.90, 0.76), car_only=True, hard=1)
     kit.black((-MIDDLE + middle.x + flat.x * 200, flat.y * 200, 170), (0, 0, 30), (420, 90))
     # The line that draws the shape, and the edge towards the dark.
     lamp(middle + flat * 170 + across * 120 + Vector((0, 0, 14)), (50, 0, 22), (190, 7), 13 * power, WHITE, only=True)
-    lamp(middle - flat * 190 - across * 110 + Vector((0, 0, 120)), (50, 0, 24), (260, 36), 30 * power, COLD, car_only=True)
+    lamp(middle - flat * 190 - across * 110 + Vector((0, 0, 120)), (50, 0, 24), (260, 36), 26 * power, (0.80, 0.87, 1.0), car_only=True)
     lamp(middle - flat * 190 + across * 160 + Vector((0, 0, 80)), (50, 0, 18), (90, 80), 24 * power, WARM, car_only=True)
     if seen:  # far behind: no lamp, only that it is not black there
         glow = middle - flat * 900
@@ -242,7 +253,26 @@ def studio(shot: str, f: float, power: float, seen: float) -> None:
         o.rotation_euler = flat.to_track_quat("Z", "Y").to_euler()
         o.data.materials.append(look_)
     lamp((50, 0, 420), (50, 0, 0), (420, 300), 0.22 * power, COLD).visible_glossy = False
+    hall(shot, f, power * seen)
     dust((eye.x - MIDDLE, eye.y, eye.z), (look.x - MIDDLE, look.y, look.z), f / 60, 60, 0.3, 1.5, 0.05)
+
+
+def hall(shot: str, f: float, power: float) -> None:
+    """Tall bars of warm light stand around in the dark, one cold sheet hangs over them (the hall of Escapement, in our
+    colours). As we go round the car they run through its gold. When the engine wakes it takes their power."""
+    if shot == "roar":
+        power *= 1 - min(1.0, max(0.0, (f - 3) / 9))
+    if shot not in ("open", "close", "roar") or power < 0.01:
+        return
+    warm, dark = (1.0, 0.66, 0.36), plain("bar frame", (0.012, 0.012, 0.014), 0.4)
+    for turn, far, high in ((152, 470, 150), (122, 520, 172), (86, 440, 132), (52, 540, 176), (20, 470, 150), (-8, 520, 160)):
+        a = math.radians(turn)
+        p = Vector((50 + far * math.cos(a), far * math.sin(a), 0))
+        kit.box((p.x - MIDDLE - 9, p.y - 9, 0), (p.x - MIDDLE + 9, p.y + 9, 7), dark)
+        kit.shine((p.x - MIDDLE - 4.5, p.y - 4.5, 7), (p.x - MIDDLE + 4.5, p.y + 4.5, high), 3.6 * power, 0.75, (1.0, 0.55, 0.25))
+        o = lamp(p + (Vector((50, 0, 40)) - p).normalized() * 12 + Vector((0, 0, high * 0.55)), (50, 0, 30), (12, high * 0.9), 16 * power, warm)
+        o.data.cycles.max_bounces = 2
+    kit.shine((-70 - MIDDLE, -70, 236), (170 - MIDDLE, 70, 239), 1.6 * power, 1.0, (0.36, 0.66, 1.0))
 
 
 # Each group has its own light while the five hits bring it home: what flies is what one looks at.
@@ -276,24 +306,50 @@ SPARKS = [  # where iron meets, for each hit; rubber gives none
 
 
 def sparks(f: float) -> None:
-    look = plain("spark", (1.0, 0.45, 0.1), 0.5, glow=70)
+    """Dozens of tiny ones, white where they leave, then orange, then red. They fall, jump once on the floor and die."""
+    looks = [plain(f"spark{k}", c, 0.5, glow=g) for k, (c, g) in enumerate((((1.0, 0.80, 0.45), 130), ((1.0, 0.42, 0.10), 70), ((1.0, 0.14, 0.02), 24)))]
+    points, faces, kinds = [], [], []
+
+    def flown(start, way, s: float) -> np.ndarray:
+        slow = (1 - math.exp(-0.16 * s)) / 0.16  # the air holds them
+        p = start + way * slow
+        p[2] -= 0.17 * s * s
+        if p[2] < 0.3:
+            p[2] = 0.3 + 0.35 * (0.3 - p[2]) * math.exp(-0.25 * s)
+        return p
+
     for k, places in enumerate(SPARKS):
         age = f - HITS[k]
-        if not -0.5 <= age < 9:
+        if not -0.5 <= age < 15:
             continue
         for j, place_ in enumerate(places):
             pick = np.random.default_rng((k, j))
-            for _ in range(9 if k == 4 else 6):
-                way = pick.normal(0, 1, 3)
-                way[2] = abs(way[2]) * 0.8 + 0.2
-                speed, life = pick.uniform(5, 16), pick.uniform(3, 8)
+            for _ in range(95 if k == 4 else 70):
+                way = pick.normal(0, 1, 3) * (1, 1, 0.8) + (0, 0, 0.35)
+                fast, life, r = 0.6 + 9.5 * pick.random() ** 2.2, 2.5 + 11 * pick.random() ** 1.6, pick.uniform(0.045, 0.13)
                 if age > life:
                     continue
-                a, b = max(0.0, age - 0.35), age + 0.35
-                way *= speed / np.linalg.norm(way)
-                p, q = (np.array(place_) + way * s + (0, 0, -0.55 * s * s) for s in (a, b))
-                p[2], q[2] = max(0.4, abs(p[2])), max(0.4, abs(q[2]))
-                kit.tube((p[0] - MIDDLE, p[1], p[2]), (q[0] - MIDDLE, q[1], q[2] + 0.01), 0.16 * (1 - age / life) + 0.05, look)
+                way *= fast / np.linalg.norm(way)
+                a, b = (flown(np.array(place_, float), way, max(0.0, age + d)) for d in (-0.22, 0.22))
+                along = b - a
+                along /= max(1e-6, np.linalg.norm(along))
+                side = np.cross(along, (0.3, 0.2, 1.0))
+                side /= max(1e-6, np.linalg.norm(side))
+                up, r, first = np.cross(side, along), r * (1 - 0.6 * age / life), len(points)
+                for c, e in ((a - along * r, 0.4), (b + along * r, 1.0)):
+                    points += [kit.at(*(c + (side * math.cos(q * math.pi / 2) + up * math.sin(q * math.pi / 2)) * r * e - (MIDDLE, 0, 0)))[:] for q in range(4)]
+                faces += [(first + q, first + (q + 1) % 4, first + 4 + (q + 1) % 4, first + 4 + q) for q in range(4)]
+                faces += [tuple(first + 4 + q for q in range(4)), tuple(first + 3 - q for q in range(4))]
+                kinds += [0 if age < 0.22 * life else 1 if age < 0.62 * life else 2] * 6
+            if age < 3:  # and for a blink they light what they come from
+                lamp(np.array(place_) + (0, -26 if place_[1] <= 0 else 26, 16), place_, (4, 4), 60 * (1 - max(0.0, age) / 3), (1.0, 0.62, 0.30))
+    if points:
+        mesh = bpy.data.meshes.new("sparks")
+        mesh.from_pydata(points, [], faces)
+        for look in looks:
+            mesh.materials.append(look)
+        mesh.polygons.foreach_set("material_index", kinds)
+        bpy.context.collection.objects.link(bpy.data.objects.new("sparks", mesh))
 
 
 def into(f: float) -> None:
@@ -319,6 +375,11 @@ def open_(f: float) -> None:
         lamp((side * 60, HUB.y - 9, 48), HUB, (12, 50), 90 * (1 - 0.7 * grown), WHITE, car_only=True)
     lamp((0, HUB.y - 80, 70), HUB, (50, 20), 22 * (1 - 0.7 * grown), COLD, car_only=True)
     lamp((0, HUB.y + 20, 14.15), (0, HUB.y - 10, 14.15), (26, 26), 9 * (1 - grown), WARM, car_only=True)  # through the hub
+    for k in range(6):  # a warm ring behind the tyre: the rim of the gear was bright there, and so the two are one
+        a = math.tau * (k + 0.5) / 6
+        out = Vector((math.cos(a), 0, math.sin(a)))
+        o = lamp(HUB + out * 24 + Vector((0, 11, 0)), HUB + out * 13 - Vector((0, 6, 0)), (7, 7), 150 * (1 - 0.85 * grown), (1.0, 0.56, 0.22), car_only=True)
+        o.data.cycles.max_bounces = 2
 
 
 def close(f: float) -> None:
@@ -347,7 +408,7 @@ def roar(f: float) -> None:
     lamp((-120, -120, 60), (-20, -10, 14), (120, 40), 3.4, WHITE, only=True, hard=1)
     breath(f - 14)
     if f > 5:  # what comes out of the tail lights the mist and the wet floor behind it
-        lamp((176, 0, 32), (420, 0, 6), (16, 16), 210 * rev(f), (1.0, 0.62, 0.30))
+        lamp((176, 0, 32), (420, 0, 6), (16, 16), 330 * rev(f), (1.0, 0.62, 0.30))
 
 
 def breath(age: float) -> None:
@@ -372,7 +433,7 @@ def breath(age: float) -> None:
     def math_(op, a, b=0.0):
         return node("Math", a, b, operation=op).outputs[0]
 
-    front, thick = 60 + 23 * age - 0.24 * age * age, 26 + 3.6 * age
+    front, thick = 60 + 23 * age - 0.24 * age * age, 34 + 4.4 * age
     place_ = node("NewGeometry").outputs["Position"]
     x, y, z = node("SeparateXYZ", place_).outputs
     x, y, z = (math_("DIVIDE", v, SCALE) for v in (x, y, z))
@@ -387,9 +448,9 @@ def breath(age: float) -> None:
     ring = node("MapRange", math_("ABSOLUTE", off), 0.0, thick, 1.0, 0.0, interpolation_type="SMOOTHSTEP").outputs[0]
     behind = node("MapRange", off, -thick * 4.5, 0.0, 0.0, 0.35).outputs[0]
     behind = math_("MULTIPLY", behind, math_("LESS_THAN", off, 0.0))
-    high = node("MapRange", z, 0.0, 13 + 1.1 * age, 1.0, 0.0, interpolation_type="SMOOTHSTEP").outputs[0]
+    high = node("MapRange", z, 0.0, 14 + 1.1 * age, 1.0, 0.0, interpolation_type="SMOOTHSTEP").outputs[0]
     torn = node("MapRange", roll.outputs[0], 0.40, 0.66, 0.0, 1.0).outputs[0]
-    dense = math_("MULTIPLY", math_("MULTIPLY", math_("MAXIMUM", ring, behind), high), math_("MULTIPLY", torn, 2.6 * math.exp(-age / 15)))
+    dense = math_("MULTIPLY", math_("MULTIPLY", math_("MAXIMUM", ring, behind), high), math_("MULTIPLY", torn, 3.4 * math.exp(-age / 12)))
     body = node("VolumePrincipled")
     body.inputs["Color"].default_value, body.inputs["Anisotropy"].default_value = (0.86, 0.92, 1.0, 1), 0.35
     tree.links.new(dense, body.inputs["Density"])
@@ -421,11 +482,21 @@ def leaf(f: float) -> None:
     crease = tree.nodes.new("ShaderNodeTexNoise")
     crease.inputs["Scale"].default_value, crease.inputs["Detail"].default_value = 4.5, 7
     bump = tree.nodes.new("ShaderNodeBump")
-    bump.inputs["Strength"].default_value, bump.inputs["Distance"].default_value = 0.9, 0.05
-    tree.links.new(crease.outputs[0], bump.inputs["Height"])
+    bump.inputs["Strength"].default_value, bump.inputs["Distance"].default_value = 1.0, 0.05
+    folds = tree.nodes.new("ShaderNodeTexVoronoi")  # sharp folds, as in thin foil that was crumpled once
+    folds.feature, folds.inputs["Scale"].default_value = "DISTANCE_TO_EDGE", 7.0
+    tree.links.new(crease.outputs["Color"], folds.inputs["Vector"])
+    fold = tree.nodes.new("ShaderNodeMapRange")
+    for i, v in enumerate((0.0, 0.10, 0.0, 0.55), 1):
+        fold.inputs[i].default_value = v
+    tree.links.new(folds.outputs[0], fold.inputs[0])
+    both = tree.nodes.new("ShaderNodeMath")
+    tree.links.new(crease.outputs[0], both.inputs[0])
+    tree.links.new(fold.outputs[0], both.inputs[1])
+    tree.links.new(both.outputs[0], bump.inputs["Height"])
     tree.links.new(bump.outputs[0], body.inputs["Normal"])
     body.inputs["Base Color"].default_value, body.inputs["Metallic"].default_value = (1.0, 0.68, 0.27, 1), 1.0
-    body.inputs["Roughness"].default_value = 0.27
+    body.inputs["Roughness"].default_value = 0.21
     own = tree.nodes.new("ShaderNodeAttribute")
     own.attribute_name = "own"
     body.inputs["Emission Color"].default_value = (0.20, 0.36, 0.62, 1)
@@ -577,8 +648,10 @@ def main() -> None:
         cycles(a.wide, a.samples, round(f * 997) % 9973)
         scene.render.filepath = str(file)
         built = time.time()
-        bpy.ops.render.render(write_still=True)
-        file.with_suffix(".json").write_text(json.dumps(shoot.burned_in(scene)))
+        bpy.ops.render.render()
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.with_suffix(".json").write_text(json.dumps([*shoot.burned_in(scene), [0, 0, 1, "raw"]]))
+        glass.develop(file)
         print(f"{a.shot} at {f}: built in {built - begun:.1f} s, {time.time() - built:.1f} s")
 
 

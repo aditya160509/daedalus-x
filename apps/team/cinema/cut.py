@@ -24,12 +24,12 @@ STARTS |= {"flank": 30.5, "hero": 33.0, "stadium": 35.5, "stop": 38.5}
 
 
 # Film B, in frames: Leon's order (section 3 of docs/team-site/SITE-FILM.md). It rests after `open`: there the page speaks.
-MACHINE = {"still": 36, "into": 24, "click": 20, "tick": 14, "heart": 40, "names": 82, "teeth": 24, "train": 12}
-MACHINE |= {"flight": 48, "open": 30, "close": 88, "lock": 24, "roar": 36, "leaf": 40}
-# Film C, in frames: 33 beats. `wind` is one take without a cut. The page plays the five lights before it.
-RACE = {"pin": 25, "gone": 24, "beside": 40, "over": 26, "wind": 264, "five": 66, "desk": 99}
+MACHINE = {"still": 36, "into": 24, "click": 20, "tick": 14, "heart": 40, "names": 82, "teeth": 33, "anchor": 17, "balance": 16, "train": 33}
+MACHINE |= {"flight": 66, "open": 33, "close": 88, "lock": 24, "roar": 36, "leaf": 40}
+# Film C, in frames: 38 beats. `wind` is one take without a cut. The page plays the five lights before it.
+RACE = {"pin": 25, "gone": 24, "beside": 40, "over": 26, "wind": 231, "five": 66, "card": 33, "desk": 91, "low": 41, "off": 50}
 # Which program renders a shot.
-WHO = dict.fromkeys(("click", "tick", "heart", "names", "teeth", "train", "flight"), "works.py")
+WHO = dict.fromkeys(("click", "tick", "heart", "names", "teeth", "anchor", "balance", "train", "flight"), "works.py")
 WHO |= dict.fromkeys(("into", "open", "close", "lock", "roar", "leaf"), "parts.py")
 WHO |= dict.fromkeys(RACE, "race.py")
 
