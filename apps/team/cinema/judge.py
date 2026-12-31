@@ -1,4 +1,6 @@
-"""Says no to a picture that breaks the limits in docs/team-site/ENTRANCE-FILM.md. It never says yes: eyes do that.
+"""Says no to a picture that breaks the limits in docs/team-site/ENTRANCE-FILM.md.
+
+It never says yes: eyes do that.
 
 python apps/team/cinema/judge.py <picture> ...
 """
@@ -26,7 +28,8 @@ def judge(file: str) -> bool:
         if value > most
     ]
     print(
-        f"{file.split('/')[-1]}: median {np.median(light):.3f}, hottest {hot.round(2)}. {'; '.join(wrong) or 'within limits'}"
+        f"{file.split('/')[-1]}: median {np.median(light):.3f}, hottest {hot.round(2)}. "
+        f"{'; '.join(wrong) or 'within limits'}"
     )
     return not wrong
 

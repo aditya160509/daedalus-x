@@ -70,7 +70,7 @@ class Paint:
         return n.outputs[0]
 
     def picture(self, file: str, centre, wide: float, ratio: float):
-        """A height map laid on the car's left and right side, `wide` metres across, 0 outside of it."""
+        """A height map laid on both sides of the car, `wide` metres across, 0 outside of it."""
         x, y, z = self.node("SeparateXYZ", self.place).outputs
         side = self.math("SIGN", y)  # it reads the right way round on both sides
         u = self.math("DIVIDE", self.math("SUBTRACT", x, centre[0]), wide)
@@ -104,7 +104,7 @@ class Paint:
 
 
 def gold(line=0.0065, along=(0.03, 1, 1), marks=1.0, crest=None):
-    """Hand-polished gold. `line` is the width of a polishing line in metres, `along` the way they run."""
+    """Hand-polished gold. `line`: width of a polishing line in metres, `along`: its direction."""
     g = Paint("gold")
     stain = g.noise(0.42, detail=4, warp=0.4)
     cloud = g.noise(0.085, detail=5)
@@ -132,7 +132,7 @@ def gold(line=0.0065, along=(0.03, 1, 1), marks=1.0, crest=None):
     rough = g.math("SUBTRACT", rough, g.math("MULTIPLY", scratch, 0.06))
     rough = g.mix(worn, rough, 0.17)
     if crest:
-        # The crest is cut into the flank: a clean floor, bright shoulders and a little dirt in the corners.
+        # The crest is cut into the flank: clean floor, bright shoulders, a little dirt.
         cut = g.picture(*crest)
         shoulder = g.math("MULTIPLY", g.math("MULTIPLY", cut, g.math("SUBTRACT", 1.0, cut)), 4.0)
         colour = g.mix(g.math("MULTIPLY", cut, 0.55), colour, (0.2, 0.09, 0.025))
@@ -156,7 +156,8 @@ def gold(line=0.0065, along=(0.03, 1, 1), marks=1.0, crest=None):
 def tyre(word: str, ratio: float, centre: tuple[float, float], unit: float):
     """Moulded rubber with the team's name standing proud of it, around a turned black cover.
 
-    `unit` is one millimetre of the car in metres. The rubber ends 9.6 mm from the axle, as on the real wheel.
+    `unit` is one millimetre of the car in metres. The rubber ends
+    9.6 mm from the axle, as on the real wheel.
     """
     r = Paint("tyre")
     x, _, z = r.node("SeparateXYZ", r.place).outputs
@@ -245,6 +246,34 @@ def floor():
     pit = f.relief(f.math("MULTIPLY", stone, f.math("SUBTRACT", 1.0, water)), 0.012, 0.35)
     ripple = f.relief(f.noise(0.35, detail=2), 0.002, 0.05, pit)
     return f.finish(Base_Color=colour, Roughness=f.mix(water, dry, 0.05), Normal=ripple)
+
+
+def turned(axis: tuple[float, float], unit: float):
+    """Drawn steel, polished on a lathe: fine rings around the axis and a few stains."""
+    s = Paint("turned")
+    x, y, z = s.node("SeparateXYZ", s.place).outputs
+    far = s.math(
+        "SQRT",
+        s.math(
+            "ADD",
+            s.math("POWER", s.math("SUBTRACT", y, axis[0]), 2.0),
+            s.math("POWER", s.math("SUBTRACT", z, axis[1]), 2.0),
+        ),
+    )
+    rings = s.node("TexNoise", noise_dimensions="1D")
+    s.feed(rings.inputs["W"], s.math("DIVIDE", s.math("ADD", far, x), unit * 0.16))
+    rings.inputs["Detail"].default_value = 3
+    stain = s.noise(0.12, detail=6, warp=1.0)
+    rough = s.math(
+        "ADD",
+        s.between(rings.outputs[0], 0.3, 0.7, 0.13, 0.27),
+        s.between(stain, 0.5, 0.72, 0, 0.16),
+    )
+    colour = s.mix(s.between(stain, 0.42, 0.7, 0, 1), (0.5, 0.5, 0.51), (0.3, 0.285, 0.27))
+    normal = s.relief(rings.outputs[0], 0.0012, 0.22, s.rounded(0.006))
+    return s.finish(
+        Base_Color=colour, Metallic=1.0, Roughness=rough, Normal=normal, Anisotropic=0.3
+    )
 
 
 def painted():

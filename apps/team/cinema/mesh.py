@@ -3,7 +3,7 @@
 uv run python apps/team/cinema/mesh.py <source.step> <out.npz>
 
 A mesh usually guesses its normals from its triangles, and polished metal shows every wrong guess.
-Here each point asks the exact surface it lies on. Units and axes stay those of the CAD: millimetres,
+Here each point asks the exact surface it lies on. Units and axes stay those of the CAD: mm,
 x towards the tail, y to the left, z up.
 """
 
@@ -93,7 +93,7 @@ def triangles(solid, stray: float) -> Surface | None:
 
 
 def sturdy(solid) -> Surface:
-    """For a part whose CAD holds a face that cannot be meshed on its own: normals from the triangles."""
+    """For a part with a face that cannot be meshed on its own: normals from the triangles."""
     mesh = trimesh.graph.smooth_shade(_tessellate(solid, 0.01, 0.12), angle=0.5)
     return mesh.vertices, mesh.vertex_normals, mesh.faces
 

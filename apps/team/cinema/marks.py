@@ -1,4 +1,6 @@
-"""Turns the crest and the wordmark into height maps: 1 on the drawing, falling softly over its edge.
+"""Turns the crest and the wordmark into height maps.
+
+1 on the drawing, falling softly over its edge.
 
 uv run --no-project --with numpy --with scipy --with pillow --with cairosvg \
     python apps/team/cinema/marks.py <out folder>
