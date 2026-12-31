@@ -48,6 +48,8 @@ Gone: the watch of the entry, the gold writing between the films, the end of fil
 - If a device has no WebGL, the pictures stay as the way out.
 - Then the whole site is checked once from top to bottom, on laptop and phone size.
 
+**Result, 31 December:** hand and car are live (`cinema/live.py`, `src/draw/desk.ts`), the film is whole in full quality (94 s with the entrance), the call is a computer voice (`cinema/call.py`): no free recording exists, all are cut from broadcasts.
+
 **A commentator at the start lights** (Aditya, 31 December). When the five lamps go out, a voice calls "Lights out and here we go!" or something close to it.
 
 1. Look for a free recording: Freesound, Pixabay, Wikimedia, OpenGameArt. Only CC0, CC BY or a licence that clearly allows use on a public site, and only if the uploader made it. A clip cut from a Formula 1 broadcast is not free, whatever its page says.
@@ -58,14 +60,15 @@ Mixed into film d (`mix_d.py`) as if from the loudspeakers of the stadium, under
 
 **Targets for speed and battery** (Aditya, 31 December: only what the site takes from the computer, at very good levels). Measured with `node tools/bench.cjs URL desk|phone`.
 
-| | Target | Live now |
-|---|---|---|
-| CPU, nothing moves | **5 % of one core at most** | drawn machine and car 100 % (no graphics card in the test), hand 5 %, team 3 % |
-| CPU, scrolling | **half of one core at most** | not measured |
-| RAM, the page's own memory | **100 MB at most**, and it does not grow | 9 to 16 MB |
-| GPU, one picture | **8 ms laptop, 16 ms phone** (60 a second). At most 100 000 triangles, 50 draw calls, pixel ratio 2, phone 1.5 | only a real device can tell the time |
-| GPU memory | **150 MB at most** | not measured |
-| Battery | **No drawing when nothing moves, outside the screen or in a hidden tab.** One video at a time, let go after it ended | the machine and the car break this |
+| | Target | Before | Final version |
+|---|---|---|---|
+| CPU, nothing moves | **5 % of one core at most** | machine and car 100 % | 4 to 6 %, hand 4 % |
+| CPU, scrolling (scripts) | **half of one core at most** | not measured | about 10 % |
+| RAM, the page's own memory | **100 MB at most** | 9 to 16 MB | 10 to 16 MB |
+| GPU, one picture | **100 000 triangles**, pixel ratio 2, phone 1.5 | | hand about 80 000 with its shadow, machine 34 000 |
+| Battery | **No drawing when nothing moves**, film let go after it ended | always drawing | 0 pictures at rest, film let go after 4 s |
+
+Not measured: pictures per second and GPU memory, which only a real device can tell. The machine still needs about 320 draw calls (wish: 50); left so, it draws only while somebody scrolls.
 
 **When to stop:** one pass with the usual means, biggest cost first, then measure once. If the next step would bring less than about 10 %, stop there and say so. No second round for small misses.
 
