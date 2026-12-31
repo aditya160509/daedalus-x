@@ -115,7 +115,9 @@ export class Machine {
     const pen = this.pen;
     this.world.add(pen);
     this.add(box(0.3, 0.42, 0.24, 0, 0, 0), pen).name = "sledge";
-    this.add(box(0.12, 0.1, 1.5, 0, 0.1, 0.7), pen).name = "arm";
+    this.add(box(0.12, 0.1, 2.05, 0, 0, -0.98), pen).name = "arm";
+    this.add(rod(0.03, 1, "y", 0, 0.5, 0), pen).name = "drop";
+    this.add(box(0.16, 0.12, 0.16, 0, 0, 0), pen).name = "grip";
     const pencil = new THREE.Group();
     pencil.name = "pencil";
     this.add(rod(0.045, 0.62, "y", 0, 0.45, 0, 0.045, 6), pencil);
@@ -127,15 +129,15 @@ export class Machine {
 
   private test(x: number): void {
     const f = -2.0;
-    const ring = new THREE.TorusGeometry(0.66, 0.06, 12, 56).rotateY(Math.PI / 2).translate(x + f, 0.5, 0);
+    const ring = new THREE.TorusGeometry(0.66, 0.06, 12, 56).rotateY(Math.PI / 2).translate(x + f, 0.7, 0);
     this.add(ring);
-    this.add(new THREE.TorusGeometry(0.66, 0.05, 12, 56).rotateY(Math.PI / 2).translate(x + f - 0.34, 0.5, 0));
+    this.add(new THREE.TorusGeometry(0.66, 0.05, 12, 56).rotateY(Math.PI / 2).translate(x + f - 0.34, 0.7, 0));
     for (let i = 0; i < 8; i++) {
       const a = (i / 8) * Math.PI * 2;
-      this.add(rod(0.02, 0.34, "x", x + f - 0.17, 0.5 + 0.66 * Math.sin(a), 0.66 * Math.cos(a)));
+      this.add(rod(0.02, 0.34, "x", x + f - 0.17, 0.7 + 0.66 * Math.sin(a), 0.66 * Math.cos(a)));
     }
     const fan = new THREE.Group();
-    fan.position.set(x + f - 0.17, 0.5, 0);
+    fan.position.set(x + f - 0.17, 0.7, 0);
     for (let i = 0; i < 7; i++) {
       const blade = new THREE.BoxGeometry(0.02, 0.52, 0.2).rotateY(0.6).translate(0, 0.36, 0).rotateX((i / 7) * Math.PI * 2);
       this.add(blade, fan);
@@ -143,7 +145,7 @@ export class Machine {
     this.add(rod(0.12, 0.2, "x"), fan);
     this.world.add(fan);
     this.spin.push({ o: fan, axis: "x", speed: 14, on: 1 });
-    this.add(rod(0.19, 0.5, "x", x + f - 0.62, 0.5, 0));
+    this.add(rod(0.19, 0.5, "x", x + f - 0.62, 0.7, 0));
     this.add(box(0.3, 0.75, 0.3, x + f - 0.62, -0.02, 0));
     this.add(box(0.6, 0.06, 1.5, x + f - 0.3, -0.42, 0));
     // The scale: what the air holds back.
@@ -254,7 +256,10 @@ export class Machine {
     for (const c of this.pen.children) {
       if (c.name === "pencil") c.position.set(0, tip.y + away * 0.5, tip.z + 0.005 + away * 0.25);
       if (c.name === "sledge") c.position.set(0, 1.53, -1.25);
-      if (c.name === "arm") c.position.set(0, 1.5, -0.95 + 0.5);
+      const top = V(0, tip.y + away * 0.5 + 0.47, tip.z + away * 0.25 + 0.42);
+      if (c.name === "arm") c.position.set(0, 1.53, top.z + 0.06);
+      if (c.name === "grip") c.position.copy(top);
+      if (c.name === "drop") { c.position.copy(top); c.scale.y = 1.5 - top.y; }
     }
     // 2. The block becomes glass, and the air runs over the car that is hidden in it.
     const glass = soft(test / 0.18) * (1 - soft((make - 0.0) / 0.05));
@@ -299,10 +304,10 @@ export class Machine {
     if (Math.abs(x - this.focus) > STEP * 1.5) this.focus = x;
     const turn = 0.55 * soft(at * 2.4), lift = 0.42 + 0.06 * Math.sin(at);
     const yaw = turn + this.yaw, pitch = clamp(lift + this.pitch, 0.08, 1.2);
-    const high = tall ? 6.4 : 4.3;
+    const high = tall ? 6.4 : 4.9;
     const c = this.camera;
     Object.assign(c, { left: (-high * aspect) / 2, right: (high * aspect) / 2, top: high / 2, bottom: -high / 2, near: -30, far: 60 });
-    const aim = V(this.focus + (tall ? 0 : -0.1), tall ? 0.1 : 0.42, 0);
+    const aim = V(this.focus + (tall ? 0 : -0.1), (tall ? 0.1 : 0.42) - 0.75 * soft(gone / 0.25), 0);
     c.position.copy(aim).add(V(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)).multiplyScalar(12));
     c.lookAt(aim);
     c.updateProjectionMatrix();

@@ -215,7 +215,7 @@ function quiet(): void {
   body.classList.remove("playing");
 }
 /** Where the golden edge of the belt lies on the screen while the machine is still seen straight on. */
-const belt = () => vh * (vw < vh * 1.05 ? 0.563 : 0.661);
+const belt = () => vh * (vw < vh * 1.05 ? 0.563 : 0.6415);
 
 // ---- the drawings ----
 const drawing = $<HTMLCanvasElement>("#drawing");
@@ -251,7 +251,7 @@ function machine(p: number, now: number, dt: number): void {
   body.classList.toggle("racing", gone >= 0);
   if (gone >= 0) {
     const i = Math.max(0, race.race.t.findIndex((s) => s >= Math.min(gone, race.race.t[race.race.t.length - 1])));
-    dot.style.left = `${(race.race.x[i] / 20) * 100}%`;
+    dot.style.right = `${(race.race.x[i] / 20) * 100}%`; // it leaves to the left, as the drawn car does
     curve.style.strokeDashoffset = String(1 - t);
     clock.textContent = `${Math.min(gone, long).toFixed(2)} s`;
   }

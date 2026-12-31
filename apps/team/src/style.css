@@ -34,6 +34,7 @@ body.playing header, body.entering header { opacity: 0; }
 body.playing header:hover, body.playing header:focus-within { opacity: 1; }
 body.entering header { pointer-events: none; }
 #open { display: none; }
+body[data-at="desk"] header { mix-blend-mode: difference; color: #fff; }
 
 /* ---- the show ---- */
 .show { position: relative; }
@@ -66,10 +67,10 @@ body.racing .belt article { opacity: 0; transition: opacity .15s; }
 .race { position: absolute; left: var(--edge); right: var(--edge); bottom: clamp(26px, 5vh, 60px); opacity: 0; transition: opacity .25s; pointer-events: none; }
 body.racing .race { opacity: 1; }
 body.becoming .race { opacity: 0; transition: opacity .5s; }
-#curve { display: block; width: 100%; height: clamp(70px, 15vh, 170px); overflow: visible; }
+#curve { transform: scaleX(-1); display: block; width: 100%; height: clamp(70px, 15vh, 170px); overflow: visible; }
 #curve path { fill: none; stroke: var(--gold); stroke-width: 2; vector-effect: non-scaling-stroke; stroke-dasharray: 1; stroke-dashoffset: 1; }
 .line { position: relative; height: 2px; background: #f3ead855; }
-#dot { position: absolute; top: -5px; left: 0; width: 34px; height: 12px; margin-left: -34px; background: linear-gradient(90deg, transparent, var(--gold)); border-radius: 0 8px 8px 0; }
+#dot { position: absolute; top: -5px; right: 0; width: 34px; height: 12px; background: linear-gradient(270deg, transparent, var(--gold)); border-radius: 8px 0 0 8px; }
 .race p { display: flex; justify-content: space-between; align-items: baseline; margin-top: 14px; font-size: 17px; font-weight: 560; font-variant-numeric: tabular-nums; }
 #clock { font-size: clamp(38px, 5vw, 92px); font-weight: 660; letter-spacing: -.04em; line-height: 1; }
 
