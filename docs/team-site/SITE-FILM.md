@@ -90,7 +90,7 @@ Written against the bar, not against the last version. A line is ticked when the
 | All | **No motion blur and no camera drift in the code at all,** though the rules ask for both | Open, first |
 | All | The world around the car is black (0.001), so the gold mirrors nothing and turns brown | Open, first |
 | Crest | It is a painted dent (a bump), so its lines are black outlines. No side of a cut ever catches light | Open, first |
-| All | Fingerprints read as rings in wood: too large, too regular, too strong | Open |
+| All | Fingerprints read as rings in wood. **Cause:** they are life size on a 20 cm car, so in the film's world a thumb is half a metre wide. Section 16 | Open, first |
 | Lines | Empty; light leaked between the panels | Changed: light scrapes over the door |
 | Spine | Blue smears behind the car | Changed |
 | Wheel | Hub looked like granite, cover like a vinyl record, letters did not read | Changed |
@@ -163,7 +163,7 @@ He is a cartoon and we are not: real gold, real rubber, real water. The same sce
 
 ---
 
-#### 0. Race flashes, 1.0 s, 24 frames
+#### 0. Race flashes, 1.0 s, 25 frames
 The loudest second, so that the next one is the quietest.
 - **Pictures:** three, cut hard, 8 frames each. (a) A front wheel from the side at 20 cm, the track a grey streak under it.
   (b) Head on and low: the car comes at us, passes on the left, half out of the picture. (c) From behind and above: gold
@@ -194,7 +194,7 @@ The loudest second, so that the next one is the quietest.
 - **To make:** the wordmark cut into the gold like the crest, 5.4 mm high, 34 mm long, on the flank from x = 47 to 81 mm,
   z = 32 to 38 mm (measured: the flank is flat there up to z = 40). Its path is `mark.png`. The crest ends at x = 42.5 and stays
   outside the picture, because it is still a secret.
-- **True details:** fine polishing lines, one fingerprint beside the last letter, shelves out of focus behind.
+- **True details:** fine polishing lines, a wiped smear beside the last letter, shelves out of focus behind.
 - **Sound:** a soft rush that follows the light. The song a step closer.
 - **Right when:** the name can be read once, in the middle of the shot, and not before.
 
@@ -260,7 +260,7 @@ The loudest second, so that the next one is the quietest.
 - **Sound:** **the beat drops on frame 1.** The song at full power, for the first and only time on the site.
 - **Right when:** one blinks.
 
-#### 9. The dark box, 1.5 s, 36 frames
+#### 9. The dark box, 1.4 s, 33 frames
 - **Picture:** outside now, for the first time. The box stands open in the bright arena, its inside black. In it only a thin
   gold line: the edge of the nose. Left and right of the box the crowd, out of focus, full of small flashes.
 - **Camera:** 50 mm, low, dead centre, 260 mm in front of the opening, still creeping.
@@ -268,7 +268,7 @@ The loudest second, so that the next one is the quietest.
 - **Sound:** song and crowd together.
 - **Right when:** everyone knows what comes next.
 
-#### 10. The way out, 4.0 s, 96 frames
+#### 10. The way out, 4.1 s, 98 frames
 - **Picture:** the car rolls towards us. Light climbs over it from the nose to the wing as it leaves the box. It passes the
   edge of the box, turns a little to the side, and is suddenly all there. Cameras go off left and right.
 - **Camera:** 40 mm, the height of the nose, moves back with the car but slower, so the car grows.
@@ -280,10 +280,11 @@ The loudest second, so that the next one is the quietest.
 - **Sound:** flashbulbs, tyres, the roar.
 - **Right when:** it feels heavy and proud, not like a toy being pushed.
 
-#### 11. The stadium, 3.0 s, 72 frames
+#### 11. The stadium, 3.1 s, 75 frames
 - **Picture:** the camera leaves the car and rises backwards. The car small and gold on a dark wet track, around it the stands,
   full to the top, thousands of small lights, the ring of lamps above. The word GARUDA stands large over it.
-- **Camera:** 28 mm, from the height of the car to 400 mm in 3 s, slowing.
+- **Camera:** 28 mm. Rises like a drone, from beside the car to 700 mm up and 1,250 mm away, slowing. That is 18 m and 31 m in the
+  film's world, and the car is then one eighth of the width. (400 mm, as written before, is only 10 m: no stadium fits in that.)
 - **Light:** lamps burn into the lens a little. Light shafts in the haze. The car stays the warmest thing in the picture.
 - **To make:** stands as rows of seats with simple figures, 6 kinds, placed 4,000 times. The word is part of the page, not of
   the film, so it stays sharp and can be read by a screen reader.
@@ -438,7 +439,7 @@ Everything starts silent until the visitor picks sound, as now.
 - An earlier test said that enlarging loses nothing. It shrank a finished frame instead of rendering a small one, and was wrong.
 - To check before the final render: that 14 samples do not flicker in motion. If they do, 24 or 32 for that shot.
 - Sizes to deliver: 1920 for phones, 2560 for large screens, one 3840 for a stage. Render the largest one directly if time allows.
-- Twenty machines made 214 frames at 960 wide in 12 to 13 minutes. The 27 seconds are about 655 frames: at 1920 with 14 samples
+- Twenty machines made 214 frames at 960 wide in 12 to 13 minutes. The 27 seconds are about 658 frames: at 1920 with 14 samples
   roughly 40 to 60 minutes, by the test above. Not yet measured there.
 - Shots that turn out noisy get more samples, shots that are mostly black fewer.
 
@@ -566,9 +567,9 @@ EXR, so that it can be tuned without rendering. No softening: in NVIDIA's blind 
 
 ## 11. Film A, the show. Frame by frame
 
-655 frames, 27.3 s. **Eye** is where one looks, in parts of the picture from the left and from the top.
+658 frames, 27.4 s; the exact cuts in beats stand in section 17. **Eye** is where one looks, in parts of the picture from the left and from the top.
 
-**The rhythm:** loud 24, still 48, 49, long 82, 50, 49, long 83, short 33, **bang** 33, breath 36, reward 96, widest 72.
+**The rhythm:** loud 25, still 48, 49, long 82, 50, 49, long 83, short 33, **bang** 33, breath 33, reward 98, widest 75.
 
 | Cut | Eye before | Eye after | What carries over |
 |---|---|---|---|
@@ -584,12 +585,13 @@ EXR, so that it can be tuned without rendering. No softening: in NVIDIA's blind 
 | 9 to 10 | gold line | nose | No cut in feeling, 4 frames of overlap in position |
 | 10 to 11 | car, 0.45 / 0.55 | car, 0.5 / 0.6 | The car stays, the world grows |
 
-### 0. Race flashes, frames 1 to 24
+### 0. Race flashes, frames 1 to 25
 *Five words: gold thing, far too fast.*
 - **1 to 8.** The front wheel at the right edge, 20 cm away, filling the height. GARUDA is a pale ring. The floor is only lines.
 - **9 to 16.** Head on, low. Frame 9: the size of a coin. Frame 13: half the height. Frame 15: past us on the left, a wall of gold.
-- **17 to 24.** From behind. It is already leaving. Lamps are long stripes. The last two frames grow brighter, then black.
-- The camera is bolted to something: 16 mm, lines bend, exposure half a second late, so the lamps burn out and recover.
+- **17 to 25.** From behind. It is already leaving. Lamps are long stripes. The last two frames grow brighter, then black.
+- The camera is bolted to something: 16 mm, lines bend, exposure late. Each picture lasts only a third of a second, so it
+  starts 1.5 stops too bright and comes down inside its 8 frames.
 - **Colour:** the one place with orange, white and cold blue at full strength.
 
 ### 1. Lines of light, frames 1 to 48
@@ -659,29 +661,29 @@ EXR, so that it can be tuned without rendering. No softening: in NVIDIA's blind 
 - **43 to 54.** Behind it the light has reached the whole flank. Now the cuts work: every upper wall gold, every lower one dark.
 - **55 to 66.** Rest. The full crest in rich gold. A last sparkle on a wing tip at 60.
 
-### 9. The dark box, frames 1 to 36
+### 9. The dark box, frames 1 to 33
 *Outside. Everyone is waiting for it.*
 - **1.** After the gold: a black rectangle in a blue-white world. At its middle, exactly where the star was, a thin gold line.
 - **1 to 20.** Left and right the stands, soft, full of tiny lights. Ten to fifteen cameras flash in each second, never two at one place.
-- **21 to 36.** The gold line gets a second one under it. It has moved. The crowd's flashes double.
+- **21 to 33.** The gold line gets a second one under it. It has moved. The crowd's flashes double.
 - **Scale:** a human-sized thing beside the box, a tripod, a cable drum. A door frame with worn paint and the sign "26".
 
-### 10. The way out, frames 1 to 96. The reward
+### 10. The way out, frames 1 to 98. The reward
 *There it is.*
 - **1 to 24.** The nose comes into the lamps. Light runs over it from the tip, as if it were pulling the light over itself.
 - **25 to 48.** Halo, front wheels, letters turning at the right speed. A flash from the left: for one frame every cut and edge is white.
 - **49 to 72.** It turns by 12 degrees. The crest shows, bright, in passing. Whoever saw shot 8 knows it now.
 - **60.** The front wheels leave the ramp. The body sinks by 1 mm, comes up, rests after 8 frames. Drops fall from the wing.
-- **73 to 96.** All of it, three quarters from the front, wing burning in the back light. Tyres leave two wet lines.
+- **73 to 98.** All of it, three quarters from the front, wing burning in the back light. Tyres leave two wet lines.
 - **The gold is richer here than anywhere.** Three high lamps with soft edges, a warm sliver on the near side, blue world at 0.3, and the crowd's
   thousand lights in the polish. That last thing is what no studio light can do.
 - **Longest look of the film,** as with him: his way out has the most stills of all.
 
-### 11. The stadium, frames 1 to 72
+### 11. The stadium, frames 1 to 75
 *All this, for something this small.*
 - **1 to 20.** The camera lets go of the car and rises backwards. First the ring of lamps comes in from above.
 - **21 to 55.** Stands, full. 4,000 figures of 12 kinds. Lights come in waves on the three beats of the chant: Ga, ru, da.
-- **56 to 72.** Slowing. The car is one twentieth of the width and still the warmest thing. The word GARUDA appears on the page over it.
+- **56 to 75.** Slowing. The car is one eighth of the width and still the warmest thing. The word GARUDA appears on the page over it.
 - **Then:** every camera at once. White, 2 frames. Time stops.
 
 ## 12. The thread through all three films. IDEA
@@ -754,3 +756,149 @@ Ask the still, not the maker. Name the fault as something one can see, never as 
 
 Then the one thing that gives it away most is mended, and only that. Then again. A shot is finished when question by question the answer
 would be the same for a photograph, or when Aditya says so.
+
+---
+
+# Part three: what the best cameramen and editors add
+
+Second pass, same day: cinematography read on the web, NVIDIA's cards on small cameras, movement and water, their judges' questions, and
+Leon's sparks, dust and jolts. While reading part two again, mistakes were found in it. They are corrected in place and named in section 18.
+
+## 15. Cinematography, in the words of this film
+
+**A car is a mirror.** A studio that lights cars for a living says it in one line: you never light the car, you light what it reflects.
+So the question in each shot is not "where is the lamp" but **"what does the gold see?"** Before a lamp is placed, that is written down:
+
+| Shot | What the gold sees |
+|---|---|
+| 2 Gold edge | One long warm sheet passing on the right, a cold thin window behind, black in front |
+| 3 Wheel | A low warm sheet ahead of us, blue night above, the wet floor below |
+| 4 Above | A warm sheet moving across, black halo in the middle, blue at both ends |
+| 5 Nose | Two small lamps (its eyes), one long sheet from the tip upwards |
+| 6 Door | Nothing but one blaze over the top edge |
+| 7, 8 Crest | A warm sheet from the left that stops, then a point as hard as a camera flash |
+| 10 Way out | Three high lamps, the blue hall, a thousand small lights, the dark box behind it |
+
+- **The edge of the lamp does the work, not its middle.** The way from bright to dark across the metal *is* the shape. So each sheet has one soft side
+  (fading over a third of its width) and one hard side. Ours are soft on all four sides, and that is why curves look like fog.
+- **Black is placed too.** In a studio black cloth is hung where the car should not reflect. A black sheet beside a highlight makes it
+  twice as bright without more light. One black sheet per shot, to cut the highlight off where the shape turns.
+- **Small lamps last.** First the big shape is right, then a small hard lamp picks out hub, letters, bolts.
+
+**Have the courage of one source.** What people recognise in Roger Deakins is that he relies on a single light and lets the rest of
+the picture go black, and that one still sees exactly what one must. That is shot 6. The rest of the room may vanish.
+
+**Let the light change who it is.** In *Blade Runner 2049* the light keeps moving, so that the same face is hidden, then threatening,
+then known. That is our whole first half: in each shot the light arrives from **another side** (2 left, 3 ahead, 4 across, 5 from the tip,
+6 behind, 7 left again, close). The car never looks the same twice until shot 10, when it is lit from everywhere.
+
+**Weight.** Pixar's animators had one rule for the cars: they are metal, they weigh tons, they may not bend. So nothing on ours is
+ever soft or springy. Only two things move on it: the wheels, and the whole body, a little and slowly.
+
+**One frame, three depths, one path.** Something dark and soft near the lens at an edge, the subject, a place behind it. One line in
+the picture leads to the subject: a light line on the floor, the wing's edge, the row of lamps. If a line leads out, turn the camera.
+
+**Where the subject stands.** Not in the centre while we are guessing (2, 3, 5: at a third). Exactly in the centre when it is a statement (1, 6, 9, 11).
+
+### Cutting
+Walter Murch weighs a cut: feeling 51, story 23, rhythm 10, where the eye is 7, the rest 9. His own opinion, not a measurement, but the order is right.
+- **Feeling first.** Each shot has one, and the cut comes when it is there: 0 thrill, 1 unease, 2 curiosity, 3 awe, 4 "I think I know",
+  5 being looked at, 6 fear and joy, 7 breath held, 8 shock, 9 smile, 10 pride, 11 "I was there".
+- **Cut when the thought is finished,** not when the movement is. The name is read: four frames later we are gone.
+- **At least 30 degrees or a clearly different size** between two pictures of the same thing. All our cuts pass: side, low front, top, front corner, back, side.
+- **A cut hides behind a movement** that begins on the same frame. So each shot starts with its light already moving.
+- **Sound does not cut where the picture cuts.** Section 17.
+
+## 16. How big the world is
+
+The car is 20 cm and is filmed as if it were 5 m, 25 to 1. **Everything beside it belongs to the 5 m world until the very last picture.**
+Whatever breaks this makes a toy of it at once.
+
+| Thing | In the film's world | In millimetres of the car | Today |
+|---|---|---|---|
+| Thumbprint | 20 mm | **0.8** | about 15. This is the "wood grain" |
+| Hair-fine scratch | 0.1 to 0.5 mm | 0.004 to 0.02 | too wide. Under a pixel it goes, see below |
+| Wheel nut | 24 mm | 1 | |
+| Drop on the wing | 2 to 6 mm | 0.1 to 0.25 | |
+| Yellow tape | 50 mm | 2 | |
+| Cloth | 400 mm | 16 | |
+| Feather, a large one | 250 mm | 10 | |
+| Person | 1.75 m | 70 | |
+| Shelf | 2 m high | 80 | 118 |
+| Door | 7 m high | 178 to 210 | right for a hall |
+
+- What is smaller than two pixels in the finished picture is not built. At the crest one pixel is about 0.02 mm of the car, so a true scratch there is one
+  pixel wide: scratches appear only as a few longer ones and as roughness.
+- **Heavy things are slow.** Something 25 times larger swings and falls 5 times slower (the root of 25). So the dip after the ramp takes 8 frames at
+  first contact and 20 more to die; drops fall slowly; the door needs three seconds.
+- Mist is made of large slow rolls, never of small curls.
+- The camera is a full-size one too: it moves centimetres in *its* world. 1 m in the film's world is 40 mm here.
+
+## 17. The exact cuts and the sound
+
+87.4 beats a minute. One beat is 16.48 frames. These are the numbers for `cut.py`; the pictures' own frame numbers in section 11 start at 1 in each shot.
+
+| Shot | Starts on beat | Frames | Sound begins |
+|---|---|---|---|
+| 0 flashes | -0.9 | 25 | with the picture |
+| 1 lines | 0.6 | 48 | **silence cuts in 1 frame early.** Lock at 5 |
+| 2 gold edge | 3.5 | 49 | the rush of the light 8 frames early |
+| 3 wheel | 6.5 | 82 | tyre on wet floor 6 frames early |
+| 4 above | 11.5 | 50 | the sweep starts in the left ear on the cut |
+| 5 nose | 14.5 | 49 | two tiny glass notes, with the eyes. Song stops at 33 |
+| 6 door | 17.5 | 83 | **bolt 4 frames early, over black** |
+| 7, 8 crest | 22.5, drop on **24.5** | 66 | everything out 3 frames before the drop |
+| 9 box | 26.5 | 33 | the crowd 10 frames early, over the gold |
+| 10 way out | 28.5 | 98 | flashbulbs before the car moves |
+| 11 stadium | 34.5 | 75 | the first "Ga" 6 frames early |
+| end | 39.0 | | all cameras. Cut |
+
+**Loudness is a curve, not a level.** Loud, nothing, quiet, a little, a little more, near, nothing, wind, rising, **nothing**, everything, everything
+and voices. The silence before the drop is worth more than any effect. It must be real silence: no room, no hiss.
+
+**Three layers in each shot, never more:** one thing that is there (room, crowd), one thing that happens (bolt, sweep), the song.
+Each thing seen to hit is heard on the same frame. Metal sounds are low and slow, for a car of five metres.
+
+## 18. How each hard thing is made
+
+| Thing | How, exactly | Learned from |
+|---|---|---|
+| Motion blur | The scene is built new for each frame, so nothing "moves" yet. Camera, car, wheels, drops get their place at t - 1/2, t and t + 1/2 frame as keys, 9 steps for wheels. Lamps stay | Leon 1E, `key_cam_path` |
+| Real cuts | Height map from the distance to the edge, laid on a fine patch, moved along the surface. Rim of the patch at zero, so that no seam shows | `incise()` |
+| Star | From the EXR: only light above 1. Core, rays, ghosts along the line from the star through the picture's middle. Seeded, the same on every machine | own |
+| Sparks (B, C) | Little capsules, as long as speed times shutter, 3 to 8 frames, falling, 15 % bounce once at a third of the speed; white-yellow, orange, dark red | Leon `spark_burst` |
+| Jolt | 1, -0.6, 0.35, -0.15, 0.05 of the distance, one frame each | Leon `impulse` |
+| Gas, wet dust | One soft ball per frame at the source, grows to 8 times in 20 frames, thins from 1.6 to 0.1, lit from behind | Leon `launch_dust` |
+| Crowd | 12 figures, 4,000 copies on points, each turned, 5 to 15 % different, one in eight not sitting where it should. Never real copies | `density.md` |
+| Drift | Seeded noise, two waves (one swing in 50 frames, one in 20 at a quarter), never a sine | `motion.md`, `craft.sway` |
+| Racing car | One calculation at 480 steps a second: push, wheel speed, road bumps, springs. Body, camera and lamps read it | `simulate.py` |
+| Camera on the car | 16 mm, bent lines, all sharp. But with a film shutter: a true action camera freezes each frame, and we need the smear | `camlike.md` |
+| Wet floor | Water lies in the hollows, brim lines, a darker damp edge around it; rings only where a drop falls | `wet.md` |
+
+**Mistakes found on the second reading, and mended above**
+1. The stadium camera rose to 400 mm and was to see the whole stadium: impossible at that height.
+2. Lengths of shots 0, 9, 10 and 11 did not fall on beats of the song.
+3. Fingerprints were life size, in a world 25 times larger.
+4. The bolted camera was to answer half a second late in pictures that last a third of a second.
+
+## 19. The first full frame
+
+**Shot 8, frame 54** (the crest at rest, before the last sparkle). It decides everything: gold, cuts, world, surface. If this frame does not
+hold beside "15 RUBIS" of the watch, no other is made.
+
+Order of work: 1. the blue world, 2. paler gold, four finishes, small wear, 3. the crest cut for real, 4. sheets with one hard side and one black sheet, 5. blur and drift,
+6. EXR and the star, then frame 35.
+
+**It is right when**
+- [ ] each line of the crest has a bright side and a dark side, at 100 % size
+- [ ] nobody says "wood" or "drawn on"
+- [ ] a thin cold line lies somewhere beside the warm one
+- [ ] the brightest gold is still yellow (blue at most 0.75 of red)
+- [ ] three places in the metal differ in roughness, and one can say why
+- [ ] in 240 pixels one sees wings
+- [ ] Aditya says yes
+
+**Sources of part three:** [Granary, lighting a car](https://granary.digital/lighting-a-car-in-a-studio.html),
+[Neil Oseman on Deakins](https://neiloseman.com/roger-deakins-oscar-winning-cinematography-blade-runner-2049),
+[Murch's rule and the research on cuts](https://vinc.ai/blog/walter-murch-rule-of-six), [Cars, production](https://en.wikipedia.org/wiki/Cars_(film)),
+and the cards in `ref/nanolize`. Read as summaries, not the original books.
