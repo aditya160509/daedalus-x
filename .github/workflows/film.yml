@@ -1,0 +1,33 @@
+# The entrance film. For now one small job: does a machine start, and does Blender render on it?
+name: film
+on:
+  workflow_dispatch:
+  push:
+    branches: ["claude/**"]
+    paths: [".github/workflows/film.yml"]
+permissions:
+  contents: read
+concurrency:
+  group: film-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - run: lscpu | grep -E "Model name|^CPU\(s\)"; free -h | head -2
+      - uses: astral-sh/setup-uv@v6
+      - run: |
+          uv venv --python 3.13 blender
+          uv pip install --python blender/bin/python bpy==5.3.1
+          blender/bin/python - <<'PY'
+          import time, bpy
+          s = bpy.context.scene
+          s.render.engine = "CYCLES"
+          s.cycles.samples, s.cycles.use_adaptive_sampling = 96, False
+          s.render.resolution_x, s.render.resolution_y = 1920, 816
+          s.render.filepath = "/tmp/probe.png"
+          start = time.time()
+          bpy.ops.render.render(write_still=True)
+          print(f"PROBE {time.time() - start:.1f} s")
+          PY
