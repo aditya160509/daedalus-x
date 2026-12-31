@@ -4,6 +4,9 @@ Agreed with Aditya on 31 December 2026. The look, the gold, the light and the re
 [`ENTRANCE-FILM.md`](ENTRANCE-FILM.md) and are not repeated here. Where the two differ on what happens on the page,
 this file wins.
 
+**This is the one plan.** Whatever we agree on is written here at once. If anything else says something different, this
+file is right.
+
 **One car wakes up, shows itself, stops time, opens, meets the wind, races, and leaves its wings behind.**
 
 ## 1. Decisions
@@ -22,21 +25,23 @@ this file wins.
 
 Tick a line only when it has been looked at, not when it has been written.
 
-**Entrance (film A)**
+**The show (film A)**
 - [x] Car from its CAD, checked for dents
 - [x] Gold, rubber, steel, engraved crest
-- [x] All seven shots as stills
-- [x] Two stills in full HD: spine and crest
-- [x] Rough film with the song, 18 s
-- [ ] Song builds up and drops on the crest (made, not yet heard by Aditya)
-- [ ] Light sweeps, glowing door, moving gas hole
-- [ ] Garage: walls, wet floor, pipes, mist, dust
-- [ ] Second rough film, yes from Aditya
-
-**Arena and frozen time (film A)**
-- [ ] Arena, rough
-- [ ] Flash and frozen crowd, rough
-- [ ] The words on the page over the frozen picture
+- [x] First rough film with the song
+- [x] Workshop, wet floor, dust
+- [x] Gas hole out, nose in
+- [x] McQueen's order and rhythm in the code
+- [ ] 0 race flashes
+- [ ] 2 the name along the edge
+- [ ] 3 the wheel ends closer
+- [ ] 4 the number from above
+- [ ] 6 light pours over the car
+- [ ] 8 the star of light on the crest
+- [ ] 9 and 10 the dark box and the way out
+- [ ] 11 the stadium
+- [ ] Rough film of all of it, yes from Aditya
+- [ ] Time stops, with the words over it
 
 **The machine (film B)**
 - [x] The cut from wheel to gear, tested: the rings hand over in place
@@ -98,10 +103,10 @@ Three films with calm between them, so that each one feels special. Film rests, 
 
 | # | What | Long | Kind | Sound |
 |---|---|---|---|---|
-| **A** | **The show** | **28 s** | **film** | |
-| 1 | The entrance in the dark | 18 s | film | **The song**: far away, then closer, drop on the crest |
-| 2 | The arena, the whole car at last | 7 s | film | **The song**: full |
-| 3 | One flash, and time stops | 3 s, then it rests | film | Everything cut. One heartbeat |
+| **A** | **The show** | **about 30 s** | **film** | |
+| 0 to 8 | The entrance in the dark | 19 s | film | **The song**: far away, then closer, drop on the crest |
+| 9 to 11 | Out of the box, the crowd, the whole car at last | 8.5 s | film | **The song**: full |
+| | One flash, and time stops | 3 s, then it rests | film | Everything cut. One heartbeat |
 | | *In the frozen moment: what is STEM Racing?* | until they scroll | words over the still | Heartbeat, far away |
 | **B** | **The machine** | **12 s** | **film** | |
 | 4 | Into the wheel, through the gears, out again | 7 s, then it rests | film | Ticking, metal, a low hum |
@@ -115,23 +120,37 @@ Three films with calm between them, so that each one feels special. Film rests, 
 | 10 | The wings and the five names | 8 s, then it rests | film | Our own `wings` music |
 | 11 | Partners with the hand, contact | | page | Quiet |
 
-54 seconds of film, about 1,300 frames. The first 18 seconds exist in rough form.
+About 56 seconds of film, about 1,350 frames.
 
-There are no race flashes before the entrance. A black start is stronger.
+### 1 and 2. The entrance and the arena
 
-### 1. The entrance
-The seven shots of `ENTRANCE-FILM.md`. New after seeing the rough film:
+McQueen's entrance, in his order and his rhythm, with our car. The idea in one line: **who is this?** It is answered one
+piece at a time, each piece something you know the car by. Then the light explodes, and then you see it.
 
-- **Song.** Only air and a far, muffled hint of it at first. It opens up with each shot. Almost silent in the black
-  before the door (12.3 s). **The beat drops when the crest lights up (16.4 s).**
-- **Light sweeps.** Every shot starts nearly black and is woken by light crossing the car.
-- **Door.** The opening must glow and spill over the car. Now it is a flat white window.
-- **Gas hole.** The camera must travel. Now it looks like a photo.
-- **Place.** Worn walls, scratched wet floor, pipes and tools that are barely there, mist that moves with the door.
+| # | Seconds | McQueen | Ours | State |
+|---|---|---|---|---|
+| 0 | 1.0 | Race flashes: blurred, bright, loud | Three glimpses of our car at full speed, then a hard cut to black | To make |
+| 1 | 2.0 | Two lines of light | Two lines draw down the door, land on the wet floor | Good |
+| 2 | 2.0 | The roof; the light uncovers his name | The gold edge; the light runs along it and uncovers **GARUDA**, engraved | Name is missing |
+| 3 | 3.4 | The wheel, closer and closer. The longest look | The front wheel until it fills the picture, GARUDA on the rubber | Good, must end closer |
+| 4 | 2.1 | "95" from above | From above; the light crosses the **number**, engraved | Number is missing |
+| 5 | 2.0 | Headlights | The nose, low and close | Good |
+| 6 | 3.5 | From behind: light pours over him, all else black | From behind: the door sinks, light pours over the wing and the back, all else black | Too grey |
+| 7 | 1.4 | The bolt, waiting in the dark | The crest, waiting in the dark | Good |
+| 8 | 1.4 | **The bolt explodes in a star of light** | **The crest explodes in a star of light, on the beat drop** | No real flash yet |
+| 9 | 1.5 | He waits in the dark box, seen from outside | The car waits in the dark box, only its nose edge lit | To make |
+| 10 | 4.0 | He rolls out, cameras flash everywhere | It rolls out onto the track, cameras flash everywhere | First try came out black |
+| 11 | 3.0 | The whole stadium | The camera rises: the whole car, the whole stadium, the name | To make |
 
-### 2. The arena
-The car rolls out of the black, low camera, a crowd full of phone lights. The camera rises and the whole car is seen for
-the first time. The name appears.
+About 27 seconds, then time stops.
+
+- **Rule for every dark shot:** almost black at first, the light crosses, one thing is recognised, cut. A shot in which
+  nothing can be recognised does not belong here. That is why the gas hole is out; it comes back in the race.
+- **The flash** is the peak: a white core on the crest, long thin streaks, a few soft discs of the lens, gone within a
+  second. Song and flash land on the same frame.
+- **After the flash** the song is at full power and nothing is dark any more. That is the reward for the waiting.
+- **The song:** far away at the lines, closer with each shot, almost silent just before the door, held breath, drop on 8.
+- **Flashes in the crowd** are small and scattered. The whole picture never flickers.
 
 ### 3. Time stops
 **Every flash in the crowd fires at once. White for two or three frames, then dark.** White first, because the eye is
