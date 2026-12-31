@@ -350,7 +350,9 @@ def streams(count: int, seed=5) -> tuple[np.ndarray, np.ndarray]:
     pick, chosen = np.random.default_rng(seed), []
     near = np.abs(p[:, 12:40, 1]).min(1) + 0.35 * p[:, 12:40, 2].min(1) + pick.uniform(0, 14, len(p))
     # Only lines that leave the car cleanly: those that wander behind it make a tangle.
-    behind = np.where(p[:, 1:, 0] > 95, np.linalg.norm(np.diff(p[..., 1:], axis=1), axis=2), 0).sum(1)
+    past = p[:, 1:, 0] > 95
+    behind = np.where(past, np.linalg.norm(np.diff(p[..., 1:], axis=1), axis=2), 0).sum(1) / np.maximum(3, past.sum(1)) * 12
+    behind += 30 * (p[..., 0].max(1) < 185)  # and that really go on behind it
     turned = np.abs(np.diff(p[..., 2], 2, axis=1)).sum(1) + np.abs(np.diff(p[..., 1], 2, axis=1)).sum(1)
     near += 1.1 * behind + 1.4 * turned
     for i in np.argsort(near):
@@ -1274,7 +1276,7 @@ def glow(shot: str, f: float, told: float, lit: float) -> None:
         s = f - CLICK
         beat = sum(math.exp(-(s - b) / 4.5) * (s >= b) for b in (BEAT, 2 * BEAT))
         wake = smooth((s - 1.6 * BEAT) / 14)
-        edge = 0.35 + 0.5 * beat + 0.7 * wake
+        edge = 0.8 + 1.0 * beat + 1.6 * wake
         lamp((130, 60, 150), (40, 0, 30), (220, 10), 9 * edge, (1.0, 0.66, 0.32), only=True)
         lamp((40, -120, 60), (40, -14, 26), (200, 4), 2.6 * edge, (0.7, 0.84, 1.0), only=True)
         lamp((-20, 90, 60), (-20, 6, 14), (90, 8), 5 * edge, (0.7, 0.84, 1.0), only=True)
