@@ -27,7 +27,7 @@ Sections 1 to 4 are the story, 5 to 8 how we work, 9 to 14 what one needs while 
 - Only the picture counts for the visitor. Whose code it is, nobody asks.
 
 ## 2. Film A, the show
-*Built. A new rough film is rendering. 723 frames, 30.1 s, on the beat of the song (87.4 a minute). The timing lives in `cut.py`.*
+*Built. The new rough film (take 6) is with Aditya. 723 frames, 30.1 s, on the beat of the song (87.4 a minute). The timing lives in `cut.py`.*
 
 | Shot | Seconds | What one sees |
 |---|---|---|
@@ -119,7 +119,8 @@ Every cut changes side **and** size, or carries the subject over in the same pla
 
 ## 7. Where we are
 - [x] Film A built, first rough film seen by Aditya, repaired after his criticism
-- [ ] New rough film A, his yes
+- [x] New rough film A (take 6) sent
+- [ ] His yes
 - [x] Film B, first rough version built
 - [ ] Rough film B, his criticism, then the final plan of section 3
 - [ ] Film C: decide what is touched, then build it rough
@@ -149,7 +150,10 @@ A line goes only when the fault is gone in a full-size picture, or in motion if 
 | Chant is calculated | Needs the team's voices |
 | Halo shot shows little of the car. Stadium floor a bit plain | Open |
 | Brightest gold a little too pale (blue should be at most 0.75 of red) | Open |
-| Movement, flicker, sound | **Nobody has seen or heard it yet** |
+| `half` hardly moves in its first half second, and is 67 % black | Open |
+| `hero`: the car is small at first, the gold there is dull (0.9 % of the picture is bright gold, crest 22.6 %) | Open |
+| Two white flashes in the first second, although one flash in the whole site was the rule | Open, Aditya decides |
+| Movement, flicker, sound | Aditya watches and listens now |
 
 **Film B**
 | Fault | State |
