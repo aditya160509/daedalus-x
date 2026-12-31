@@ -43,7 +43,14 @@ Tick a line only when it has been looked at, not when it has been written.
 - [x] 8 the star of light on the crest: built, judged in small pictures
 - [x] 9 and 10 the dark box and the way out: built, judged in small pictures
 - [x] 11 the stadium, chanting: built, judged in small pictures
-- [ ] Rough film of all of it (rendering as take 4), yes from Aditya
+- [x] Rough film of all of it with sound (take 4), sent to Aditya
+- [ ] Yes from Aditya to the rough film. Faults seen in it, to repair before the full size:
+  - way out: the car is tiny and dark for the first two seconds
+  - stadium: the car sits small at the bottom, the grey box is the largest thing in the picture
+  - shot 5 (above) starts almost black, and shot 6 (face) stays dark for long
+  - the golden feather cannot be found in shots 5 and 6 at small size
+  - faint step in the gold at the top left of the crest; gold a little cloudy
+  - crowd and chant are made by the computer, real voices are needed
 - [x] Everything moves like film: motion blur, a camera with weight: built, not yet judged in motion
 - [x] Crest, name and number really cut into the gold
 - [x] The gold has a world to mirror
