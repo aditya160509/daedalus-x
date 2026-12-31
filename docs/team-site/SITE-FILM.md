@@ -1,8 +1,7 @@
 # The team site as three films: the plan
 
-**This is the one plan.** Short on purpose. Whatever Aditya and Claude agree on is changed *here*, in its place, not added at the end.
-Everything that explains, measures or was tried before is in [`SITE-FILM-NOTES.md`](SITE-FILM-NOTES.md) (the long version until 31 December
-2026). If the two differ, this file is right. New here? Read [`HANDOVER.md`](HANDOVER.md) first.
+**This is the one plan and the only file.** Whatever Aditya and Claude agree on is changed *here*, in its place, not added at the end.
+Sections 1 to 4 are the story, 5 to 8 how we work, 9 to 14 what one needs while building. New here? Read [`HANDOVER.md`](HANDOVER.md) first.
 
 **One car dreams of a race, shows itself, stops time, opens, races, and leaves its wings behind.**
 
@@ -102,7 +101,7 @@ Here there is no engine: only a breath of gas. Film A was the dream, this is the
 - *Or:* nothing live at all, film B goes straight into film C.
 
 ## 5. What makes it look real
-For all three films, before any new shot. Reasons and sources are in the notes, section 34.
+For all three films, before any new shot. This is what NVIDIA's pictures have and ours do not yet.
 1. **The lens sees real light.** Keep the full brightness of every lamp, lay glow and glints on that, make the picture last.
 2. **Everything has a past.** Finger, oil, rubber dust, bright edges on our car.
 3. **Things touch.** A rim of water around each tyre.
@@ -131,3 +130,112 @@ Every cut changes side **and** size, or carries the subject over in the same pla
 
 ## 8. How we work
 When Aditya talks, we talk. Built is what he has said "do it" to. Plain English, what is bad comes first.
+
+---
+
+# While building
+
+## 9. All issues
+A line goes only when the fault is gone in a full-size picture, or in motion if it is about motion.
+
+**Film A**
+| Fault | State |
+|---|---|
+| Cut at 20 s hopped, the gold vanished after the crest (22 % of the picture, then 0 %), the grey box was the hero | Rebuilt with five new shots, looks right in stills |
+| People like bowling pins, track like a bowling alley | Rebuilt: real figures, a circuit |
+| Crest soft, letters with steps, gold cloudy | Repaired |
+| Feather could not be found | Repaired in stills |
+| Faint step in the gold at the top left of the crest | Changed, not yet checked |
+| Chant is calculated | Needs the team's voices |
+| Halo shot shows little of the car. Stadium floor a bit plain | Open |
+| Brightest gold a little too pale (blue should be at most 0.75 of red) | Open |
+| Movement, flicker, sound | **Nobody has seen or heard it yet** |
+
+**Film B**
+| Fault | State |
+|---|---|
+| End of A and start of B do not fit: wheel at 0.33 of the width and 43 % of the height, then 0.50 and 28 % | Open, first |
+| Open car: camera jumps from the front left to behind when it begins to close | Open, first |
+| The wheel does not become a gear at the start | Open, first |
+| Car shots 57 to 68 % black, black wheel on black | Open |
+| Three kinds of light: orange teeth, grey-gold watch, blue car | Open |
+| Names cannot be read | Replaced by the names under the graver |
+| Flight is brown, without depth. No far end one flies towards | Open: haze, blue steel |
+| All parts land the same way. Sparks are straight sticks. Water is white ovals | Open |
+| Lock lasts half a second. The roar has no cause | In the plan: 24 frames, a cause |
+| Feather missing | Open |
+
+**The site as it is** (garuda-team.vercel.app): the run is empty, the crowd is dots, the wings look like sparks, the lines of wind hide the car. "Shaped by air" is its best scene.
+
+## 10. What we reuse
+| From | Licence | What | For | State |
+|---|---|---|---|---|
+| Leon, `escapement` | MIT | Gears, three of his shots, his camera (`cinema/leon/`) | B 2, 6 | runs |
+| | | `explode_assemble`, `shot_2B`: hover, dart home in 7 frames, a little too far, back; shake 1, -0.6, 0.35, -0.15, 0.05; lamps dip to a third | B 8 | runs, in our measures |
+| | | `shot_2C` bolts, `shot_2F` roar, `spark_burst`, `sheen_card`, `mat_blued` | B 9, 10, light | not yet |
+| | | `shot_2G`, `build_voxel_room2`: a hall breaks into pieces | B 11 | not yet |
+| | | 3A beside the wheel, 3G over the lens, 3H the chase | A 1, C 3, C 4 | ideas taken |
+| Leon, `city-after-dark` | MIT | People. Poses are ours (`fans.py`) | Crowd | runs |
+| Leon, `cube-to-cafe-racer` | MIT | Parts that latch, a pause before the last one | B 8 | not yet |
+| Leon, `cinetic`, `earshot` | MIT | Rules for cuts and sound | all | sections 11, 13 |
+| NVIDIA, The Watchmaker | Apache 2.0 | The whole watch (`cinema/nvidia/`), with 26 RUBIS and 26 | B 3 to 5 | runs |
+| | | `script`, `hand`, `k.cut`: cut stroke by stroke | the names | not yet |
+| | | `patina`, `lubricate`, `residues`, `burnish_wheel`: how a thing gets a past | our car | not yet |
+| NVIDIA, rally | Apache 2.0 | `optics.py`: lens on real light. `reveal.py`: out through a skin that fades. `simulate.py`: a car's weight, 480 steps a second | all, B 7, C | not yet |
+| NVIDIA, `nanolize` kit | Apache 2.0 | `medium`: real smoke, `wet`: rings on water, `filmlook.haze`, `tremble`, `burst.py` for flicker, `TELLS.md` for judging | B 10, C, tests | not yet |
+| Freesound | CC0 | Engines, De Kuip stadium, heart, ticks, metal | sound | runs |
+| Ours | | Car from its CAD, gold, cuts, garage, arena, `air.bin`, `pressure.bin` | everything | |
+
+- What is copied carries its licence in `cinema/licenses/`, and changed files say so. Their names and logos are never shown.
+- NVIDIA's wheels go near the lens, Leon's behind. Leon's fog, made for a game engine, stays out.
+- Smoke is calculated by Blender itself (Mantaflow): our machines have no graphics card. For live air on the page, to be checked: `three-windline`, `force-field-vfx`.
+
+## 11. Rules for pictures and cuts
+**Picture**
+- Say in five words what it is about. The subject is two of three: brightest, sharpest, most colourful.
+- Metal is a mirror. Ask not where the lamp is, but **what the gold sees**. Each sheet of light has one hard and one soft side. Black is placed too.
+- Nothing one should see lies more than four stops under the main light. After the crest no shot of film A has less than 5 % gold.
+- Simple figures only up to 12 % of the picture's height.
+- The world is 25 to 1: the car is five metres long. A thumbprint is 0.8 mm of the car, a person 70 mm, a feather 10 mm (larger where it must be seen). Heavy things move slowly.
+
+**Camera**
+- No zoom. Constant speed inside a shot. A small irregular drift, never a sine. Bolted, carried and driven cameras tremble differently.
+- Shutter: 0.95 race, 0.75 where a gear or wheel must smear, 0.5 normal, 0.2 where one must read. A gear with six arms stays under 30 degrees a frame, or it seems to turn back.
+- Look from 24 to 36 degrees above a wheel, never flat from the side.
+
+**Cuts**
+- A cut carries something over in the same place and size, or it lies on an event of the music. Otherwise other side **and** other size.
+- Cut on the fastest frame. A white flash only because the crowd takes a photograph.
+- Wheel to gear works by three rings, not by spokes: outer edge 95 % of the height, bright ring 64 %, centre 20 %, same speed, darkest picture of the film.
+
+**Machine**
+- Touching wheels mesh, neighbours turn against each other, speed by the number of teeth. The tick: back by 1 %, jump in one frame, 7 % too far, back.
+- Sparks few and small, 3 to 8 frames, falling, white to orange to red.
+
+## 12. How it feels
+One word for each part. If the picture does not give it, it is not done.
+| | |
+|---|---|
+| A | thrill, unease, curiosity, awe, "I think I know", being looked at, breath held, **shock,** pride, "I was there", silence |
+| B | pulled in, "did I see that?", wonder, precision, tenderness, "that is us", speed, silence, weight, tight, release |
+| C | nerves, violence, speed, over already?, emptiness, **wings,** a smile |
+
+Colours of light: A cold blue and gold. B gold, blue steel and ruby. C white, then black, then only gold.
+
+## 13. Sound
+- The song plays once, in film A. Drop on the crest (beat 24.5, 17.44 s). One beat is 16.48 frames, 0.6865 s.
+- Real recordings only, each with a cause one sees. A hit begins on its frame, a rush has its peak on the fastest frame, a rise ends a breath before the hit. At most 45 ms early or 75 ms late.
+- Three things at a time: one that is there, one that happens, the song. Before a hit, real silence.
+- Our car has no engine, it runs on gas. In film A it dreams of one, at the end of B it roars, in C there is only gas. The page says so clearly, for the judges.
+- Loudness -14 LUFS, peaks at -1.5. The last word on every sound is Aditya's.
+
+## 14. Numbers and traps
+- **Machines:** twenty, no graphics card, one queue for all projects of the account. `film-data/render.json` in the render repository starts a take.
+- **Samples:** full size with 14 kept 96 % of the fine detail, small and enlarged 85 %, in the same time. Not yet tested for flicker.
+- **Time:** about 80 s of work for a full-size picture of film A on our own machine here, three at once. All three films are guessed at 1.5 to 2 hours, not measured.
+- **Blender 5.3:** curves of an action lie in layers (`_curves`). `import bpy` before `mathutils`. No `bpy.ops` in loops.
+- Each frame depends only on its own number. Python's `hash` differs from machine to machine. Ask cameras also for the moment just after the last frame, or powers of negative numbers crash there (`max(0, ...)`).
+- Fog everywhere makes milk. Dust like snow looks cheap. Lamps may never show as cards in the wet floor.
+- Facts on the page only if the team has confirmed them: 23 parts, 8 g of gas, 20 m, about one second (our prediction is 1.07 s).
+
+**Another reader's advice we keep** (ChatGPT, shown by Aditya): easy skipping, a flicker test, one list that rules all shots (`cut.py`, and the page reads the same).

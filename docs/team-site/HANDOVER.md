@@ -4,7 +4,7 @@ For whoever builds the film next, person or agent. It says what is agreed, where
 two of the best code-made films teach. What the film *is* stands in [`SITE-FILM.md`](SITE-FILM.md), the one plan. What the
 gold, light and render settings are stands in [`ENTRANCE-FILM.md`](ENTRANCE-FILM.md).
 
-Read in this order: this file, then `SITE-FILM.md` (short, the plan), then `SITE-FILM-NOTES.md` for the shot you work on, then
+Read in this order: this file, then `SITE-FILM.md` (the one plan), then
 `apps/team/cinema/README.md`. An hour.
 
 ## 0. The prompt for a new session
