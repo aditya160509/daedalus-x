@@ -94,21 +94,25 @@ Row 0 is Aditya's: B begins where A ended. The skipped heartbeat of the words co
 ## 4. Film C, the race
 *Nothing is built. The race is the original plan, the ending is Aditya's idea of 31 December 2026.*
 
-| # | What one sees | Seconds |
-|---|---|---|
-| 0 | Five lights, ting by ting. The visitor presses, **and that press fires the car** | page |
-| 1 | The pin, a hair from the foil. It trembles. It hits. White gas, and in it the car is already small | 2.3 |
-| 2 | Beside the front wheel, lamps run over the gold. It comes and goes over us | 2.6 |
-| 3 | **From the side.** The car crosses the whole picture, its wind drawn as fine golden lines | 1.5 |
-| 4 | A hair before the finish line **time almost stops,** everything goes dark. Only car and wind are left | 1 |
-| 5 | **The camera swings 90 degrees, clockwise seen from above, from the side to the front.** The wind turns with it and stands on both sides of the car | 2 |
-| 6 | The car faces us. It rises. The air gathers and becomes **golden wings** | 3 |
-| 7 | One feather is missing. Silence. **The feather of films A and B comes down and fills the gap** | 2 |
-| 8 | The ting of the crest. **The car is our logo** | 1.5 |
-| 9 | The five names | 3 |
-| 10 | A gloved hand comes down, takes it out of the air and puts it on **a real desk: papers, pencils, a lamp. It is 20 cm long.** Below it lies the blueprint of the same car | 4 |
+**One sentence for the light:** from the moment time stops, *only the wind gives light.* The golden lines really light the car, so gold, floor and hand get their light from something one sees.
 
-About 23 seconds. Here there is no engine: only a breath of gas. Film A was the dream, B the heart, C the truth.
+| # | What one sees | Beats | How it moves |
+|---|---|---|---|
+| 0 | Five start lights, already there from the gold leaf of film B. Ting by ting. The visitor presses, **and that press fires the car** | page | One ting on each beat. Then nothing at all: that wait is the tension |
+| 1 | The pin, a hair from the foil. It trembles. It hits. White gas, and in it the car is already small | 3 | The camera is thrown back by the hit: five frames, each weaker |
+| 2 | Beside the front wheel, lamps run over the gold faster and faster. It goes over us | 4 | The camera is bolted to the car and trembles as a bolted one does |
+| 3 | **From the side.** The car crosses the picture, its wind drawn as a few golden lines | 2 | The camera follows a little late and catches up |
+| 4 | A hair before the finish line **time almost stops,** everything goes dark. Only car and wind are left | 2 | Fast, slower, almost still. Never a dead stop: the wheels still turn a little |
+| 5 | **The camera swings 90 degrees, clockwise seen from above, from the side to the front.** The wind turns with it | 3 | One arc at one height, like on a rail. Nothing else moves |
+| 6 | The car faces us. It rises. The air becomes **golden wings** | 4 | From the root to the tip, each feather a little after the one before, and a little too far, and back |
+| 7 | One feather is missing. Silence. **The feather of films A and B comes down and fills the gap** | 3 | It rocks from side to side as real ones fall, slower and slower |
+| 8 | *Ting.* **The car is our logo** | 2 | Everything still. The wings breathe once |
+| 9 | The five names | 4 | One on each beat but the last |
+| 10 | The hand of our site comes down, takes the car out of the air and puts it on **a real desk. It is 20 cm long.** Below it lies the blueprint of the same car | 6 | The hand hesitates, grips, and the car dips a little in it: it has weight |
+
+33 beats of our song, **22.7 s, 544 pictures.**
+
+Here there is no engine: only a breath of gas. Film A was the dream, B the heart, C the truth.
 
 **Why the turn is right:** our logo *is* the car seen from the front, with a wing on each side. The turn puts the real car into the logo.
 
@@ -231,7 +235,10 @@ A line goes only when the fault is gone in a full-size picture, or in motion if 
 | Water in the air is small and grey | Open: section 2 |
 | Faint step in the gold at the top left of the crest | Changed, not yet checked |
 | Chant is calculated | Needs the team's voices |
-| Halo shot shows little of the car. Stadium floor a bit plain | Open |
+| Halo shot shows little of the car | Open |
+| **Stadium:** same people, same distances, same lamps, nothing small on the floor, everything lit alike. The weakest place of the film | **Open, first** |
+| Side pod is a plain box | Open: only light can help |
+| Movement of the new end (up and down) | Not seen yet, take 8 |
 | Brightest gold a little too pale (blue should be at most 0.75 of red) | Open |
 | `half` hardly moves in its first half second, and is 67 % black | Open |
 | `hero`: the car is small at first, the gold there is dull (0.9 % of the picture is bright gold, crest 22.6 %) | Open |
@@ -253,7 +260,12 @@ A line goes only when the fault is gone in a full-size picture, or in motion if 
 | Flight is brown, without depth. No far end one flies towards | Open: haze, blue steel |
 | All parts land the same way. Sparks are straight sticks. Water is white ovals | Open |
 | Lock lasts half a second. The roar has no cause | In the plan: 24 frames, a cause |
-| Feather missing | Open |
+| Feather missing in the flight | Open |
+| Stadium in the red stone is hardly seen | Open, or drop it |
+| Stone in the watch looks molten when very near | Open: stay further away |
+| Sound had a hole at 0.6 s in the rough version | New mix, to be checked with `qc.py` |
+| Car stands on the left while it is open, much empty black on the right | Open: the page's words could stand there |
+| Movement of the new film | Not seen yet, take 9 |
 
 **Both films** (a second reader, ChatGPT, who saw single pictures only: no movement, no sound; and what we do with it)
 | Said | We |
@@ -277,6 +289,12 @@ A line goes only when the fault is gone in a full-size picture, or in motion if 
 | The site's hand has few points and smooth leather, near the lens one would see it | Open: full model, seams, half light |
 | Finger on the last feather must fit the film on every phone | Open: version without it first |
 | Team photo for the desk missing | Needs the team |
+| Rows 3 to 8 are one take of 16 beats without a cut. One change there means all of it again | Rough and small until the timing is right |
+| Gas solver of Blender does not run here | Two ways out, see section 10 |
+| The hand on the site has only two poses and no bones. A living movement needs the original model with its skeleton | Open: fetch it again, it is free (CC0) |
+| The race could look like the opening of film A | Here empty, no crowd, no engine, one thin track |
+| A desk full of things steals the ending | One lamp, one blueprint, two pencils, the photo. Not more |
+| Eleven things in 23 s | Row 2 can lose its second half |
 
 **The site as it is** (garuda-team.vercel.app): the run is empty, the crowd is dots, the wings look like sparks, the lines of wind hide the car. "Shaped by air" is its best scene.
 
@@ -305,12 +323,35 @@ A line goes only when the fault is gone in a full-size picture, or in motion if 
 - NVIDIA's wheels go near the lens, Leon's behind. Leon's fog, made for a game engine, stays out.
 - Smoke is calculated by Blender itself (Mantaflow): our machines have no graphics card. For live air on the page, to be checked: `three-windline`, `force-field-vfx`.
 
+### What else NVIDIA has for us
+Read on 31 December. "Runs" means tried in our Blender 5.3.1, everything else is only read.
+
+| Their tool | What it knows | Where we use it | State |
+|---|---|---|---|
+| **Motion:** `tremble.py` | How a camera shakes that is bolted on, carried, or in a car behind. From noise in gusts, never regular | C 1 to 3, A 0, `flank` | read |
+| **Motion:** `closeup/perform.py` | What makes a movement alive: a small move back before it starts, outer parts arrive later and swing past, small corrections | the hand, the wings, the parts of film B | read |
+| **Motion:** `closeup/contact.py` | Fixes the hand to the car. Over 1 mm of sliding is seen near | C 10 | read |
+| **Person:** `kit/operate` | A whole person with 45 bones, suit and gloves with seams, built in 8 s | Seams, folds and leather for the glove of *our* hand. Perhaps the sleeve, never a face | **runs** |
+| **Water:** `wet.py` | Drops that sit, grow, run and join. Puddles with rings. Wet edges on concrete | Wet track in C 1 to 3, water around the tyres in A and B | loads, on a curved car body not tried |
+| **Gas:** `medium` | Calculated once, then only played back | C 1 | **Blender's gas solver crashes in our version.** Way out: the shaped mist of film B's roar, which works, or a small calculation of our own |
+| **Lens:** `lensfilm`, `optics.py` | Lens and film grain on the raw light, one look for all films, changed without rendering again | all three, before the big render | read |
+| **Checker:** `qc.py` | Looks at every picture of a film for flicker, jumps, single bad pictures and holes in the sound | every take from now on | **runs,** found a hole in the sound of rough film B |
+| **Judge:** `TELLS.md`, `CLOSE.md` | How they find what gives a picture away: beside three real photographs, five faults at most, as things one can see | our wheel, wings, hand | in use |
+
+**Their rules we did not follow yet**
+- Every repeated thing has 8 to 12 kinds, one in eight stands clearly out of line. Our crowd and lamps are too regular.
+- One lamp in ten is dead, one is dim. No two have the same colour.
+- A movement is seen only if it crosses 1 % of the picture. Smaller ones are wasted work.
+- Under 2 cm nothing gives the size away: a place without screws, joints and scraps looks like a toy. Our stadium has none.
+- The lowest part of everything that stands on the ground is darker and duller.
+- Black under a tenth of the picture, their rule for a street at night. We break it on purpose in the dark shots, but not where the car is the subject.
+
 ### Commercials we learn from
 Ideas and craft only, never pictures. Links checked on 31 December 2026; of the films I saw single pictures and the makers' own words, not the movement.
 
 | Film | What we take |
 |---|---|
-| [McLaren P1, light painting](https://vimeo.com/49665148) (James Medcraft, Marshmallow Laser Feast) | **The wind draws the car.** One sees no car, only light that runs around it, from the real wind tunnel data. Exactly film C, 4 to 8. It has few, thick lines with gaps, and black where the car is |
+| [McLaren P1, light painting](https://vimeo.com/49665148) (James Medcraft, Marshmallow Laser Feast) | **The wind draws the car.** One sees no car, only light that runs around it, from the real wind tunnel data. Exactly film C, 4 to 8: **watch this one first.** It has few, thick lines with gaps, and black where the car is |
 | [Porsche 911 Turbo S, Encounter](https://vimeo.com/260363413) (Arevera), all calculated | A black car on a black road that one still reads: a cold sky as one large soft surface, one thin warm line. They decided on one word for the whole film: brutality |
 | [How to light a car](https://vimeo.com/208515491), Bill Bennett, ASC, on a **model car** ([tools](https://nofilmschool.com/2017/03/how-to-light-car-commercial)) | Two huge soft walls, **warm on one side, cold on the other,** black above, and a black strip as a horizon that the body mirrors. No small lamps on the body. Shutter 0.75 |
 | [Ferrari SF-26](https://www.youtube.com/watch?v=SkSrX2rM8jk) | From straight above, a car as a black shape in one band of coloured light. For the highest point of film A |
