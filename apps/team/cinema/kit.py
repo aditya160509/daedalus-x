@@ -284,6 +284,35 @@ def dust(eye: Triple, look: Triple, t: float, count: int, near=0.25, far=1.3, si
         bpy.context.collection.objects.link(o)
 
 
+def drops(middle: Triple, count: int, spread: Triple) -> None:
+    """Water that hangs in the air because time has stopped."""
+    look = bpy.data.materials.get("drop")
+    if not look:
+        look = bpy.data.materials.new("drop")
+        body = look.node_tree.nodes["Principled BSDF"]
+        for word, value in (("Transmission Weight", 1.0), ("Roughness", 0.0), ("IOR", 1.33), ("Base Color", (1, 1, 1, 1))):
+            body.inputs[word].default_value = value
+        mesh = bpy.data.meshes.new("drop")
+        n, m, points, faces = 16, 10, [], []
+        for j in range(m + 1):
+            a = math.pi * j / m
+            points += [(math.sin(a) * math.cos(math.tau * i / n), math.sin(a) * math.sin(math.tau * i / n), math.cos(a)) for i in range(n)]
+        for j in range(m):
+            faces += [(j * n + i, j * n + n + i, j * n + n + (i + 1) % n, j * n + (i + 1) % n) for i in range(n)]
+        mesh.from_pydata(points, [], faces)
+        mesh.shade_smooth()
+        mesh.materials.append(look)
+    mesh, pick = bpy.data.meshes["drop"], np.random.default_rng(count)
+    for _ in range(count):
+        p = [m_ + s_ * v for m_, s_, v in zip(middle, spread, pick.normal(0, 0.5, 3), strict=True)]
+        o = bpy.data.objects.new("drop", mesh)
+        r = 0.16 * pick.lognormal(0, 0.55)
+        o.location = at(p[0], p[1], max(0.6, abs(p[2])))
+        o.scale = (r * SCALE, r * SCALE, r * pick.uniform(1.0, 1.5) * SCALE)
+        o.rotation_euler = (pick.normal(0, 0.5), pick.normal(0, 0.5), 0)
+        bpy.context.collection.objects.link(o)
+
+
 class Paintless:
     """Shapes that are used many times and need no paint of their own."""
 

@@ -1,4 +1,4 @@
-"""Cuts the frames of the seven shots onto the beats of the song and joins them to one film.
+"""Cuts the frames of the shots onto the beats of the song and joins them to one film.
 
 python apps/team/cinema/cut.py <frames folder> <film.mp4> [--song mix.wav]
 
@@ -13,11 +13,12 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-FPS, BPM, END = 24, 87.4, 39.0
-# Loud, then nothing. Short, short, long: the wheel is the longest look in the dark, the way out is
-# the reward. The song's drop is beat 24.5, the middle of the crest.
+FPS, BPM, END = 24, 87.4, 43.0
+# Loud, then nothing. Short, short, long: the wheel is the longest look in the dark. The song's drop is
+# beat 24.5, the middle of the crest. From there every cut changes side and size, up to the flash at 38.5.
 STARTS = {"flashes": -0.9, "lines": 0.6, "spine": 3.5, "wheel": 6.5, "above": 11.5}
-STARTS |= {"face": 14.5, "door": 17.5, "crest": 22.5, "box": 26.5, "out": 28.5, "stadium": 34.5}
+STARTS |= {"face": 14.5, "door": 17.5, "crest": 22.5, "half": 26.5, "halo": 28.5}
+STARTS |= {"flank": 30.5, "hero": 33.0, "stadium": 35.5, "stop": 38.5}
 
 
 def frame(beat: float) -> int:

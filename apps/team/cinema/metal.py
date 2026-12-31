@@ -134,12 +134,12 @@ def gold(bore, unit, part="body"):
     edge_normal = g.mix(own, edge_normal, g.nodes.new("ShaderNodeNewGeometry").outputs["Normal"])
 
     tone = g.math("ADD", g.math("MULTIPLY", stain, 0.7), g.math("MULTIPLY", brushed, 0.3))
-    colour = g.mix(g.between(tone, 0.36, 0.64, 0, 1), (0.80, 0.505, 0.18), (1.0, 0.72, 0.315))
-    rough = g.math("ADD", g.math("MULTIPLY", brushed, 0.35), g.math("MULTIPLY", cloud, 0.65))
+    colour = g.mix(g.between(tone, 0.3, 0.7, 0, 1), (0.88, 0.58, 0.22), (1.0, 0.72, 0.315))
+    rough = g.math("ADD", g.math("MULTIPLY", brushed, 0.7), g.math("MULTIPLY", cloud, 0.3))
     rough = g.between(rough, 0.3, 0.7, 0.29 + dull, 0.17 + dull)
     # Where hands lift it, where cloths went: patches with a cause and an end, seen only in the light.
-    smear = g.between(g.noise(0.3, (0.7, 1.7, 1.7), detail=6, warp=2.2), 0.56, 0.7, 0, 1)
-    rough = g.math("ADD", rough, g.math("MULTIPLY", smear, 0.08))
+    smear = g.between(g.noise(0.12, (0.12, 1.5, 1.5), detail=4, warp=0.3), 0.56, 0.72, 0, 1)
+    rough = g.math("ADD", rough, g.math("MULTIPLY", smear, 0.045))
     # A few long scratches, crowded in patches. The hair-fine ones are only roughness at this size.
     scratch = 0.0
     for angle, seed in ((0.18, 3.1), (-0.5, 17.7)):
@@ -152,7 +152,7 @@ def gold(bore, unit, part="body"):
         scratch = g.math("MAXIMUM", scratch, g.between(one.outputs[0], 0.8, 0.815, 0, 0.7))
     scratch = g.math("MULTIPLY", scratch, g.between(g.noise(0.6, detail=2), 0.55, 0.63, 0, 1))
     # Dirt stays in the hollows and is wiped off the edges.
-    dirt = g.between(g.noise(0.06, detail=6), 0.64, 0.84, 0, 0.14)
+    dirt = g.between(g.noise(0.06, detail=6), 0.68, 0.88, 0, 0.10)
 
     wall, sunk = g.written("wall"), g.written("sunk")
     # The floor of a cut keeps the tool's marks and the dirt; its walls are bright from the tool.

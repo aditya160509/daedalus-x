@@ -91,7 +91,11 @@ def finish(rgb: np.ndarray, frame: int, lights=()) -> np.ndarray:
     high, wide, _ = rgb.shape
     light = rgb**2.2
     for u, v, size, kind in lights:
-        if kind == "star":
+        if kind == "level":
+            light *= size
+        elif kind == "white":  # every camera at once: what was dark stays a little darker than the rest
+            light = light * (1 - size) + size * (0.8 + 0.5 * light) * (0.93, 0.98, 1.0)
+        elif kind == "star":
             star(light, u, v, size)
         else:
             spark(light, u, v, size, kind)

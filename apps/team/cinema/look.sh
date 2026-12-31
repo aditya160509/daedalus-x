@@ -10,8 +10,8 @@ here=$(cd "$(dirname "$0")" && pwd)
 export here data=$1 out=$2 wide=$3 samples=$4 python=${BLENDER:-python}
 shift 4
 [ $# -gt 0 ] || set -- flashes@.15 flashes@.5 flashes@.85 lines@.35 lines@.85 spine@.25 spine@.5 wheel@.3 wheel@.65 \
-  wheel@1 above@.4 above@.95 face@.45 face@.75 door@.3 door@.6 door@.9 crest@.4 crest@.5077 crest@.82 box@.3 out@.35 \
-  out@.7 out@1 stadium@.4 stadium@1
+  wheel@1 above@.4 above@.95 face@.45 face@.75 door@.3 door@.6 door@.9 crest@.4 crest@.5077 crest@.82 half@.4 half@.95 \
+  halo@.4 halo@.9 flank@.3 flank@.8 hero@.3 hero@1 stadium@.5 stadium@1 stop@.3 stop@1
 mkdir -p "$out"
 printf '%s\n' "$@" | xargs -P 3 -I{} bash -c 's=${1%@*} m=${1#*@}
   "$python" "$here/shoot.py" "$data/car.npz" "$data" "$out" "$s" --wide "$wide" --samples "$samples" --at "$m" \

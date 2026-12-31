@@ -2,11 +2,12 @@
 
 import math
 import random
+from pathlib import Path
 
 import bpy
 import metal
 import numpy as np
-from kit import COLD, GLINTS, SCALE, at, box, lamp, plain, shine
+from kit import GLINTS, SCALE, at, box, lamp, plain, shine, tube
 from mathutils import Vector
 
 CENTRE, INNER, ROWS = (-300.0, 0.0), (1500.0, 1080.0), 38
@@ -14,75 +15,83 @@ DEEP, RISE = 33.0, 18.0  # one row: 82 cm deep and 45 cm high in the world of th
 BEAT = 60 / 87.4
 
 
-def _merge(parts) -> object:
-    """Balls and bones as one mesh: (centre, radii, material) in millimetres."""
-    points, faces, kinds = [], [], []
-    n, m = 10, 6
-    for centre, radii, kind in parts:
-        first = len(points)
-        for j in range(m + 1):
-            a = math.pi * j / m
-            for i in range(n):
-                b = 2 * math.pi * i / n
-                ball = (math.sin(a) * math.cos(b), math.sin(a) * math.sin(b), math.cos(a))
-                points.append([(c + r * v) * SCALE for c, r, v in zip(centre, radii, ball, strict=True)])
-        for j in range(m):
-            for i in range(n):
-                k, right = first + j * n, (i + 1) % n
-                faces.append((k + i, k + n + i, k + n + right, k + right))
-                kinds.append(kind)
-    mesh = bpy.data.meshes.new("figure")
+DATA = Path()  # where people.npz lies; set by shoot.py
+
+
+def _ball(name: str, colour, glow: float):
+    """A small round light."""
+    points, faces, n, m = [], [], 10, 6
+    for j in range(m + 1):
+        a = math.pi * j / m
+        points += [tuple(v * SCALE for v in (math.sin(a) * math.cos(b), math.sin(a) * math.sin(b), math.cos(a)))
+                   for b in (math.tau * i / n for i in range(n))]  # fmt: skip
+    for j in range(m):
+        faces += [(j * n + i, j * n + n + i, j * n + n + (i + 1) % n, j * n + (i + 1) % n) for i in range(n)]
+    mesh = bpy.data.meshes.new(name)
     mesh.from_pydata(points, [], faces)
-    mesh.polygons.foreach_set("material_index", kinds)
-    mesh.shade_smooth()
+    mesh.materials.append(plain(name, colour, 0.5, glow=glow))
     return mesh
 
 
-def _many(name: str, colours, rough: float):
-    """One paint in many colours: every copy takes its own."""
-    look = bpy.data.materials.new(name)
-    tree = look.node_tree
-    pick = tree.nodes.new("ShaderNodeValToRGB")
-    pick.color_ramp.interpolation = "CONSTANT"
-    steps = pick.color_ramp.elements
-    while len(steps) < len(colours):
-        steps.new(0.5)
-    for i, (step, colour) in enumerate(zip(steps, colours, strict=True)):
-        step.position, step.color = i / len(colours), (*colour, 1)
-    tree.links.new(tree.nodes.new("ShaderNodeObjectInfo").outputs["Random"], pick.inputs[0])
-    body = tree.nodes["Principled BSDF"]
-    tree.links.new(pick.outputs[0], body.inputs["Base Color"])
-    body.inputs["Roughness"].default_value = rough
-    return look
-
-
-def _people() -> list:
-    """Twelve kinds of people, 7 cm high in the car's scale. The first four hold their arms up."""
-    cloth = _many("clothes", [(0.02, 0.03, 0.07), (0.16, 0.03, 0.025), (0.05, 0.07, 0.12), (0.035, 0.035, 0.04),
-        (0.2, 0.21, 0.24), (0.03, 0.08, 0.14), (0.24, 0.17, 0.06), (0.015, 0.015, 0.02), (0.09, 0.1, 0.13),
-        (0.3, 0.31, 0.33)], 0.85)  # fmt: skip
-    skin = _many("skin", [(0.42, 0.24, 0.15), (0.2, 0.1, 0.055), (0.3, 0.16, 0.09), (0.55, 0.36, 0.26)], 0.6)
-    hair = _many("hair", [(0.01, 0.008, 0.007), (0.03, 0.017, 0.01), (0.3, 0.2, 0.08), (0.02, 0.02, 0.02)], 0.7)
-    kinds, pick = [], random.Random(5)
-    for k in range(12):
-        tall, wide = pick.uniform(0.9, 1.08), pick.uniform(0.85, 1.2)
-        top = 54 * tall
-        parts = [((0, 0, 20 * tall), (5.5 * wide, 7 * wide, 21 * tall), 0)]
-        parts += [((0, 0, 42 * tall), (5.5 * wide, 9.2 * wide, 11 * tall), 0)]
-        parts += [((0, 0, top + 7), (4.2, 3.9, 5.2), 1), ((0.9, 0, top + 8.6), (4.4, 4.3, 4.9), 2)]
-        for side in (-1, 1):
-            up = k < 3 or (k == 3 and side > 0)
-            for u in (0.15, 0.4, 0.65, 0.9):
-                if up:
-                    p = (-2 - 3 * u, side * (9 * wide + 3 * u), 46 * tall + 27 * u)
-                else:
-                    p = (-3 - 6 * u, side * (9.6 * wide - 4 * u * (k % 3)), 46 * tall - 19 * u)
-                parts.append((p, (2.2, 2.2, 4.6), 0 if u < 0.6 else 1))
-        mesh = _merge(parts)
-        for look in (cloth, skin, hair):
-            mesh.materials.append(look)
-        kinds.append(mesh)
+def _people() -> dict:
+    """The crowd made by fans.py: 24 fine figures and 36 of a few hundred triangles, in metres."""
+    data, looks = np.load(DATA / "people.npz"), []
+    for name, (r, g, b, rough) in zip(data["names"], data["paint"], strict=True):
+        look = bpy.data.materials.new(str(name))
+        tree = look.node_tree
+        body = tree.nodes["Principled BSDF"]
+        body.inputs["Roughness"].default_value = max(0.45, float(rough))
+        if any(word in str(name) for word in ("wool", "nylon", "knit", "denim", "cloth")):
+            # No two coats alike: each figure shifts its colours a little.
+            shift = tree.nodes.new("ShaderNodeHueSaturation")
+            own = tree.nodes.new("ShaderNodeObjectInfo").outputs["Random"]
+            for word, low, high in (("Hue", 0.44, 0.56), ("Saturation", 0.35, 1.0), ("Value", 0.7, 2.2)):
+                span = tree.nodes.new("ShaderNodeMapRange")
+                span.inputs[3].default_value, span.inputs[4].default_value = low, high
+                tree.links.new(own, span.inputs[0])
+                tree.links.new(span.outputs[0], shift.inputs[word])
+            shift.inputs["Color"].default_value = (float(r), float(g), float(b), 1)
+            tree.links.new(shift.outputs[0], body.inputs["Base Color"])
+        else:
+            body.inputs["Base Color"].default_value = (float(r), float(g), float(b), 1)
+        looks.append(look)
+    kinds = {"near": [], "far": []}
+    for level, count in (("near", 24), ("far", 36)):
+        for i in range(count):
+            v, t, k = (data[f"{level}{i}/{c}"] for c in "vtk")
+            mesh = bpy.data.meshes.new(f"{level}{i}")
+            mesh.vertices.add(len(v))
+            mesh.vertices.foreach_set("co", v.ravel())
+            mesh.loops.add(t.size)
+            mesh.loops.foreach_set("vertex_index", t.ravel())
+            mesh.polygons.add(len(t))
+            mesh.polygons.foreach_set("loop_start", np.arange(0, t.size, 3, dtype=np.int32))
+            mesh.update(calc_edges=True)
+            for look in looks:
+                mesh.materials.append(look)
+            mesh.polygons.foreach_set("material_index", k.astype(np.int32))
+            mesh.shade_smooth()
+            where = f"{level}{i}/phone"
+            kinds[level].append((mesh, data[where] if where in data.files else None))
     return kinds
+
+
+def _stand_up(kinds, eye, lens: float, p, facing: float, tall: float, draw, light=None) -> None:
+    """One person at `p` (mm), who looks along `facing`. Near the lens the fine figures are used."""
+    big = 70 / max(1.0, math.dist(eye, p)) * lens / 36 * 2.35  # share of the picture's height
+    some = kinds["near" if big > 0.045 else "far"]
+    mesh, phone = some[int(draw * 997) % len(some)]
+    o = bpy.data.objects.new("person", mesh)
+    o.location, o.rotation_euler, o.scale = at(*p), (0, 0, facing - math.pi / 2), [tall] * 3
+    bpy.context.collection.objects.link(o)
+    if phone is not None and light:
+        c, s = math.cos(facing - math.pi / 2), math.sin(facing - math.pi / 2)
+        x, y, z = (float(v) * tall for v in phone)
+        q = bpy.data.objects.new("light", light)
+        q.location = at(*p) + Vector((c * x - s * y, s * x + c * y, z))
+        q.scale = [0.75 + 0.8 * (draw * 31 % 1)] * 3
+        q.visible_diffuse = False
+        bpy.context.collection.objects.link(q)
 
 
 def _seen(eye, look, lens: float, wider=1.15):
@@ -136,11 +145,8 @@ def stands(eye, look, lens: float, seconds: float, wave=0.0, seed=3) -> None:
             bpy.context.collection.objects.link(bpy.data.objects.new("board", wall))
 
     kinds, pick = _people(), np.random.default_rng(seed)
-    phone = _merge([((0, 0, 0), (1.0, 1.0, 1.0), 0)])
-    phone.materials.append(plain("phone", (0.75, 0.88, 1.0), 0.5, glow=14))
-    warm = _merge([((0, 0, 0), (1.0, 1.0, 1.0), 0)])
-    warm.materials.append(plain("warm phone", (1.0, 0.7, 0.35), 0.5, glow=7))
-    link, count = bpy.context.collection.objects.link, 0
+    phone, warm = _ball("phone", (0.75, 0.88, 1.0), 14), _ball("warm phone", (1.0, 0.7, 0.35), 7)
+    count = 0
     for row in range(ROWS):
         around = 2 * math.pi * (INNER[0] + INNER[1]) / 2 + 2 * math.pi * DEEP * row
         seats = int(around * 1.12 / 24)
@@ -154,23 +160,12 @@ def stands(eye, look, lens: float, seconds: float, wave=0.0, seed=3) -> None:
             z = 34 + RISE * (row + 1)
             if not ask((x, y, z + 35)):
                 continue
-            # On the beat they rise and throw their arms up, in a wave that runs around the bowl.
+            # On the beat they jump, in a wave that runs around the bowl.
             phase = (seconds / BEAT - 0.35 * d[3] + 1.5 * angle / math.pi) % 1
-            jump = max(0.0, 1 - phase * 3) * wave * (0.4 + d[4])
-            up = d[5] < 0.18 + 0.6 * wave * (phase < 0.45)
-            kind = int(d[6] * 4) if up else 4 + int(d[6] * 8)
-            o = bpy.data.objects.new("person", kinds[kind])
-            o.location = at(x, y, z + 7 * jump)
-            o.rotation_euler = (0, 0, math.atan2(y - CENTRE[1], x - CENTRE[0]) + 0.7 * (d[7] - 0.5))
-            o.scale = [0.92 + 0.16 * d[1]] * 3
-            link(o)
+            jump = max(0.0, math.sin(math.pi * min(1.0, phase * 2.2))) * (0.25 + 0.75 * wave) * (d[4] > 0.35) * d[5]
+            inward = math.atan2(CENTRE[1] - y, CENTRE[0] - x) + 0.6 * (d[7] - 0.5)
+            _stand_up(kinds, eye, lens, (x, y, z + 9 * jump), inward, 0.94 + 0.13 * d[1], d[6], warm if d[2] < 0.2 else phone)
             count += 1
-            if d[4] < 0.16 and row > 0:
-                o = bpy.data.objects.new("light", warm if d[2] < 0.2 else phone)
-                o.location = at(x - 5 * math.cos(angle), y - 5 * math.sin(angle) + 6, z + 58 + 10 * (up + jump))
-                o.scale = [0.6 + 1.1 * d[3]] * 3
-                o.visible_diffuse = False
-                link(o)
     print(f"{count} people")
 
 
@@ -251,40 +246,95 @@ def ground() -> None:
     bpy.context.collection.objects.link(bpy.data.objects.new("lines", mesh))
 
 
-def track() -> None:
-    """A straight at night, lit like day: boards, people as blobs, arches of lamps to count speed by."""
-    pick = random.Random(4)
-    white = plain("line", (0.7, 0.7, 0.68), 0.6)
-    for y in (-92, 92):
-        box((-2600, y - 2.5, 0.05), (900, y + 2.5, 0.25), white)
-    for i in range(24):
-        x = -2600 + 150 * i
-        box((x, -1.6, 0.05), (x + 70, 1.6, 0.25), white)
-    paints = [plain(f"hoard{i}", c, 0.45, glow=g) for i, (c, g) in enumerate((((0.42, 0.15, 0.02), 0.12),
-        ((0.34, 0.36, 0.4), 0.1), ((0.015, 0.035, 0.12), 0.1), ((0.05, 0.05, 0.055), 0.0), ((0.2, 0.02, 0.015), 0.1)))]  # fmt: skip
-    for side in (-1, 1):
-        for i in range(30):
-            x = -2600 + 118 * i
-            box((x, side * 170 - 3, 0), (x + 114, side * 170 + 3, 44), paints[pick.randrange(5)])
-    kinds = _people()
-    for side in (-1, 1):
-        for row in range(7):
-            for i in range(130):
-                if pick.random() < 0.1:
-                    continue
-                o = bpy.data.objects.new("person", kinds[pick.randrange(12)])
-                o.location = at(-2600 + 26 * i + pick.uniform(-6, 6), side * (195 + 33 * row), 30 + 19 * row)
-                o.rotation_euler = (0, 0, side * math.pi / 2 + pick.uniform(-0.4, 0.4))
-                bpy.context.collection.objects.link(o)
-    steel = metal.painted()
-    for i in range(13):
-        x = -2500 + 270 * i
+def stars(eye, look, lens: float, frame: float, seed=8) -> None:
+    """Time has stopped: the flashes stand in the air. They go out from the back row to the front."""
+    ask, pick = _seen(eye, look, lens, 1.05), np.random.default_rng(seed)
+    point = _ball("star", (0.8, 0.9, 1.0), 40)
+    for _ in range(900):
+        angle, row, size = pick.uniform(0, math.tau), pick.uniform(0, ROWS), pick.lognormal(0, 0.45)
+        left = min(1.0, max(0.0, (5 + 42 * (1 - row / ROWS) + pick.uniform(0, 5) - frame) / 5))
+        x, y = _oval(row, angle)
+        p = (x, y, 34 + RISE * (row + 1) + 56 + pick.uniform(-6, 25))
+        if left > 0 and ask(p):
+            o = bpy.data.objects.new("star", point)
+            o.location, o.scale = at(*p), [1.3 * size * left] * 3
+            o.visible_diffuse = False
+            bpy.context.collection.objects.link(o)
+            GLINTS.append((p, min(0.05, 0.016 * size) * left, "flash"))
+
+
+def bend(x: float) -> float:
+    """The circuit comes out of one curve and goes into another."""
+    return max(0.0, abs(x + 700) - 620) ** 2 / 2600 * (1 if x > -700 else -0.8)
+
+
+def track(eye, lens: float, sparks: tuple[float, float] | None = None) -> None:
+    """A piece of a real circuit at night: worn kerbs, rubber on the road, rails, tyres, a fence, towers."""
+    pick, first, last = random.Random(4), -2700, 1300
+    white, red = plain("kerb white", (0.42, 0.41, 0.39), 0.6), plain("kerb red", (0.32, 0.018, 0.012), 0.55)
+    rubber, steel, line = plain("laid rubber", (0.004, 0.004, 0.004), 0.32), metal.painted(), plain("line", (0.55, 0.55, 0.52), 0.6)
+    rail = plain("rail", (0.35, 0.36, 0.38), 0.35, metallic=0.9)
+    tyre, belt = plain("old tyre", (0.012, 0.012, 0.013), 0.75), plain("belt", (0.02, 0.05, 0.16), 0.6)
+    for i in range((last - first) // 22):
+        x = first + 22 * i
+        y = bend(x)
         for side in (-1, 1):
-            box((x - 4, side * 184 - 4, 0), (x + 4, side * 184 + 4, 262), steel)
-        box((x - 5, -188, 256), (x + 5, 188, 266), steel)
-        for k in range(6):
-            y = -140 + 56 * k
-            if pick.random() > 0.1:
-                shine((x - 7, y - 17, 249), (x + 7, y + 17, 255), 24 * pick.uniform(0.7, 1.2), 1.0, (0.7, 0.86, 1.0))
-    for side, colour in ((-1, (0.62, 0.8, 1.0)), (1, (1.0, 0.82, 0.62))):
-        lamp((-900, side * 260, 420), (-900, side * -60, 20), (3400, 120), 9, colour).visible_glossy = False
+            box((x, y + side * 101 - 9, 0), (x + 21.6, y + side * 101 + 9, 1.3 + 0.3 * pick.random()), (white, red)[i % 2])
+            if pick.random() < 0.96:
+                box((x, y + side * 87 - 1.7, 0.02), (x + 22, y + side * 87 + 1.7, 0.12), line)
+        for way in (-30, -16, 17, 33):  # two lines of rubber where everybody brakes
+            if pick.random() < 0.75:
+                box((x - 3, y + way - 5, 0.02), (x + 24, y + way + 4.5 + 3 * pick.random(), 0.07), rubber)
+    points = [(x, bend(x)) for x in range(first, last + 1, 90)]
+    for (x, y), (u, v) in zip(points[:-1], points[1:], strict=True):
+        for side in (-1, 1):
+            for z in (13, 24):
+                tube((x, y + side * 152, z), (u, v + side * 152, z), 3.4, rail)
+            box((x - 2.5, y + side * 156 - 3, 0), (x + 2.5, y + side * 156 + 3, 30), steel)
+            for z in range(44, 176, 13):  # the wires of the fence; at this speed no mesh is seen
+                tube((x, y + side * 168, z), (u, v + side * 168, z), 0.35, rail)
+            tube((x, y + side * 168, 0), (x, y + side * 168, 160), 1.7, steel)
+            tube((x, y + side * 168, 160), (x, y + side * 148, 186), 1.4, steel)
+            if pick.random() < 0.45:  # stacks of tyres, tied with a belt
+                for k in range(4):
+                    for h in range(3):
+                        tube((x + 10 + 20 * k, y + side * 141, 9 * h), (x + 10 + 20 * k, y + side * 141, 9 * h + 8.4), 9.6, tyre)
+                box((x, side * 131 + y - 0.6, 12), (x + 78, side * 131 + y + 0.6, 19), belt)
+    kinds = _people()
+    phone = _ball("phone", (0.75, 0.88, 1.0), 14)
+    for side in (-1, 1):
+        for row in range(9):
+            for i in range((last - first) // 25):
+                x = first + 25 * i + pick.uniform(-6, 6)
+                if pick.random() < 0.12:
+                    continue
+                p = (x, bend(x) + side * (205 + 30 * row), 16 + 19 * row)
+                _stand_up(kinds, eye, lens, p, -side * math.pi / 2 + pick.uniform(-0.5, 0.5), pick.uniform(0.94, 1.07), pick.random(), phone)
+        for row in range(10):
+            box((first, side * (190 + 30 * row) - 1, 0), (last, side * (190 + 30 * row) + 1, 14 + 19 * row), plain("concrete", (0.07, 0.072, 0.08), 0.85))
+    for i, x in enumerate(range(first + 150, last, 620)):  # towers with floodlights, left and right in turn
+        side = 1 if i % 2 else -1
+        y = bend(x) + side * 235
+        tube((x, y, 0), (x, y, 520), 5, steel)
+        for k in range(8):
+            u, z = (k % 4 - 1.5) * 24, 500 + 22 * (k // 4)
+            shine((x + u - 9, y - side * 4 - 2, z), (x + u + 9, y - side * 4 + 2, z + 16), 60, 1.0, (0.86, 0.94, 1.0))
+            if k % 2:
+                GLINTS.append(((x + u, y - side * 7, z + 8), 0.035, "lamp"))
+        o = lamp((x, y - side * 10, 505), (x - 120, bend(x), 0), (100, 45), 30, (0.8, 0.9, 1.0))
+        o.visible_glossy = i % 2 == 0
+    for side, colour in ((-1, (0.62, 0.8, 1.0)), (1, (1.0, 0.82, 0.62))):  # what falls on the people
+        lamp((-900, side * 240, 430), (-900, side * 420, 60), (3400, 120), 16, colour).visible_glossy = False
+        lamp((-900, side * 120, 400), (-900, side * 60, 0), (3400, 60), 9, colour).visible_glossy = False
+    # One bridge with a row of red lamps under it.
+    x = -1690
+    box((x - 26, bend(x) - 230, 196), (x + 26, bend(x) + 230, 236), steel)
+    for k in range(5):
+        shine((x + 27, bend(x) - 52 + 26 * k - 6, 204), (x + 29, bend(x) - 52 + 26 * k + 6, 216), 12, 1.0, (1.0, 0.05, 0.02))
+    if sparks:
+        fire, (x, speed) = plain("spark", (1.0, 0.42, 0.08), 0.5, glow=60), sparks
+        for _ in range(46):  # a floor that touches the road
+            age = pick.random() ** 1.4
+            p = (x + 40 + 320 * age, pick.gauss(0, 5 + 46 * age), max(0.4, 26 * age * pick.random() - 14 * age * age + 1))
+            long = speed * pick.uniform(0.15, 0.5) * (1 - 0.6 * age)
+            tube(p, (p[0] + long, p[1] + 0.16 * long * pick.uniform(-1, 1), max(0.2, p[2] + pick.uniform(-3, 4))), 0.18 + 0.22 * pick.random(), fire)
