@@ -6,5 +6,5 @@
 | Leon Lin, [escapement](https://github.com/Leonxlnx/escapement) | `../leon/`: three of his files and his list of shots, one line changed. Film B runs his gears, his cameras and his light. `../parts.py` follows his way to close a car. And the list of recordings of engines | MIT, `escapement-LICENSE` |
 | NVIDIA, [The Watchmaker](https://github.com/NVlabs) | `../nvidia/`: the watch movement of the film. `region_heart.py` is changed: it runs in Blender 5.3 and carries our words, not theirs. The places say "Garuda" | Apache 2.0, `watchmaker-LICENSE` |
 | Leon Lin, escapement | `../leon/desk.py`: the walnut and the pencils of the last scene, unchanged | MIT, `escapement-LICENSE` |
-| NVIDIA, [nanolize, rally](https://github.com/NVlabs/nanolize) | `../nvidia/operate/`: the person at the desk, the glove and how it takes hold, unchanged. The rubber in `../metal.py` follows their `wear.py` | Apache 2.0, `rally-LICENSE` |
+| NVIDIA, [nanolize, rally](https://github.com/NVlabs/nanolize) | `../nvidia/operate/`: the person at the desk, the glove and how it takes hold, unchanged. The rubber in `../metal.py` follows their `wear.py`, the glow in `../lens.py` their `optics.py` | Apache 2.0, `rally-LICENSE` |
 | Makers of the recordings | See `../recordings/CREDITS.md` | CC0 1.0 |

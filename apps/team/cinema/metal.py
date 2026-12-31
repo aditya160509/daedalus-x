@@ -9,6 +9,7 @@ import bpy
 OWN = {"gold", "tyre", "shell", "steel", "turned"}
 # From near the walls of a cut are bright. From far, in broad light, they must be old gold, or nobody can read them.
 FAR = [False]
+WET = [0.0]  # how much water stands on the car in small beads
 
 
 class Paint:
@@ -173,6 +174,20 @@ def gold(bore, unit, part="body"):
     quiet = g.math("SUBTRACT", 1.0, g.math("MULTIPLY", wall, 0.85))
     normal = g.relief(brushed, 0.0015, g.math("MULTIPLY", quiet, 0.13), edge_normal)
     normal = g.relief(scratch, 0.0016, 0.35, normal, sunk=True)
+    if WET[0]:  # rain that stays: beads of many sizes, in some places none, each a small lens on the gold
+        beads = 0.0
+        for size, share, seed in ((0.030, 0.46, 1.3), (0.013, 0.40, 7.7)):
+            cell = g.node("TexVoronoi", g.node("VectorMath", whole, (seed, seed, seed), operation="ADD").outputs[0])
+            cell.inputs["Scale"].default_value = 1 / size
+            chance = g.node("SeparateColor", cell.outputs["Color"]).outputs
+            big = g.math("MULTIPLY", g.between(chance[0], 1 - share, 1.0, 0.0, 0.40), g.between(chance[1], 0, 1, 0.7, 1.0))
+            left = g.math("SUBTRACT", 1.0, g.math("POWER", g.math("DIVIDE", cell.outputs["Distance"], g.math("MAXIMUM", big, 0.001)), 2.0))
+            dome = g.math("MULTIPLY", g.math("SQRT", g.math("MAXIMUM", left, 0.0)), g.math("MULTIPLY", big, size))
+            beads = g.math("MAXIMUM", beads, dome)
+        beads = g.math("MULTIPLY", beads, g.between(g.noise(0.35, detail=3), 0.46, 0.60, 0, WET[0]))
+        on = g.between(beads, 0.0002, 0.0008, 0, 1)
+        rough = g.mix(on, rough, 0.045)
+        normal = g.relief(beads, 1.0, 0.7, normal)
     return g.finish(
         Base_Color=colour,
         Metallic=1.0,
@@ -327,7 +342,7 @@ def floor(outside=False):
     stone, sand = f.noise(0.16, detail=8), f.noise(0.018, detail=4)
     # Water lies in the low places, so its shape is round and quiet, not a coast.
     low = f.noise(7.0, (0.45, 1.3, 1), detail=3) if outside else f.noise(1.5, (0.8, 1.2, 1), detail=1.2)
-    water = f.between(f.math("ADD", low, f.math("MULTIPLY", stone, 0.05)), *((0.51, 0.60) if outside else (0.515, 0.56)), 0, 1)
+    water = f.between(f.math("ADD", low, f.math("MULTIPLY", stone, 0.05)), *((0.505, 0.545) if outside else (0.515, 0.56)), 0, 1)
     damp = f.between(low, 0.44, 0.53, 0, 1)
     cell = f.node(
         "TexVoronoi",
@@ -343,9 +358,11 @@ def floor(outside=False):
     colour = f.mix(stone, (0.016, 0.0155, 0.015), (0.04, 0.039, 0.037))
     colour = f.mix(f.between(sand, 0.62, 0.7, 0, 0.5), colour, (0.07, 0.068, 0.064))
     colour = f.mix(f.math("MULTIPLY", damp, 0.65), colour, (0.008, 0.008, 0.0085))
+    if outside:  # an old track is mended: its cracks are few and filled
+        crack = f.math("MULTIPLY", crack, f.between(f.noise(2.2, detail=2), 0.52, 0.62, 0.0, 0.55))
     colour = f.mix(crack, colour, (0.003, 0.003, 0.003))
     dry = f.between(f.math("ADD", stone, f.math("MULTIPLY", sand, 0.4)), 0.4, 0.95, 0.42, 0.7)
-    rough = f.mix(water, f.mix(damp, dry, 0.24), 0.03)
+    rough = f.mix(water, f.mix(damp, dry, 0.40 if outside else 0.24), 0.02 if outside else 0.03)
     open_ = f.math("SUBTRACT", 1.0, water)
     normal = f.relief(f.math("MULTIPLY", sand, open_), 0.004, 0.4)
     normal = f.relief(f.math("MULTIPLY", crack, open_), 0.012, 0.8, normal, sunk=True)

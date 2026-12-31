@@ -204,7 +204,8 @@ Learned from NVIDIA's rally film. It is filmed from the driver's seat, so it tea
 - [x] New rough film A (take 6) sent
 - [x] His criticism: almost perfect, three things (section 2)
 - [x] The three things changed (take 8, sent)
-- [ ] His yes
+- [x] His yes to film A, all faults of the final list repaired
+- [ ] Flicker test, full render of film A
 - [x] Film B, first rough version built and sent
 - [x] The final plan of B built (take 9, rendering)
 - [ ] His criticism of it
@@ -231,6 +232,9 @@ where nobody looks: the goal is 95 of 100, not perfect.
 Film A is judged from its whole new version (take 8). Films B and C only from single test pictures until takes 9 and 10 are here.
 
 ### Film A, the show
+**Approved by Aditya on 31 December 2026** ("film is done, just all your issues"). A1 to A8 and D1 to D3 are repaired in the code and looked at in
+single pictures. Next: flicker test at full size, then its one full render. The chant (A9) can be exchanged later without rendering.
+
 | No. | What is wrong | Repair | |
 |---|---|---|---|
 | A1 | **Sparks at 1 s are solid spikes,** like torn paper stuck to the car | Hundreds of thin short ones, white to orange to red, that bounce and die | **A** |

@@ -90,7 +90,10 @@ def finish(rgb: np.ndarray, frame: int, lights=()) -> np.ndarray:
     """`rgb` from 0 to 1 as it is shown; glow is added in linear light, grain on the picture."""
     high, wide, _ = rgb.shape
     light = rgb**2.2
+    raw = any(kind == "raw" for *_, kind in lights)  # its glow was made by `lens.py` from the light itself
     for u, v, size, kind in lights:
+        if kind == "raw":
+            continue
         if kind == "level":
             light *= size
         elif kind == "white":  # every camera at once: what was dark stays a little darker than the rest
@@ -104,7 +107,7 @@ def finish(rgb: np.ndarray, frame: int, lights=()) -> np.ndarray:
         gaussian_filter(hot, (wide * s, wide * s, 0)) * w for s, w in ((0.004, 0.6), (0.02, 0.4))
     )
     red = gaussian_filter(hot.mean(axis=2), wide * 0.0022)
-    light = light + BLOOM * glow + HALATION * red[..., None] * (1.0, 0.22, 0.06)
+    light = light + (0.2 if raw else 1.0) * (BLOOM * glow + HALATION * red[..., None] * (1.0, 0.22, 0.06))
     # Red is drawn a hair larger than blue, more towards the corners.
     y, x = np.mgrid[0:high, 0:wide].astype(float)
     dy, dx = y - high / 2, x - wide / 2

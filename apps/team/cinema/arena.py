@@ -33,6 +33,26 @@ def _ball(name: str, colour, glow: float):
     return mesh
 
 
+HAZE = [1.0]
+
+
+def hazy(look) -> None:
+    """The air in a full stadium: what is far away sinks into a thin blue light."""
+    tree = look.node_tree
+    out = next(n for n in tree.nodes if n.type == "OUTPUT_MATERIAL")
+    body = out.inputs[0].links[0].from_socket
+    air, mix = tree.nodes.new("ShaderNodeEmission"), tree.nodes.new("ShaderNodeMixShader")
+    air.inputs[0].default_value, air.inputs[1].default_value = (0.10, 0.17, 0.30, 1), 0.10 * HAZE[0]
+    far = tree.nodes.new("ShaderNodeMapRange")
+    for i, v in enumerate((22.0, 95.0, 0.0, 0.62), 1):
+        far.inputs[i].default_value = v
+    tree.links.new(tree.nodes.new("ShaderNodeCameraData").outputs["View Distance"], far.inputs[0])
+    tree.links.new(far.outputs[0], mix.inputs[0])
+    tree.links.new(body, mix.inputs[1])
+    tree.links.new(air.outputs[0], mix.inputs[2])
+    tree.links.new(mix.outputs[0], out.inputs[0])
+
+
 def _people() -> dict:
     """The crowd made by fans.py: 24 fine figures and 36 of a few hundred triangles, in metres."""
     data, looks = np.load(DATA / "people.npz"), []
@@ -54,6 +74,7 @@ def _people() -> dict:
             tree.links.new(shift.outputs[0], body.inputs["Base Color"])
         else:
             body.inputs["Base Color"].default_value = (float(r), float(g), float(b), 1)
+        hazy(look)
         looks.append(look)
     kinds = {"near": [], "far": []}
     for level, count in (("near", 24), ("far", 36)):
@@ -133,6 +154,7 @@ def stands(eye, look, lens: float, seconds: float, wave=0.0, seed=3, phones=1.0)
     mesh = bpy.data.meshes.new("steps")
     mesh.from_pydata(points, [], faces)
     mesh.materials.append(plain("concrete", (0.09, 0.092, 0.1), 0.8))
+    hazy(mesh.materials[0])
     bpy.context.collection.objects.link(bpy.data.objects.new("steps", mesh))
     boards = [plain(f"board{i}", c, 0.5) for i, c in enumerate(((0.16, 0.1, 0.02), (0.02, 0.025, 0.04),
         (0.13, 0.14, 0.16), (0.02, 0.03, 0.05), (0.03, 0.05, 0.1)))]  # fmt: skip
@@ -145,7 +167,9 @@ def stands(eye, look, lens: float, seconds: float, wave=0.0, seed=3, phones=1.0)
             bpy.context.collection.objects.link(bpy.data.objects.new("board", wall))
 
     kinds, pick = _people(), np.random.default_rng(seed)
-    phone, warm = _ball("phone", (0.75, 0.88, 1.0), 14 * phones), _ball("warm phone", (1.0, 0.7, 0.35), 7 * phones)
+    phone, warm, dim = _ball("phone", (0.75, 0.88, 1.0), 14 * phones), _ball("warm phone", (1.0, 0.62, 0.28), 8 * phones), _ball("dim phone", (0.6, 0.78, 1.0), 3 * phones)
+    # Who holds up a light does it because the next one does: patches of many, and whole blocks of none.
+    waves = [(pick.integers(2, 9), pick.uniform(0, 6.3), pick.uniform(0.08, 0.5)) for _ in range(5)]
     count = 0
     for row in range(ROWS):
         around = 2 * math.pi * (INNER[0] + INNER[1]) / 2 + 2 * math.pi * DEEP * row
@@ -164,7 +188,10 @@ def stands(eye, look, lens: float, seconds: float, wave=0.0, seed=3, phones=1.0)
             phase = (seconds / BEAT - 0.35 * d[3] + 1.5 * angle / math.pi) % 1
             jump = max(0.0, math.sin(math.pi * min(1.0, phase * 2.2))) * (0.25 + 0.75 * wave) * (d[4] > 0.35) * d[5]
             inward = math.atan2(CENTRE[1] - y, CENTRE[0] - x) + 0.6 * (d[7] - 0.5)
-            _stand_up(kinds, eye, lens, (x, y, z + 9 * jump), inward, 0.94 + 0.13 * d[1], d[6], warm if d[2] < 0.2 else phone)
+            many = sum(math.sin(a * angle + b + c * row) for a, b, c in waves) / 5
+            shows = d[7] * 7 % 1 < 0.20 + 0.55 * many
+            light = None if not shows else (warm if d[2] < 0.22 else dim if d[2] < 0.6 else phone)
+            _stand_up(kinds, eye, lens, (x, y, z + 9 * jump), inward, 0.94 + 0.13 * d[1], d[6], light)
             count += 1
     print(f"{count} people")
 
@@ -179,8 +206,8 @@ def ring(eye, look, lens: float, bright=1.0) -> None:
         z = 34 + RISE * (ROWS + 7)
         if not ask((x, y, z)):
             continue
-        dead, power = pick.random() < 0.1, pick.uniform(0.7, 1.2) * bright
-        cold = (0.62 + pick.uniform(-0.06, 0.06), 0.8, 1.0)
+        dead, power = pick.random() < 0.14, pick.choice((0.35, 0.6, 0.8, 1.0, 1.0, 1.25)) * pick.uniform(0.85, 1.15) * bright
+        cold = (0.66 + pick.uniform(-0.14, 0.24), 0.82 + pick.uniform(-0.05, 0.04), 1.0 - pick.uniform(0, 0.22))
         for k in range(5):
             side = (k - 2) * 26
             p = (x - side * math.sin(angle), y + side * math.cos(angle), z)
@@ -211,7 +238,7 @@ def flashes(eye, look, lens: float, frame: int, each_second: float, seed=8) -> l
 
 def floodlights(power=1.0) -> None:
     """What the ring throws onto the people: broad, cold, from above, uneven."""
-    for x, y, k in ((-1500, 0, 1.0), (900, 700, 0.8), (900, -700, 1.1), (-300, 900, 0.7), (-300, -900, 0.9)):
+    for x, y, k in ((-1500, 0, 0.8), (900, 700, 0.22), (900, -700, 1.5), (-300, 900, 0.18), (-300, -900, 1.35)):
         o = lamp((x, y, 1150), (CENTRE[0] - (x - CENTRE[0]) * 0.9, -y * 0.9, 250), (1300, 420), 18 * k * power, (0.5, 0.72, 1.0))
         o.visible_glossy = False
         o.data.cycles.max_bounces = 1
@@ -231,7 +258,10 @@ def ground() -> None:
         a, r = pick.uniform(0, math.tau), pick.uniform(150, 420)
         for k in range(9):
             u, v = a + 0.05 * k, a + 0.05 * (k + 1)
-            band(*[(-905 + q * math.cos(w), q * math.sin(w)) for q, w in ((r, u), (r, v), (r + 9, v), (r + 9, u))])
+            for e in range(4):
+                if pick.random() < 0.78 - 0.05 * k:
+                    a0, a1 = r + 2.3 * e + pick.uniform(-0.3, 0.3), r + 2.3 * e + pick.uniform(1.0, 1.9)
+                    band(*[(-905 + q * math.cos(w), q * math.sin(w)) for q, w in ((a0, u), (a0, v), (a1, v), (a1, u))])
     skids = len(faces)
     for radius, wide in ((560, 5), (590, 1.6), (1010, 3)):
         for i in range(180):
@@ -249,7 +279,7 @@ def ground() -> None:
     mesh = bpy.data.meshes.new("lines")
     mesh.from_pydata(points, [], faces)
     mesh.materials.append(white)
-    mesh.materials.append(plain("skid", (0.004, 0.004, 0.004), 0.35))
+    mesh.materials.append(plain("skid", (0.0095, 0.0095, 0.0098), 0.5))
     mesh.polygons.foreach_set("material_index", [int(k < skids) for k in range(len(faces))])
     bpy.context.collection.objects.link(bpy.data.objects.new("lines", mesh))
 
@@ -343,10 +373,75 @@ def track(eye, lens: float, sparks: tuple[float, float] | None = None) -> None:
     box((x - 26, bend(x) - 230, 196), (x + 26, bend(x) + 230, 236), steel)
     for k in range(5):
         shine((x + 27, bend(x) - 52 + 26 * k - 6, 204), (x + 29, bend(x) - 52 + 26 * k + 6, 216), 12, 1.0, (1.0, 0.05, 0.02))
-    if sparks:
-        fire, (x, speed) = plain("spark", (1.0, 0.42, 0.08), 0.5, glow=60), sparks
-        for _ in range(46):  # a floor that touches the road
-            age = pick.random() ** 1.4
-            p = (x + 40 + 320 * age, pick.gauss(0, 5 + 46 * age), max(0.4, 26 * age * pick.random() - 14 * age * age + 1))
-            long = speed * pick.uniform(0.15, 0.5) * (1 - 0.6 * age)
-            tube(p, (p[0] + long, p[1] + 0.16 * long * pick.uniform(-1, 1), max(0.2, p[2] + pick.uniform(-3, 4))), 0.18 + 0.22 * pick.random(), fire)
+    if sparks:  # a floor that touches the road: hundreds of tiny ones, which fly on almost as fast as the car
+        x, speed = sparks
+        looks = [plain(f"spark{k}", c, 0.5, glow=g) for k, (c, g) in enumerate((((1.0, 0.80, 0.45), 130), ((1.0, 0.42, 0.10), 70), ((1.0, 0.14, 0.02), 26)))]
+        for k in range(5):
+            keeps, points, faces, kinds_ = 0.93 - 0.11 * k, [], [], []
+            for _ in range(110):
+                age = pick.random() ** 1.7
+                behind = 40 + (30 + 190 * k) * age + pick.uniform(0, 26)
+                bounce = abs(math.sin(math.pi * (1.0 + 2.2 * age * pick.uniform(0.6, 1.4))))
+                p = (x + behind, pick.gauss(0, 4 + 34 * age), 0.5 + (3 + 20 * pick.random() ** 2) * bounce * (1 - 0.5 * age))
+                r, long = pick.uniform(0.05, 0.14) * (1 - 0.5 * age), pick.uniform(0.4, 2.6)
+                up = pick.uniform(-0.3, 0.3)
+                first = len(points)
+                for a, e in ((0, 0.4), (long, 1.0)):
+                    for q in range(4):
+                        points.append(at(p[0] + a, p[1] + e * r * math.cos(q * math.pi / 2), max(0.1, p[2] + up * a + e * r * math.sin(q * math.pi / 2)))[:])
+                faces += [(first + q, first + (q + 1) % 4, first + 4 + (q + 1) % 4, first + 4 + q) for q in range(4)] + [tuple(first + 4 + q for q in range(4))]
+                kinds_ += [0 if age < 0.18 else 1 if age < 0.6 else 2] * 5
+            mesh = bpy.data.meshes.new("sparks")
+            mesh.from_pydata(points, [], faces)
+            for look in looks:
+                mesh.materials.append(look)
+            mesh.polygons.foreach_set("material_index", kinds_)
+            o = bpy.data.objects.new("sparks", mesh)
+            bpy.context.collection.objects.link(o)
+            bpy.context.preferences.edit.keyframe_new_interpolation_type = "LINEAR"
+            for frame in (0, 2):
+                o.location.x = -(frame - 1) * speed * keeps * SCALE
+                o.keyframe_insert("location", index=0, frame=frame)
+
+
+def mirrored(seconds: float, power: float, stars: float) -> None:
+    """What the wet floor shows to somebody who looks straight down: the stadium over us, ring after ring of small
+    lights, the lamps of its roof, and cameras that fire. Only mirrors see it."""
+    pick = np.random.default_rng(31)
+    small, lamp_ = _ball("mirrored light", (0.75, 0.87, 1.0), 60 * power), _ball("mirrored lamp", (0.9, 0.95, 1.0), 170 * power)
+    fire = _ball("mirrored flash", (0.9, 0.95, 1.0), 900 * max(power, stars))
+    now = np.random.default_rng((8, round(seconds * FPS_)))
+    bpy.ops.mesh.primitive_circle_add(vertices=64, radius=2600 * SCALE, fill_type="NGON", location=at(-900, 0, 1900))
+    sky = bpy.context.object  # the dark under the roof is not black: it is full of breath and light
+    sky.data.materials.append(plain("mirrored roof", (0.0, 0.0, 0.0), 1.0))
+    body = sky.data.materials[0].node_tree.nodes["Principled BSDF"]
+    body.inputs["Emission Color"].default_value, body.inputs["Emission Strength"].default_value = (0.10, 0.17, 0.32, 1), 0.10 * max(power, 0.35 * bool(stars))
+    sky.visible_camera = sky.visible_diffuse = sky.visible_shadow = sky.visible_transmission = False
+    for ring_ in range(9):
+        r = 210 + 95 * ring_
+        for k in range(int(r / 11)):
+            if pick.random() < 0.30:
+                continue
+            a = math.tau * (k + 0.4 * pick.random()) / int(r / 11)
+            o = bpy.data.objects.new("mirrored", fire if stars and pick.random() < 0.10 else small)
+            o.location = at(-900 + r * 1.35 * math.cos(a), r * math.sin(a), 1500 - 45 * ring_)
+            o.scale = [2.7 * pick.lognormal(0, 0.45)] * 3
+            o.visible_camera = o.visible_diffuse = o.visible_shadow = o.visible_transmission = False
+            bpy.context.collection.objects.link(o)
+    for k in range(26):
+        a = math.tau * k / 26
+        o = bpy.data.objects.new("mirrored", lamp_)
+        o.location, o.scale = at(-900 + 620 * math.cos(a), 430 * math.sin(a), 1500), (15, 6, 2)
+        o.rotation_euler = (0, 0, a + math.pi / 2)
+        o.visible_camera = o.visible_diffuse = o.visible_shadow = o.visible_transmission = False
+        bpy.context.collection.objects.link(o)
+    if power:
+        for _ in range(14):  # they fire now, one here, one there
+            a, r = now.uniform(0, math.tau), now.uniform(250, 1000)
+            o = bpy.data.objects.new("mirrored", fire)
+            o.location, o.scale = at(-900 + 1.35 * r * math.cos(a), r * math.sin(a), 1300), [3.4] * 3
+            o.visible_camera = o.visible_diffuse = o.visible_shadow = o.visible_transmission = False
+            bpy.context.collection.objects.link(o)
+
+
+FPS_ = 24

@@ -24,6 +24,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 import arena
 import cut
 import kit
+import lens
 import machine
 import metal
 from kit import (
@@ -310,7 +311,7 @@ def gone(shot: str, t: float) -> float:
     """How far the front of the car is from where it slept, in mm."""
     f = t * (COUNT[shot] - 1)
     if shot == "half":
-        return 226 + 1.7 * f + 0.034 * f * f
+        return 226 + 3.1 * f + 0.004 * f * f  # it already rolls when we see it
     if shot == "halo":  # it starts a little further back than the last shot ended, or nothing opens
         return 128 + 5.6 * f + 0.10 * f * f
     if shot == "flank":
@@ -326,7 +327,7 @@ def drive(shot: str):
         turn = TURNED * {"hero": 0.55 + 0.45 * min(1.0, 1.2 * t), "stadium": 1.0, "stop": 1.0, "still": 1.0}.get(shot, 0.0)
         up, dip = SINKS, 0.0
         if shot == "half":  # the front wheels roll over the sill
-            after = (t * (COUNT[shot] - 1) - 25) / 5
+            after = (t * (COUNT[shot] - 1) - 20) / 5
             if after > 0:
                 dip = math.exp(-after * 0.8) * math.sin(2.4 * after)
                 up, dip = SINKS - 0.9 * dip, math.radians(0.5) * dip
@@ -364,7 +365,7 @@ def eye_half(t, _):
 
 def eye_halo(t, _):
     x = -gone("halo", t)
-    return (x - 14, 0, 58), (x - 150, 0, 34 + 5 * t), 14, 5.6, (x - 90, 0, 20)
+    return (x - 13, 0, 58.5), (x - 150, 0, 30 + 6 * t), 14, 7, (x - 90, 0, 20)
 
 
 def eye_flank(t, _):
@@ -454,7 +455,7 @@ def travel_flashes(t, middle):
 EYE = {k[4:]: v for k, v in list(globals().items()) if k.startswith("eye_")}
 MOVE = {shot: drive(shot) for shot in ("half", "halo", "flank", "hero", "stadium", "stop", "still")}
 MOVE["flashes"] = travel_flashes
-SHUTTER = {"flashes": 0.95, "crest": 0.2, "spine": 0.3, "above": 0.35}
+SHUTTER = {"flashes": 0.95, "stadium": 0.2, "stop": 0.3, "crest": 0.2, "spine": 0.3, "above": 0.35}
 NIGHT = {"flashes": 0.16, "half": 0.1, "halo": 0.3, "flank": 0.34, "hero": 0.36, "stadium": 0.32, "stop": 0.16, "still": 0.04,
          "crest": 0.12, "lines": 0.02, "door": 0.015}  # fmt: skip
 COUNT = {shot: length for film in "ba" for shot, (_, length) in cut.spans(film).items()}
@@ -709,7 +710,7 @@ def reward(shot: str, t: float, power: float, edge: float | None = None) -> None
         ((-78, -7.5, 11), (90, 46), 2.0),
         ((-70, 0, 14.5), (240, 110), 1.3),
         ((-40, -13, 17), (130, 60), 1.8),
-        ((14, -16.5, 18), (150, 40), 1.7),
+        ((14, -16.5, 18), (150, 34), 0.62),
         ((33, -16, 30), (110, 60), 1.9),
         ((66, -12.5, 34), (120, 60), 1.7),
         ((40, 0, 43.5), (120, 50), 2.2),
@@ -767,22 +768,72 @@ def flank(t: float) -> None:
 
 
 def shown(power=1.0, high=False) -> None:
-    """The lamps for the place where it stops."""
-    for y, glow in ((-300, 30), (30, 18), (290, 24)):
+    """The lamps for the place where it stops. The strongest stands right over it, so its shadow lies under it."""
+    for y, glow in ((-300, 15), (30, 9), (290, 12)):
         o = lamp((-1240, y, 330), (-920, y * 0.1, 10), (170, 70), glow * power, (0.9, 0.95, 1.0), hard=1)
         o.visible_glossy = not high  # from above the wet floor would show them as white patches
     # A pool of light on the wet floor: the eye goes where the floor is bright.
-    pool = lamp((-930, 40, 620), (-905, 0, 0), (120, 120), 30 * power, (1.0, 0.9, 0.76))
-    pool.data.spread = math.radians(52)
+    pool = lamp((-880, 10, 560), (-872, 0, 0), (210, 120), 34 * power, (1.0, 0.92, 0.80))
+    pool.data.spread = math.radians(40)
     pool.visible_glossy = False
     lamp((-960, -230, 40), (-880, -20, 18), (150, 6), 26 * power, WARM, only=True)
     lamp((-700, 60, 170), (-840, 0, 44), (240, 40), 26 * power, COLD, only=True)
+
+
+SHORE = 16
+
+
+def standing(shot: str, t: float) -> None:
+    """Where rubber meets a wet floor: a dark rim of water, and two wet lines from where it came."""
+    water, damp = plain("rim of water", (0.0025, 0.0028, 0.0032), 0.02), plain("wet line", (0.006, 0.0062, 0.0068), 0.10)
+    pick = np.random.default_rng(12)
+    for x, y in ((0.0, -26.1), (0.0, 26.1), (121.0, -24.1), (121.0, 24.1)):
+        points, n = [], 40
+        for q in range(n):
+            a = math.tau * q / n
+            r = 1 + 0.10 * math.sin(3 * a + x + y) + 0.07 * math.sin(5 * a + 2 * y)
+            points.append(at(*there(shot, t, (x - MIDDLE + 9.5 * r * math.cos(a), y + 9.4 * r * math.sin(a), 0.0))[:2], 0.10)[:])
+        for name, look, rows, faces in (("rim", water, points, [tuple(range(n))]),):
+            mesh = bpy.data.meshes.new(name)
+            mesh.from_pydata(rows, [], faces)
+            mesh.materials.append(look)
+            bpy.context.collection.objects.link(bpy.data.objects.new(name, mesh))
+        if x:  # behind the rear wheels: one wet line, uneven at its edges, that dries out
+            rows, faces, bend, n = [], [], 0.00055, 150  # it came straight and turned in
+            for k in range(n):
+                a = x + 7 + 2.6 * k
+                left = (1 - k / n) ** 0.5
+                rough_ = [0.9 * math.sin(k / 2.3 + s_ * 2 + y) + 0.7 * math.sin(k / 0.9 + s_) + pick.normal(0, 0.35) for s_ in (0, 1)]
+                hole = 1.0 if math.sin(k / 7.0 + y) + 0.8 * math.sin(k / 3.1) > -1.1 + 1.0 * k / n else 0.25
+                for side, e in ((-1, rough_[0]), (1, rough_[1])):
+                    rows.append(at(*there(shot, t, (a - MIDDLE, y + side * (5.2 * left * hole + 0.35 * e * left) + bend * (a - x) ** 2, 0.0))[:2], 0.07)[:])
+                if k:
+                    faces.append((2 * k - 2, 2 * k - 1, 2 * k + 1, 2 * k))
+            mesh = bpy.data.meshes.new("wet")
+            mesh.from_pydata(rows, [], faces)
+            mesh.materials.append(damp)
+            bpy.context.collection.objects.link(bpy.data.objects.new("wet", mesh))
+    # Rain that stands: still black water around the place, in which the whole stadium hangs upside down.
+    for x, y, r, long, seed in ((-150, -96, 46, 1.9, 1), (30, 104, 62, 2.1, 2), (190, -92, 52, 1.6, 3), (-70, -210, 70, 1.8, 4), (-230, 60, 58, 1.5, 5),
+                                (120, 230, 90, 1.7, 6), (330, 40, 66, 1.9, 7), (60, -70, 17, 2.4, 8), (-120, 40, 15, 1.7, 9)):  # fmt: skip
+        for shore in range(SHORE + 1):  # the floor is damp around it, darker and smoother towards the water
+            u, points, n = shore / SHORE, [], 150
+            for q in range(n):
+                a = math.tau * q / n
+                edge = r * (1 + 0.24 * math.sin(2 * a + seed) + 0.17 * math.sin(3 * a + 2.3 * seed) + 0.09 * math.sin(7 * a + seed * 5) + 0.05 * math.sin(13 * a + seed * 3))
+                edge *= 1 + 0.30 * (1 - u) * (1 + 0.5 * math.sin(4 * a + 3 * seed))
+                points.append(at(*there(shot, t, (x + long * edge * math.cos(a), y + 0.8 * edge * math.sin(a), 0.0))[:2], 0.010 + 0.036 * u + 0.0002 * seed)[:])
+            mesh = bpy.data.meshes.new("puddle")
+            mesh.from_pydata(points, [], [tuple(range(n))])
+            mesh.materials.append(water if shore == SHORE else plain(f"shore{shore}", (0.0265 - 0.021 * u,) * 3, 0.50 - 0.36 * u**1.5))
+            bpy.context.collection.objects.link(bpy.data.objects.new("puddle", mesh))
 
 
 def hero(t: float) -> None:
     """There it is. It rolls up to the lens and stands."""
     outside(t, "hero", 80, 0.9)
     shown()
+    standing("hero", t)
     reward("hero", t, 1.15)
     eye, look, *_ = eye_hero(t, t)
     dust(eye, look, t, 50, 0.4, 1.4, 0.035)
@@ -792,6 +843,8 @@ def stadium(t: float) -> None:
     """All this, for something this small. The same shot goes on, up into the air."""
     outside(t, "stadium", 90 + 90 * t, 1.0)
     shown(high=True)
+    standing("stadium", t)
+    arena.mirrored(sum(COUNT[k] for k in OUT[:-1]) / FPS + t * (COUNT["stadium"] - 1) / FPS, 1.0, 0.0)
     reward("stadium", t, 1.15 + 0.5 * t)
 
 
@@ -807,6 +860,9 @@ def stop(t: float, after=0.0, beat=None, on=1.0) -> None:
     # With every beat of the heart the gold takes a breath.
     beat = beat if beat is not None else max(math.exp(-(f - b) / 3.2) * min(1.0, (f - b + 1) / 2) for b in (24, 40.5, 57)) if f >= 24 else 0.0
     shown(0.3 * fall, True)
+    standing("stop", t)
+    if on:
+        arena.mirrored(0.0, 0.0, 0.55 * on)
     if on:
         reward("stop", t, (0.5 * fall + 0.045 + 0.12 * beat) * on)
     near = min(1.0, max(0.0, (f - 22) / 36))
@@ -819,6 +875,8 @@ def stop(t: float, after=0.0, beat=None, on=1.0) -> None:
     lamp(there("stop", t, (-54, -90, 17)), seen, (5, 5), 26 * near * (0.7 + 0.6 * beat), WARM, only=True)
     lamp(there("stop", t, (30, -120, 60)), there("stop", t, (30, -16, 28)), (170, 4), (1.6 + 2.4 * beat) * near, COLD, only=True)
     lamp(there("stop", t, (10, 90, 120)), there("stop", t, (10, 0, 42)), (200, 8), 5 * near, COLD, only=True)
+    if near > 0.4:
+        dust(eye, look, held / 90, 70, 0.25, 1.2, 0.028)
     # The feather: far behind, small, not quite sharp, sinking. Nobody points at it.
     f += after
     feather(there("stop", t, (-122 + 0.05 * f, 66, 47 - 0.07 * f)), (1.0, -0.25 + f / 900, TURNED + 0.1 + f / 420), 13, 0.05 * on)
@@ -1056,6 +1114,7 @@ def main() -> None:
             metal.OWN.clear()
         arena.DATA = Path(a.car).parent
         metal.FAR[0] = a.shot in (*OUT, "stop", "still")
+        metal.WET[0] = 1.0 if a.shot in ("hero", "stadium", "stop", "still") else 0.0
         car(a.car, a.art, a.check)
         bpy.ops.mesh.primitive_plane_add(size=120)
         bpy.context.object.data.materials.append(metal.floor(a.shot in (*OUT, "stop", "still", "flashes")))
@@ -1103,8 +1162,10 @@ def main() -> None:
         s.render.image_settings.color_mode, s.render.image_settings.color_depth = "RGB", "16"
         s.render.filepath = str(file)
         start = time.time()
-        bpy.ops.render.render(write_still=True)
-        file.with_suffix(".json").write_text(json.dumps(burned_in(s)))
+        bpy.ops.render.render()
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.with_suffix(".json").write_text(json.dumps([*burned_in(s), [0, 0, 1, "raw"]]))
+        lens.develop(file)
         print(f"{a.shot} at {t}: {time.time() - start:.1f} s")
 
 

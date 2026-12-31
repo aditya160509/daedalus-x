@@ -313,6 +313,30 @@ def _falls(o, r: float) -> None:
             bpy.context.collection.objects.link(p)
 
 
+def _wobbled(mesh, k: int):
+    """Water in the air is never a ball: it swings between flat and long, and some of it has just torn off."""
+    name = f"drop{k}"
+    if name in bpy.data.meshes:
+        return bpy.data.meshes[name]
+    new, pick = mesh.copy(), np.random.default_rng(k + 40)
+    new.name = name
+    p = np.empty(len(new.vertices) * 3)
+    new.vertices.foreach_get("co", p)
+    p = p.reshape(-1, 3)
+    d = p / np.maximum(1e-6, np.linalg.norm(p, axis=1))[:, None]
+    r = 1 + 0.16 * pick.normal() * (1.5 * d[:, 2] ** 2 - 0.5)
+    for _ in range(3):
+        w = pick.normal(0, 1, 3)
+        w /= np.linalg.norm(w)
+        u = d @ w
+        r += pick.uniform(-0.09, 0.09) * (2.5 * u**3 - 1.5 * u) + pick.uniform(-0.05, 0.05) * (1.5 * u**2 - 0.5)
+    if k in (2, 5):  # a tail
+        r += 0.55 * np.clip(d[:, 2], 0, 1) ** 7
+    new.vertices.foreach_set("co", (d * r[:, None]).ravel())
+    new.update()
+    return new
+
+
 def drops(middle: Triple, count: int, spread: Triple) -> None:
     """Water that hangs in the air because time has stopped."""
     look = bpy.data.materials.get("drop")
@@ -334,9 +358,10 @@ def drops(middle: Triple, count: int, spread: Triple) -> None:
     if not count:
         return
     mesh, pick = bpy.data.meshes["drop"], np.random.default_rng(count)
+    kinds = [_wobbled(mesh, k) for k in range(7)]
     for _ in range(count):
         p = [m_ + s_ * v for m_, s_, v in zip(middle, spread, pick.normal(0, 0.5, 3), strict=True)]
-        o = bpy.data.objects.new("drop", mesh)
+        o = bpy.data.objects.new("drop", kinds[len(bpy.data.objects) % 7])
         r = 0.16 * pick.lognormal(0, 0.55)
         o.location = at(p[0], p[1], max(0.6, abs(p[2])))
         o.scale = (r * SCALE, r * SCALE, r * pick.uniform(1.0, 1.5) * SCALE)
@@ -348,7 +373,7 @@ def drops(middle: Triple, count: int, spread: Triple) -> None:
 def drop(where: Triple, r: float) -> None:
     """One large drop, a little out of round, as falling water is."""
     drops(where, 0, (0, 0, 0))
-    o = bpy.data.objects.new("drop", bpy.data.meshes["drop"])
+    o = bpy.data.objects.new("drop", _wobbled(bpy.data.meshes["drop"], int(r * 97) % 7))
     o.location, o.scale = at(*where), (r * SCALE, 0.97 * r * SCALE, 1.06 * r * SCALE)
     o.rotation_euler = (0.2 * math.sin(37 * r), 0.2 * math.cos(53 * r), 0)
     group("water").objects.link(o)
