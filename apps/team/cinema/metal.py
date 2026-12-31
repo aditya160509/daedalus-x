@@ -141,10 +141,10 @@ def gold(line=0.0065, along=(0.03, 1, 1), marks=1.0, crest=None):
         # The crest is cut into the flank: clean floor, bright shoulders, a little dirt.
         cut = g.picture(*crest)
         shoulder = g.math("MULTIPLY", g.math("MULTIPLY", cut, g.math("SUBTRACT", 1.0, cut)), 4.0)
-        colour = g.mix(g.math("MULTIPLY", cut, 0.55), colour, (0.2, 0.09, 0.025))
+        colour = g.mix(g.math("MULTIPLY", cut, 0.3), colour, (0.32, 0.15, 0.04))
         colour = g.mix(shoulder, colour, (1.0, 0.76, 0.42))
         rough = g.mix(shoulder, g.math("ADD", rough, g.math("MULTIPLY", cut, 0.12)), 0.14)
-        edge_normal = g.relief(cut, 0.02, 1.0, edge_normal, sunk=True)
+        edge_normal = g.relief(cut, 0.0035, 1.0, edge_normal, sunk=True)
     normal = g.relief(brushed, 0.0024, 0.17, edge_normal)
     normal = g.relief(hair, 0.0014, 0.09, normal)
     normal = g.relief(scratch, 0.002, 0.4, normal, sunk=True)

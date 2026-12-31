@@ -336,7 +336,7 @@ def crest(t: float) -> None:
     x = -150 + 175 * run**1.4 + 34 * max(0, t - 0.5)
     lamp((x, -118, 104), (x + 30, -20, 26), (90, 26), 2.6, WHITE)
     flash = math.exp(-7 * (t - 0.5)) if t >= 0.5 else max(0.0, 1 - (0.5 - t) / 0.03)
-    lamp((56, -126, 62), (33, -16, 29), (36, 4), 3 + 60 * flash, WHITE, only=True)
+    lamp((56, -126, 62), (33, -16, 29), (36, 4), 3 + 34 * flash, WHITE, only=True)
     lamp((-60, 120, 90), (30, 0, 36), (120, 20), 1.6, COLD)
     card(20, -1, 0.3)
     night(26, 40, 70)
