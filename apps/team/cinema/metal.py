@@ -128,6 +128,10 @@ def gold(bore, unit, part="body"):
     brushed = g.mix(ahead, swept, rings.outputs[0])
     edge_normal = g.rounded(0.011)
     worn = g.edges(edge_normal)
+    # An engraved patch keeps its own edges: that rounding is wider than the lines of the crest.
+    own = g.written("patch")
+    worn = g.math("MULTIPLY", worn, g.math("SUBTRACT", 1.0, own))
+    edge_normal = g.mix(own, edge_normal, g.nodes.new("ShaderNodeNewGeometry").outputs["Normal"])
 
     tone = g.math("ADD", g.math("MULTIPLY", stain, 0.7), g.math("MULTIPLY", brushed, 0.3))
     colour = g.mix(g.between(tone, 0.36, 0.64, 0, 1), (0.80, 0.505, 0.18), (1.0, 0.72, 0.315))

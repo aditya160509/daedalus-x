@@ -154,7 +154,7 @@ def main(car: str, art: Path, out: Path) -> None:
         along = (a - centre[0] + broad / 2) / dot
         rows, columns = np.meshgrid(up, along, indexing="ij")
         edge = map_coordinates(inside, (rows, columns), order=1, mode="constant")
-        depth = gaussian_filter(np.minimum(edge * slope, deep), 0.6)
+        depth = gaussian_filter(np.minimum(edge * slope, deep), {"crest": 0.8}.get(name, 1.5))
         saved |= {
             f"{name}/a": a.astype(np.float32),
             f"{name}/b": b.astype(np.float32),
