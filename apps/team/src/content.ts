@@ -6,6 +6,8 @@ export interface Site {
   team: Person[];
   failed: Failure[];
   handVideo: string;
+  /** The photo wall: as many as there are. `wide` ones take two places. */
+  photos: { file: string; text: string; wide?: boolean }[];
   sponsors: { name: string; logo: string; url: string }[];
   contact: string;
   raceDay: { date: string; time_s: number | null };

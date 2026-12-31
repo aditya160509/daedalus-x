@@ -104,6 +104,12 @@ body[data-at="partners"] #plate { opacity: .92; }
 #people img { grid-column: 1 / -1; width: 100%; aspect-ratio: 3 / 2; object-fit: cover; }
 .feather { display: block; width: clamp(88px, 9vw, 150px); }
 .feather svg { display: block; width: 100%; overflow: visible; }
+#photos { display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-flow: dense; gap: clamp(10px, 1.2vw, 22px); }
+#photos[hidden] { display: none; }
+#photos figure { margin: 0; }
+#photos .wide { grid-column: span 2; }
+#photos img { display: block; width: 100%; height: clamp(220px, 27vw, 520px); object-fit: cover; }
+#photos figcaption { margin-top: 10px; font-size: clamp(15px, 1vw, 19px); font-weight: 450; }
 #shelf { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 60px; }
 .fail img { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; }
 .seal { display: grid; grid-template-columns: 7fr 4fr; gap: 6vw; align-items: end; margin-top: clamp(48px, 7vw, 130px); }
@@ -148,6 +154,9 @@ input[type="range"] { width: 100%; accent-color: var(--gold); height: 40px; }
   .what, .seal { gap: 34px; }
   .bleed { height: 70svh; }
   #shelf { grid-template-columns: 1fr; }
+  #photos { grid-template-columns: 1fr 1fr; }
+  #photos img { height: 44vw; }
+  #photos .wide img { height: 60vw; }
   .figure { font-size: 31vw; }
 }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition-duration: .01s !important; } }

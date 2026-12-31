@@ -41,6 +41,19 @@ export function fillPage(base: string, old = true): void {
     $("#shelf").append(box);
   }
 
+  const wall = document.querySelector<HTMLElement>("#photos");
+  if (wall && site.photos.length) {
+    wall.hidden = false;
+    for (const p of site.photos) {
+      const box = make("figure", p.wide ? "wide" : "");
+      const img = new Image();
+      Object.assign(img, { src: base + p.file, alt: p.text, loading: "lazy", decoding: "async" });
+      box.append(img);
+      if (p.text) box.append(make("figcaption", "", p.text));
+      wall.append(box);
+    }
+  }
+
   if (site.handVideo) {
     const video = $<HTMLVideoElement>("#hand video");
     $("#hand").hidden = false;
