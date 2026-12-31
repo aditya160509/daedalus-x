@@ -13,16 +13,12 @@
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-20 -26 154 154'%3E%3Crect x='-20' y='-26' width='154' height='154' rx='34' fill='%230b0a09'/%3E%3Cpath d='M0 100 40 0h34l40 100H86L57 26 28 100zM41 100l16-41 16 41z' fill='%23dba95a'/%3E%3C/svg%3E" />
     <script type="module" src="/src/main.ts"></script>
   </head>
-  <body class="gated">
+  <body class="entering">
     <a class="skip-link" href="#team">Skip the films, go to the team</a>
-    <div id="gate">
-      <div class="crest" aria-hidden="true"></div>
-      <div class="choose"><button id="loud" type="button">Play with sound</button><button id="quiet" type="button">Play without</button></div>
-    </div>
 
     <header>
       <a class="home" href="#top" aria-label="Garuda, back to the start"><span class="crest"></span><span class="mark"></span></a>
-      <nav id="menu" aria-label="Main"><a href="#machine">The car</a><a href="#race">The race</a><a href="#team">Team</a><a href="#partners">Partners</a></nav>
+      <nav id="menu" aria-label="Main"><a href="#what">STEM Racing</a><a href="#car">The car</a><a href="#team">Team</a><a href="#partners">Partners</a></nav>
       <button id="open" type="button" aria-expanded="false" aria-controls="menu">Menu</button>
       <button id="sound" type="button" aria-pressed="false">Sound off</button>
     </header>
@@ -32,36 +28,38 @@
       <div class="show">
         <div class="stage">
           <div class="pic" aria-hidden="true">
-            <video data-film="a" playsinline preload="none"></video><video data-film="b1" playsinline preload="none"></video>
-            <video data-film="b2" playsinline preload="none"></video><video data-film="c" playsinline preload="none"></video>
+            <video data-film="entry" playsinline preload="none"></video><video data-film="a" playsinline preload="none"></video>
+            <video data-film="b" playsinline preload="none"></video><video data-film="c" playsinline preload="none"></video>
             <img id="rest" alt="" />
-            <div id="spot"></div>
+            <canvas id="hand" width="1280" height="544"></canvas>
             <canvas id="plate" width="900" height="260"></canvas>
           </div>
+          <canvas id="drawing" aria-hidden="true"></canvas>
+          <canvas id="gold" aria-hidden="true"></canvas>
+          <i class="thread" aria-hidden="true"></i>
+          <i class="quill" aria-hidden="true"></i>
+          <p id="written" class="hidden"></p>
 
-          <div class="words" data-in="words">
-            <p data-show="0 .17">Five students.</p>
-            <p data-show=".17 .34">One tiny car.</p>
-            <p data-show=".34 .51">Twenty metres.</p>
-            <p data-show=".51 .68">About one second.</p>
-            <p class="loudest" data-show=".68 .97">This is STEM Racing.</p>
+          <div class="belt" data-in="machine">
+            <h2 data-show="0 .05">What is STEM Racing?</h2>
+            <article data-show=".05 .185"><h3>Think</h3><p>A school team gets a block, a rule book, and a season.</p></article>
+            <article data-show=".185 .37"><h3>Test</h3><p>We send air over the car in a computer, long before there is a car.</p></article>
+            <article data-show=".37 .555"><h3>Make</h3><p>A machine cuts away everything that is not fast.</p></article>
+            <article data-show=".555 .74"><h3>Build</h3><p>Wheels, bearings, wings. And eight grams of gas, all the power there is.</p></article>
+            <article data-show=".74 .925"><h3>Race</h3><p>Five lights. Twenty metres. One second.</p></article>
+          </div>
+          <div class="race" aria-hidden="true">
+            <svg id="curve" viewBox="0 0 1000 150" preserveAspectRatio="none"><path /></svg>
+            <div class="line"><i id="dot"></i></div>
+            <p><span>0 m</span><b id="clock">0.00 s</b><span>20 m</span></p>
           </div>
 
-          <div class="parts" data-in="parts">
-            <h2 data-show="0 .15">23 parts,<br />nothing spare</h2>
-            <article data-show=".15 .32" data-at="body"><h3>The body</h3><p>Nothing pushes the car but gas, so its shape decides almost everything.</p></article>
-            <article data-show=".32 .49" data-at="wheel_front_right wheel_rear_right"><h3>Four wheels, eight bearings</h3><p>Whatever rubs here is speed we never get back.</p></article>
-            <article data-show=".49 .66" data-at="nose rearwing"><h3>Two wings</h3><p>One meets the air first, one lets go of it last.</p></article>
-            <article data-show=".66 .82" data-at="halo"><h3>The halo</h3><p>The arch over the driver, as on the real cars.</p></article>
-            <article data-show=".82 .985" data-at="cartridge"><h3>Eight grams of gas</h3><p>That is all the power there is.</p></article>
+          <div class="apart" data-in="apart">
+            <div class="told" aria-live="polite"><h2 id="part">Take it apart yourself</h2><p id="told">Turn it. Pull it open. Touch a part.</p></div>
+            <div class="tools"><label for="pull">Apart</label><input id="pull" type="range" min="0" max="1" step="0.01" value="0" /><button id="air" type="button" aria-pressed="false">Air</button></div>
           </div>
 
-          <div class="start" data-in="lights">
-            <p id="said" role="status">Press to start the lights</p>
-            <button id="lights" type="button" aria-describedby="said" aria-label="Start lights"><i></i><i></i><i></i><i></i><i></i></button>
-          </div>
-
-          <div class="offer" data-in="partners">
+          <div class="offer" data-in="hand">
             <h2>Your name here</h2>
             <p>Type it and see it on the car. It stays on your device.</p>
             <form id="logo">
@@ -74,51 +72,45 @@
           </div>
 
           <p id="hint">Scroll</p>
-          <button id="play" type="button" hidden>Play the film</button>
+          <p id="touch">Tap anywhere for sound</p>
+          <button id="play" type="button" hidden>Start</button>
           <button id="skip" type="button" hidden>Skip</button>
         </div>
 
         <section class="part" data-part="film" data-name="a" aria-label="The show, a film of 30 seconds: a golden car wakes in its garage and rolls out into a stadium. Every camera fires, and time stops."></section>
-        <section class="part" data-part="words" style="--long: 4.2"></section>
-        <section class="part" id="machine" data-part="film" data-name="b1" aria-label="The machine, a film of 14 seconds: into the wheel of the car, which turns into the wheel of a watch, and out to the car in all its parts."></section>
-        <section class="part" data-part="parts" style="--long: 5"></section>
-        <section class="part" data-part="film" data-name="b2" aria-label="A film of 8 seconds: the parts come together, the car locks and roars, and the dark breaks into gold."></section>
-        <section class="part" id="race" data-part="lights" style="--long: 1.6"></section>
-        <section class="part" data-part="film" data-name="c" aria-label="The race, a film of 23 seconds: the car starts, its wind becomes golden wings and the logo of the team, and a hand puts it on a desk. It is 20 centimetres long."></section>
-        <section class="part" id="partners" data-part="partners" style="--long: 1.7"></section>
+        <section class="part" data-part="write"></section>
+        <section class="part" id="what" data-part="machine" style="--long: 11"></section>
+        <section class="part" data-part="film" data-name="b" aria-label="The machine, a film of 25 seconds: into the wheel of the car and into a watch, five names are cut in brass, and the car comes together out of its parts."></section>
+        <section class="part" id="car" data-part="apart" style="--long: 2"></section>
+        <section class="part" id="race" data-part="film" data-name="c" aria-label="The race, a film of 25 seconds: five lights go out, the car starts, its wind becomes golden wings and the logo of the team."></section>
+        <section class="part" id="partners" data-part="hand" style="--long: 4.4"></section>
       </div>
 
-      <div class="page">
-        <section id="hand" hidden><video playsinline muted loop preload="none"></video></section>
-        <section class="what">
-          <h2 class="title" data-rise>School teams design, build and race a tiny car down a 20 metre track</h2>
-          <p class="body">It is called STEM Racing, and used to be F1 in Schools. A gas cartridge does all the pushing, so everything depends on the shape. The engine you hear in the films is only what our car dreams of. Judges also score the engineering, the brand and how well a team explains itself. Ours is 204 millimetres long.<br /><button class="link" id="actual" type="button">See it at actual size</button></p>
-        </section>
-
-        <figure class="bleed"><img src="photos/nose.webp" width="2200" height="1238" loading="lazy" alt="The front of the gold car, close up on a dark floor" /></figure>
-
-        <section id="team"><h2 class="title" data-rise>The team</h2><ul id="people"></ul></section>
+      <div class="desk">
+        <section class="sheet us" id="team"><h2 class="title" data-rise>Five of us</h2><ul id="people"></ul></section>
         <section id="photos" aria-label="Photos of the team" hidden></section>
-        <section id="failed" hidden><h2 class="title" data-rise>The ones that failed</h2><div id="shelf"></div></section>
-
-        <section id="predicted-time">
+        <section class="sheet" id="failed" hidden><h2 class="title" data-rise>The ones that failed</h2><div id="shelf"></div></section>
+        <section class="numbers">
           <h2 class="title" data-rise>The time we expect</h2>
           <div class="seal">
             <div><p class="figure" id="predicted"></p><p class="body">seconds, and most likely between <span id="range"></span></p></div>
-            <div><p class="body quiet">A simulation of our own car, tuned on 55 real runs from the <a href="https://doi.org/10.5281/zenodo.24063810">PiSim data by E. Tatsis</a> (CC BY 4.0).</p>
-            <p class="body"><a class="link" href="https://garuda-f1.vercel.app/simulate/">See the real wind tunnel</a></p></div>
+            <div><p class="body">A simulation of our own car, tuned on 55 real runs from the <a href="https://doi.org/10.5281/zenodo.24063810">PiSim data by E. Tatsis</a> (CC BY 4.0).</p>
+            <p class="body"><a class="link" href="https://garuda-f1.vercel.app/simulate/">See the real wind tunnel</a></p>
+            <p class="body"><button class="link" id="actual" type="button">See the car at actual size</button></p></div>
           </div>
+          <p class="body small">The engine you hear in the films is only what our car dreams of. The real one has none: it runs on gas.</p>
+        </section>
+        <section class="ends">
+          <nav aria-label="Footer"><a href="#top">Start</a><a href="#what">STEM Racing</a><a href="#car">The car</a><a href="#partners">Partners</a></nav>
+          <p><a href="https://www.instagram.com/teamgaruda_stemracing/">Instagram</a></p><p><a href="https://garuda-f1.vercel.app">The engineering behind it</a></p>
         </section>
       </div>
-    </main>
 
-    <footer>
-      <div class="ends">
-        <nav aria-label="Footer"><a href="#top">Start</a><a href="#machine">The car</a><a href="#team">Team</a><a href="#partners">Partners</a></nav>
-        <p><a href="https://www.instagram.com/teamgaruda_stemracing/">Instagram</a></p><p><a href="https://garuda-f1.vercel.app">The engineering behind it</a></p>
-      </div>
-      <span class="mark last" aria-hidden="true"></span>
-    </footer>
+      <section class="finale" aria-label="The lamp on the desk goes out. In the dark the engine wakes.">
+        <video data-film="end" playsinline preload="none"></video>
+        <a id="again" href="#top">Again</a>
+      </section>
+    </main>
 
     <dialog id="real-size" aria-labelledby="real-title">
       <button class="link close" type="button">Close</button>

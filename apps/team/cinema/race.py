@@ -31,7 +31,7 @@ from kit import COLD, GLINTS, MIDDLE, SCALE, WARM, WHITE, group, plain
 from works import cycles
 
 FPS, BEAT = 24, 24 * 60 / 87.4
-COUNT = cut.RACE
+COUNT = cut.RACE | cut.EXTRA
 GOLD = (1.0, 0.62, 0.22)
 # The one take: when each part of it begins.
 SLOW, SWING, WINGS, LAST, TING = (round(k * BEAT) for k in (2, 4, 7, 10, 12))
@@ -1296,10 +1296,85 @@ def glow(shot: str, f: float, told: float, lit: float) -> None:
         GLINTS.append(((0, 0, 0), 1 - smooth((f - end + 9) / 9), "level"))
 
 
+# --- five lamps -------------------------------------------------------------------------------------
+
+FIRST, OUT = 8, 102  # frame of the first lamp, and the frame in which all go out
+GANTRY = -430.0
+
+
+def eye_lamps(f):
+    u = smooth(f / 100)
+    return (GANTRY + 268 - 24 * u, 74 - 66 * u, 44 + 8 * u), (GANTRY, 14 - 14 * u, 62), 50, 3.2, (GANTRY + 8, 40 - 40 * u, 62)
+
+
+def lamps(f: float) -> None:
+    """Five lamps of glass, so near that one could touch them. One on each beat. Then nothing."""
+    steel, black = plain("housing", (0.020, 0.021, 0.024), 0.34, metallic=0.7), plain("inside", (0.006, 0.006, 0.007), 0.5)
+    pick = np.random.default_rng(7)
+    kit.box((GANTRY - 16 - MIDDLE, -100, 40), (GANTRY - 8 - MIDDLE, 100, 84), steel)
+    for s in (-1, 1):
+        kit.box((GANTRY - 18 - MIDDLE, s * 96 - 5, 0), (GANTRY - 8 - MIDDLE, s * 96 + 5, 92), steel)
+    for k in range(5):
+        y, z, age = (2 - k) * 34.0, 62.0, f - FIRST - k * BEAT
+        glow = 0.0 if age < 0 else min(1.0, 0.35 + age / 3) * (1 + 0.5 * math.exp(-age / 4))
+        if f >= OUT:
+            glow = 0.35 * math.exp(-(f - OUT) / 1.6)
+        rows, faces = [], []  # the housing with its hood, turned
+        for i, (x, r) in enumerate(((-8, 14.6), (2, 14.6), (3, 15.2), (17, 15.2), (17, 14.4), (3, 14.0), (2.4, 12.8), (0, 12.8))):
+            for q in range(64):
+                a = q * math.tau / 64
+                hood = 1.0 if x < 10 or math.sin(a) > -0.15 else 0.35
+                rows.append((GANTRY + (x if hood == 1 else 3 + (x - 3) * hood), y + r * math.cos(a), z + r * math.sin(a)))
+            if i:
+                faces += [(64 * i - 64 + q, 64 * i - 64 + (q + 1) % 64, 64 * i + (q + 1) % 64, 64 * i + q) for q in range(64)]
+        mesh_of("housing", rows, faces, steel).data.set_sharp_from_angle(angle=0.6)
+        points, faces = [(GANTRY + 5.6, y, z)], []  # the glass, domed, with the rings of a lamp lens
+        for i in range(1, 49):
+            r = 12.9 * i / 48
+            x = GANTRY + 5.6 - 3.4 * (r / 12.9) ** 2 + 0.62 * abs(((r / 1.35) % 1) - 0.5)
+            points += [(x, y + r * math.cos(q * math.tau / 72), z + r * math.sin(q * math.tau / 72)) for q in range(72)]
+            b = 1 + 72 * (i - 1)
+            faces += [(0, 1 + q, 1 + (q + 1) % 72) for q in range(72)] if i == 1 else [(b - 72 + q, b + q, b + (q + 1) % 72, b - 72 + (q + 1) % 72) for q in range(72)]
+        look = plain(f"glass{k}", (0.30, 0.012, 0.008), 0.10)
+        tree, body = look.node_tree, look.node_tree.nodes["Principled BSDF"]
+        body.inputs["Coat Weight"].default_value, body.inputs["Coat Roughness"].default_value = 1.0, 0.04
+        far = tree.nodes.new("ShaderNodeAttribute")
+        far.attribute_name = "own"
+        ramp = tree.nodes.new("ShaderNodeValToRGB")
+        ramp.color_ramp.elements[0].color, ramp.color_ramp.elements[1].color = (1.0, 0.34, 0.10, 1), (0.85, 0.006, 0.003, 1)
+        ramp.color_ramp.elements[1].position = 0.55
+        tree.links.new(far.outputs["Fac"], ramp.inputs[0])
+        tree.links.new(ramp.outputs[0], body.inputs["Emission Color"])
+        power = tree.nodes.new("ShaderNodeMapRange")
+        for i, v in enumerate((0.0, 0.85, 4.6 * glow, 0.75 * glow), 1):
+            power.inputs[i].default_value = v
+        tree.links.new(far.outputs["Fac"], power.inputs[0])
+        tree.links.new(power.outputs[0], body.inputs["Emission Strength"])
+        own = [min(1.0, math.dist(p[1:], (y, z)) / 12.9) for p in points]
+        mesh_of("glass", points, faces, look, {"own": own})
+        if glow > 0.02:
+            lamp((GANTRY + 9, y, z), (GANTRY + 120, y, z - 34), (20, 20), 42 * glow, (1.0, 0.05, 0.02)).visible_glossy = False
+        for _ in range(26):  # it has rained
+            a, r = pick.uniform(0, math.tau), 12.0 * math.sqrt(pick.random())
+            size = pick.uniform(0.10, 0.42)
+            kit.drop((GANTRY + 5.7 - 3.4 * (r / 12.9) ** 2 - MIDDLE, y + r * math.cos(a), z + r * math.sin(a)), size)
+        for _ in range(9):
+            kit.drop((GANTRY + pick.uniform(4, 16) - MIDDLE, y + pick.uniform(-10, 10), z - 14.4 - pick.uniform(0, 0.6)), pick.uniform(0.3, 0.7))
+        kit.tube((GANTRY - 8 - MIDDLE, y, 40), (GANTRY - 12 - MIDDLE, y + 3, 6), 1.1, black)
+    # One cold line from above, so that the glass is there before it is lit.
+    lamp((GANTRY + 60, 40, 170), (GANTRY, 0, 62), (220, 10), 16, COLD)
+    lamp((GANTRY + 150, -130, 80), (GANTRY, 0, 62), (20, 120), 5, (0.7, 0.82, 1.0))
+    lamp((GANTRY - 90, 0, 120), (GANTRY, 0, 70), (240, 30), 20, COLD)
+    eye = eye_lamps(f)[0]
+    for o in list(group("car").objects):
+        o.hide_render = True
+    kit.dust((eye[0] - MIDDLE, *eye[1:]), (GANTRY - MIDDLE, 0, 60), f / 60, 120, 0.3, 1.6, 0.05)
+
+
 # --- running it -------------------------------------------------------------------------------------
 
-EYE = {"pin": eye_pin, "gone": eye_gone, "beside": eye_beside, "over": eye_over, "wind": eye_wind, "five": eye_five, "card": eye_card, "desk": eye_desk, "low": eye_low, "off": eye_off}
-SHOTS = {"pin": pin, "gone": gone, "beside": beside, "over": over, "wind": wind, "five": five}
+EYE = {"pin": eye_pin, "gone": eye_gone, "beside": eye_beside, "over": eye_over, "wind": eye_wind, "five": eye_five, "card": eye_card, "desk": eye_desk, "low": eye_low, "off": eye_off, "lamps": eye_lamps}
+SHOTS = {"pin": pin, "gone": gone, "beside": beside, "over": over, "wind": wind, "five": five, "lamps": lamps}
 SHOTS |= {k: (lambda f, k=k: desk(f, k)) for k in TOLD}
 SHUTTER = {"wind": 0.6, "gone": 0.6, "beside": 0.9, "over": 0.8, "pin": 0.4}
 
@@ -1406,7 +1481,7 @@ def LOOSE(shot: str, f: float) -> tuple[float, float]:
     """How the camera trembles: carried by a car at first, on a rail when time stands."""
     if shot == "wind":
         return 0.0022 * (1 - smooth((f - 30) / 14)) + 0.0004, 0.4 * (1 - smooth((f - 30) / 14))
-    return {"beside": (0.0042, 0.9), "gone": (0.0014, 0.3), "over": (0.002, 0.3), "desk": (0.0009, 0.05), "low": (0.0016, 0.3), "card": (0.0, 0.0), "off": (0.0006, 0.0), "five": (0.0004, 0.0)}.get(shot, (0.0006, 0.0))
+    return {"beside": (0.0042, 0.9), "gone": (0.0014, 0.3), "over": (0.002, 0.3), "desk": (0.0009, 0.05), "low": (0.0016, 0.3), "card": (0.0, 0.0), "off": (0.0006, 0.0), "lamps": (0.0012, 0.1), "five": (0.0004, 0.0)}.get(shot, (0.0006, 0.0))
 
 
 def main() -> None:

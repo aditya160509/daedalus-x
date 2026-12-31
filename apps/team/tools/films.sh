@@ -1,35 +1,41 @@
 #!/usr/bin/env bash
-# Makes from the three finished films what the page plays: public/films/*.mp4, and stills of where they rest.
+# Makes from the finished films what the page plays: public/films/*.mp4, the pictures of the hand, and stills.
 #
-#   tools/films.sh <film a.mp4> <film b.mp4> <film c.mp4>
+#   tools/films.sh <film a> <film b> <film c> [film d]
 #
-# Film B is cut in two where the car hangs open and the page speaks. 1920 wide for large screens if the films are that
-# large, 1280 for the others. Run it again when the full render is there: the page itself does not change.
+# Film C is cut in three: up to the card on the desk (film D's five lamps go in front of it), the hand as single pictures
+# that follow the scroll, and the end for the bottom of the page. Film D: the watch of the entry, and the lamps.
+# 1920 wide for large screens if the films are that large, 1280 for the others. Nothing else on the page changes.
 set -eu
 cd "$(dirname "$0")/.."
 out=public/films quality=${QUALITY:-23}
-mkdir -p "$out"
-rest=${REST_B:-$(FILM=b python3 -c "import sys; sys.path.insert(0,'cinema'); import cut; print(cut.spans()['close'][0])")}  # an older cut of the film has it elsewhere: REST_B=330 REST_C=543
+mkdir -p "$out/hand"; rm -f "$out"/*.mp4 "$out"/*.webp "$out"/hand/*
+at() { FILM=$1 python3 -Bc "import sys; sys.path.insert(0,'cinema'); import cut; print(cut.spans()['$2'][$3])"; }
 width() { ffprobe -v error -select_streams v -show_entries stream=width -of csv=p=0 "$1"; }
-make() { # name, film, first frame, frames (0: to the end), frame in which it rests (else its last)
-  local name=$1 film=$2 first=$3 count=$4 still=${5:-} end="" aend=""
-  local from; from=$(python3 -c "print($first/24)")
-  [ "$count" -gt 0 ] && end=":end_frame=$((first + count))" aend=":end=$(python3 -c "print(($first+$count)/24)")"
-  for wide in 1920 1280 960; do
-    [ "$wide" -le "$(width "$film")" ] || continue
-    [ "$wide" -eq 960 ] && [ "$(width "$film")" -gt 960 ] && continue
-    ffmpeg -v error -y -i "$film" -filter_complex "[0:v]trim=start_frame=$first$end,setpts=PTS-STARTPTS,scale=$wide:-2[v];[0:a]atrim=start=$from$aend,asetpts=PTS-STARTPTS[a]" \
-      -map "[v]" -map "[a]" -c:v libx264 -preset slow -crf "$quality" -pix_fmt yuv420p -profile:v high \
-      -color_primaries bt709 -color_trc bt709 -colorspace bt709 -c:a aac -b:a 160k -movflags +faststart "$out/$name-$wide.mp4"
+sizes() { local w; w=$(width "$1"); if [ "$w" -ge 1920 ]; then echo 1920 1280; elif [ "$w" -ge 1280 ]; then echo 1280; else echo "$w"; fi; }
+part() { echo "[$1:v]trim=start_frame=$2:end_frame=$3,setpts=PTS-STARTPTS[v$4];[$1:a]atrim=start=$(python3 -c "print($2/24)"):end=$(python3 -c "print($3/24)"),asetpts=PTS-STARTPTS[a$4]"; }
+make() { # name, filter that ends in [v][a], inputs...
+  local name=$1 graph=$2; shift 2; local in=(); for f in "$@"; do in+=(-i "$f"); done
+  for wide in $(sizes "$1"); do
+    ffmpeg -v error -y "${in[@]}" -filter_complex "$graph;[v]scale=$wide:-2[o]" -map "[o]" -map "[a]" -c:v libx264 -preset slow -crf "$quality" -pix_fmt yuv420p \
+      -profile:v high -color_primaries bt709 -color_trc bt709 -colorspace bt709 -c:a aac -b:a 160k -movflags +faststart "$out/$name-$wide.mp4"
   done
-  local all=$count; [ "$all" -gt 0 ] || all=$(($(ffprobe -v error -count_packets -select_streams v -show_entries stream=nb_read_packets -of csv=p=0 "$film") - first))
-  ffmpeg -v error -y -i "$film" -vf "select='eq(n,${still:-$((first + all - 1))})'" -frames:v 1 -quality 86 "$out/$name-rest.webp"
 }
-make a "$1" 0 0
-make b1 "$2" 0 "$rest"
-make b2 "$2" "$rest" 0
-# Film C ends in the dark. The page rests on the car the hand has just put down, with the lamp on.
-make c "$3" 0 0 "${REST_C:-$(FILM=c python3 -c "import sys; sys.path.insert(0,'cinema'); import cut; print(cut.spans()['low'][0] - 1)")}"
-sizes=$(cd "$out" && ls ./*-1920.mp4 > /dev/null 2>&1 && echo "[1920, 1280]" || (ls ./*-1280.mp4 > /dev/null 2>&1 && echo "[1280]" || echo "[960]"))
-echo "{ \"sizes\": $sizes }" > content/films.json
-ls -la "$out"
+still() { ffmpeg -v error -y -i "$2" -vf "select='eq(n,$3)'" -frames:v 1 -quality 86 "$out/$1.webp"; }
+a=$1 b=$2 c=$3 d=${4:-}
+desk=$(at c desk 0) hand=$(at c desk 1) low=$(at c low 0)
+make a "[0:v]null[v];[0:a]anull[a]" "$a"
+make b "[0:v]null[v];[0:a]anull[a]" "$b"
+make end "$(part 0 "$low" 99999 x);[vx]null[v];[ax]anull[a]" "$c"
+if [ -n "$d" ]; then
+  lamps=$(at d lamps 0)
+  make entry "$(part 0 0 "$lamps" x);[vx]null[v];[ax]anull[a]" "$d"
+  w=$(width "$c") h=$(($(width "$c") * 40 / 94 / 2 * 2)); h=$(ffprobe -v error -select_streams v -show_entries stream=height -of csv=p=0 "$c")
+  make c "$(part 1 "$lamps" 99999 x);$(part 0 0 "$desk" y);[vx]scale=$w:$h,setsar=1[vz];[vy]setsar=1[vw];[vz][ax][vw][ay]concat=n=2:v=1:a=1[v][a]" "$c" "$d"
+else
+  make c "$(part 0 0 "$desk" x);[vx]null[v];[ax]anull[a]" "$c"
+fi
+ffmpeg -v error -y -i "$c" -vf "trim=start_frame=$desk:end_frame=$((desk + hand)),scale='min(1280,iw)':-2" -fps_mode passthrough -f image2 -c:v libwebp -quality 74 -start_number 0 "$out/hand/%03d.webp"
+still a-rest "$a" 700; still b-first "$b" 0; still b-rest "$b" $(($(ffprobe -v error -count_packets -select_streams v -show_entries stream=nb_read_packets -of csv=p=0 "$b") - 1)); still c-rest "$c" $((desk - 1))
+echo "{ \"sizes\": [$(sizes "$a" | tr ' ' ',')], \"hand\": $hand, \"entry\": $([ -n "$d" ] && echo true || echo false) }" > content/films.json
+du -sh "$out"; cat content/films.json

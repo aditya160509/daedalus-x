@@ -1,0 +1,12 @@
+{
+  "body": { "name": "The body", "text": "Nothing pushes the car but gas, so its shape decides almost everything." },
+  "nose": { "name": "The nose", "text": "It meets the air first. What it does wrong, nothing behind it can repair." },
+  "rearwing": { "name": "The rear wing", "text": "The last thing the air touches. It has to let go cleanly." },
+  "halo": { "name": "The halo", "text": "The arch over the driver, as on the real cars." },
+  "wheel": { "name": "Four wheels", "text": "They touch the track and hold the car up. More they should not do." },
+  "bearing": { "name": "Eight bearings", "text": "Whatever rubs here is speed we never get back." },
+  "axle": { "name": "Two axles", "text": "Steel, thin, and straight to a hair." },
+  "tube": { "name": "Two tubes", "text": "The axles turn inside them." },
+  "tether": { "name": "Two eyelets", "text": "A thread runs through them. It keeps the car on its line for all twenty metres." },
+  "ballast": { "name": "5.24 grams of tungsten", "text": "The rules say how heavy a car must be at least. We decide where that weight sits." }
+}

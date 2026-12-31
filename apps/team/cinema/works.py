@@ -24,6 +24,7 @@ import lens as glass  # noqa: E402
 
 # Our shot: whose, his shot, the first of his frames, how many we take.
 PLAN = {
+    "wound": ("nvidia", "wound", 0, 96),
     "click": ("nvidia", "click", 0, 20),
     "tick": ("nvidia", "tick", 0, 14),
     "heart": ("nvidia", "heart", 0, 40),
@@ -174,6 +175,12 @@ TICK = 24 * 60 / 87.4 / 2  # frames between two ticks: half a beat of the song
 WHITE, WARM, COLD = (1.0, 0.95, 0.88), (1.0, 0.80, 0.58), (0.50, 0.70, 1.0)
 
 
+def coiled(frame: float) -> float:
+    """How tight the spring is, in ticks: it is drawn up slowly for three seconds, held, and let go."""
+    u = min(1.0, max(0.0, frame / 78))
+    return 0.02 + 0.47 * u * u * (3 - 2 * u) if frame < 82 else 0.49 + 0.62 * min(1.0, (frame - 82) / 9) ** 1.6
+
+
 def nvidia(shot: str, frame: float) -> None:
     """The movement of The Watchmaker with our words on it, our light and our camera."""
     import base
@@ -195,7 +202,7 @@ def nvidia(shot: str, frame: float) -> None:
             up = up.parent
     # Their watch ticks four times a second. Ours ticks with the song. A tick falls on frame 8 of `tick`.
     # `click` begins on a tick, `tick` has its own, and `heart` goes on from there.
-    theirs = base.BEAT_ZERO + 24 + {"click": frame, "tick": frame - 8, "heart": frame + 6}[shot] * base.BEAT_FRAMES / TICK
+    theirs = base.BEAT_ZERO + 24 + {"click": frame, "tick": frame - 8, "heart": frame + 6, "wound": coiled(frame) * TICK}[shot] * base.BEAT_FRAMES / TICK
     scene.frame_set(math.floor(theirs), subframe=theirs % 1)
     bpy.context.view_layer.update()
     place = root.matrix_world.copy()
@@ -234,6 +241,11 @@ def nvidia(shot: str, frame: float) -> None:
         u = (frame / 19) ** 1.25
         aim, width = (*centre, 13.0), WHEEL + (17.0 - WHEEL) * (1 - (1 - u) ** 1.7)
         tilt, roll, lens, stop, power = (0.09 * u, -0.34 * u), -18 * u, 120, 22, 0.8 * min(1.0, 0.45 + frame / 9)
+    elif shot == "wound":  # out of the black: a ruby, a blue spring that is drawn tighter. Then it is let go, and we fall in
+        t, fall = min(1.0, frame / 82), max(0.0, (frame - 82) / 13)
+        lit = 0.003 + 0.95 * t**3.2
+        aim, width = (centre[0], centre[1], 15.9), (24.0 - 9.5 * t * t * (3 - 2 * t)) * (0.035 ** (fall**1.7))
+        tilt, roll, lens, stop, power = (0.22 - 0.12 * t, -0.50 + 0.16 * t), -46 + 28 * t - 40 * fall**2, 120, 20, 0.85 * lit
     elif shot == "tick":  # one tooth, one ruby
         t = frame / 13
         aim, width, tilt, roll = (4.9, -5.9, 10.5), 11.5 - 0.6 * t, (-0.10, -0.34), -12
@@ -282,7 +294,7 @@ def nvidia(shot: str, frame: float) -> None:
             o.visible_diffuse = o.visible_camera = o.visible_shadow = False
     world = bpy.data.worlds.new("dark")
     scene.world = world
-    world.node_tree.nodes["Background"].inputs[0].default_value = (0.012, 0.013, 0.017, 1)
+    world.node_tree.nodes["Background"].inputs[0].default_value = (*(0.05 * v if shot == "wound" else v for v in (0.012, 0.013, 0.017)), 1)
     scene.render.use_motion_blur, scene.render.motion_blur_shutter = True, 0.12
 
 

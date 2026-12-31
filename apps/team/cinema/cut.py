@@ -28,10 +28,12 @@ MACHINE = {"still": 36, "into": 24, "click": 20, "tick": 14, "heart": 40, "names
 MACHINE |= {"flight": 66, "open": 33, "close": 88, "lock": 24, "roar": 36, "leaf": 40}
 # Film C, in frames: 38 beats. `wind` is one take without a cut. The page plays the five lights before it.
 RACE = {"pin": 25, "gone": 24, "beside": 40, "over": 26, "wind": 231, "five": 66, "card": 33, "desk": 91, "low": 41, "off": 50}
+# Two short clips for the page, in frames: a watch is wound while the films load; five lamps before film C.
+EXTRA = {"wound": 96, "lamps": 112}
 # Which program renders a shot.
 WHO = dict.fromkeys(("click", "tick", "heart", "names", "teeth", "anchor", "balance", "train", "flight"), "works.py")
 WHO |= dict.fromkeys(("into", "open", "close", "lock", "roar", "leaf"), "parts.py")
-WHO |= dict.fromkeys(RACE, "race.py")
+WHO |= dict.fromkeys(RACE, "race.py") | {"wound": "works.py", "lamps": "race.py"}
 
 
 def frame(beat: float) -> int:
@@ -40,7 +42,7 @@ def frame(beat: float) -> int:
 
 def spans(film: str | None = None) -> dict[str, tuple[int, int]]:
     """For each shot, its first frame in the film and how many frames it lasts."""
-    for word, shots in (("b", MACHINE), ("c", RACE)):
+    for word, shots in (("b", MACHINE), ("c", RACE), ("d", EXTRA)):
         if (film or os.environ.get("FILM")) == word:
             firsts = [sum(list(shots.values())[:k]) for k in range(len(shots))]
             return {shot: (a, n) for a, (shot, n) in zip(firsts, shots.items(), strict=True)}

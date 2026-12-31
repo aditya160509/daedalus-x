@@ -8,6 +8,9 @@ const make = (tag: string, cls: string, text = "") => {
   return e;
 };
 
+/** A feather, cut like those of the crest. Its point is at the lower left. */
+export const FEATHER = `<svg viewBox="0 0 120 34"><path fill="url(#leaf)" d="M2 30C20 17 44 6 78 3c16-1.400 30 0 40 2-7 8-19 14-33 17l6 2c-12 5-27 7-42 7l5 2C36 34 18 33 2 30Z"/><path fill="none" stroke="#7a4a12" stroke-width=".7" d="M2 30C34 24 74 15 116 6"/></svg>`;
+
 /** `old`: the page before the films, with the live car: its own start lights, and the name on the live car. */
 export function fillPage(base: string, old = true): void {
   const paint = make("div", "hidden");
@@ -23,7 +26,7 @@ export function fillPage(base: string, old = true): void {
     // One feather for each person, cut like those of the crest. It falls when the row is seen.
     const feather = make("i", "feather");
     feather.setAttribute("aria-hidden", "true");
-    feather.innerHTML = `<svg viewBox="0 0 120 34"><path fill="url(#leaf)" d="M2 30C20 17 44 6 78 3c16-1.400 30 0 40 2-7 8-19 14-33 17l6 2c-12 5-27 7-42 7l5 2C36 34 18 33 2 30Z"/><path fill="none" stroke="#7a4a12" stroke-width=".7" d="M2 30C34 24 74 15 116 6"/></svg>`;
+    feather.innerHTML = FEATHER;
     row.append(feather, make("h3", "", p.name || p.role), make("p", "body", p.role));
     $("#people").append(row);
   }

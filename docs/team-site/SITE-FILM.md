@@ -43,7 +43,7 @@ Sections 1 to 4 are the story, 5 to 8 how we work, 9 to 14 what one needs while 
 | S10 | After the films the page is suddenly white and plain, as if from someone else | **A** |
 | S11 | Nothing says what a visitor should do at the end: partner, judge, new member | B |
 
-**The order** (Claude's proposal, Aditya's yes on 31 December). Not built yet, he says when. The words in 3 are not chosen yet.
+**The order** (Claude's proposal, Aditya's yes on 31 December). **Being built since 31 December** (his go): `apps/team/src/main.ts` leads, `writer.ts` the gold, `draw/` the machine and the car.
 
 **One thread:** the golden feather leads through the whole site. It falls at the end of film A, it is the pen that writes, its line becomes the track,
 the track draws the car, it passes between the gears in film B, and it closes the wing in film C. So each part hands something to the next.
@@ -62,11 +62,7 @@ Unchanged. Its last picture is the car among the drops, with the feather sinking
 #### 3. Bang, black, and gold writing (about 12 s, by itself)
 - The flash of every camera, a bang, black, one second of nothing. Only the feather still falls.
 - It touches the black as a pen touches paper, and **writes, in one golden line, by hand.** The gold is wet where the pen is and dries behind it. A line stays until the next one is written. Sound: a real nib on paper, below it the heart.
-- *Words, three to choose from:*
-  - **A, the bird** (Claude's choice, because it explains the name):
-    *They say Garuda flew faster than the wind.* / *We are five. We built him wheels.* / *He only needs one second.*
-  - **B, the second:** *Months of nights.* / *Five pairs of hands.* / *All of it, for one second.*
-  - **C, the breath:** *Five lights.* / *One breath.* / *And everything we are, gone in a second.*
+- *Words* (Aditya: better words, with our name; chosen by Claude): **Months to build.** / **One second to race.** / **We are Garuda**
 - The tail of the last word does not stop. It runs out to the right, straight: **it is the track.**
 - *How:* real strokes, not a typeface that fades in. Best of all: one of the five writes the lines on paper, we follow their strokes. Until then a free script font, its strokes drawn by hand. Also there as real text for readers and search.
 
