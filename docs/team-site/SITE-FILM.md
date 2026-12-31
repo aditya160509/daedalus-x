@@ -4,6 +4,9 @@ Agreed with Aditya on 31 December 2026. The look, the gold, the light and the re
 [`ENTRANCE-FILM.md`](ENTRANCE-FILM.md) and are not repeated here. Where the two differ on what happens on the page,
 this file wins.
 
+**New here? Read [`HANDOVER.md`](HANDOVER.md) first:** repositories, set up, twenty machines, how to work, and what the best films
+teach.
+
 **This is the one plan.** Whatever we agree on is written here at once. If anything else says something different, this
 file is right.
 
@@ -417,12 +420,14 @@ Everything starts silent until the visitor picks sound, as now.
 
 ### Sizes and speed
 
-- **Render at 1280 wide, enlarge to 1920, then add grain.** Tested on two full HD frames, made smaller and larger again: 98 %
-  (crest) and 100 % (wheel) of the fine detail stays, and no difference is seen side by side. At 960 it is 92 %, which shows
-  in the gold. Still to check on a frame really rendered at 1280.
-- **32 light samples.** 97 to 99.6 % of the fine detail of 96. To check: that nothing flickers in motion.
-- Twenty machines made 214 frames at 960 wide in about 12 minutes. The 27 seconds are about 655 frames: by that measure
-  roughly an hour at 1280, two to two and a half at 1920.
+- **Render at full size, 1920 wide, with few light samples: 14.** Never small and enlarged. Tested on the crest, both really
+  rendered in the same time (about 62 s), against a frame with 128 samples (310 s): full size with 14 samples keeps **96 %** of
+  the fine detail, 1280 enlarged only **85 %**, with soft, stepped edges. The denoiser gets the exact shapes at full size.
+- An earlier test said that enlarging loses nothing. It shrank a finished frame instead of rendering a small one, and was wrong.
+- To check before the final render: that 14 samples do not flicker in motion. If they do, 24 or 32 for that shot.
+- Sizes to deliver: 1920 for phones, 2560 for large screens, one 3840 for a stage. Render the largest one directly if time allows.
+- Twenty machines made 214 frames at 960 wide in 12 to 13 minutes. The 27 seconds are about 655 frames: at 1920 with 14 samples
+  roughly 40 to 60 minutes, by the test above. Not yet measured there.
 - Shots that turn out noisy get more samples, shots that are mostly black fewer.
 
 ## 7. The order of work

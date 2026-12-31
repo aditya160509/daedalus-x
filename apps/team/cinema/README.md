@@ -13,6 +13,7 @@ The first seconds of the team site, rendered in Blender 5.3 from code. The plan,
 | `mix.py` | The sound: the song comes closer, holds its breath, and lands on the crest |
 | `finish.py` | Lens glow, a red edge, colour fringes and grain, added after the render |
 | `cut.py` | Puts the shots on the beats of the song and joins them to one film |
+| `look.sh` | Every shot, small, on one sheet |
 | `judge.py` | Says no to a picture that is too bright, too grey or too empty |
 
 ```bash
