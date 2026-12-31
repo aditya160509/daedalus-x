@@ -205,10 +205,11 @@ Learned from NVIDIA's rally film. It is filmed from the driver's seat, so it tea
 - [x] His criticism: almost perfect, three things (section 2)
 - [x] The three things changed (take 8, sent)
 - [x] His yes to film A, all faults of the final list repaired
-- [ ] Flicker test of film A, then it waits for B and C
+- [x] Flicker test of film A at full size: clean. A glow that jumped behind the feather is repaired. It waits for B and C
 - [x] Film B, first rough version built and sent
 - [x] The final plan of B built (take 9, rendering)
-- [ ] His criticism of it
+- [x] His criticism of it: scenes between teeth and flight, slower, Leon's camera round the car (B10 to B15)
+- [ ] B1 to B15 built
 - [x] Film C built rough (take 10), sound included
 - [ ] His criticism of C
 - [ ] The look of section 5 on all three
@@ -264,7 +265,25 @@ single pictures. Next: flicker test at full size. Then it **waits for B and C: a
 | B7 | Feather missing in the flight. Without it the end of C has one hint less | Between two teeth, for half a second | B |
 | B8 | Lights in the red stone are hardly seen | | C |
 | B9 | Gold leaf looks a little like card when near | More creases, thinner light through it | B |
-| B10 | Camera in the gear flight (11 to 12 s) is too fast (Aditya). Gears at 8 and 9 s are good, their pace stays | Flight one beat longer, 2.0 to 2.7 s | **A** |
+| B10 | **From the gear teeth to the flight it goes too fast** (Aditya, from Leon's video): scenes are missing, others are too short | Table below | **A** |
+| B11 | Assembly: our camera hardly moves | Leon's camera (`shot_2B`): starts low beside the hanging parts and goes about 150 degrees round the car while they land, so that the last part lands as the car faces us. Lamps drop to a third at each hit, small shake | **A** |
+| B12 | Car hall is only dark | Two or three tall warm light bars, a blue lamp above. They run through the gold as the camera goes round | **A** |
+| B13 | Names: plate looks like wood, the finished name goes blurred | Smooth brass, NVIDIA's cut flowers, line along the edge, blue screws. Each name stays sharp until the next one starts | **A** |
+| B14 | Whole watch floats in black | Its round steel case and the green table with small screws, as NVIDIA shows it | B |
+| B15 | Start of B no longer fits the new end of A | Built again from the new last picture of A | **A** |
+
+All of B1 to B15 agreed by Aditya on 31 December, except the two marked C. From gear teeth to car, in beats of the song (0.69 s):
+
+| Scene | Leon | Ours now | New | |
+|---|---|---|---|---|
+| Gear teeth, light climbs over them | 2.0 s | 1.0 s | 1.4 s | he likes it, it only gets time |
+| Anchor with red stones, one tick (`shot_1B`) | 0.6 s | missing | 0.7 s | blue behind, dark. Not a copy of the watch scene before: here we are *inside* |
+| Balance wheel with blue spring (`shot_1C`) | 0.6 s | missing | 0.7 s | one full swing |
+| Along the row of wheels (`shot_1D`) | 1.0 s | 0.5 s | 1.4 s | focus goes from near to far |
+| Flight between the gears (`shot_1E`) | 2.3 s | 2.0 s | 2.7 s | blue mist (B2), feather (B7) |
+| Gear becomes wheel, pull back (`shot_2A`) | 1.3 s | 1.3 s | 1.4 s | a warm ring of light behind the tyre, which is what joins the two (B5) |
+
+Film B gets about 3.4 s longer, about 25 s together. The sound is laid anew, on the same beat.
 
 ### Film C, the race
 | No. | What is wrong | Repair | |
