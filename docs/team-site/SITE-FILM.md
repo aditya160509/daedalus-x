@@ -39,6 +39,15 @@ Sections 1 to 4 are the story, 5 to 8 how we work, 9 to 14 what one needs while 
 
 Gone: the watch of the entry, the gold writing between the films, the end of film C as the end of the page.
 
+**The hand becomes real 3D again** (Aditya, 31 December, after seeing the whole site live: "that should not be a video"). Built together with the final films, one deployment for both.
+
+- Row 5 now shows 91 pictures cut from film C (`public/films/hand/`). As in the first site (`old.html`, `src/film/props.ts`, `Hand`), it becomes a live model: scrolling brings the car down, it lands, the hand opens and leaves. The visitor can turn the car a little.
+- **The same models as in the film:** NVIDIA's operator (glove, gold thread, gold cuff, sleeve; Apache 2.0) exported from `cinema/race.py`, only the arm that is seen, in a few poses to blend between (holding, open, gone). Our car from `public/film/car.glb`. The blueprint and the mat of the desk below it. Not the old CC0 hand in `hand.bin`.
+- "Your name here" is written on the model itself, so it turns with the car.
+- **Light on the device,** simple and usual things only: compressed models, loaded shortly before they are needed; one WebGL renderer for all drawings; pixel ratio at most 2, on phones 1.5; light and shadows on the desk baked into one picture; draws only when something moves or the visitor scrolls, never outside the screen or in a hidden tab; the film's video is stopped and let go after it has ended.
+- If a device has no WebGL, the pictures stay as the way out.
+- Then the whole site is checked once from top to bottom, on laptop and phone size.
+
 ### The site around the films, second version
 *Talked about on 31 December 2026, after Aditya saw it live. Nothing of this is built. Where it says otherwise above, this holds.*
 
