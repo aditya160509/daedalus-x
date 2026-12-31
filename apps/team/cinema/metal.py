@@ -103,29 +103,40 @@ class Paint:
         return self.mat
 
 
-def gold(line=0.0065, along=(0.03, 1, 1), marks=1.0, crest=None):
+def gold(bore, unit, line=0.0065, along=(0.03, 1, 1), marks=1.0, crest=None):
     """Hand-polished gold. `line`: width of a polishing line in metres, `along`: its direction."""
     g = Paint("gold")
     stain = g.noise(0.42, detail=4, warp=0.4)
     cloud = g.noise(0.085, detail=5)
-    # Lines run along the car, but on faces that look back or ahead they run up and down.
-    ahead = g.math(
-        "ABSOLUTE", g.node("SeparateXYZ", g.node("NewGeometry").outputs["Normal"]).outputs[0]
-    )
-    ahead = g.between(ahead, 0.75, 0.9, 0, 1)
-    brushed = g.mix(ahead, g.noise(line, along, detail=2), g.noise(line, (1, 1, 0.03), detail=2))
+    # Lines run along the car. The flat tail was faced on a lathe: its rings run around the bore.
+    ahead = g.node("SeparateXYZ", g.node("NewGeometry").outputs["Normal"]).outputs[0]
+    ahead = g.between(ahead, 0.93, 0.985, 0, 1)
+    _, y, z = g.node("SeparateXYZ", g.place).outputs
+    y, z = g.math("SUBTRACT", y, bore[0]), g.math("SUBTRACT", z, bore[1])
+    far = g.math("SQRT", g.math("ADD", g.math("POWER", y, 2.0), g.math("POWER", z, 2.0)))
+    rings = g.node("TexNoise", noise_dimensions="1D")
+    g.feed(rings.inputs["W"], g.math("DIVIDE", far, unit * 0.11))
+    rings.inputs["Detail"].default_value = 2
+    brushed = g.mix(ahead, g.noise(line, along, detail=2), rings.outputs[0])
     hair = g.noise(line * 0.42, tuple(min(1, v * 1.7) for v in along), detail=1)
-    hair = g.mix(ahead, hair, g.noise(line * 0.42, (1, 1, 0.05), detail=1))
+    hair = g.mix(ahead, hair, 0.5)
     edge_normal = g.rounded(0.011)
     worn = g.edges(edge_normal)
     tone = g.math("ADD", g.math("MULTIPLY", stain, 0.6), g.math("MULTIPLY", brushed, 0.4))
     colour = g.mix(g.between(tone, 0.36, 0.64, 0, 1), (0.83, 0.47, 0.125), (1.0, 0.665, 0.25))
     rough = g.math("ADD", g.math("MULTIPLY", brushed, 0.45), g.math("MULTIPLY", cloud, 0.55))
     rough = g.between(rough, 0.3, 0.7, 0.27, 0.15)
-    # Hairline scratches are the thin contour lines of a stretched noise, and only in some places.
-    field = g.noise(0.5, (0.12, 3.1, 2.7), detail=0, warp=0.0)
-    scratch = g.between(g.math("ABSOLUTE", g.math("SUBTRACT", field, 0.5)), 0, 0.0011, 1, 0)
-    scratch = g.math("MULTIPLY", scratch, g.between(g.noise(0.9, detail=2), 0.55, 0.62, 0, marks))
+    # Hairline scratches: short, nearly straight, in three directions. Never a closed curve.
+    scratch = 0.0
+    for turn, seed in ((0.12, 3.1), (-0.35, 17.7), (0.9, 41.3)):
+        way = g.node("Mapping", g.place, vector_type="POINT")
+        way.inputs["Location"].default_value = (seed, seed * 1.7, seed * 0.6)
+        way.inputs["Rotation"].default_value = (turn * 0.4, turn, turn)
+        way.inputs["Scale"].default_value = (2.2, 60, 60)
+        one = g.node("TexNoise", way.outputs[0])
+        one.inputs["Scale"].default_value, one.inputs["Detail"].default_value = 1.0, 0
+        scratch = g.math("MAXIMUM", scratch, g.between(one.outputs[0], 0.79, 0.81, 0, 0.8))
+    scratch = g.math("MULTIPLY", scratch, g.between(g.noise(0.9, detail=2), 0.52, 0.62, 0, marks))
     # Where a cloth went last: a dull smear that shows only while light passes over it.
     smear = g.between(g.noise(0.45, (0.8, 1.7, 1.7), detail=6, warp=2.2), 0.55, 0.7, 0, marks)
     # Dirt stays in the hollows and beside the edges, and is wiped off the edges themselves.
@@ -199,17 +210,17 @@ def tyre(word: str, ratio: float, centre: tuple[float, float], unit: float):
         face,
     )
     grain = r.noise(0.0045, detail=4)
-    ring = r.math("SINE", r.math("MULTIPLY", far, 21.0))
+    ring = r.math("SINE", r.math("DIVIDE", far, unit * 0.055))
     dust = r.between(r.noise(0.14, detail=6), 0.48, 0.75, 0, 0.4)
     colour = r.mix(dust, (0.011, 0.011, 0.012), (0.04, 0.037, 0.033))
-    colour = r.mix(letters, colour, (0.026, 0.026, 0.026))
+    colour = r.mix(letters, colour, (0.05, 0.048, 0.045))
     colour = r.mix(cover, colour, (0.05, 0.05, 0.053))
     rough = r.mix(letters, r.between(grain, 0.3, 0.7, 0.52, 0.78), 0.42)
     rough = r.mix(cover, rough, r.between(r.noise(0.09, detail=6), 0.35, 0.65, 0.26, 0.42))
     normal = r.relief(grain, 0.002, 0.4, r.rounded(0.03))
     normal = r.relief(letters, 0.012, 1.0, normal)
     normal = r.relief(groove, 0.012, 1.0, normal, sunk=True)
-    normal = r.relief(r.math("MULTIPLY", ring, cover), 0.0008, 0.3, normal)
+    normal = r.relief(r.math("MULTIPLY", ring, cover), 0.0003, 0.14, normal)
     return r.finish(
         Base_Color=colour,
         Roughness=rough,
@@ -241,29 +252,54 @@ def steel():
 
 
 def floor():
-    """Dark concrete that somebody has just mopped: wet in places, with real edges to the water."""
+    """An old workshop floor: ground concrete with stones in it, cracks, and thin water."""
     f = Paint("floor")
-    stone = f.noise(0.05, detail=10)
-    water = f.between(f.noise(1.9, detail=5, warp=0.6), 0.47, 0.53, 0, 1)
-    dry = f.between(stone, 0.3, 0.7, 0.5, 0.75)
-    colour = f.mix(
-        water, f.mix(stone, (0.011, 0.011, 0.012), (0.03, 0.03, 0.032)), (0.006, 0.006, 0.007)
+    stone, sand = f.noise(0.16, detail=8), f.noise(0.018, detail=4)
+    # Water lies in the low places, so its shape is round and quiet, not a coast.
+    low = f.noise(1.5, (0.8, 1.2, 1), detail=1.2)
+    water = f.between(f.math("ADD", low, f.math("MULTIPLY", stone, 0.05)), 0.515, 0.56, 0, 1)
+    damp = f.between(low, 0.44, 0.53, 0, 1)
+    cell = f.node(
+        "TexVoronoi",
+        f.node("VectorMath", f.place, (0.31, 0.27, 1), operation="MULTIPLY").outputs[0],
+        feature="DISTANCE_TO_EDGE",
     )
-    pit = f.relief(f.math("MULTIPLY", stone, f.math("SUBTRACT", 1.0, water)), 0.012, 0.35)
-    ripple = f.relief(f.noise(0.35, detail=2), 0.002, 0.05, pit)
-    return f.finish(Base_Color=colour, Roughness=f.mix(water, dry, 0.05), Normal=ripple)
+    bent = f.math(
+        "ADD",
+        cell.outputs[0],
+        f.math("MULTIPLY", f.math("SUBTRACT", f.noise(0.3, detail=5), 0.5), 0.05),
+    )
+    crack = f.between(f.math("ABSOLUTE", bent), 0.0, 0.0022, 1, 0)
+    colour = f.mix(stone, (0.016, 0.0155, 0.015), (0.04, 0.039, 0.037))
+    colour = f.mix(f.between(sand, 0.62, 0.7, 0, 0.5), colour, (0.07, 0.068, 0.064))
+    colour = f.mix(f.math("MULTIPLY", damp, 0.65), colour, (0.008, 0.008, 0.0085))
+    colour = f.mix(crack, colour, (0.003, 0.003, 0.003))
+    dry = f.between(f.math("ADD", stone, f.math("MULTIPLY", sand, 0.4)), 0.4, 0.95, 0.42, 0.7)
+    rough = f.mix(water, f.mix(damp, dry, 0.24), 0.03)
+    open_ = f.math("SUBTRACT", 1.0, water)
+    normal = f.relief(f.math("MULTIPLY", sand, open_), 0.004, 0.4)
+    normal = f.relief(f.math("MULTIPLY", crack, open_), 0.012, 0.8, normal, sunk=True)
+    return f.finish(Base_Color=colour, Roughness=rough, Normal=normal)
 
 
-def turned(axis: tuple[float, float], unit: float):
+def turned(
+    centre: tuple[float, float],
+    unit: float,
+    along="x",
+    light=(0.5, 0.5, 0.51),
+    dark=(0.3, 0.285, 0.27),
+):
     """Drawn steel, polished on a lathe: fine rings around the axis and a few stains."""
     s = Paint("turned")
     x, y, z = s.node("SeparateXYZ", s.place).outputs
+    if along == "y":
+        x, y = y, x
     far = s.math(
         "SQRT",
         s.math(
             "ADD",
-            s.math("POWER", s.math("SUBTRACT", y, axis[0]), 2.0),
-            s.math("POWER", s.math("SUBTRACT", z, axis[1]), 2.0),
+            s.math("POWER", s.math("SUBTRACT", y, centre[0]), 2.0),
+            s.math("POWER", s.math("SUBTRACT", z, centre[1]), 2.0),
         ),
     )
     rings = s.node("TexNoise", noise_dimensions="1D")
@@ -275,7 +311,7 @@ def turned(axis: tuple[float, float], unit: float):
         s.between(rings.outputs[0], 0.3, 0.7, 0.13, 0.27),
         s.between(stain, 0.5, 0.72, 0, 0.16),
     )
-    colour = s.mix(s.between(stain, 0.42, 0.7, 0, 1), (0.5, 0.5, 0.51), (0.3, 0.285, 0.27))
+    colour = s.mix(s.between(stain, 0.42, 0.7, 0, 1), light, dark)
     normal = s.relief(rings.outputs[0], 0.0012, 0.22, s.rounded(0.006))
     return s.finish(
         Base_Color=colour, Metallic=1.0, Roughness=rough, Normal=normal, Anisotropic=0.3
@@ -283,21 +319,20 @@ def turned(axis: tuple[float, float], unit: float):
 
 
 def painted():
-    """The garage: dark paint on folded steel, rubbed and dusty."""
+    """The garage: dark paint on folded steel. Dirty at the foot, rubbed at the height of hands."""
     p = Paint("painted")
-    cloud = p.noise(0.5, detail=8)
-    run = p.noise(0.12, (1, 1, 0.12), detail=6)  # rain and rust run down
-    colour = p.mix(p.between(run, 0.45, 0.75, 0, 0.8), (0.03, 0.032, 0.036), (0.014, 0.013, 0.012))
-    rough = p.between(
-        p.math("ADD", p.math("MULTIPLY", cloud, 0.5), p.math("MULTIPLY", run, 0.5)),
-        0.35,
-        0.65,
-        0.34,
-        0.62,
-    )
-    return p.finish(
-        Base_Color=colour, Metallic=0.35, Roughness=rough, Normal=p.relief(cloud, 0.004, 0.2)
-    )
+    cloud, run = p.noise(0.5, detail=8), p.noise(0.1, (1, 1, 0.08), detail=7)
+    _, _, z = p.node("SeparateXYZ", p.place).outputs
+    foot = p.between(p.math("ADD", z, p.math("MULTIPLY", cloud, 0.9)), 0.35, 1.5, 1, 0)
+    colour = p.mix(p.between(cloud, 0.35, 0.7, 0, 1), (0.03, 0.033, 0.038), (0.05, 0.053, 0.058))
+    colour = p.mix(p.between(run, 0.5, 0.68, 0, 0.75), colour, (0.017, 0.013, 0.01))
+    chip = p.between(p.noise(0.035, detail=6), 0.67, 0.685, 0, 1)
+    colour = p.mix(chip, colour, (0.09, 0.05, 0.028))
+    colour = p.mix(p.math("MULTIPLY", foot, 0.8), colour, (0.02, 0.018, 0.016))
+    rough = p.math("ADD", p.between(cloud, 0.3, 0.7, 0.3, 0.5), p.math("MULTIPLY", foot, 0.25))
+    rough = p.math("ADD", rough, p.math("MULTIPLY", chip, 0.25))
+    normal = p.relief(chip, 0.004, 0.6, p.relief(cloud, 0.006, 0.25), sunk=True)
+    return p.finish(Base_Color=colour, Metallic=0.3, Roughness=rough, Normal=normal)
 
 
 def stripes():

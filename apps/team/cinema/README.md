@@ -9,6 +9,8 @@ The first seconds of the team site, rendered in Blender 5.3 from code. The plan,
 | `marks.py` | Turns the crest and the wordmark into height maps |
 | `metal.py` | What things are made of |
 | `shoot.py` | The set, the lamps, the cameras and the seven shots |
+| `machine.py` | The gears inside the wheel, and the flight through them |
+| `mix.py` | The sound: the song comes closer, holds its breath, and lands on the crest |
 | `finish.py` | Lens glow, a red edge, colour fringes and grain, added after the render |
 | `cut.py` | Puts the shots on the beats of the song and joins them to one film |
 | `judge.py` | Says no to a picture that is too bright, too grey or too empty |

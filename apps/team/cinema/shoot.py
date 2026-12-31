@@ -18,6 +18,7 @@ import numpy as np
 from mathutils import Vector
 
 sys.path.insert(0, str(Path(__file__).parent))
+import machine
 import metal
 
 SCALE = 0.025  # metres of film for one millimetre of car
@@ -31,16 +32,27 @@ def at(x: float, y: float, z: float) -> Vector:
     return Vector(((x + MIDDLE) * SCALE, y * SCALE, z * SCALE))
 
 
+def group(name: str):
+    """A named set of things, made when first asked for."""
+    found = bpy.data.collections.get(name)
+    if not found:
+        found = bpy.data.collections.new(name)
+        bpy.context.scene.collection.children.link(found)
+    return found
+
+
 def car(file: str, art: Path, check: bool) -> None:
     data = np.load(file)
     looks = {
         "gold": metal.gold(
+            (0, at(0, 0, BORE).z),
+            SCALE,
             crest=(
                 str(art / "crest.png"),
                 (at(33, 0, 0).x, at(0, 0, 29.5).z),
                 19 * SCALE,
                 1675 / 2176,
-            )
+            ),
         ),
         "halo": metal.shell(),
         "steel": metal.steel(),
@@ -69,6 +81,9 @@ def car(file: str, art: Path, check: bool) -> None:
             looks["wheel"] = metal.tyre(
                 str(art / "mark.png"), 431 / 2176, (middle[0], middle[2]), SCALE
             )
+        if kind in ("bearing", "axle") and not check:
+            middle = (p.min(axis=0) + p.max(axis=0)) / 2 * SCALE
+            looks[kind] = metal.turned((middle[0], middle[2]), SCALE, "y")
         mesh.materials.append(
             looks[
                 "gold"
@@ -78,7 +93,7 @@ def car(file: str, art: Path, check: bool) -> None:
                 else "steel"
             ]
         )
-        bpy.context.collection.objects.link(bpy.data.objects.new(name, mesh))
+        group("car").objects.link(bpy.data.objects.new(name, mesh))
 
 
 def cartridge() -> None:
@@ -122,7 +137,13 @@ def plug() -> None:
 
 
 def lamp(
-    where: Triple, to: Triple, size: tuple[float, float], glow: float, colour: Triple, only=False
+    where: Triple,
+    to: Triple,
+    size: tuple[float, float],
+    glow: float,
+    colour: Triple,
+    only=False,
+    car_only=False,
 ):
     """A soft strip, brightest in its middle.
 
@@ -164,6 +185,8 @@ def lamp(
     tree.links.new(fall, tree.nodes["Emission"].inputs["Strength"])
     o = bpy.data.objects.new("lamp", light)
     o.visible_diffuse = not only
+    if only or car_only:  # else wet floors mirror the lamp as a pale square
+        o.light_linking.receiver_collection = group("car")
     bpy.context.collection.objects.link(o)
     o.location = at(*where)
     o.rotation_euler = (at(*to) - at(*where)).to_track_quat("-Z", "Y").to_euler()
@@ -215,15 +238,17 @@ def garage(door: float) -> None:
         top = 11 + i * 10.4 - door * 178
         if top > 0:
             box((x - 4, -121.5, top - 10), (x + 4, 121.5, top), wall)
+    fittings(1, x + 40, x + 700, 141)
+    fittings(-1, x + 40, x + 700, 141)
     if door < 1:  # a sheet behind the panels, so no light leaks between them
         box((x - 5.5, -121.5, 0), (x + 3, 121.5, 177.4 * (1 - door)), wall)
 
 
-def shine(low: Triple, high: Triple, glow: float, fade=1.0) -> None:
+def shine(low: Triple, high: Triple, glow: float, fade=1.0, colour=None) -> None:
     """Something that is seen to glow. Lamps light the set but no camera sees them."""
     look = bpy.data.materials.new("shine")
     light = look.node_tree.nodes.new("ShaderNodeEmission")
-    light.inputs["Color"].default_value = (*COLD, 1)
+    light.inputs["Color"].default_value = (*(colour or COLD), 1)
     # Brightest at the bottom, where the lit air of the hall is thickest.
     tree, high_up = look.node_tree, look.node_tree.nodes.new("ShaderNodeMapRange")
     split = tree.nodes.new("ShaderNodeSeparateXYZ")
@@ -236,10 +261,147 @@ def shine(low: Triple, high: Triple, glow: float, fade=1.0) -> None:
     box(low, high, look)
 
 
+def tube(a: Triple, b: Triple, r: float, look) -> None:
+    """A pipe from a to b, `r` mm thick from its middle."""
+    p, q = at(*a), at(*b)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=r * SCALE, depth=(q - p).length)
+    o = bpy.context.object
+    o.location, o.rotation_euler = (p + q) / 2, (q - p).to_track_quat("Z", "Y").to_euler()
+    o.data.materials.append(look)
+    o.data.shade_smooth()
+
+
+def fittings(side: float, x0: float, x1: float, out: float) -> None:
+    """What hangs and stands along a wall: pipes with clamps, shelves, boxes."""
+    dark, bare = metal.painted(), metal.steel()
+    y = side * out
+    for z, r, look in ((150, 3.2, bare), (142, 2, dark), (187, 4.5, dark)):
+        tube((x0, y, z), (x1, y, z), r, look)
+        for k in range(int((x1 - x0) // 62)):
+            x = x0 + 31 + k * 62
+            box((x - 2, y - r - 1.2, z - r - 1.2), (x + 2, y + r + 1.2, z + r + 1.2), dark)
+    pick = np.random.default_rng(7 if side > 0 else 11)
+    x = x0 + 60
+    while x < x1 - 90:
+        wide, deep = pick.uniform(60, 95), 16.0
+        near = y - side * deep
+        low, high = sorted((y, near))
+        for z in (28, 60, 92):
+            box((x, low, z), (x + wide, high, z + 1.6), dark)
+            spot = x + 3
+            while spot < x + wide - 14:
+                w, h = pick.uniform(8, 22), pick.uniform(7, 24)
+                if pick.random() < 0.72:
+                    box(
+                        (spot, low + 2, z + 1.6),
+                        (min(spot + w, x + wide), high - 2, z + 1.6 + h),
+                        dark,
+                    )
+                spot += w + pick.uniform(1, 8)
+        for px in (x, x + wide - 2):
+            box((px, high - 2, 0), (px + 2, high, 118), dark)
+            box((px, low, 0), (px + 2, low + 2, 118), dark)
+        x += wide + pick.uniform(40, 120)
+
+
+def dust(eye: Triple, look: Triple, t: float, count: int, near=0.25, far=1.3, size=0.11) -> None:
+    """Specks that hang in the light and drift. Out of focus they turn into soft discs."""
+    grain = Paintless.speck()
+    pick = np.random.default_rng(23)
+    a, b = np.array(eye, float), np.array(look, float)
+    ahead = b - a
+    long = np.linalg.norm(ahead)
+    ahead /= long
+    right = np.cross(ahead, (0, 0, 1))
+    right /= np.linalg.norm(right)
+    up = np.cross(right, ahead)
+    for _ in range(count):
+        deep = long * pick.uniform(near, far)
+        u, v = pick.uniform(-0.55, 0.55, 2) * deep * (0.9, 0.42)
+        drift = pick.normal((0, 0, -0.8), 1.6)
+        p = a + ahead * deep + right * u + up * v + drift * t
+        o = bpy.data.objects.new("speck", grain)
+        o.location = at(*p)
+        o.scale = [size * SCALE * pick.lognormal(0, 0.45)] * 3
+        bpy.context.collection.objects.link(o)
+
+
+class Paintless:
+    """Shapes that are used many times and need no paint of their own."""
+
+    @staticmethod
+    def speck():
+        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=1)
+        o = bpy.context.object
+        mesh = o.data
+        bpy.data.objects.remove(o)
+        look = bpy.data.materials.new("speck")
+        look.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (
+            0.45,
+            0.44,
+            0.42,
+            1,
+        )
+        mesh.materials.append(look)
+        return mesh
+
+
+def air(low: Triple, high: Triple, dense: float, t: float) -> None:
+    """Thin mist in one place only, with slow clouds in it."""
+    look = bpy.data.materials.new("air")
+    tree = look.node_tree
+    mist = tree.nodes.new("ShaderNodeVolumePrincipled")
+    mist.inputs["Anisotropy"].default_value = 0.55
+    place = tree.nodes.new("ShaderNodeMapping")
+    tree.links.new(tree.nodes.new("ShaderNodeNewGeometry").outputs["Position"], place.inputs[0])
+    place.inputs["Location"].default_value = (-0.5 * t, 0.1 * t, 0.35 * t)
+    cloud = tree.nodes.new("ShaderNodeTexNoise")
+    cloud.inputs["Scale"].default_value, cloud.inputs["Detail"].default_value = 0.55, 3
+    tree.links.new(place.outputs[0], cloud.inputs["Vector"])
+    thick = tree.nodes.new("ShaderNodeMapRange")
+    for i, value in enumerate((0.32, 0.7, dense * 0.25, dense * 1.9), 1):
+        thick.inputs[i].default_value = value
+    tree.links.new(cloud.outputs[0], thick.inputs[0])
+    tree.links.new(thick.outputs[0], mist.inputs["Density"])
+    tree.links.new(mist.outputs[0], tree.nodes["Material Output"].inputs["Volume"])
+    tree.nodes.remove(tree.nodes["Principled BSDF"])
+    box(low, high, look)
+
+
+def ball(where: Triple, r: float, glow: float) -> None:
+    """A round lamp far away, looked straight into."""
+    bpy.ops.mesh.primitive_uv_sphere_add(
+        segments=32, ring_count=16, radius=r * SCALE, location=at(*where)
+    )
+    look = bpy.data.materials.new("ball")
+    tree = look.node_tree
+    light = tree.nodes.new("ShaderNodeEmission")
+    light.inputs["Color"].default_value = (0.75, 0.87, 1, 1)
+    light.inputs["Strength"].default_value = glow
+    tree.links.new(light.outputs[0], tree.nodes["Material Output"].inputs[0])
+    bpy.context.object.data.materials.append(look)
+
+
 def night(lit: float, x: float, tall: float) -> None:
-    """A wall far behind, just bright enough that the dark has a depth and the car an outline."""
-    box((-1400, 900, 0), (1400, 910, 900), metal.painted())
-    lamp((x, 640, 420), (x, 900, tall), (700, 160), lit, COLD).visible_glossy = False
+    """The far side of the garage: a wall with its shelves, just bright enough to be there."""
+    wall = metal.painted()
+    for i in range(80):
+        box((-960 + i * 24, 508, 0), (-947 + i * 24, 520, 330), wall)
+    box((-1000, 520, 0), (1000, 524, 330), wall)
+    fittings(1, -700, 700, 496)
+    lamp((x - 60, 330, 300), (x, 520, tall), (420, 60), lit, COLD).visible_glossy = False
+    for px, pz, colour in (
+        (x + 118, 74, (1, 0.35, 0.1)),
+        (x - 170, 99, (0.4, 0.8, 1)),
+        (x + 260, 67, (1, 0.8, 0.5)),
+    ):
+        shine((px, 476, pz), (px + 1.6, 478, pz + 1.6), 60, 1.0, colour)
+
+
+def wake(t: float, by=0.24) -> float:
+    """Every shot opens in the dark: its light comes up as it moves into place."""
+    k = min(1.0, max(0.0, t / by))
+    return 0.02 + 0.98 * k * k * (3 - 2 * k)
 
 
 def card(x: float, side: float, glow: float) -> None:
@@ -261,7 +423,8 @@ def lines(t: float) -> None:
         middle, long = 176 - 88 * drawn, 176 * drawn
         lamp((-318, side * 122, middle), (-60, side * 20, 0), (3, long), 14, COLD)
         # The same light, scraping over the panels.
-        lamp((-320, side * 123, middle), (-326, side * 60, middle), (3, long), 5, COLD)
+        lamp((-316, side * 123, middle), (-326, side * 40, middle), (3, long), 34, COLD)
+    dust((20, 0, 27), (-330, 0, 60), t, 170, 0.3, 0.98, 0.16)
 
 
 def spine(t: float) -> None:
@@ -269,13 +432,14 @@ def spine(t: float) -> None:
     look = mix((39, 0, 46.5), (59, 0, 47.5), t)
     camera(mix((-28, -128, 63), (4, -124, 61), t), look, 85, 8, (40, -11, 43))
     x = -60 + 120 * t
-    lamp((x, 74, 120), (x + 24, 0, 40), (230, 34), 3.6, WHITE)
-    lamp((x + 34, -80, 120), (x + 26, -10, 36), (60, 3), 9, WHITE, only=True)
+    lamp((x, 74, 120), (x + 24, 0, 40), (230, 34), 3.3 * wake(t), WHITE)
+    lamp((x + 34, -80, 120), (x + 26, -10, 36), (60, 3), 9 * wake(t), WHITE, only=True)
     # The rim: metal seen at a glance mirrors what stands low behind it.
     lamp((60, 170, 67), (50, 0, 44), (340, 9), 2.4, COLD)
     lamp((190, 170, 70), (70, 0, 40), (30, 90), 1.6, COLD)
-    card(40, -1, 0.4)
-    night(16, 10, 90)
+    card(40, -1, 0.4 * wake(t, 0.4))
+    night(70, 120, 80)
+    dust((-12, -126, 62), look, t, 60, 0.45, 1.25, 0.05)
 
 
 def wheel(t: float) -> None:
@@ -284,11 +448,13 @@ def wheel(t: float) -> None:
     focus = mix((-62, -33, 15), (-40, -33, 16), t)
     camera(eye, mix((-44, -26, 18), (10, -22, 21), t), 28, 8, focus)
     x = -120 + 150 * t
-    lamp((x, -110, 120), (x + 36, -24, 20), (170, 44), 26, WHITE)
+    lamp((x, -110, 120), (x + 36, -24, 20), (170, 44), 26 * wake(t), WHITE)
     lamp((x + 50, -130, 46), (x + 46, -20, 22), (70, 4), 16, WHITE, only=True)
     lamp((-150, 60, 70), (-50, -20, 20), (40, 110), 14, COLD)
-    card(-10, -1, 1.7)
-    night(26, 120, 70)
+    card(-10, -1, 1.7 * wake(t, 0.4))
+    night(70, 330, 70)
+    lamp((620, 300, 300), (700, 520, 60), (420, 60), 90, COLD).visible_glossy = False
+    dust(eye, (10, -22, 21), t, 60, 0.5, 1.8, 0.06)
 
 
 def above(t: float) -> None:
@@ -296,38 +462,54 @@ def above(t: float) -> None:
     x = -74 + 128 * t
     camera((x, -0.01, 178), (x, 0, 24), 50, 11, (x, 0, 36))
     y = 130 - 260 * t
-    lamp((x + 20, y, 120), (x + 10, y * 0.1, 24), (280, 34), 3.4, WHITE)
+    lamp((x + 20, y, 120), (x + 10, y * 0.1, 24), (280, 34), 3.2 * wake(t), WHITE, car_only=True)
+    lamp((x + 60, y, 190), (x, y * 0.5, 0), (200, 90), 0.5 * wake(t), COLD).visible_glossy = False
     lamp((x, y * 0.7, 150), (x, 0, 24), (200, 3), 8, WHITE, only=True)
     lamp((-190, 0, 60), (0, 0, 20), (120, 20), 1.5, COLD)
-    card(x, 1, 0.3)
+    card(x, 1, 0.3 * wake(t, 0.4))
 
 
 def hole(t: float) -> None:
-    """The small seal that all the power comes out of."""
-    camera(mix((184, -38, 42), (178, -25, 39), t), (94, 0, 32.5), 85, 11, (94, -2, 34))
-    a = math.radians(-70 + 110 * t)
-    lamp((180, 80 * math.sin(a), 40 + 76 * math.cos(a)), (92, 0, 36), (90, 30), 6, WHITE)
-    lamp((205, 56 * math.sin(a), 84), (94, 0, 36), (36, 4), 10, WHITE, only=True)
+    """The small seal that all the power comes out of. The camera goes in, the light goes around."""
+    eye = mix((214, -66, 58), (166, -10, 36), t)
+    camera(
+        eye,
+        mix((138, 0, 32), (143, 0, 31.4), t),
+        70,
+        11,
+        (mix((140, 0, 0), (147, 0, 0), t)[0], -2, 33),
+    )
+    a = math.radians(-80 + 150 * t)
+    lit = wake(t, 0.35)
+    lamp((190, 84 * math.sin(a), 36 + 80 * math.cos(a)), (130, 0, 31), (100, 22), 11 * lit, WHITE)
+    lamp(
+        (206, 60 * math.sin(a), 36 + 60 * math.cos(a)),
+        (140, 0, 31),
+        (40, 4),
+        14 * lit,
+        WHITE,
+        only=True,
+    )
     lamp((40, 120, 110), (100, 0, 44), (110, 26), 4, COLD)
-    lamp((250, 70, 60), (94, 0, 36), (160, 120), 0.35, (0.95, 0.93, 1.0))
-    night(20, 60, 60)
+    lamp((260, 80, 70), (140, 0, 31), (120, 70), 0.9 * lit, (0.95, 0.93, 1.0))
+    night(50, -120, 60)
+    dust(eye, (120, 0, 32), t, 40, 0.35, 0.95, 0.03)
 
 
 def door(t: float) -> None:
-    """From behind. The door sinks and the cold comes in over the top of a black shape."""
-    sunk = 0.42 * (3 * t * t - 2 * t**3)
+    """From behind. The door sinks; the light falls in over it, across the mist, onto the car."""
+    sunk = 0.02 + 0.5 * (3 * t * t - 2 * t**3)
     garage(sunk)
-    camera(mix((372, 0, 34), (345, 0, 42), t), (0, 0, 48 + 8 * t), 50, 5.6, (100, 0, 44))
-    gap = max(1.5, 178 * sunk)
-    shine((-346, -121, 176 - gap), (-344, 121, 176), 1.5, 0.12)
-    lamp((-338, 0, 176 - gap / 2), (120, 0, 30), (238, gap), 9, COLD)
-    air = bpy.data.materials.new("air")
-    tree = air.node_tree
-    mist = tree.nodes.new("ShaderNodeVolumePrincipled")
-    mist.inputs["Density"].default_value, mist.inputs["Anisotropy"].default_value = 0.035, 0.5
-    tree.links.new(mist.outputs[0], tree.nodes["Material Output"].inputs["Volume"])
-    tree.nodes.remove(tree.nodes["Principled BSDF"])
-    box((-326, -145, 1), (330, 145, 205), air)
+    camera(mix((372, 0, 30), (338, 0, 38), t), (0, 0, 50 + 7 * t), 45, 5.6, (100, 0, 44))
+    # Outside: a dark hall, its haze lit from the ground, and its lamps burning straight at us.
+    shine((-900, -620, -20), (-896, 620, 420), 0.07, 0.05)
+    for y, z in ((-150, 214), (-92, 232), (-31, 241), (31, 241), (92, 232), (150, 214)):
+        ball((-820, y, z - 34), 4.2, 260)
+        # What they throw in goes under the lintel and over the door, and reaches the car last.
+        lamp((-640, y * 0.8, 236), (70, y * 0.2, 36), (34, 34), 300, COLD).visible_glossy = False
+    lamp((-352, 0, 186), (90, 0, 40), (230, 26), 9 * min(1.0, sunk * 4), COLD)
+    air((-326, -138, 1), (330, 138, 205), 0.0075, t)
+    dust((355, 0, 34), (0, 0, 54), t, 130, 0.35, 1.5, 0.15)
 
 
 def crest(t: float) -> None:
@@ -336,15 +518,40 @@ def crest(t: float) -> None:
     camera(mix((-2, -118, 38), (28, -108, 35), t), look, 85, 8, (33, -14, 29))
     run = min(1, t / 0.5)
     x = -150 + 175 * run**1.4 + 34 * max(0, t - 0.5)
-    lamp((x, -118, 104), (x + 30, -20, 26), (90, 26), 2.6, WHITE)
+    lamp((x, -118, 104), (x + 30, -20, 26), (90, 26), 2.5 * wake(t, 0.12), WHITE)
     flash = math.exp(-7 * (t - 0.5)) if t >= 0.5 else max(0.0, 1 - (0.5 - t) / 0.03)
     lamp((56, -126, 62), (33, -16, 29), (36, 4), 3 + 34 * flash, WHITE, only=True)
     lamp((-60, 120, 90), (30, 0, 36), (120, 20), 1.6, COLD)
     card(20, -1, 0.3)
-    night(26, 40, 70)
+    night(60, 170, 70)
+    dust((12, -113, 36), look, t, 45, 0.45, 1.25, 0.045)
 
 
-SHOTS = {f.__name__: f for f in (lines, spine, wheel, above, hole, door, crest)}
+def into(t: float) -> None:
+    """Straight at the front wheel until it fills the picture. The next frame is a gear."""
+    far = 330 + (HEAD_ON - 330) * (1 - (1 - t) ** 2.2)
+    x, y, z = machine.START
+    camera((x, y - far, z), (x, 0, z), 50, 8, (x, y, z))
+    machine.head_on(lamp, 1.0)
+    # Rubber and black covers answer only to a light that comes in flat across them.
+    for side in (-1, 1):
+        lamp((x + side * 60, y - 7, z + 34), (x, y, z), (12, 50), 15 * t, WHITE)
+    lamp((x, y - far * 1.6, z + 70), (x, y, z), (60, 26), 7 * t, COLD)
+    night(12 * (1 - t) + 0.01, 40, 60)
+
+
+def inside(t: float) -> None:
+    """The gear that was the wheel, then through it into the machine, and out at another one."""
+    for o in bpy.data.objects:
+        o.hide_render = True
+    machine.build(t, at, SCALE)
+    eye, look, focus = machine.path(t)
+    camera(eye, look, 28 + 22 * max(0.0, 1 - t * 8), 4, focus)
+    machine.light(t, lamp, eye)
+
+
+HEAD_ON = 28.3 * 50 / (0.95 * 36 / 2.35)  # mm from the wheel at which it is 95 % of the height
+SHOTS = {f.__name__: f for f in (lines, spine, wheel, above, hole, door, crest, into, inside)}
 
 
 def moments(shot: str, count: int, first: int, last: int, every: int) -> list[tuple[str, float]]:
@@ -380,6 +587,11 @@ def main() -> None:
         bpy.context.object.data.materials.append(metal.floor())
         plug()
         cartridge()
+        for name in ("cartridge", "Cylinder"):  # they are lit with the car
+            o = bpy.data.objects[name]
+            for home in tuple(o.users_collection):
+                home.objects.unlink(o)
+            group("car").objects.link(o)
         SHOTS[a.shot](t)
         s.world = bpy.data.worlds.new("night")
         s.world.color = (0, 0, 0)
