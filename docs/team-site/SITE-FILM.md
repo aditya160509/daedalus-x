@@ -14,9 +14,8 @@ Sections 1 to 4 are the story, 5 to 8 how we work, 9 to 14 what one needs while 
 | **B** | **The machine,** first half | 12 s | film | Ticking, metal |
 | | *The open car: what the parts are* | as long as they like | page over the open car | Nearly silent |
 | **B** | **The machine,** second half | 8 s | film | Five hits, a lock, the engine |
-| | *Something to touch: the air* | as long as they like | live | Air. **Open, see section 4** |
-| **C** | **The race** | 14 s | film | Five tings, gas, one pass, silence, our `wings` |
-| | Team, partners with the hand, contact | | page | Quiet |
+| | **C** | **The race, and the wings** | 23 s | film | Five tings, gas, one pass, silence, the ting of the crest, our `wings` |
+| | Team, partners, contact | | page | Quiet |
 
 **What always holds**
 - Each film plays by itself when it is reached and rests on its last picture. The next part begins with exactly that picture.
@@ -76,29 +75,39 @@ From 1 to 7 one sees no cut. 12.3 s and 7.8 s.
 **To repair first:** the wheel stands elsewhere at the end of A than at the start of B. The open car jumps when it begins to close. The wheel does not become a gear yet. The car is too dark, the names cannot be read, the sparks are straight sticks.
 
 ## 4. Film C, the race
-*The original plan. Aditya likes it. Nothing is built.*
+*Nothing is built. The race is the original plan, the ending is Aditya's idea of 31 December 2026.*
 
-| # | What one sees | Frames |
+| # | What one sees | Seconds |
 |---|---|---|
 | 0 | Five lights, ting by ting. The visitor presses, **and that press fires the car** | page |
-| 1 | The pin, a hair from the foil. It trembles. It hits | 28 |
-| 2 | White gas fills the picture, and in it the car is already small | 28 |
-| 3 | Beside the front wheel. Lamps run over the gold, faster and faster | 40 |
-| 4 | It comes and goes over us | 22 |
-| 5 | The finish line. Cut to nothing | 26 |
-| 6 | Black. The air still moves, one feather in it | 24 |
-| 7 | **The air becomes two wings, the wings of our crest,** from the roots to the tips, thousands of golden feathers | 96 |
-| 8 | Five names in the gold. Then the real car on a real hand, 20 cm long | 72 |
+| 1 | The pin, a hair from the foil. It trembles. It hits. White gas, and in it the car is already small | 2.3 |
+| 2 | Beside the front wheel, lamps run over the gold. It comes and goes over us | 2.6 |
+| 3 | **From the side.** The car crosses the whole picture, its wind drawn as fine golden lines | 1.5 |
+| 4 | A hair before the finish line **time almost stops,** everything goes dark. Only car and wind are left | 1 |
+| 5 | **The camera swings 90 degrees, clockwise seen from above, from the side to the front.** The wind turns with it and stands on both sides of the car | 2 |
+| 6 | The car faces us. It rises. The air gathers and becomes **golden wings** | 3 |
+| 7 | One feather is missing. Silence. **The feather of films A and B comes down and fills the gap** | 2 |
+| 8 | The ting of the crest. **The car is our logo** | 1.5 |
+| 9 | The five names | 3 |
+| 10 | A gloved hand comes down, takes it out of the air and puts it on a table: **it is 20 cm long.** The scene that the site has now, better lit | 4 |
 
-Here there is no engine: only a breath of gas. Film A was the dream, this is the truth: twenty metres, one second.
+About 23 seconds. Here there is no engine: only a breath of gas. Film A was the dream, B the heart, C the truth.
 
-**Decided:** air that becomes the wings stays, it is our logo. **No second wind tunnel:** the engineering site has a complete one
-([garuda-f1.vercel.app/simulate](https://garuda-f1.vercel.app/simulate/)). We link to it: "See the real wind tunnel".
+**Why the turn is right:** our logo *is* the car seen from the front, with a wing on each side. The turn puts the real car exactly into the logo. From 8 on every line of the crest lies on the real thing: halo, front wing, wheels.
+Film A shows the crest cut in gold and nobody knows yet what it means. Here one understands it.
 
-**Open:** whether there is something to touch at all, and what.
-- *Claude's proposal:* one thing only, no buttons. The visitor moves a finger, and the golden air around the car follows it. Whoever holds still gathers the air, and it opens as the wings. **The visitor makes our logo.**
-  In that case it stands *inside* film C, at 6 and 7: the film gives the race, the hand gives the wings. Whoever does nothing sees the filmed wings after three seconds.
-- *Or:* nothing live at all, film B goes straight into film C.
+**What comes together** (Claude's proposal, on Aditya's wish that something of all three films meets here)
+- **The feather:** caught on the front wing and in the wind of the door (A), beside the wheel when time stops (A), between two teeth (B), and now the last piece of the wing (C).
+- **Five feathers, five people.** Under the large one the logo has exactly five separate feathers on each side. Each of the five names lights up in one of them, in the handwriting of the graver in film B.
+- **The heart:** each feather locks with the tick of film B. Before the last one the heart skips its beat again, as before film B.
+- **The sound:** the "ting" of film A, the same one, at the moment the logo is whole. Then our `wings`.
+- **The size:** in the dream it was five metres. The hand ends the dream.
+
+**Nothing cuts from 3 to 8.** Speed goes down into the turn and does not stop dead. Before the last feather it is really silent.
+
+**Decided:** no second wind tunnel. We link to the engineering site: "See the real wind tunnel" ([garuda-f1.vercel.app/simulate](https://garuda-f1.vercel.app/simulate/)).
+
+**Open:** may the visitor do something at 7? *Claude's proposal:* the last feather follows the finger, and the visitor sets it in. Whoever does nothing sees it come down by itself after three seconds. One gesture, no buttons. This takes the place of the earlier idea of gathering the air.
 
 ## 5. What makes it look real
 For all three films, before any new shot. This is what NVIDIA's pictures have and ours do not yet.
@@ -123,7 +132,7 @@ Every cut changes side **and** size, or carries the subject over in the same pla
 - [ ] His yes
 - [x] Film B, first rough version built
 - [ ] Rough film B, his criticism, then the final plan of section 3
-- [ ] Film C: decide what is touched, then build it rough
+- [ ] Film C: yes to the ending, then build it rough
 - [ ] The look of section 5 on all three
 - [ ] Flicker test, big render
 - [ ] The page: clips, words, open car, lights, phones
@@ -222,7 +231,7 @@ One word for each part. If the picture does not give it, it is not done.
 |---|---|
 | A | thrill, unease, curiosity, awe, "I think I know", being looked at, breath held, **shock,** pride, "I was there", silence |
 | B | pulled in, "did I see that?", wonder, precision, tenderness, "that is us", speed, silence, weight, tight, release |
-| C | nerves, violence, speed, over already?, emptiness, **wings,** a smile |
+| C | nerves, violence, speed, held breath, wonder, **"so that is the logo",** a smile |
 
 Colours of light: A cold blue and gold. B gold, blue steel and ruby. C white, then black, then only gold.
 
