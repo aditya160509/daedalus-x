@@ -283,8 +283,9 @@ The loudest second, so that the next one is the quietest.
 #### 11. The stadium, 3.1 s, 75 frames
 - **Picture:** the camera leaves the car and rises backwards. The car small and gold on a dark wet track, around it the stands,
   full to the top, thousands of small lights, the ring of lamps above. The word GARUDA stands large over it.
-- **Camera:** 28 mm. Rises like a drone, from beside the car to 700 mm up and 1,250 mm away, slowing. That is 18 m and 31 m in the
-  film's world, and the car is then one eighth of the width. (400 mm, as written before, is only 10 m: no stadium fits in that.)
+- **Camera:** 28 mm. Rises like a drone, from beside the car to 300 mm up and 880 mm away, slowing: 7.5 m and 22 m in the film's world.
+  Tried: higher up, the ring of lamps leaves the picture and the car turns into a toy. From here lamps, stands and car fit together,
+  and the car is one seventh of the width.
 - **Light:** lamps burn into the lens a little. Light shafts in the haze. The car stays the warmest thing in the picture.
 - **To make:** stands as rows of seats with simple figures, 6 kinds, placed 4,000 times. The word is part of the page, not of
   the film, so it stays sharp and can be read by a screen reader.
@@ -554,8 +555,8 @@ frame of the next shot. The table in section 11 gives this place for every cut.
 
 **Things that hang in the air** are never glowing dots. Dust is dull, clumped, and seen only where light hits it.
 
-**After the render, in this order:** star and ghosts, glow, red edge, colour fringe, vignette, grain. All in linear light from the
-EXR, so that it can be tuned without rendering. No softening: in NVIDIA's blind test softer pictures lost in detail and won nothing.
+**After the render, in this order:** star and ghosts, glow, red edge, colour fringe, vignette, grain. All in linear light, after the
+render, so that it can be tuned without rendering again. No softening: in NVIDIA's blind test softer pictures lost in detail and won nothing.
 
 **What stops a shot** (measured on the finished still)
 | | Dark shots 1 to 7 | After the flash |
@@ -666,7 +667,9 @@ EXR, so that it can be tuned without rendering. No softening: in NVIDIA's blind 
 - **1.** After the gold: a black rectangle in a blue-white world. At its middle, exactly where the star was, a thin gold line.
 - **1 to 20.** Left and right the stands, soft, full of tiny lights. Ten to fifteen cameras flash in each second, never two at one place.
 - **21 to 33.** The gold line gets a second one under it. It has moved. The crowd's flashes double.
-- **Scale:** a human-sized thing beside the box, a tripod, a cable drum. A door frame with worn paint and the sign "26".
+- **Scale:** a tripod, a cable drum, a ramp. The frame is dark blue with a worn white line, **not red:** red and yellow took the eye from the
+  gold. The people wear mostly blue and grey for the same reason.
+- The car waits 150 mm further forward than in the garage, so that its line of gold is large enough to be seen.
 
 ### 10. The way out, frames 1 to 98. The reward
 *There it is.*
@@ -683,7 +686,7 @@ EXR, so that it can be tuned without rendering. No softening: in NVIDIA's blind 
 *All this, for something this small.*
 - **1 to 20.** The camera lets go of the car and rises backwards. First the ring of lamps comes in from above.
 - **21 to 55.** Stands, full. 4,000 figures of 12 kinds. Lights come in waves on the three beats of the chant: Ga, ru, da.
-- **56 to 75.** Slowing. The car is one eighth of the width and still the warmest thing. The word GARUDA appears on the page over it.
+- **56 to 75.** Slowing. The car is one seventh of the width and still the warmest thing. The word GARUDA appears on the page over it.
 - **Then:** every camera at once. White, 2 frames. Time stops.
 
 ## 12. The thread through all three films
@@ -865,7 +868,7 @@ Each thing seen to hit is heard on the same frame. Metal sounds are low and slow
 |---|---|---|
 | Motion blur | The scene is built new for each frame, so nothing "moves" yet. Camera, car, wheels, drops get their place at t - 1/2, t and t + 1/2 frame as keys, 9 steps for wheels. Lamps stay | Leon 1E, `key_cam_path` |
 | Real cuts | Height map from the distance to the edge, laid on a fine patch, moved along the surface. Rim of the patch at zero, so that no seam shows | `incise()` |
-| Star | From the EXR: only light above 1. Core, rays, ghosts along the line from the star through the picture's middle. Seeded, the same on every machine | own |
+| Star | `shoot.py` writes beside each picture where the crest's star, lamps and cameras are, and whether a wall hides them. `finish.py` draws core, rays and lens discs there, in linear light. No EXR needed | own |
 | Sparks (B, C) | Little capsules, as long as speed times shutter, 3 to 8 frames, falling, 15 % bounce once at a third of the speed; white-yellow, orange, dark red | Leon `spark_burst` |
 | Jolt | 1, -0.6, 0.35, -0.15, 0.05 of the distance, one frame each | Leon `impulse` |
 | Gas, wet dust | One soft ball per frame at the source, grows to 8 times in 20 frames, thins from 1.6 to 0.1, lit from behind | Leon `launch_dust` |
@@ -876,7 +879,7 @@ Each thing seen to hit is heard on the same frame. Metal sounds are low and slow
 | Wet floor | Water lies in the hollows, brim lines, a darker damp edge around it; rings only where a drop falls | `wet.md` |
 
 **Mistakes found on the second reading, and mended above**
-1. The stadium camera rose to 400 mm and was to see the whole stadium: impossible at that height.
+1. The stadium camera was to look down from high up. The ring of lamps cannot be seen from there; it now stays low and far.
 2. Lengths of shots 0, 9, 10 and 11 did not fall on beats of the song.
 3. Fingerprints were life size, in a world 25 times larger.
 4. The bolted camera was to answer half a second late in pictures that last a third of a second.
@@ -887,7 +890,7 @@ Each thing seen to hit is heard on the same frame. Metal sounds are low and slow
 hold beside "15 RUBIS" of the watch, no other is made.
 
 Order of work: 1. the blue world, 2. paler gold, four finishes, small wear, 3. the crest cut for real, 4. sheets with one hard side and one black sheet, 5. blur and drift,
-6. EXR and the star, then frame 35.
+6. the star, then frame 35.
 
 **It is right when**
 - [ ] each line of the crest has a bright side and a dark side, at 100 % size
