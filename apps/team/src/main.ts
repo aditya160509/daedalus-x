@@ -152,7 +152,7 @@ const go = (p: Part | undefined) => p && lenis.scrollTo(inside(p), { immediate: 
 
 // ---- the feather writes ----
 const writer = (() => { try { return new Writer($<HTMLCanvasElement>("#gold")); } catch { return null; } })();
-void writer?.load(base).catch(() => undefined);
+if (!films.entry) void writer?.load(base).catch(() => undefined);
 const quill = $(".quill");
 const BEGIN = 2.2; // it falls
 const LONG = 4.4; // it writes
@@ -282,6 +282,8 @@ let desking: Promise<void> | undefined;
 /** The models of the film, live. Only where a browser cannot draw them, the pictures of the film. */
 const fetchHand = () => (desking ??= fetchDrawings().then(async () => {
   if (!drawings) throw new Error("no drawings");
+  const behind = $<HTMLImageElement>("#desk");
+  behind.src = behind.dataset.src ?? "";
   await drawings.loadDesk(base, $<HTMLCanvasElement>("#plate"));
   body.classList.add("live");
 }).catch((e) => {
@@ -365,6 +367,7 @@ const words = [...document.querySelectorAll<HTMLElement>(".stage [data-show]")].
 const hint = $("#hint");
 
 let leaving = 0;
+let later = 0;
 /** The film has been seen: its memory is given back. Who scrolls up gets it again. */
 function release(): void {
   for (const v of videos.values()) if (v.getAttribute("src") && playing !== v.dataset.film) (v.removeAttribute("src"), v.load());
@@ -384,7 +387,8 @@ function enter(p: Part, from: Part | null): void {
   frameIt();
   const next = after(p);
   if (p.kind === "film") {
-    void fetchDrawings(); // while it plays there is time for all the rest
+    clearTimeout(later);
+    later = window.setTimeout(() => void fetchDrawings(), 9000); // the film begins alone, the rest comes while it plays
     if (from) hold(inside(p)); // it plays by itself, from whichever side somebody comes
     play(p.film, () => go(next));
   } else {

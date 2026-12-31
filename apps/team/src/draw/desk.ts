@@ -10,18 +10,18 @@ import places from "../../content/places.json";
  * The hand puts the car on the desk: live, with the models and the movement of film C (cinema/live.py). The desk behind
  * it is one picture from the same place, and the gold mirrors that same room. All lengths are metres, in real size.
  */
-const FRAMES = 90, FPS = 24, DOWN = 1.3, FRONT = 0.04825; // the front axle, from the nose
+const FRAMES = 90, FPS = 24, DOWN = 1.3, FRONT = 0.04825, GONE = 70; // the front axle, from the nose
 const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const smooth = (x: number) => { const u = clamp(x); return u * u * (3 - 2 * u); };
 const mm = (x: number, y: number, z: number) => new THREE.Vector3(x / 1000, z / 1000, -y / 1000); // from the film's places
 
 function look(name: string): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0, roughness: 0.6 });
-  if (name.startsWith("wheel")) m.color.setRGB(1, 1, 1);
+  if (name.startsWith("wheel")) (m.color.setRGB(1, 1, 1), (m.roughness = 0.55));
   else if (name === "halo") (m.color.setRGB(0.006, 0.006, 0.007), (m.roughness = 0.4));
-  else if (/^(bearing|axle|ballast)/.test(name)) (m.color.setRGB(0.6, 0.6, 0.62), (m.metalness = 1), (m.roughness = 0.28));
+  else if (/^(bearing|axle|ballast)/.test(name)) (m.color.setRGB(0.6, 0.6, 0.62), (m.metalness = 1), (m.roughness = 0.4), (m.envMapIntensity = 0.7));
   else if (/^(tube|tether)/.test(name)) m.color.setRGB(0.7, 0.7, 0.67);
-  else (m.color.setRGB(1, 0.6, 0.22), (m.metalness = 1), (m.roughness = 0.2));
+  else (m.color.setRGB(1, 0.5, 0.13), (m.metalness = 1), (m.roughness = 0.12), (m.envMapIntensity = 1.6));
   return m;
 }
 
@@ -37,18 +37,20 @@ export class Desk {
   private under: THREE.Mesh;
   private mixer: THREE.AnimationMixer;
   private first = 0;
+  private arm: THREE.Object3D;
   readonly name: THREE.CanvasTexture;
 
   private constructor(car: THREE.Group, arm: { scene: THREE.Group; animations: THREE.AnimationClip[] }, room: THREE.Texture, plate: HTMLCanvasElement) {
     this.scene.environment = room;
+    this.arm = arm.scene;
     // The camera of the film. Its lens is as wide as the sensor, so its height follows from the picture.
     this.camera.matrixAutoUpdate = false;
-    const m = new THREE.Matrix4().fromArray(eye.matrix).transpose();
+    const m = new THREE.Matrix4().fromArray(eye.matrix as unknown as THREE.Matrix4Tuple).transpose();
     const up = new THREE.Matrix4().makeRotationX(-Math.PI / 2);
     m.premultiply(up);
     m.setPosition(new THREE.Vector3().setFromMatrixPosition(m).divideScalar(25));
     this.camera.matrix.copy(m);
-    this.camera.matrixWorldNeedsUpdate = true;
+    this.camera.updateMatrixWorld(true);
     Object.assign(this.camera, { fov: THREE.MathUtils.radToDeg(2 * Math.atan(eye.sensor / 2.353 / 2 / eye.lens)), aspect: 2.353, near: 0.03, far: 5 });
     this.camera.updateProjectionMatrix();
 
@@ -60,13 +62,12 @@ export class Desk {
     this.turn.add(car);
     this.hang.add(this.turn);
     this.scene.add(this.hang, arm.scene);
-    const box = new THREE.Box3();
     let body: THREE.Mesh | undefined;
     car.traverse((o) => {
       if (!(o instanceof THREE.Mesh)) return;
       const name = o.name || o.parent?.name || "";
-      if (name.startsWith("wheel")) wheel(o);
-      o.material = look(name);
+      const m = (o.material = look(name));
+      if (name.startsWith("wheel")) wheel(o, m);
       o.castShadow = true;
       if (name === "body") body = o;
     });
@@ -74,7 +75,7 @@ export class Desk {
       if (!(o instanceof THREE.Mesh)) return;
       o.castShadow = true;
       o.frustumCulled = false;
-      (o.material as THREE.MeshStandardMaterial).envMapIntensity = 0.8;
+      (o.material as THREE.MeshStandardMaterial).envMapIntensity = 0.5;
     });
     this.mixer = new THREE.AnimationMixer(arm.scene);
     const clip = arm.animations[0];
@@ -87,7 +88,7 @@ export class Desk {
     }
 
     // The lamp over the desk: only for the shadow, its light is in the room already.
-    const sun = new THREE.DirectionalLight(0xffc885, 0.5);
+    const sun = new THREE.DirectionalLight(0xffc27a, 1.5);
     sun.position.copy(mm(-150, -90, 420));
     sun.target.position.copy(mm(60, -20, 0));
     sun.castShadow = true;
@@ -95,7 +96,7 @@ export class Desk {
     sun.shadow.radius = 5;
     sun.shadow.bias = -0.0004;
     Object.assign(sun.shadow.camera, { left: -0.22, right: 0.22, top: 0.22, bottom: -0.22, near: 0.05, far: 0.8 });
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.8).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ opacity: 0.62 }));
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.8).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ opacity: 0.86 }));
     ground.position.y = 0.0004;
     ground.receiveShadow = true;
     // Where it stands no light comes at all.
@@ -136,7 +137,6 @@ export class Desk {
         this.turn.add(sign);
       }
     }
-    box.makeEmpty();
     this.frame = -1;
   }
 
@@ -158,6 +158,8 @@ export class Desk {
     this.hang.position.y = high;
     this.hang.rotation.z = THREE.MathUtils.degToRad(6.5) * (1 - smooth((s - 0.55) / (DOWN - 0.45)));
     this.mixer.setTime(this.first + s);
+    this.arm.visible = f < GONE;
+    this.arm.position.y = 0.2 * smooth((f - 60) / (GONE - 60)); // its end at the shoulder is never seen
     (this.under.material as THREE.MeshBasicMaterial).opacity = (1 - high / 0.092) ** 3;
   }
 
@@ -174,16 +176,19 @@ export class Desk {
   }
 }
 
-/** Rubber outside, a turned metal cover inside, painted onto the points of the wheel. */
-function wheel(o: THREE.Mesh): void {
-  const g = o.geometry, p = g.getAttribute("position"), shade = g.getAttribute("color");
-  g.computeBoundingBox();
-  const box = g.boundingBox as THREE.Box3, c = box.getCenter(new THREE.Vector3()), r = (box.max.x - box.min.x) / 2;
-  const paint = new Float32Array(p.count * 3);
-  for (let i = 0; i < p.count; i++) {
-    const far = Math.hypot(p.getX(i) - c.x, p.getY(i) - c.y) / r;
-    const v = (far < 0.7 ? 0.1 : 0.014) * (shade ? shade.getX(i) : 1);
-    paint.set([v, v, v], i * 3);
-  }
-  g.setAttribute("color", new THREE.BufferAttribute(paint, 3));
+/** Rubber outside, a turned cover of dark metal inside, drawn by how far a point is from the axle. */
+function wheel(o: THREE.Mesh, m: THREE.MeshStandardMaterial): void {
+  o.geometry.computeBoundingBox();
+  const box = o.geometry.boundingBox as THREE.Box3, c = box.getCenter(new THREE.Vector3()), r = (box.max.x - box.min.x) / 2;
+  m.onBeforeCompile = (s) => {
+    s.uniforms.hub = { value: new THREE.Vector3(c.x, c.y, r) };
+    s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nuniform vec3 hub; varying vec2 vHub;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvHub = (position.xy - hub.xy) / hub.z;");
+    s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec2 vHub;")
+      .replace("#include <color_fragment>", `#include <color_fragment>
+        float far = length(vHub), soft = fwidth(far) + 0.004, cover = 1.0 - smoothstep(0.70 - soft, 0.70 + soft, far);
+        float ring = smoothstep(0.03 + soft, 0.0, abs(far - 0.70)) + 0.6 * smoothstep(0.02 + soft, 0.0, abs(far - 0.40));
+        diffuseColor.rgb *= mix(vec3(0.016), vec3(0.075, 0.072, 0.068), cover) * (1.0 - 0.8 * ring);`)
+      .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = mix(0.72, 0.36, cover);")
+      .replace("#include <metalnessmap_fragment>", "#include <metalnessmap_fragment>\nmetalnessFactor = 0.5 * cover;");
+  };
 }

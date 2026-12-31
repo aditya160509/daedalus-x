@@ -44,7 +44,7 @@ export class Drawings {
   async loadDesk(base: string, plate: HTMLCanvasElement): Promise<void> {
     this.desk = await Desk.load(base, this.gl, plate);
     this.gl.shadowMap.enabled = true;
-    this.gl.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.gl.shadowMap.type = THREE.PCFShadowMap;
     this.stale = true;
   }
   /** Where the picture lies on the screen: left, top, width and height. */
