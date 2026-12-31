@@ -299,9 +299,20 @@ const pic = $(".pic");
 const lay = plate($<HTMLCanvasElement>("#plate"), $<HTMLInputElement>("#brand"), $<HTMLInputElement>("#file"));
 $("#logo").addEventListener("submit", (e) => e.preventDefault());
 let wide = 1;
+/** On an upright phone one sees the middle of the film, large. Where there is something to read, all of it. */
+let near = 1;
+function reading(dt: number): void {
+  if (vw >= vh * 1.05 || here?.kind !== "film") return;
+  const t = video("film").currentTime;
+  const now = (films.read as number[][]).find(([a, b]) => t >= a - 0.02 && t < b);
+  const want = now ? now[2] / 2.1 : 1;
+  const soft_ = now ? now[2] === 1 : false; // with the line of the feather the camera goes back, and we with it. All others are cuts
+  const next = soft_ ? near + (want - near) * (1 - Math.exp(-dt * 2.6)) : want;
+  if (Math.abs(next - near) > 0.001) ((near = next), frameIt());
+}
 function frameIt(): void {
   const upright = vw < vh * 1.05, kind = here?.kind;
-  const zoom = !upright ? 1 : kind === "hand" ? 1.75 : Math.min(2.1, (vh * 0.56 * 2.353) / vw);
+  const zoom = !upright ? 1 : kind === "hand" ? 1.75 : Math.min(2.1, (vh * 0.56 * 2.353) / vw) * (kind === "film" ? Math.max(near, vw / (Math.min(2.1, (vh * 0.56 * 2.353) / vw) * vw)) : 1);
   wide = Math.min(vw * zoom, vh * 2.353 * (upright ? 9 : 1));
   const high = wide / 2.353, middle = !upright ? 0.5 : kind === "hand" ? 0.38 : 0.47, seen = upright && kind === "hand" ? 0.54 : 0.5;
   Object.assign(pic.style, { width: `${wide}px`, height: `${high}px`, left: `${upright ? Math.min(0, Math.max(vw - wide, vw / 2 - seen * wide)) : (vw - wide) / 2}px`, top: `${vh * middle - high / 2}px` });
@@ -406,6 +417,7 @@ function frame(t: number): void {
   const dt = Math.min(0.1, (t - last) / 1000), now = t / 1000;
   last = t;
   write(now, dt);
+  reading(dt);
   if (here?.kind === "machine") machine(clamp((scrollY - here.top) / here.height), now, dt);
   if (here?.kind === "apart" && drawings) drawings.drawApart(now, dt);
   requestAnimationFrame(frame);

@@ -32,5 +32,5 @@ for w in $sizes; do
 done
 desk=$(at c desk 0) hand=$(at c desk 1)
 code -i "$c" -vf "trim=start_frame=$desk:end_frame=$((desk + hand)),scale=1280:-2:flags=lanczos$sharp" -fps_mode passthrough -f image2 -c:v libwebp -quality 74 -start_number 0 "$out/hand/%03d.webp"
-echo "{ \"sizes\": [${sizes// /, }], \"hand\": $hand, \"entry\": $([ -n "$e" ] && echo true || echo false) }" > content/films.json
+echo "{ \"sizes\": [${sizes// /, }], \"hand\": $hand, \"entry\": $([ -n "$e" ] && echo true || echo false), \"read\": $(python3 -B tools/read.py $([ -n "$e" ] && echo 1 || echo 0) $([ -n "$d" ] && echo 1 || echo 0) $(ffprobe -v error -count_packets -select_streams v -show_entries stream=nb_read_packets -of csv=p=0 "$a")) }" > content/films.json
 du -sh "$out"; cat content/films.json
