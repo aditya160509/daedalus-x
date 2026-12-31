@@ -250,9 +250,9 @@ def card(x: float, side: float, glow: float) -> None:
 def lines(t: float) -> None:
     """A shut door, and the two lines of light that find its edges."""
     garage(0)
-    look = mix((-330, 0, 58), (-330, 0, 54), t)
+    look = mix((-330, 0, 46), (-330, 0, 40), t)
     camera(mix((60, 0, 26), (-20, 0, 28), t), look, 35, 5.6, (-326, 0, 60))
-    drawn = min(1, max(0.02, (t - 0.05) / 0.45)) ** 0.7
+    drawn = 0.3 + 0.7 * min(1, max(0, (t - 0.04) / 0.5)) ** 0.8  # its top is above the picture
     for side in (-1, 1):
         far, near = sorted((side * 121.7, side * 123.1))
         shine((-327, far, 176 * (1 - drawn)), (-326, near, 176), 7)
