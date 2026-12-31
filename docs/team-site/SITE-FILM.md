@@ -11,9 +11,9 @@ Sections 1 to 4 are the story, 5 to 8 how we work, 9 to 14 what one needs while 
 |---|---|---|---|---|
 | **A** | **The show** | 30 s | film | The team's song, once. Engine, crowd |
 | | *The words: what is STEM Racing?* | as long as they like | page over the frozen picture | A heart. It skips one beat |
-| **B** | **The machine,** first half | 12 s | film | Ticking, metal |
+| **B** | **The machine,** first half: into the car | 14 s | film | Heart, ticking, metal |
 | | *The open car: what the parts are* | as long as they like | page over the open car | Nearly silent |
-| **B** | **The machine,** second half | 8 s | film | Five hits, a lock, the engine |
+| **B** | **The machine,** second half: the car closes | 8 s | film | Five hits, a lock, the engine |
 | | **C** | **The race, and the wings** | 23 s | film | Five tings, gas, one pass, silence, the ting of the crest, our `wings` |
 | | Team, partners, contact | | page | Quiet |
 
@@ -50,13 +50,24 @@ Sections 1 to 4 are the story, 5 to 8 how we work, 9 to 14 what one needs while 
 **The chain from the flash to film B:** flash, one beat of nothing, the first heartbeat. Then one line with each beat the visitor scrolls to, and with each line some stars go out:
 *Five students. One tiny car. Twenty metres. About one second.* **This is STEM Racing.** All stars out, only the wheel is left, **the heart skips a beat.** Then it comes back harder, and film B begins in the same wheel.
 
-**Still to do:** Aditya's yes. The team's own "Ga-ru-da" from a phone (`recordings/chant-1.mp3` and so on).
+**Aditya on the new film A (take 6):** almost perfect. The start, the engine, the way out at 21 to 23 s and the flash are very good. Three things to change:
+1. **The feather is too obvious.** It is a secret. Today it flies past the door in bright gold, and at the end it lies large and lit over the car.
+2. **The camera from 25 to 30 s.** It goes back and to the right, then forward and to the left to the wheel. Going out is fine, this zigzag is not. Wanted: up over the car, then down.
+3. **The water in the air** at the end must be more glamorous.
+
+**Proposal, not built:**
+- *Camera, one line up and one down, like a ball thrown into the air.* From the hero picture it rises until it hangs over the car, the stadium a ring of light around it. **The flash comes at the highest point,** where a ball stands still anyway. Then we fall, slowly, straight down to the wheel. Never sideways. Same length, or a little shorter.
+- *Water:* on the way down we fall past the hanging drops. A few come close to the lens, large and round, each with the golden car upside down in it. They carry the sparkle, the feather no longer does.
+- *Feather:* at the door only a black shape crossing the light, for less than half a second. At the end not on the car: only its reflection lies in the wet floor, and there is nothing above it. Seen by whoever looks twice.
+
+**Still to do:** his yes to this. The team's own "Ga-ru-da" from a phone (`recordings/chant-1.mp3` and so on).
 
 ## 3. Film B, the machine
 *The first rough version (take 7) is with Aditya. It is older than this plan. This is the final plan, agreed.*
 
 | # | What one sees | Ready code | Frames |
 |---|---|---|---|
+| 0 | **Time is still stopped,** exactly the last picture of A: the drops hang, the car is wet, beautiful light. The heart beats once, **all drops fall at the same moment,** and with their splash the lights switch off. Only the wheel is left | ours | 36 |
 | 1 | Straight into the wheel. **It becomes a gear,** the heartbeat becomes a tick | ours | 24 |
 | 2 | Huge teeth in the dark, a lamp slides over them | Leon 1A | 32 |
 | 3 | Tooth and ruby. **Tick** | NVIDIA | 14 |
@@ -70,7 +81,9 @@ Sections 1 to 4 are the story, 5 to 8 how we work, 9 to 14 what one needs while 
 | 10 | It roars, sinks on its wheels, real breath rolls over the water | Leon 2F | 36 |
 | 11 | **The black hall breaks into gold leaf.** Behind it: the start lights of film C | Leon 2G | 40 |
 
-From 1 to 7 one sees no cut. 12.3 s and 7.8 s.
+From 0 to 7 one sees no cut. 13.8 s, then the page, then 7.8 s: **21.6 s together.** The rough version was 15 s and showed both halves glued together.
+
+Row 0 is Aditya's: B begins where A ended. The skipped heartbeat of the words comes just before it.
 
 **To repair first:** the wheel stands elsewhere at the end of A than at the start of B. The open car jumps when it begins to close. The wheel does not become a gear yet. The car is too dark, the names cannot be read, the sparks are straight sticks.
 
@@ -89,7 +102,7 @@ From 1 to 7 one sees no cut. 12.3 s and 7.8 s.
 | 7 | One feather is missing. Silence. **The feather of films A and B comes down and fills the gap** | 2 |
 | 8 | The ting of the crest. **The car is our logo** | 1.5 |
 | 9 | The five names | 3 |
-| 10 | A gloved hand comes down, takes it out of the air and puts it on a table: **it is 20 cm long.** The scene that the site has now, better lit | 4 |
+| 10 | A gloved hand comes down, takes it out of the air and puts it on **a real desk: papers, pencils, a lamp. It is 20 cm long.** Below it lies the blueprint of the same car | 4 |
 
 About 23 seconds. Here there is no engine: only a breath of gas. Film A was the dream, B the heart, C the truth.
 
@@ -97,11 +110,12 @@ About 23 seconds. Here there is no engine: only a breath of gas. Film A was the 
 Film A shows the crest cut in gold and nobody knows yet what it means. Here one understands it.
 
 **What comes together** (Claude's proposal, on Aditya's wish that something of all three films meets here)
-- **The feather:** caught on the front wing and in the wind of the door (A), beside the wheel when time stops (A), between two teeth (B), and now the last piece of the wing (C).
+- **The feather, a secret until here:** a shape in the light of the door and a reflection in the water (A), between two teeth (B), and now the last piece of the wing (C). In A and B never lit, never in the middle, never longer than half a second. In C for the first time bright and near.
 - **Five feathers, five people.** Under the large one the logo has exactly five separate feathers on each side. Each of the five names lights up in one of them, in the handwriting of the graver in film B.
 - **The heart:** each feather locks with the tick of film B. Before the last one the heart skips its beat again, as before film B.
 - **The sound:** the "ting" of film A, the same one, at the moment the logo is whole. Then our `wings`.
 - **The size:** in the dream it was five metres. The hand ends the dream.
+- **The desk** (Aditya: Leon's one). His `act5_desk.py` and `desk.py` have all of it: walnut, cutting mat, pencils, calipers, lamp, shavings, a photograph. `act5_carlines.py` draws a blueprint from a model: we give it *our* car, and the photograph becomes one of the team.
 
 **Nothing cuts from 3 to 8.** Speed goes down into the turn and does not stop dead. Before the last feather it is really silent.
 
@@ -129,7 +143,8 @@ Every cut changes side **and** size, or carries the subject over in the same pla
 ## 7. Where we are
 - [x] Film A built, first rough film seen by Aditya, repaired after his criticism
 - [x] New rough film A (take 6) sent
-- [ ] His yes
+- [x] His criticism: almost perfect, three things (section 2)
+- [ ] The three things changed, his yes
 - [x] Film B, first rough version built and sent
 - [ ] His criticism of B, then the final plan of section 3
 - [ ] Film C: yes to the ending, then build it rough
@@ -154,7 +169,9 @@ A line goes only when the fault is gone in a full-size picture, or in motion if 
 | Cut at 20 s hopped, the gold vanished after the crest (22 % of the picture, then 0 %), the grey box was the hero | Rebuilt with five new shots, looks right in stills |
 | People like bowling pins, track like a bowling alley | Rebuilt: real figures, a circuit |
 | Crest soft, letters with steps, gold cloudy | Repaired |
-| Feather could not be found | Repaired in stills |
+| Feather could not be found, now it is too obvious | Open: section 2 |
+| 25 to 30 s: camera zigzags, back and right, then forward and left | Open: section 2 |
+| Water in the air is small and grey | Open: section 2 |
 | Faint step in the gold at the top left of the crest | Changed, not yet checked |
 | Chant is calculated | Needs the team's voices |
 | Halo shot shows little of the car. Stadium floor a bit plain | Open |
@@ -162,7 +179,7 @@ A line goes only when the fault is gone in a full-size picture, or in motion if 
 | `half` hardly moves in its first half second, and is 67 % black | Open |
 | `hero`: the car is small at first, the gold there is dull (0.9 % of the picture is bright gold, crest 22.6 %) | Open |
 | Two white flashes in the first second, although one flash in the whole site was the rule | Open, Aditya decides |
-| Movement, flicker, sound | Aditya watches and listens now |
+| Jump at 20 s, engine, flash | Aditya: good |
 
 **Film B**
 | Fault | State |
@@ -190,6 +207,7 @@ A line goes only when the fault is gone in a full-size picture, or in motion if 
 | | | `explode_assemble`, `shot_2B`: hover, dart home in 7 frames, a little too far, back; shake 1, -0.6, 0.35, -0.15, 0.05; lamps dip to a third | B 8 | runs, in our measures |
 | | | `shot_2C` bolts, `shot_2F` roar, `spark_burst`, `sheen_card`, `mat_blued` | B 9, 10, light | not yet |
 | | | `shot_2G`, `build_voxel_room2`: a hall breaks into pieces | B 11 | not yet |
+| | | `act5_desk.py`, `desk.py`, `desk_more.py`, `desk_tex.py`, `act5_carlines.py`: the desk and its blueprints | C 10 | not yet |
 | | | 3A beside the wheel, 3G over the lens, 3H the chase | A 1, C 3, C 4 | ideas taken |
 | Leon, `city-after-dark` | MIT | People. Poses are ours (`fans.py`) | Crowd | runs |
 | Leon, `cube-to-cafe-racer` | MIT | Parts that latch, a pause before the last one | B 8 | not yet |
