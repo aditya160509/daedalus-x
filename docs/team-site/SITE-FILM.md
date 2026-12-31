@@ -137,7 +137,9 @@ Film A shows the crest cut in gold and nobody knows yet what it means. Here one 
 | 6, 7 | Our feather, enlarged and with real barbs, in the outline of `crest.png`. For reference `blender_wing_generator` (MIT, new, not tested) | **The hardest picture of all films.** Sparks are not wings, that is the fault of the site today. Each line of wind *becomes* one feather, from the root to the tip, twelve large ones, small ones between them. If it looks like a game effect, fewer and larger |
 | 7 | page | If a finger sets the feather in, it is live over a resting film: same light, same size, on every phone. Without that it falls by itself, and that version is made first |
 | 8, 9 | `mark.png`, names of B | Names must be real text on the page too |
-| 10 | Glove: NVIDIA's `operate/build.py` and `region_driver_fine.py` (knit, seams, frays, dirt). Desk: Leon | Not yet run in our Blender. Hands are where everybody sees a fake: gloved, short, in half light. **Better still: a real phone video of a real hand with the real car,** if the team can film it. Ask before building |
+| 10 | **The hand the site already has** (Aditya): black glove, sleeve with a gold band, posed on our car, one pose holding and one letting go (`apps/team/tools/hand.py`, `public/film/hand.bin`, CC0). Desk: Leon | On the site it is thinned out for phones. For the film: the full model, seams and leather from NVIDIA's glove code if it runs, half light. No new hand, no video needed |
+
+**Why a hand at all:** it is the one thing that shows how small the car is. And it hands over to the page: the film rests on the car the hand has just put down, and there the partners' part begins, "Your name here", on the same car.
 
 **Too much?** 23 s with eleven rows is full. If one goes, it is the second half of 2 (over us): film A has that shot already.
 
@@ -268,7 +270,7 @@ A line goes only when the fault is gone in a full-size picture, or in motion if 
 |---|---|
 | Car and logo do not lie on each other line by line | Solved on paper: near camera, the air draws the rest. Test with one still first |
 | Wings could become sparks again | Open, hardest: test with one still first |
-| A calculated hand could look false | Open: real video or glove |
+| The site's hand has few points and smooth leather, near the lens one would see it | Open: full model, seams, half light |
 | Finger on the last feather must fit the film on every phone | Open: version without it first |
 | Team photo for the desk missing | Needs the team |
 
@@ -290,7 +292,7 @@ A line goes only when the fault is gone in a full-size picture, or in motion if 
 | | | `script`, `hand`, `k.cut`: cut stroke by stroke | the names | not yet |
 | | | `patina`, `lubricate`, `residues`, `burnish_wheel`: how a thing gets a past | our car | not yet |
 | NVIDIA, rally | Apache 2.0 | `optics.py`: lens on real light. `reveal.py`: out through a skin that fades. `simulate.py`: a car's weight, 480 steps a second | all, B 7, C | not yet |
-| | | `kit/fitout/wear.py`: rubber, seams, wear, dust. `water/wet.py`: drops, puddles, wet ground. `kit/operate`: gloved hands | our car, C 10 | `wear.py` runs, rest not tested |
+| | | `kit/fitout/wear.py`: rubber, seams, wear, dust. `water/wet.py`: drops, puddles, wet ground. `kit/operate`: seams and wear of gloves | our car, C 10 | `wear.py` runs, rest not tested |
 | NVIDIA, `nanolize` kit | Apache 2.0 | `medium`: real smoke, `wet`: rings on water, `filmlook.haze`, `tremble`, `burst.py` for flicker, `TELLS.md` for judging | B 10, C, tests | not yet |
 | Freesound | CC0 | Engines, De Kuip stadium, heart, ticks, metal | sound | runs |
 | Ours | | Car from its CAD, gold, cuts, garage, arena, `air.bin`, `pressure.bin` | everything | |
