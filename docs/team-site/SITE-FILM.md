@@ -222,85 +222,68 @@ When Aditya talks, we talk. Built is what he has said "do it" to. Plain English,
 
 # While building
 
-## 9. All issues
-A line goes only when the fault is gone in a full-size picture, or in motion if it is about motion.
+## 9. The final list
+**How we close it** (Aditya, 31 December): he sees each film once and says what goes on this list and what goes off. Then everything on it is
+repaired in **one** go, checked in single pictures, and rendered **once** in full quality. No more rough films in between. Good is enough
+where nobody looks: the goal is 95 of 100, not perfect.
 
-**Film A**
-| Fault | State |
-|---|---|
-| Cut at 20 s hopped, the gold vanished after the crest (22 % of the picture, then 0 %), the grey box was the hero | Rebuilt with five new shots, looks right in stills |
-| People like bowling pins, track like a bowling alley | Rebuilt: real figures, a circuit |
-| Crest soft, letters with steps, gold cloudy | Repaired |
-| Feather could not be found, now it is too obvious | Open: section 2 |
-| 25 to 30 s: camera zigzags, back and right, then forward and left | Open: section 2 |
-| Water in the air is small and grey | Open: section 2 |
-| Faint step in the gold at the top left of the crest | Changed, not yet checked |
-| Chant is calculated | Needs the team's voices |
-| Halo shot shows little of the car | Open |
-| **Stadium:** same people, same distances, same lamps, nothing small on the floor, everything lit alike. The weakest place of the film | **Open, first** |
-| Side pod is a plain box | Open: only light can help |
-| A drop passes before the lens at 29.3 s, a white stripe | Repaired after take 8 |
-| From above the floor is empty and grey, the flash has no crowd in the picture | Open |
-| Movement of the new end (up and down) | Aditya watches take 8 |
-| Brightest gold a little too pale (blue should be at most 0.75 of red) | Open |
-| `half` hardly moves in its first half second, and is 67 % black | Open |
-| `hero`: the car is small at first, the gold there is dull (0.9 % of the picture is bright gold, crest 22.6 %) | Open |
-| Two white flashes in the first second, although one flash in the whole site was the rule | Open, Aditya decides |
-| Jump at 20 s, engine, flash | Aditya: good |
+**A** = everybody notices it, must be repaired. **B** = makes it look more real, worth it. **C** = only we see it, we leave it.
+Film A is judged from its whole new version (take 8). Films B and C only from single test pictures until takes 9 and 10 are here.
 
-**Film B**
-| Fault | State |
-|---|---|
-| End of A and start of B do not fit: wheel at 0.33 of the width and 43 % of the height, then 0.50 and 28 % | Open, first |
-| Open car: camera jumps from the front left to behind when it begins to close | Open, first |
-| The camera stops before the wheel and then cuts to something else | Open, first: section 3, rows 1 and 2 |
-| Car shots 72 to 78 % black in the rough film, black wheel on black | Open |
-| Gear to wheel: the gear is a little larger than the wheel, and golden arms become a black disc. The eye notices | Open |
-| The rear wing hangs outside the picture while the car closes | Open |
-| After the roar the last second stands still | Open |
-| Three kinds of light: orange teeth, grey-gold watch, blue car | Open |
-| Names cannot be read | Replaced by the names under the graver |
-| Flight is brown, without depth. No far end one flies towards | Open: haze, blue steel |
-| All parts land the same way. Sparks are straight sticks. Water is white ovals | Open |
-| Lock lasts half a second. The roar has no cause | In the plan: 24 frames, a cause |
-| Feather missing in the flight | Open |
-| Stadium in the red stone is hardly seen | Open, or drop it |
-| Stone in the watch looks molten when very near | Open: stay further away |
-| Sound had a hole at 0.6 s in the rough version | New mix, to be checked with `qc.py` |
-| Car stands on the left while it is open, much empty black on the right | Open: the page's words could stand there |
-| Movement of the new film | Not seen yet, take 9 |
+### Film A, the show
+| No. | What is wrong | Repair | |
+|---|---|---|---|
+| A1 | **Sparks at 1 s are solid spikes,** like torn paper stuck to the car | Hundreds of thin short ones, white to orange to red, that bounce and die | **A** |
+| A2 | **Stadium looks like a game:** a white dot on nearly every seat, lamps all alike, light the same everywhere | A third of the phones, warm and cold, groups and gaps, one side of the stands in the dark, haze under the roof, uneven lamps | **A** |
+| A3 | **From above (25.5 to 28 s) the floor is empty and grey,** cracks and skid marks look drawn. The flash comes from nowhere | Wet floor with puddles that mirror the stadium lights, so that crowd and flash are *in the floor*. A pool of light around the car | **A** |
+| A4 | While the camera rises the phones turn into white rain | Shorter shutter for the lights in this shot | **A** |
+| A5 | Car hovers a little at 24 s, the shadow of its nose lies apart | One main lamp lower, dark contact and a rim of water at each tyre, wet tracks behind it | **A** |
+| A6 | Side pod is a flat bright box at 24 s | Darker light on it, a gradient along it | B |
+| A7 | 19 s: hardly any movement for half a second, two thirds black | Start the movement earlier | B |
+| A8 | 20.5 s: little car in the picture, the puddles are blurry white patches | A little more of the nose, sharper reflections | B |
+| A9 | Chant is made by the computer | The team's voices | **A, needs the team** |
+| A10 | White stripe at 29.3 s | Repaired in the code | done |
+| A11 | Two small white flashes in the first second, feather at the nose | Aditya: "leave that, that's okay" | C |
 
-**Both films** (a second reader, ChatGPT, who saw single pictures only: no movement, no sound; and what we do with it)
-| Said | We |
-|---|---|
-| The watch is the best picture of all, the car does not reach it | Yes, **the most important one.** The watch at 3 to 5 s of film B is the measure for every picture of the car. Section 5 |
-| Tyres look like clean CAD | Yes: grain, seam of the mould, worn edges, dust |
-| Stadium looks like a very good racing game, light too even | Yes: fewer lamps and more dark, one side lit, haze, people in groups, floor with real wear |
-| Gold turns to brass in the stadium | Yes: it mirrors too much grey there. Give it something warm and something black to mirror |
-| Car has little weight | Yes: dark contact, water rim, it settles on its wheels. No squashed tyres: ours are hard |
-| Open car: parts cannot be told apart, light each one | Yes: its own light and its own material for each group, space between them |
-| Light bars in the hall look like a showroom | Yes: out of the picture, only their reflection stays |
-| Ending of film B is weak | Already in the plan: rows 9 to 11 |
-| Same colours in both films | Half: the *gold* is the same everywhere. The light stays different, one colour for each film |
-| No more scenes | Yes. Nothing is added now, what is there gets better |
+### Film B, the machine
+| No. | What is wrong | Repair | |
+|---|---|---|---|
+| B1 | Watch, car and gears still have three kinds of light and gold | One gold for all, a touch of warm in the car hall, of cold in the watch | **A** |
+| B2 | Gears in the flight are brown, with no depth | Haze, blue steel between the brass, a bright far end | **A** |
+| B3 | Sparks of the five hits are straight sticks | The new sparks of A1 | **A** |
+| B4 | All parts land in the same way | Heavy ones slower, light ones bounce once, wheels turn as they arrive | B |
+| B5 | Gear becomes wheel at 12.5 s: golden arms are suddenly a black disc | Let the arms go dark in the last frames | B |
+| B6 | Mist of the roar is thin | Thicker at its front, lit from the tail | B |
+| B7 | Feather missing in the flight. Without it the end of C has one hint less | Between two teeth, for half a second | B |
+| B8 | Lights in the red stone are hardly seen | | C |
+| B9 | Gold leaf looks a little like card when near | More creases, thinner light through it | B |
 
-**Film C, seen before building it**
-| Fault | State |
-|---|---|
-| Car and logo do not lie on each other line by line | Solved: near camera, the air draws the rest |
-| Wings could become sparks again | Solved in stills: 42 real lines of wind become the shafts of twelve feathers |
-| Wind behind the car is still a tangle | Open |
-| Gas in the first second is drawn, not solved | Good enough in stills |
-| Finger on the last feather | Not built: it falls by itself |
-| Finger on the last feather must fit the film on every phone | Open: version without it first |
-| Team photo for the desk missing | Needs the team |
-| Rows 3 to 8 are one take of 16 beats without a cut. One change there means all of it again | Rough and small until the timing is right |
-| Gas solver of Blender does not run here | Two ways out, see section 10 |
-| The race could look like the opening of film A | Here empty, no crowd, no engine, one thin track |
-| A desk full of things steals the ending | One lamp, one blueprint, two pencils, the photo. Not more |
-| Eleven things in 23 s | Row 2 can lose its second half |
+### Film C, the race
+| No. | What is wrong | Repair | |
+|---|---|---|---|
+| C1 | Wind behind the car is a tangle | Only lines that leave cleanly, about 25 instead of 42 | **A** |
+| C2 | Feathers from near look like leather, one hardly sees single barbs | Finer barbs, light that runs along them | **A** |
+| C3 | Between the turn and the wings (4 s into the take) the lines cross each other in all directions | Left lines go left, right ones right, one after the other | **A** |
+| C4 | Around the car there is only black, one does not know where it is | A trace of floor, mist low over the track | B |
+| C5 | Gas is a soft cloud, not a jet under pressure | A hard white needle first, then the cloud; bits of ice in it | B |
+| C6 | Nose of the car sticks out through the logo when the camera moves sideways | Darker nose, less movement | B |
+| C7 | On the desk the belly of the gold is greenish from the blue paper | Warm light from below left | B |
+| C8 | Glove has no wear | A little shine at the finger tips, creases | C |
+| C9 | The last feather cannot be placed by the visitor | Later, on the page. It falls by itself | C |
+| C10 | Photo of the team on the desk | A photo | needs the team |
 
-**The site as it is** (garuda-team.vercel.app): the run is empty, the crowd is dots, the wings look like sparks, the lines of wind hide the car. "Shaped by air" is its best scene.
+### All three
+| No. | What is wrong | Repair | |
+|---|---|---|---|
+| D1 | **Glow and glints are laid on the finished picture.** That is the last trace of "computer" | Keep the raw light, then NVIDIA's lens: soft veil, real glow, fine grain | **A** |
+| D2 | Water drops are glass balls | Uneven, wobbling shapes, some drawn out, a wet film on the car itself | B |
+| D3 | Dust and mist are nearly missing between the lens and the car | A thin layer, seen only in the light | B |
+| D4 | Flicker at full size not tested | Eight pictures in a row, before the one big render | **A** |
+| D5 | Holes and jumps in the sound | NVIDIA's checker over all three, before the big render | **A** |
+| D6 | Real scratches, fingerprints and dents in the gold are few | | C |
+
+**Not on the list, on purpose:** squashed tyres (ours are hard), solved gas (the tool crashes here, nobody will ask), a face for the person,
+more scenes.
 
 ## 10. What we reuse
 | From | Licence | What | For | State |
