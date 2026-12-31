@@ -28,7 +28,7 @@ Tick a line only when it has been looked at, not when it has been written.
 - [x] All seven shots as stills
 - [x] Two stills in full HD: spine and crest
 - [x] Rough film with the song, 18 s
-- [ ] Song builds up and drops on the crest
+- [ ] Song builds up and drops on the crest (made, not yet heard by Aditya)
 - [ ] Light sweeps, glowing door, moving gas hole
 - [ ] Garage: walls, wet floor, pipes, mist, dust
 - [ ] Second rough film, yes from Aditya
@@ -39,7 +39,7 @@ Tick a line only when it has been looked at, not when it has been written.
 - [ ] The words on the page over the frozen picture
 
 **The machine (film B)**
-- [ ] The cut from wheel to gear, tested
+- [x] The cut from wheel to gear, tested: the rings hand over in place
 - [ ] Gears from both libraries in our gold and steel
 - [ ] Flight through the machine, rough
 - [ ] The open car
@@ -62,6 +62,35 @@ Tick a line only when it has been looked at, not when it has been written.
 - [ ] Yes to the timing, then yes to the look
 - [ ] Final render, about 1,300 frames
 - [ ] Live, scene by scene
+
+### What is wrong with the pictures
+
+Written against the bar, not against the last version. A line is ticked when the fault is gone in a full HD frame.
+"Changed" means the code is different and a small picture looks right.
+
+| Shot | Fault | State |
+|---|---|---|
+| All | Scratches in the gold were closed curves and read as loose hairs | Changed |
+| All | The car stood in black nothing | Changed: a workshop with shelves, pipes and cracks in the floor |
+| All | Every shot was fully lit from its first frame | Changed: light comes up with the movement |
+| All | Water on the floor had the shape of a coast on a map | Changed |
+| All | The hottest gold is still paler than gold (0.78 to 0.80, limit 0.75) | Open |
+| All | No fingerprint, no wear where hands lift the car | Open |
+| Lines | Empty; light leaked between the panels | Changed: light scrapes over the door |
+| Spine | Blue smears behind the car | Changed |
+| Wheel | Hub looked like granite, cover like a vinyl record, letters did not read | Changed |
+| Wheel | Right half of the background is black | Changed, not yet seen |
+| Above | Crossing the car needs a light on the floor that does not mirror the lamp | Changed, not yet seen |
+| Above | The halo is one flat grey; it needs a cast grain and a highlight on its edge | Open |
+| Hole | The gold around it looked like wood | Changed: rings from the lathe |
+| Hole | The camera hardly moved | Changed: it travels in |
+| Hole | No cold breath of gas | Open |
+| Door | The opening was a flat pale rectangle | Changed twice; second version not yet seen |
+| Door | The car has no bright outline against the light | Open |
+| Door | Shelves are plain boxes; from here they need recognisable things | Open |
+| Crest | Outlines at the top of the wings are heavy | Open |
+| Gears | Wheel is too dark at the cut, so its rings do not hand over to the gear's | Changed, not yet seen |
+| Gears | Faces are blotchy at close range; they need fine turning lines and worn teeth | Open |
 
 ## 3. The story
 
