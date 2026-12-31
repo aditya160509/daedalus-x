@@ -36,6 +36,6 @@ else
   make c "$(part 0 0 "$desk" x);[vx]null[v];[ax]anull[a]" "$c"
 fi
 ffmpeg -v error -y -i "$c" -vf "trim=start_frame=$desk:end_frame=$((desk + hand)),scale='min(1280,iw)':-2" -fps_mode passthrough -f image2 -c:v libwebp -quality 74 -start_number 0 "$out/hand/%03d.webp"
-still a-rest "$a" 700; still b-first "$b" 0; still b-rest "$b" $(($(ffprobe -v error -count_packets -select_streams v -show_entries stream=nb_read_packets -of csv=p=0 "$b") - 1)); still c-rest "$c" $((desk - 1))
+still a-rest "$a" $(($(ffprobe -v error -count_packets -select_streams v -show_entries stream=nb_read_packets -of csv=p=0 "$a") - 1)); still b-first "$b" 0; still b-rest "$b" $(($(ffprobe -v error -count_packets -select_streams v -show_entries stream=nb_read_packets -of csv=p=0 "$b") - 1)); still c-rest "$c" $((desk - 1))
 echo "{ \"sizes\": [$(sizes "$a" | tr ' ' ',')], \"hand\": $hand, \"entry\": $([ -n "$d" ] && echo true || echo false) }" > content/films.json
 du -sh "$out"; cat content/films.json

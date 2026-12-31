@@ -14,7 +14,7 @@ import "./style.css";
 /*
  * The site is one take. A watch is wound, film A, a feather writes, its line becomes a machine that shows what STEM Racing
  * is, the drawing becomes film B, the car as a drawing, film C, a hand, the desk, and the lamp goes out.
- * Films and writing run by themselves; whoever scrolls on or presses Skip is at the next part at once. Nothing asks.
+ * Films and writing run by themselves, also for who asked for less motion: they are what one came for, and Skip is always there. Whoever scrolls on or presses Skip is at the next part at once. Nothing asks.
  * The order and why: docs/team-site/SITE-FILM.md, section 1.
  */
 
@@ -149,7 +149,9 @@ function play(name: string, done: () => void): void {
     });
   });
 }
-const go = (p: Part | undefined) => p && lenis.scrollTo(p.top + 2, { immediate: true, force: true });
+/** Not the very edge of a part: a finger that trembles must not fall back into the part before. */
+const inside = (p: Part) => p.top + vh * (p.kind === "film" || p.kind === "write" ? 0.25 : 0.1);
+const go = (p: Part | undefined) => p && lenis.scrollTo(inside(p), { immediate: true, force: true });
 
 // ---- the feather writes ----
 const writer = (() => { try { return new Writer($<HTMLCanvasElement>("#gold")); } catch { return null; } })();
@@ -243,7 +245,7 @@ function machine(p: number, now: number, dt: number): void {
     gone = 0;
     bang();
     for (let i = 0; i < 1; i++) ting();
-    if (!calm) hold(scrollY, 2300); // one second of race cannot be scrolled past by accident
+    hold(scrollY, 2300); // one second of race cannot be scrolled past by accident
   }
   if (p < 0.9 && gone >= 0) gone = -1;
   if (gone >= 0) gone += dt;
@@ -381,27 +383,18 @@ function enter(p: Part, from: Part | null): void {
   if (p.kind === "film") {
     if (p.film === "a") void fetchDrawings();
     if (p.film === "c") fetchHand();
-    if (down && !calm) {
-      if (from) hold(p.top + 2);
-      play(p.film, () => go(next));
-    } else { // somebody comes back up: the last picture, and the film again if they want it
-      stop();
-      picture(p.film, false);
-      fetchFilm(p.film);
-      again.hidden = false;
-      again.textContent = "Again";
-      again.onclick = () => play(p.film, () => go(next));
-    }
+    if (from) hold(inside(p)); // it plays by itself, from whichever side somebody comes
+    play(p.film, () => go(next));
   } else {
     stop();
     picture("", false);
     fetchFilm(p.kind === "write" || p.kind === "machine" ? "b" : p.kind === "apart" ? "c" : "end");
     if (p.kind === "write") {
-      if (down && !calm && writer) {
+      if (down && writer) {
         $("#gold").style.opacity = "1";
         [wrote, beats] = [0, 0];
         bang();
-        if (from) hold(p.top + 2);
+        if (from) hold(inside(p));
         body.classList.add("playing");
       } else go(down ? next : parts[parts.indexOf(p) - 1]);
     }
@@ -502,7 +495,7 @@ addEventListener("load", () => (measure(), look()));
 const sent = location.hash.length > 1 && location.hash !== "#top";
 fetchFilm("a");
 skip.hidden = false;
-if (sent || calm) {
+if (sent) {
   enterShow();
   if (sent) requestAnimationFrame(() => document.querySelector(location.hash)?.scrollIntoView());
 } else if (films.entry) {
