@@ -258,6 +258,7 @@ A change later means rendering that one shot again, not the film.
 - Final render time. At the 160 to 224 seconds a frame measured on our four slow cores, 1,300 frames are 58 to 81 hours
   there, 3 to 4 hours on 20 machines like it, and by public scores roughly 3 to 6 hours on the M4. Nothing but the
   first figure is measured.
-- GitHub's machines have not started a job of ours since 30 December.
+- GitHub gives the whole account 20 machines at a time, across all projects. While another project uses them all,
+  ours wait. A film render needs a free slot in that queue, so it has to be planned, not just started.
 - Which facts go to which part in scene 5. The team should pick them.
 - Whether the arena is rendered as a film or stays live. Film is the plan; the live one exists as a fallback.
