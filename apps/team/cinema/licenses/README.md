@@ -3,5 +3,6 @@
 | Whose | What | Licence |
 |---|---|---|
 | Leon Lin, [city-after-dark](https://github.com/Leonxlnx/city-after-dark) | The bodies of the crowd are made by his `people.py`; `fans.py` runs it and adds the poses. The figures in `people.npz` come from it | MIT, `city-after-dark-LICENSE` |
-| Leon Lin, [escapement](https://github.com/Leonxlnx/escapement) | The list of recordings of engines | MIT |
+| Leon Lin, [escapement](https://github.com/Leonxlnx/escapement) | `../leon/`: three of his files and his list of shots, one line changed. Film B runs his gears, his cameras and his light. `../parts.py` follows his way to close a car. And the list of recordings of engines | MIT, `escapement-LICENSE` |
+| NVIDIA, [The Watchmaker](https://github.com/NVlabs) | `../nvidia/`: the watch movement of the film. `region_heart.py` is changed: it runs in Blender 5.3 and carries our words, not theirs. The places say "Garuda" | Apache 2.0, `watchmaker-LICENSE` |
 | Makers of the recordings | See `../recordings/CREDITS.md` | CC0 1.0 |

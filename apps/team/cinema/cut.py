@@ -1,6 +1,7 @@
 """Cuts the frames of the shots onto the beats of the song and joins them to one film.
 
-python apps/team/cinema/cut.py <frames folder> <film.mp4> [--song mix.wav]
+python apps/team/cinema/cut.py <frames folder> <film.mp4> [--song mix.wav]      (film A)
+FILM=b python apps/team/cinema/cut.py ...                                          (film B)
 
 `mix.py` makes the sound; it starts with the first frame of the first shot.
 
@@ -8,6 +9,7 @@ A shot may be rendered coarsely (every 8th frame, say): each frame is then held 
 """
 
 import argparse
+import os
 import shutil
 import subprocess
 import tempfile
@@ -21,12 +23,23 @@ STARTS |= {"face": 14.5, "door": 17.5, "crest": 22.5, "half": 26.5, "halo": 28.5
 STARTS |= {"flank": 30.5, "hero": 33.0, "stadium": 35.5, "stop": 38.5}
 
 
+# Film B, in frames: Leon's order (section 28 of SITE-FILM.md). It rests after `open`: there the page speaks.
+MACHINE = {"into": 24, "teeth": 32, "tick": 14, "heart": 54, "train": 16, "flight": 56, "open": 30}
+MACHINE |= {"close": 88, "lock": 12, "roar": 36}
+# Which program renders a shot.
+WHO = dict.fromkeys(("teeth", "tick", "heart", "train", "flight"), "works.py")
+WHO |= dict.fromkeys(("into", "open", "close", "lock", "roar"), "parts.py")
+
+
 def frame(beat: float) -> int:
     return round(beat * 60 / BPM * FPS)
 
 
 def spans() -> dict[str, tuple[int, int]]:
     """For each shot, its first frame in the film and how many frames it lasts."""
+    if os.environ.get("FILM") == "b":
+        firsts = [sum(list(MACHINE.values())[:k]) for k in range(len(MACHINE))]
+        return {shot: (a, n) for a, (shot, n) in zip(firsts, MACHINE.items(), strict=True)}
     marks = [frame(b) for b in (*STARTS.values(), END)]
     return {shot: (a, b - a) for shot, a, b in zip(STARTS, marks[:-1], marks[1:], strict=True)}
 
