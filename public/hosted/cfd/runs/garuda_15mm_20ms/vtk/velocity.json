@@ -1,0 +1,45 @@
+{
+ "version": 8,
+ "format": "float16-le",
+ "components": [
+  "u_over_uinf",
+  "v_over_uinf",
+  "w_over_uinf",
+  "valid"
+ ],
+ "order": "x fastest, then y, then z; one RGBA texel per grid point, then one Cp per point",
+ "cp_offset": 2600640,
+ "dims": [
+  240,
+  63,
+  43
+ ],
+ "origin_m": [
+  -0.2,
+  -0.12304999923706054,
+  0.0
+ ],
+ "spacing_m": [
+  0.004,
+  0.004,
+  0.004
+ ],
+ "bounds_m": [
+  -0.2,
+  0.756,
+  -0.12304999923706054,
+  0.12495000076293945,
+  0.0,
+  0.168
+ ],
+ "U_m_s": 20.0,
+ "valid_fraction": 0.9730958533284114,
+ "speed_ratio_range": [
+  1.384093427641688e-05,
+  1.2645450696068934
+ ],
+ "provenance": "simulated",
+ "bytes": 6501600,
+ "time": "1001",
+ "source": "garuda_15mm_20ms"
+}
