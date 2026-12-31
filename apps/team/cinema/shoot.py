@@ -1071,8 +1071,17 @@ def burned_in(scene) -> list:
             continue
         way = at(*where) - eye  # not through a wall
         room = 60 * SCALE if kind == "lamp" else 9 * SCALE if way.length > 10 else 0.04
-        if scene.ray_cast(solid, eye, way.normalized(), distance=max(0.01, way.length - room))[0]:
+        # A light has a size: what passes before it covers it bit by bit, and its glow goes and comes softly.
+        far, free = max(0.01, way.length - room), 0
+        across = 0.006 * way.length * 2 * math.tan(scene.camera.data.angle / 2)
+        side = way.cross(Vector((0, 0, 1))).normalized()
+        rays = [(0.0, 0.0)] + [(r, math.tau * k / 6 + r) for r in (0.5, 1.0) for k in range(6)]
+        for r, turn in rays:
+            aim = way + (side * math.cos(turn) + side.cross(way).normalized() * math.sin(turn)) * r * across
+            free += not scene.ray_cast(solid, eye, aim.normalized(), distance=far)[0]
+        if not free:
             continue
+        size *= free / len(rays)
         u, v, deep = world_to_camera_view(scene, scene.camera, at(*where))
         if deep > 0 and size > 0.002:
             found.append([round(u, 5), round(1 - v, 5), round(size, 4), kind])
