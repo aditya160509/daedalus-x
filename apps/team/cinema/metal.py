@@ -5,6 +5,9 @@ All patterns are read from the place in space, so a polishing line runs on acros
 
 import bpy
 
+# How far the world has moved past the car, in metres. The car itself always stays where it is.
+SHIFT = [0.0]
+
 
 class Paint:
     """A material written as a few sentences instead of a web of nodes."""
@@ -14,6 +17,9 @@ class Paint:
         self.nodes = self.mat.node_tree.nodes
         self.body = self.nodes["Principled BSDF"]
         self.place = self.nodes.new("ShaderNodeNewGeometry").outputs["Position"]
+        if name in ("floor", "painted") and SHIFT[0]:
+            moved = self.node("VectorMath", self.place, (SHIFT[0], 0, 0), operation="SUBTRACT")
+            self.place = moved.outputs[0]
 
     def node(self, kind: str, *inputs, **settings):
         n = self.nodes.new("ShaderNode" + kind)
@@ -164,7 +170,7 @@ def gold(bore, unit, prints=(), line=0.0065, along=(0.03, 1, 1), marks=1.0, cres
     )
     rough = g.math("SUBTRACT", rough, g.math("MULTIPLY", scratch, 0.06))
     for x, z in prints:
-        rough = g.math("ADD", rough, g.math("MULTIPLY", touch(g, x, z, unit), 0.16 * marks))
+        rough = g.math("ADD", rough, g.math("MULTIPLY", touch(g, x, z, unit), 0.05 * marks))
     rough = g.mix(worn, rough, 0.17)
     if crest:
         # The crest is cut into the flank: clean floor, bright shoulders, a little dirt.

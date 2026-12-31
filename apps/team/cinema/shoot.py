@@ -47,7 +47,7 @@ def car(file: str, art: Path, check: bool) -> None:
         "gold": metal.gold(
             (0, at(0, 0, BORE).z),
             SCALE,
-            prints=[(at(58, 0, 0).x, at(0, 0, 37).z), (at(71, 0, 0).x, at(0, 0, 33).z)],
+            prints=[(at(71, 0, 0).x, at(0, 0, 36).z)],
             crest=(
                 str(art / "crest.png"),
                 (at(33, 0, 0).x, at(0, 0, 29.5).z),
@@ -227,7 +227,7 @@ def box(low: Triple, high: Triple, look) -> None:
 
 def garage(door: float) -> None:
     """The box the car waits in. The door before its nose sinks by `door`, 0 to 1."""
-    wall, x = metal.painted(), -330.0
+    wall, x = metal.painted(), -330.0 + metal.SHIFT[0] / SCALE
     for side in (-1, 1):
         for i in range(46):  # folded steel, one fold every 24 mm
             box((x + i * 24, side * 150 - 6, 0), (x + i * 24 + 13, side * 150 + 6, 210), wall)
@@ -477,6 +477,69 @@ def above(t: float) -> None:
     card(x, 1, 0.3 * wake(t, 0.4))
 
 
+def face(t: float) -> None:
+    """The nose, low and close, as the light finds it: what the headlights are on another car."""
+    eye = mix((-158, -62, 13), (-139, -58, 18), t)
+    camera(
+        eye, mix((-92, -12, 13), (-78, -10, 15), t), 60, 8, mix((-98, -10, 11), (-86, -10, 13), t)
+    )
+    lit, x = wake(t, 0.3), -210 + 130 * t
+    lamp((x, -96, 96), (x + 50, -4, 12), (120, 20), 4.5 * lit, WHITE)
+    lamp((x + 20, -120, 34), (-84, -10, 12), (70, 4), 9 * lit, WHITE, only=True)
+    lamp((-60, 120, 70), (-84, 0, 14), (120, 14), 3, COLD)
+    card(-90, -1, 0.35 * lit)
+    night(70, 40, 70)
+    dust(eye, (-84, -10, 14), t, 45, 0.5, 1.6, 0.05)
+
+
+def roll(t: float) -> float:
+    """How far the car has rolled out of the box, mm. Gentle at first, still moving at the end."""
+    return 250 * (0.35 * t + 0.65 * t * t * (3 - 2 * t))
+
+
+def crowd(t: float) -> None:
+    """A dark stand full of people: thousands of dim points, and a few that go off in each frame."""
+    pick = np.random.default_rng(3)
+    now = np.random.default_rng(round(t * 1000))
+    shift = metal.SHIFT[0] / SCALE
+    dots = []
+    for name, glow in (("phone", 5.0), ("flash", 420.0)):
+        ball((0, 0, -900), 1.0, glow)
+        o = bpy.context.object
+        dots.append(o.data)
+        o.hide_render = True
+        o.name = name
+    for _ in range(1500):
+        row = pick.uniform(0, 1)
+        y = pick.uniform(-1150, 1150)
+        on = now.random() < 0.006
+        o = bpy.data.objects.new("person", dots[1 if on else 0])
+        o.location = at(520 + row * 520 + shift, y, 120 + row * 430 + pick.normal(0, 4))
+        o.scale = [1.7 if on else pick.uniform(0.5, 1.1)] * 3
+        o.visible_diffuse = False
+        bpy.context.collection.objects.link(o)
+
+
+def out(t: float) -> None:
+    """Outside. The door is down, the car rolls out of the dark into the lamps and the flashes."""
+    garage(1.0)
+    crowd(t)
+    eye = mix((-318, -46, 15), (-262, -58, 19), t)
+    camera(eye, mix((-60, 0, 25), (-50, 0, 24), t), 40, 5.6, (-92, 0, 14))
+    lit = 0.12 + 0.88 * wake(t, 0.45)
+    # The lamps of the stadium, high up and in front: they light its nose first.
+    for y, power in ((-190, 5.0), (0, 3.2), (190, 4.2)):
+        lamp((-420, y, 330), (-60, 0, 20), (150, 60), power * lit, COLD)
+    lamp((-250, -170, 60), (-60, -10, 18), (30, 110), 4.2 * lit, WHITE, only=True)
+    lamp((-230, 150, 80), (-60, 10, 18), (20, 120), 3.0 * lit, COLD, only=True)
+    # Cameras close by.
+    now = np.random.default_rng(round(t * 1000) + 5)
+    if now.random() < 0.14:
+        side = -1 if now.random() < 0.5 else 1
+        lamp((-300, side * 210, 60), (-70, 0, 20), (12, 12), 600, (0.9, 0.95, 1.0))
+    dust(eye, (-60, 0, 25), t, 60, 0.4, 1.6, 0.07)
+
+
 def hole(t: float) -> None:
     """The small seal that all the power comes out of. The camera goes in, the light goes around."""
     eye = mix((214, -66, 58), (166, -10, 36), t)
@@ -506,7 +569,7 @@ def hole(t: float) -> None:
 
 def door(t: float) -> None:
     """From behind. The door sinks; the light falls in over it, across the mist, onto the car."""
-    sunk = 0.02 + 0.5 * (3 * t * t - 2 * t**3)
+    sunk = 0.1 + 0.46 * (3 * t * t - 2 * t**3)
     garage(sunk)
     camera(mix((372, 0, 30), (338, 0, 38), t), (0, 0, 50 + 7 * t), 45, 5.6, (100, 0, 44))
     # Outside: a dark hall, its haze lit from the ground, and its lamps burning straight at us.
@@ -515,9 +578,12 @@ def door(t: float) -> None:
         ball((-820, y, z - 34), 4.2, 260)
         # What they throw in goes under the lintel and over the door, and reaches the car last.
         lamp((-640, y * 0.8, 236), (70, y * 0.2, 36), (34, 34), 300, COLD).visible_glossy = False
+    # The middle of it is one blaze, and it runs along everything that points up.
+    shine((-884, -230, 196), (-880, 230, 236), 5.5, 0.4)
+    lamp((-250, 0, 128), (60, 0, 44), (210, 34), 16 * min(1.0, sunk * 3), COLD, car_only=True)
     lamp((-352, 0, 186), (90, 0, 40), (230, 26), 9 * min(1.0, sunk * 4), COLD)
     air((-326, -138, 1), (330, 138, 205), 0.0075, t)
-    dust((355, 0, 34), (0, 0, 54), t, 130, 0.35, 1.5, 0.15)
+    dust((355, 0, 34), (0, 0, 54), t, 60, 0.45, 1.5, 0.06)
 
 
 def crest(t: float) -> None:
@@ -559,7 +625,9 @@ def inside(t: float) -> None:
 
 
 HEAD_ON = 28.3 * 50 / (0.95 * 36 / 2.35)  # mm from the wheel at which it is 95 % of the height
-SHOTS = {f.__name__: f for f in (lines, spine, wheel, above, hole, door, crest, into, inside)}
+SHOTS = {
+    f.__name__: f for f in (lines, spine, wheel, above, face, door, crest, out, hole, into, inside)
+}
 
 
 def moments(shot: str, count: int, first: int, last: int, every: int) -> list[tuple[str, float]]:
@@ -590,6 +658,7 @@ def main() -> None:
             continue
         bpy.ops.wm.read_factory_settings(use_empty=True)
         s = bpy.context.scene
+        metal.SHIFT[0] = roll(t) * SCALE if a.shot == "out" else 0.0
         car(a.car, a.art, a.check)
         bpy.ops.mesh.primitive_plane_add(size=120)
         bpy.context.object.data.materials.append(metal.floor())

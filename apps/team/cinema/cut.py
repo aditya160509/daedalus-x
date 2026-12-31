@@ -13,9 +13,10 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-FPS, BPM, END = 24, 87.4, 26.5
-STARTS = {"lines": 0.6, "spine": 4.5, "wheel": 8.5, "above": 12.5}
-STARTS |= {"hole": 16.5, "door": 18.5, "crest": 22.5}
+FPS, BPM, END = 24, 87.4, 34.5
+# Short, short, long: the wheel is the longest look in the dark, and the way out is the payoff.
+STARTS = {"lines": 0.6, "spine": 3.5, "wheel": 6.5, "above": 11.5}
+STARTS |= {"face": 14.5, "door": 17.5, "crest": 22.5, "out": 26.5}
 
 
 def frame(beat: float) -> int:
