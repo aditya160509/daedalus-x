@@ -1444,8 +1444,9 @@ the rough film.
 | 3 | **The best cut of the film is missing at the start.** The script says the wheel becomes a gear. Built is: wheel, then a wall of teeth. The cut on three rings exists only at the end of the flight | |
 
 ### What he would say
-1. **"I have seen this watch."** Whole movement, black table, spare rubies beside it: that is NVIDIA's picture with a 26 on it. The close ones are ours by now, the wide one is not.
-2. **"Three films glued together."** Leon's part is orange, NVIDIA's is grey and gold, our car is black and blue. Three kinds of light, three kinds of metal.
+*Aditya: only criticism of the picture counts. Whose code it is, no visitor knows. So the first point is struck.*
+1. ~~"I have seen this watch."~~
+2. **"Three films glued together."** The teeth are orange, the watch is grey and gold, the car is black and blue. Three kinds of light, three kinds of metal.
 3. **"The hero is the darkest thing again."** Car shots are 57 to 68 % black, the watch 1 %. The same mistake as in film A.
 4. **"Where are the names?"** They are there. Nobody can read one.
 5. **"The flight is brown soup."** One colour, no air, no far end one flies towards. It is fast, but one does not know where to.
@@ -1460,11 +1461,11 @@ the rough film.
 **What he would have to admit:** the ruby and the tooth, the blue spring, the teeth in the dark, and the open car over black water.
 
 ## 34. Five ideas that hit
-In the order in which I would do them. *None is agreed yet.*
+**All five agreed with Aditya on 31 December 2026.** In the order in which I would do them.
 
 ### 1. An invisible hand engraves your names, while the watch ticks
 On the bare gold of a bridge a line begins to cut itself. **One name with each tick, five ticks, five names,** in handwriting, with bright walls and tiny golden chips. When the fifth is done the chips are blown away.
-- NVIDIA's code engraves by strokes of a tool (`script`, `hand`, `k.cut`). We let it cut only so many strokes as the moment allows. **It solves names nobody can read, and "I have seen this watch", at once.**
+- NVIDIA's code engraves by strokes of a tool (`script`, `hand`, `k.cut`). We let it cut only so many strokes as the moment allows. **It solves the names nobody can read.**
 - Their watch bears the name of a watchmaker. Ours bears five students.
 
 ### 2. The stadium in the ruby
@@ -1521,3 +1522,26 @@ Aditya showed the plan to ChatGPT. Its five points, and mine to them:
 4. One light for all, then the one shot without a cut.
 5. Real air, and the hall that falls apart, together with film C.
 6. Flicker test, then the big render of all three.
+
+## 37. From the flash to the machine: one chain of hits
+**Agreed with Aditya:** film A and film B are deeply connected. The flash has to hit. Then the words about STEM have to hit. Then the wheel. Nothing in between may feel like a page that loads.
+*How it is done, below, is a proposal.*
+
+| Beat | What one sees | What one hears | What it hands on |
+|---|---|---|---|
+| 1. The climb | Up over the stadium, the chant and the engine rise together | Louder and louder | the car in the middle |
+| 2. **The flash** | White. In it, for one picture, the dream | Everything cut dead | the outline of the car |
+| 3. Nothing | Dark. The flashes hang in the air as stars. We fall towards the wheel | Nothing for one whole beat, then the heart | the wheel |
+| 4. **The words** | One line with each heartbeat the visitor scrolls to. With every line a part of the stars goes out | The heart | the light goes to the wheel |
+| 5. **This is STEM Racing.** | All stars out at once. Only the wheel is left. The words stand alone | The heart stops. One beat is missing | the wheel |
+| 6. The wheel | It turns faster, we go straight in. **The same wheel, the same place, the same size** | The heart is back, harder | three rings of light |
+| 7. **The gear** | The rings are a gear | The heartbeat is a tick | the tick |
+
+- **The rule:** each beat takes something from the one before. If nothing is handed on, it is rebuilt.
+- **The missing heartbeat in 5 is the trick.** The visitor waits for it without knowing, and what comes is film B.
+- Beats 6 and 7 repair mistakes 1 and 3 of section 33.
+- The page hides that it is a page: film, still, words and film are the same picture, and the wheel never stops turning.
+
+## 38. How we work
+- When Aditya talks, we talk. Built is only what he has said "do it" to.
+- Order: finish film B first. Film C gets its own ideas after that.
