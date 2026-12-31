@@ -41,30 +41,57 @@ def main(sounds: Path, out: Path) -> None:
         x = x[skip : skip + n - a]
         mix[a : a + len(x)] += x
 
-    teeth, tick, heart, flight, open_ = (START[k] for k in ("teeth", "tick", "heart", "flight", "open"))
-    close, lock, roar = START["close"], START["lock"], START["roar"]
-    # The heart: at 0, one beat, and the third one is the cut: soft becomes metal.
+    still, into, click, tick, heart, names, teeth, flight, open_ = (
+        START[k] for k in ("still", "into", "click", "tick", "heart", "names", "teeth", "flight", "open"))  # fmt: skip
+    close, lock, roar, leaf = START["close"], START["lock"], START["roar"], START["leaf"]
+    # The heart beats once, all the water falls, and with its splash the lights go out.
     beat_shape = ((0, 1), (0.5, 1), (0.62, 0), (2.6, 0))
-    put("heart", 0.0, 0.55, 260, 0.5, beat_shape)
-    put("heart", teeth - 0.34, 0.7, 260, 0.5, beat_shape)
+    put("heart", still + 5 / FPS, 0.85, 260, 0.5, beat_shape)
+    pour = pick.uniform(0, 1, (60, 3))
+    for a, b, c in pour:  # sixty small strikes on wet floor, from what lies highest last
+        k = int((0.004 + 0.03 * b) * RATE)
+        x = pick.normal(0, 1, k) * np.exp(-np.arange(k) / k * 6)
+        x = np.stack([x * (1 - c), x * c], 1) * (0.02 + 0.05 * b)
+        at = round((still + (14 + 11 * a**1.6) / FPS) * RATE)
+        mix[at : at + k] += low(x, 1800 + 5200 * b)[: max(0, n - at)]
+    put("latch1", still + 22 / FPS, 0.75, 2600, 0.5, None, 0.8)  # the main switch
+    # Two more beats while we fall into the wheel. The next one is the cut: soft becomes metal.
+    put("heart", click - 2 * BEAT, 0.6, 260, 0.5, beat_shape)
+    put("heart", click - BEAT, 0.8, 260, 0.5, beat_shape)
+    rush0 = endless(level_to(load(HERE / "rush.mp3"), 0.10), n)
+    mix += low(rush0, 1500) * curve(t, (0, 0), (into, 0), (click - 0.03, 1.8), (click, 0), (LONG, 0))[:, None]
+    put("click", click, 0.9)
+    put("tick-near", click, 0.95, None, 0.5, None, 0.8)
     # The tick, twice in a beat, left and right in turn. The one at 8 frames into `tick` is the clearest.
     clear = tick + 8 / FPS
-    k0 = -int((clear - teeth) / (BEAT / 2))
-    for k in range(k0, int((flight + 0.4 - clear) / (BEAT / 2)) + 1):
+    for k in range(-3, int((names - clear) / (BEAT / 2)) + 1):
         at = clear + k * BEAT / 2
-        if at >= teeth - 0.02:
+        if click + 0.1 < at < names - 0.05:
             put("tick-near", at, 0.95 if k == 0 else 0.26 + 0.04 * (k % 2), None, 0.5 if k == 0 else (0.36, 0.64)[k % 2], None, 1.0 if k % 2 else 1.06)
-    put("tick-near", teeth, 0.8, None, 0.5, None, 0.8)
+    # Five names: the tick, and after it steel that cuts gold, stroke by stroke.
+    for k in range(5):
+        at = names + k * BEAT
+        put("tick-near", at, 0.7, None, 0.5, None, 0.92)
+        put("tick-near", at + BEAT / 2, 0.2, None, 0.6, None, 1.06)
+        for q in range(9):
+            a, long = at + 0.03 + q * 0.058, int(pick.uniform(0.028, 0.05) * RATE)
+            x = pick.normal(0, 1, long) * np.sin(np.pi * np.arange(long) / long) ** 0.7
+            x *= 1 + 0.6 * np.sign(np.sin(np.arange(long) * 2 * np.pi * pick.uniform(170, 260) / RATE))  # it chatters
+            x = np.stack([x * 0.45, x * 0.55], 1) * 0.035
+            p = round(a * RATE)
+            mix[p : p + long] += (low(x, 7500) - low(x, 1700))[: max(0, n - p)]
+    for k in range(int((flight + 0.4 - teeth) / (BEAT / 2)) + 1):
+        put("tick-near", teeth + k * BEAT / 2, 0.3, None, (0.36, 0.64)[k % 2], None, (0.9, 0.96)[k % 2])
     plate = endless(level_to(load(sounds / "ember.mp3"), 0.05), n)
-    mix += low(plate, 240) * curve(t, (0, 0), (teeth, 0.0), (teeth + 1.0, 1), (flight, 1.0), (open_ - 0.05, 1.7), (open_ + 0.1, 0.2), (close, 0.5), (LONG, 0.5))[:, None]
+    mix += low(plate, 240) * curve(t, (0, 0.5), (still + 0.9, 0.6), (still + 1.0, 0.1), (click, 0.1), (click + 0.6, 1), (names, 0.6), (teeth, 0.8), (flight, 1.0), (open_ - 0.05, 1.7), (open_ + 0.1, 0.2), (close, 0.5), (LONG, 0.5))[:, None]
     watch = endless(level_to(load(HERE / "watch.mp3"), 0.05), n)
-    mix += watch * curve(t, (0, 0), (heart - 0.1, 0), (heart + 0.3, 1), (flight, 0.9), (flight + 1.2, 0), (LONG, 0))[:, None]
-    put("winding", heart + 1.05, 0.20, 5000, 0.62)
-    put("ratchet", START["train"], 0.20, None, 0.35, ((0, 1), (0.7, 0.8), (1.0, 0), (3, 0)))
+    mix += watch * curve(t, (0, 0), (click - 0.02, 0), (click + 0.1, 0.8), (names, 0.9), (names + 0.3, 0.25), (teeth, 0.9), (flight + 1.2, 0), (LONG, 0))[:, None]
+    put("winding", heart + 0.7, 0.20, 5000, 0.62)
+    put("ratchet", START["train"], 0.20, None, 0.35, ((0, 1), (0.5, 0.8), (0.8, 0), (3, 0)))
     # The flight: air between wheels, faster and higher, until the last gear is our wheel. Then nothing.
     rush = endless(level_to(load(HERE / "rush.mp3"), 0.12), n)
-    mix += rush * curve(t, (0, 0), (flight, 0.05), (flight + 1.5, 1.4), (open_ - 0.02, 2.2), (open_ + 0.02, 0), (LONG, 0))[:, None]
-    for k, f in enumerate((9, 17, 23, 28, 33, 37, 41, 45)):  # each gate goes past one ear
+    mix += rush * curve(t, (0, 0), (flight, 0.05), (flight + 1.3, 1.4), (open_ - 0.02, 2.2), (open_ + 0.02, 0), (LONG, 0))[:, None]
+    for k, f in enumerate((3, 9, 15, 20, 25, 29, 33, 37)):  # each gate goes past one ear
         put("pass", flight + f / FPS, 0.16 + 0.02 * k, 5200, (0.12, 0.88)[k % 2], None, 1.5 + 0.06 * k, True)
     put("rise", open_ - 0.02 - 0.05, 0.32, None, 0.5, None, 1.0, True)
     put("hit", open_, 0.65)
@@ -78,13 +105,24 @@ def main(sounds: Path, out: Path) -> None:
         put("pass", at - 0.02, 0.10, 6000, 0.3 + 0.1 * k, None, 1.8, True)
         if k != 1:
             put("sparks", at, 0.10 + 0.02 * k, None, (0.3, 0.5, 0.7, 0.35, 0.6)[k], ((0, 1), (0.25, 0.7), (0.5, 0), (2, 0)))
-    put("click", lock + 4 / FPS, 0.5)
-    put("latch1", lock + 7 / FPS, 0.95)  # the bolt of the door in film A
+    put("ratchet", lock + 5 / FPS, 0.25, None, 0.5, ((0, 1), (0.3, 0.8), (0.36, 0), (3, 0)))
+    put("click", lock + 9 / FPS, 0.4)
+    put("latch1", lock + 13 / FPS, 0.95)  # the bolt of the door in film A
     # The engine: a cough, then all of it, and it is cut by nobody: it goes out over the water.
     put("engine-start", roar + 0.02, 0.34, 3000, 0.5, ((0, 1), (1.6, 0.6), (4, 0)))
     put("engine-revs", roar + 0.45, 0.75, None, 0.5, ((0, 0.6), (0.2, 1), (0.85, 1), (1.05, 0), (6, 0)))
     put("engine-roar", roar + 0.22, 1.25, None, 0.5, ((0, 0.8), (0.1, 1), (1.0, 1), (1.32, 0.35), (8, 0)))
     put("rush", roar + 15 / FPS, 0.5, 3000, 0.5, ((0, 0), (0.25, 1), (0.9, 0.5), (8, 0.3)))
+    # The dark lets go: a deep breath, and thousands of thin sheets of gold.
+    put("rush", leaf + 0.75, 0.34, 2400, 0.5, ((0, 0), (0.5, 1), (1.2, 0.6), (3, 0)), 0.8)
+    for _ in range(420):
+        when = leaf + 0.2 + 1.45 * pick.beta(1.6, 1.9)
+        k = int(pick.uniform(0.006, 0.03) * RATE)
+        x, ear = pick.normal(0, 1, k) * np.exp(-np.arange(k) / k * 5), pick.uniform(0.1, 0.9)
+        x = np.stack([x * (1 - ear), x * ear], 1) * pick.uniform(0.004, 0.022)
+        p = round(when * RATE)
+        x = (low(x, 9000) - low(x, 3200))[: max(0, n - p)]
+        mix[p : p + len(x)] += x
     mix = np.tanh(mix * 1.05) / np.tanh(1.05)
     mix *= 0.9 / np.abs(mix).max()
     mix[-RATE // 20 :] *= np.linspace(1, 0, RATE // 20)[:, None]

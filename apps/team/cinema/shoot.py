@@ -115,7 +115,7 @@ def car(file: str, art: Path, check: bool) -> None:
         if kind == "wheel" and not check:
             middle = (p.min(axis=0) + p.max(axis=0)) / 2 * SCALE
             looks["wheel"] = metal.tyre(
-                str(art / "mark.png"), 431 / 2176, (middle[0], middle[2]), SCALE
+                str(art / "mark.png"), 431 / 2176, (middle[0], middle[2]), SCALE, middle[1]
             )
         if kind in ("bearing", "axle") and not check:
             middle = (p.min(axis=0) + p.max(axis=0)) / 2 * SCALE
@@ -168,7 +168,7 @@ def plug() -> None:
     o.location = Vector((49 * SCALE, 0, 26.9 * SCALE))
     o.data.materials.append(metal.shell())
 
-def feather(where: Triple, turn: Triple, long=10.0) -> None:
+def feather(where: Triple, turn: Triple, long=10.0, glow=0.10, dark=False) -> None:
     """One golden feather: a bent shaft and barbs that part here and there."""
     pick, points, faces = np.random.default_rng(26), [], []
     count = 130
@@ -200,7 +200,8 @@ def feather(where: Triple, turn: Triple, long=10.0) -> None:
             faces += [(k + q, k + (q + 1) % 6, k + 6 + (q + 1) % 6, k + 6 + q) for q in range(6)]
     mesh = bpy.data.meshes.new("feather")
     mesh.from_pydata([[c * SCALE for c in p] for p in points], [], faces)
-    mesh.materials.append(plain("feather", (1.0, 0.70, 0.34), 0.34, metallic=0.85, glow=0.10))
+    colour = (0.02, 0.014, 0.008) if dark else (1.0, 0.70, 0.34)
+    mesh.materials.append(plain("feather", colour, 0.34, metallic=0.85, glow=glow))
     o = bpy.data.objects.new("feather", mesh)
     o.location, o.rotation_euler = at(*where), turn
     solid = o.modifiers.new("solid", "SOLIDIFY")
@@ -302,6 +303,9 @@ def eye_crest(t, _):
 STAYS, TURNED = 900.0, math.radians(-14)  # mm from the box at which it stops, and how it stands there
 
 
+SINKS = -0.22  # mm: the rubber stands on a patch and not on a line. That is weight
+
+
 def gone(shot: str, t: float) -> float:
     """How far the front of the car is from where it slept, in mm."""
     f = t * (COUNT[shot] - 1)
@@ -319,15 +323,15 @@ def gone(shot: str, t: float) -> float:
 def drive(shot: str):
     def move(t, _=0):
         far = gone(shot, t)
-        turn = TURNED * {"hero": 0.55 + 0.45 * min(1.0, 1.2 * t), "stadium": 1.0, "stop": 1.0}.get(shot, 0.0)
-        up = dip = 0.0
+        turn = TURNED * {"hero": 0.55 + 0.45 * min(1.0, 1.2 * t), "stadium": 1.0, "stop": 1.0, "still": 1.0}.get(shot, 0.0)
+        up, dip = SINKS, 0.0
         if shot == "half":  # the front wheels roll over the sill
             after = (t * (COUNT[shot] - 1) - 25) / 5
             if after > 0:
                 dip = math.exp(-after * 0.8) * math.sin(2.4 * after)
-                up, dip = -0.9 * dip, math.radians(0.5) * dip
+                up, dip = SINKS - 0.9 * dip, math.radians(0.5) * dip
         if shot in ("halo", "flank"):  # the road is not a table
-            up = 0.16 * kit.sway(t * 2.2, 61)
+            up = SINKS + 0.16 * kit.sway(t * 2.2, 61)
             dip = math.radians(0.10) * kit.sway(t * 2.6, 66)
         if shot == "hero":  # it brakes, the nose goes down and comes back
             after = (t - 0.86) * COUNT[shot] / 7
@@ -335,6 +339,8 @@ def drive(shot: str):
         spin = 0.0
         if shot == "stop":  # the only thing in the world that turns: once in eight seconds
             spin = -math.tau * t * (COUNT[shot] - 1) / FPS / 8 + math.tau * HELD
+        if shot == "still":
+            spin = held(t * (COUNT[shot] - 1) + 1) + STAYS / 14.15
         return -far, 0, turn, up, dip, spin
 
     return move
@@ -372,21 +378,52 @@ def eye_hero(t, _):
     return mix((-1236, -168, 12), (-1094, -141, 15), u), mix((-880, -8, 24), (-917, 0, 21), u), 35, 2.8, (-gone("hero", t) - 62, -14, 17)
 
 
+# Thrown up like a ball: from the last picture of `hero` over the car, and down beside its front wheel.
+# Around the car it only ever turns one way, so there is no back and forth.
+TOP, UPRIGHT = 540.0, 46.0  # how high it gets, and how far it still is from straight above
+
+
+def flight(around: float, wide: float, high: float, middle: Triple) -> Triple:
+    return middle[0] + wide * math.cos(around), middle[1] + wide * math.sin(around), high
+
+
+def over() -> tuple[Triple, float]:
+    """What it looks at from the top, and from which side."""
+    return there("stop", 0, (2, 0, 18)), TURNED - math.radians(104)
+
+
 def eye_stadium(t, _):
-    u = t * t * (3 - 2 * t) * 0.35 + (1 - max(0.0, 1 - t) ** 2.2) * 0.65
-    up = 0.55 * u + 0.45 * u * u
-    eye = mix((-1094, -141, 15), (-1560, -330, 196), u)
-    return (eye[0], eye[1], 15 + 181 * up), mix((-917, 0, 21), (-760, 30, 72), u), 35, 5.6, (-930, -10, 18)
+    u = min(1.0, max(0.0, t))
+    rise = 1 - (1 - u) ** 2.3 * (1 + 1.3 * u)  # off quickly, but not with a jolt, and slower and slower
+    begin, look = (-1094, -141, 15), (-917, 0, 21)
+    middle, side = over()
+    wide, around = math.hypot(begin[0] - look[0], begin[1]), math.atan2(begin[1], begin[0] - look[0])
+    turn = u * u * (3 - 2 * u)
+    seen = mix(look, middle, turn)
+    eye = flight(mix((around,) * 3, (side,) * 3, turn)[0], wide + (UPRIGHT - wide) * turn, 15 + (TOP - 15) * rise, seen)
+    return eye, seen, 35, 5.6, seen
 
 
 def eye_stop(t, _):
-    f = t * (COUNT["stop"] - 1)
-    u = 1 - max(0.0, 1 - f / 60) ** 2.6
-    first, last = (-1560, -330, 196), there("stop", 1, (-28, -183, 15.0))
-    turn = (-1330, -420, 60)
-    eye = mix(mix(first, turn, u), mix(turn, last, u), u)
-    look = mix((-760, 30, 72), there("stop", 1, (-28, -33, 14.4)), min(1.0, max(0.0, u * 1.25)) ** 0.8)
-    return eye, look, 35, 4, mix((-930, -10, 18), there("stop", 1, (-40, -34, 14)), u)
+    v = min(1.0, max(0.0, t * (COUNT["stop"] - 1) / 64))
+    fall = v**3 * (10 - 15 * v + 6 * v * v)  # it hangs, falls, and lands without a sound
+    out = min(1.0, 1.25 * v)
+    out = out * out * (3 - 2 * out)
+    middle, side = over()
+    wheel_, last = there("stop", 1, (-28, -33, 14.4)), there("stop", 1, (-28, -183, 15.0))
+    seen = mix(middle, wheel_, out)
+    eye = flight(mix((side,) * 3, (TURNED - math.pi / 2,) * 3, out)[0], UPRIGHT + (150 - UPRIGHT) * out, TOP + (last[2] - TOP) * fall, seen)
+    return eye, seen, 35, 4 + 2.3 * out, mix(middle, there("stop", 1, (-40, -40, 14)), out)
+
+
+def eye_still(t, _):
+    """Film B begins in the last picture of film A."""
+    return eye_stop(1, 1)
+
+
+def held(f: float) -> float:
+    """How the front wheel stands, f frames after film A has ended. It is the only thing that still turns."""
+    return -STAYS / 14.15 - math.tau * (COUNT["stop"] - 1 + f) / FPS / 8 + math.tau * HELD
 
 
 def part_of(middle: float) -> int:
@@ -415,12 +452,12 @@ def travel_flashes(t, middle):
 
 
 EYE = {k[4:]: v for k, v in list(globals().items()) if k.startswith("eye_")}
-MOVE = {shot: drive(shot) for shot in ("half", "halo", "flank", "hero", "stadium", "stop")}
+MOVE = {shot: drive(shot) for shot in ("half", "halo", "flank", "hero", "stadium", "stop", "still")}
 MOVE["flashes"] = travel_flashes
 SHUTTER = {"flashes": 0.95, "crest": 0.2, "spine": 0.3, "above": 0.35}
-NIGHT = {"flashes": 0.16, "half": 0.1, "halo": 0.3, "flank": 0.34, "hero": 0.36, "stadium": 0.32, "stop": 0.16,
+NIGHT = {"flashes": 0.16, "half": 0.1, "halo": 0.3, "flank": 0.34, "hero": 0.36, "stadium": 0.32, "stop": 0.16, "still": 0.04,
          "crest": 0.12, "lines": 0.02, "door": 0.015}  # fmt: skip
-COUNT = {shot: length for shot, (_, length) in cut.spans().items()}
+COUNT = {shot: length for film in "ba" for shot, (_, length) in cut.spans(film).items()}
 
 
 # --- the shots --------------------------------------------------------------------------------------
@@ -566,10 +603,11 @@ def door(t: float) -> None:
     lamp((-330, 0, 172), (60, 0, 0), (200, 14), 5 * grow, COLD)
     air((-322, -138, 1), (250, 138, 205), 0.0028 * grow, t)
     air((-322, -122, 1), (-190, 122, 190 - 120 * sunk), 0.011 * grow, t * 1.7)
-    p = max(0.0, (f - 24) / 40)
-    if 0 < p < 1.3:  # the first air under the door lifts it
-        feather((40, -56 + 26 * p + 4 * math.sin(5 * p), 6 + 40 * p**0.8 + 2 * math.sin(7 * p)),
-                (0.4 + 0.8 * p, 1.2 + 0.5 * math.sin(3 * p), 1.2 + 1.1 * p), 22)  # fmt: skip
+    p = (f - 55) / 16
+    if 0 <= p <= 1:  # something crosses the light. Dark, one golden glint, gone: a thought, not a sight
+        glint = 0.5 * math.exp(-(((p - 0.62) / 0.09) ** 2))
+        feather((150, -25 + 24 * p + 1.5 * math.sin(5 * p), 35 + 10 * p**0.8), (0.4 + 0.8 * p, 1.2 + 0.5 * math.sin(3 * p), 1.2 + 1.1 * p),
+                11, glint, dark=glint < 0.08)  # fmt: skip
     eye, look, *_ = eye_door(t, t)
     dust(eye, look, t, 60, 0.3, 1.6, 0.045)
 
@@ -720,7 +758,7 @@ def flank(t: float) -> None:
     eye, look, *_ = eye_flank(t, t)
     for k in range(9):  # sheets of light that stand beside the way; the car carries their mirror along
         a = -330 - 96 * k
-        lamp((a, -230, 74), (a + 10, -10, 26), (34, 150), 5.2, WHITE, car_only=True)
+        lamp((a, -230, 74), (a + 10, -10, 26), (30, 150), 4.4, ((1.0, 0.84, 0.62), (0.80, 0.90, 1.0))[k % 2], car_only=True)
     lamp((look[0] + 10, -210, 120), (look[0], -14, 28), (170, 60), 2.6, WARM, only=True, hard=1)
     lamp((look[0] - 30, -190, 14), (look[0], -14, 22), (140, 9), 7, WHITE, only=True)
     lamp((x + 30, 60, 150), (x + 20, 0, 44), (240, 20), 16, COLD, only=True)
@@ -728,10 +766,11 @@ def flank(t: float) -> None:
     dust(eye, look, t, 40, 0.4, 1.6, 0.03)
 
 
-def shown(power=1.0) -> None:
+def shown(power=1.0, high=False) -> None:
     """The lamps for the place where it stops."""
     for y, glow in ((-300, 30), (30, 18), (290, 24)):
-        lamp((-1240, y, 330), (-920, y * 0.1, 10), (170, 70), glow * power, (0.9, 0.95, 1.0), hard=1)
+        o = lamp((-1240, y, 330), (-920, y * 0.1, 10), (170, 70), glow * power, (0.9, 0.95, 1.0), hard=1)
+        o.visible_glossy = not high  # from above the wet floor would show them as white patches
     # A pool of light on the wet floor: the eye goes where the floor is bright.
     pool = lamp((-930, 40, 620), (-905, 0, 0), (120, 120), 30 * power, (1.0, 0.9, 0.76))
     pool.data.spread = math.radians(52)
@@ -752,23 +791,25 @@ def hero(t: float) -> None:
 def stadium(t: float) -> None:
     """All this, for something this small. The same shot goes on, up into the air."""
     outside(t, "stadium", 90 + 90 * t, 1.0)
-    shown()
+    shown(high=True)
     reward("stadium", t, 1.15 + 0.5 * t)
 
 
-def stop(t: float) -> None:
+def stop(t: float, after=0.0, beat=None, on=1.0) -> None:
     """Every camera fires. Then nothing moves any more, but for us and one wheel."""
     f = t * (COUNT["stop"] - 1)
     eye, look, lens, *_ = eye_stop(t, t)
     held = sum(COUNT[k] for k in OUT) / FPS
-    fall = max(0.0, 1 - max(0.0, f - 2) / 46)
-    frozen(eye, look, lens, held, 0.05 + 0.2 * fall)
-    arena.stars(eye, look, lens, f)
+    fall = max(0.0, 1 - max(0.0, f - 6) / 50)
+    frozen(eye, look, lens, held, 0.05 + 0.2 * fall, on)
+    if on:
+        arena.stars(eye, look, lens, max(0.0, f - 50) * 0.7)  # they wait until we are down and see them
     # With every beat of the heart the gold takes a breath.
-    beat = max(math.exp(-(f - b) / 3.2) * min(1.0, (f - b + 1) / 2) for b in (24, 40.5, 57)) if f >= 24 else 0.0
-    shown(0.3 * fall)
-    reward("stop", t, 0.5 * fall + 0.02 + 0.12 * beat)
-    near = min(1.0, max(0.0, (f - 14) / 34))
+    beat = beat if beat is not None else max(math.exp(-(f - b) / 3.2) * min(1.0, (f - b + 1) / 2) for b in (24, 40.5, 57)) if f >= 24 else 0.0
+    shown(0.3 * fall, True)
+    if on:
+        reward("stop", t, (0.5 * fall + 0.045 + 0.12 * beat) * on)
+    near = min(1.0, max(0.0, (f - 22) / 36))
     seen = there("stop", t, (-54, -33, 14.15))
     # A flat strip over the rubber, a cold line on the flank behind, a warm point on the hub.
     for where, size, glow, colour in (
@@ -777,19 +818,45 @@ def stop(t: float) -> None:
         lamp(there("stop", t, where), seen, size, glow * near, colour, car_only=True)
     lamp(there("stop", t, (-54, -90, 17)), seen, (5, 5), 26 * near * (0.7 + 0.6 * beat), WARM, only=True)
     lamp(there("stop", t, (30, -120, 60)), there("stop", t, (30, -16, 28)), (170, 4), (1.6 + 2.4 * beat) * near, COLD, only=True)
-    lamp(there("stop", t, (-40, -110, 50)), there("stop", t, (-32, -76, 30)), (14, 14), 60 * near, WARM)  # the feather
     lamp(there("stop", t, (10, 90, 120)), there("stop", t, (10, 0, 42)), (200, 8), 5 * near, COLD, only=True)
-    feather(there("stop", t, (-41, -76, 27.5 + 0.4 * math.sin(f / 23))), (1.0, -0.25 + f / 900, TURNED + 0.1 + f / 420), 19)
-    drops(there("stop", t, (-20, -95, 16)), 150, (90, 70, 24))
-    drops(there("stop", t, (110, -20, 12)), 90, (60, 46, 14))
+    # The feather: far behind, small, not quite sharp, sinking. Nobody points at it.
+    f += after
+    feather(there("stop", t, (-122 + 0.05 * f, 66, 47 - 0.07 * f)), (1.0, -0.25 + f / 900, TURNED + 0.1 + f / 420), 13, 0.05 * on)
+    drops(there("stop", t, (-20, -95, 16)), 110, (90, 70, 24))
+    drops(there("stop", t, (110, -20, 12)), 60, (60, 46, 14))
+    drops(there("stop", t, (0, -60, 150)), 160, (150, 90, 190))
+    # A few hang where we fall past them: large lenses with the whole car in them, upside down.
+    # Only the water sees these lamps: a cold sky over it, a warm window at one side. That is what makes it shine.
+    for where, size, glow, colour in (((-28, -90, 140), (190, 60), 26, (0.62, 0.8, 1.0)), ((90, -60, 40), (26, 70), 70, WARM), ((-150, -80, 40), (18, 80), 60, WHITE),
+                                      ((-28, 30, 90), (260, 40), 24, WARM)):
+        lamp(there("stop", t, where), there("stop", t, (-28, -80, 18)), size, glow * near, colour).light_linking.receiver_collection = group("water")
+    for x, y, z, r in ((-80, -84, 27, 2.3), (-66, -92, 6.5, 1.3), (6, -78, 30, 1.7), (18, -96, 8, 1.1), (-22, -70, 5, 0.8), (-92, -62, 15, 1.0), (30, -66, 21, 0.9),
+                       (-60, -96, 92, 2.4), (34, -84, 150, 2.6), (-30, -70, 236, 2.8), (40, -52, 330, 3.0)):  # fmt: skip
+        kit.drop(there("stop", t, (x, y, z)), r)
+    for k, o in enumerate(group("water").objects):  # some of them catch a lamp just so
+        p = o.location / SCALE
+        p = Vector((p.x - MIDDLE, p.y, p.z))
+        toward = (Vector(eye) - p).normalized()
+        r = o.scale.x / SCALE
+        if near and p.z > 1.5 and (r > 0.6 or (k % 5 == 0 and r > 0.13)):
+            spark = 0.6 + 0.4 * math.sin(f / 7 + 2.4 * k)
+            GLINTS.append((tuple(p + toward * (r * 1.3 + 0.6) + Vector((-0.45 * r, 0, 0.5 * r))), (0.019 if r > 0.6 else 0.010) * near * spark * (0.35 + 0.65 * on), "flash"))
     if f < 1.5:
         GLINTS.append(((0, 0, 0), (0.93, 0.8)[round(f)], "white"))
 
 
-def frozen(eye, look, lens, seconds: float, light: float) -> None:
+def still(t: float) -> None:
+    """The heart beats once. Time comes back, all the water falls at the same moment, and the lights go out."""
+    f = t * (COUNT["still"] - 1)
+    kit.FALLEN[0] = max(0.0, f - 10)
+    beat = math.exp(-(f - 6) / 3.2) * min(1.0, (f - 5) / 2) if f > 5 else 0.0
+    stop(1.0, after=f + 1, beat=max(0.0, beat), on=1.0 if f < 21 else (0.35, 0.8, 0.0)[min(2, int(f - 21))])
+
+
+def frozen(eye, look, lens, seconds: float, light: float, on=1.0) -> None:
     """The same arena at the moment of the flash, with its lamps out."""
-    arena.stands(eye, look, lens, seconds, 1.0, phones=0.12 + 4 * light)
-    arena.floodlights(light)
+    arena.stands(eye, look, lens, seconds, 1.0, phones=(0.12 + 4 * light) * on)
+    arena.floodlights(light * on)
     arena.ground()
 
 
@@ -846,7 +913,7 @@ def inside(t: float) -> None:
 HEAD_ON = 28.3 * 50 / (0.95 * 36 / 2.35)  # mm from the wheel at which it is 95 % of the height
 SHOTS = {
     f.__name__: f
-    for f in (flashes, lines, spine, wheel, above, face, door, crest, half, halo, flank, hero, stadium, stop, hole, into, inside)
+    for f in (flashes, lines, spine, wheel, above, face, door, crest, half, halo, flank, hero, stadium, stop, still, hole, into, inside)
 }
 
 
@@ -981,12 +1048,14 @@ def main() -> None:
         bpy.ops.wm.read_factory_settings(use_empty=True)
         s = bpy.context.scene
         GLINTS.clear()
+        kit.FALLEN[0] = 0.0
         if a.shot == "inside":
             metal.OWN.clear()
         arena.DATA = Path(a.car).parent
+        metal.FAR[0] = a.shot in (*OUT, "stop", "still")
         car(a.car, a.art, a.check)
         bpy.ops.mesh.primitive_plane_add(size=120)
-        bpy.context.object.data.materials.append(metal.floor(a.shot in (*OUT, "stop", "flashes")))
+        bpy.context.object.data.materials.append(metal.floor(a.shot in (*OUT, "stop", "still", "flashes")))
         plug()
         cartridge()
         for name in ("cartridge", "Cylinder"):  # they are lit with the car

@@ -284,6 +284,35 @@ def dust(eye: Triple, look: Triple, t: float, count: int, near=0.25, far=1.3, si
         bpy.context.collection.objects.link(o)
 
 
+FALLEN = [0.0]  # for how many frames the water in the air has been falling. 0: time stands still
+DOWN = 0.34  # half of what a frame adds, in mm: the car is five metres long, so everything falls slowly
+
+
+def _falls(o, r: float) -> None:
+    """A drop on its way, or what it throws up where it has struck the wet floor."""
+    high, f = o.location.z / SCALE, FALLEN[0]
+    if not f:
+        return
+    down = math.sqrt(max(0.0, high - 0.5) / DOWN)
+    if f < down:
+        o.location.z -= DOWN * f * f * SCALE
+        o.scale.z *= 1 + min(1.6, 0.13 * f)  # the shutter draws it out
+        return
+    age, x, y = f - down, o.location.x, o.location.y
+    bpy.data.objects.remove(o)
+    if age > 9 or r < 0.10:
+        return
+    pick = np.random.default_rng(int(1e4 * abs(x) + 1e5 * abs(y)) % 99991)
+    for _ in range(7):  # a small crown
+        a, out, up = pick.uniform(0, math.tau), pick.uniform(0.25, 0.8), pick.uniform(1.0, 2.2)
+        z = up * age - DOWN * age * age
+        if z > 0:
+            p = bpy.data.objects.new("drop", bpy.data.meshes["drop"])
+            p.location = (x + out * age * math.cos(a) * SCALE, y + out * age * math.sin(a) * SCALE, z * SCALE)
+            p.scale = [min(0.32, 0.34 * r) * pick.uniform(0.6, 1.2) * SCALE] * 3
+            bpy.context.collection.objects.link(p)
+
+
 def drops(middle: Triple, count: int, spread: Triple) -> None:
     """Water that hangs in the air because time has stopped."""
     look = bpy.data.materials.get("drop")
@@ -293,7 +322,7 @@ def drops(middle: Triple, count: int, spread: Triple) -> None:
         for word, value in (("Transmission Weight", 1.0), ("Roughness", 0.0), ("IOR", 1.33), ("Base Color", (1, 1, 1, 1))):
             body.inputs[word].default_value = value
         mesh = bpy.data.meshes.new("drop")
-        n, m, points, faces = 16, 10, [], []
+        n, m, points, faces = 40, 24, [], []
         for j in range(m + 1):
             a = math.pi * j / m
             points += [(math.sin(a) * math.cos(math.tau * i / n), math.sin(a) * math.sin(math.tau * i / n), math.cos(a)) for i in range(n)]
@@ -302,6 +331,8 @@ def drops(middle: Triple, count: int, spread: Triple) -> None:
         mesh.from_pydata(points, [], faces)
         mesh.shade_smooth()
         mesh.materials.append(look)
+    if not count:
+        return
     mesh, pick = bpy.data.meshes["drop"], np.random.default_rng(count)
     for _ in range(count):
         p = [m_ + s_ * v for m_, s_, v in zip(middle, spread, pick.normal(0, 0.5, 3), strict=True)]
@@ -310,7 +341,18 @@ def drops(middle: Triple, count: int, spread: Triple) -> None:
         o.location = at(p[0], p[1], max(0.6, abs(p[2])))
         o.scale = (r * SCALE, r * SCALE, r * pick.uniform(1.0, 1.5) * SCALE)
         o.rotation_euler = (pick.normal(0, 0.5), pick.normal(0, 0.5), 0)
-        bpy.context.collection.objects.link(o)
+        group("water").objects.link(o)
+        _falls(o, r)
+
+
+def drop(where: Triple, r: float) -> None:
+    """One large drop, a little out of round, as falling water is."""
+    drops(where, 0, (0, 0, 0))
+    o = bpy.data.objects.new("drop", bpy.data.meshes["drop"])
+    o.location, o.scale = at(*where), (r * SCALE, 0.97 * r * SCALE, 1.06 * r * SCALE)
+    o.rotation_euler = (0.2 * math.sin(37 * r), 0.2 * math.cos(53 * r), 0)
+    group("water").objects.link(o)
+    _falls(o, r)
 
 
 class Paintless:

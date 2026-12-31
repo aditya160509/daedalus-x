@@ -7,6 +7,8 @@ import bpy
 
 # Paint that belongs to a thing and travels with it. The gears of `machine.py` stay in the room.
 OWN = {"gold", "tyre", "shell", "steel", "turned"}
+# From near the walls of a cut are bright. From far, in broad light, they must be old gold, or nobody can read them.
+FAR = [False]
 
 
 class Paint:
@@ -133,13 +135,16 @@ def gold(bore, unit, part="body"):
     worn = g.math("MULTIPLY", worn, g.math("SUBTRACT", 1.0, own))
     edge_normal = g.mix(own, edge_normal, g.nodes.new("ShaderNodeNewGeometry").outputs["Normal"])
 
-    tone = g.math("ADD", g.math("MULTIPLY", stain, 0.7), g.math("MULTIPLY", brushed, 0.3))
-    colour = g.mix(g.between(tone, 0.3, 0.7, 0, 1), (0.88, 0.58, 0.22), (1.0, 0.72, 0.315))
-    rough = g.math("ADD", g.math("MULTIPLY", brushed, 0.7), g.math("MULTIPLY", cloud, 0.3))
-    rough = g.between(rough, 0.3, 0.7, 0.29 + dull, 0.17 + dull)
-    # Where hands lift it, where cloths went: patches with a cause and an end, seen only in the light.
+    # The brushing carries the surface. Clouds as large as a hand read as leather: they only breathe.
+    tone = g.math("ADD", g.math("MULTIPLY", stain, 0.35), g.math("MULTIPLY", brushed, 0.65))
+    colour = g.mix(g.between(tone, 0.3, 0.7, 0, 1), (0.94, 0.605, 0.215), (1.0, 0.675, 0.262))
+    rough = g.math("ADD", g.math("MULTIPLY", brushed, 0.88), g.math("MULTIPLY", cloud, 0.12))
+    rough = g.between(rough, 0.3, 0.7, 0.26 + dull, 0.17 + dull)
+    # Where a cloth went the brushing is a little duller, where hands lift it a little brighter.
     smear = g.between(g.noise(0.12, (0.12, 1.5, 1.5), detail=4, warp=0.3), 0.56, 0.72, 0, 1)
-    rough = g.math("ADD", rough, g.math("MULTIPLY", smear, 0.045))
+    palm = g.between(g.noise(0.2, (0.6, 1, 1), detail=3, warp=1.2), 0.6, 0.7, 0, 1)
+    rough = g.math("ADD", rough, g.math("MULTIPLY", smear, 0.03))
+    rough = g.math("SUBTRACT", rough, g.math("MULTIPLY", palm, 0.03))
     # A few long scratches, crowded in patches. The hair-fine ones are only roughness at this size.
     scratch = 0.0
     for angle, seed in ((0.18, 3.1), (-0.5, 17.7)):
@@ -152,18 +157,18 @@ def gold(bore, unit, part="body"):
         scratch = g.math("MAXIMUM", scratch, g.between(one.outputs[0], 0.8, 0.815, 0, 0.7))
     scratch = g.math("MULTIPLY", scratch, g.between(g.noise(0.6, detail=2), 0.55, 0.63, 0, 1))
     # Dirt stays in the hollows and is wiped off the edges.
-    dirt = g.between(g.noise(0.06, detail=6), 0.68, 0.88, 0, 0.10)
+    dirt = g.between(g.noise(0.06, detail=6), 0.68, 0.88, 0, 0.06)
 
     wall, sunk = g.written("wall"), g.written("sunk")
     # The floor of a cut keeps the tool's marks and the dirt; its walls are bright from the tool.
     chatter = g.noise(0.006, (1, 0.15, 0.15), detail=2)
     colour = g.mix(dirt, colour, (0.05, 0.032, 0.018))
     colour = g.mix(sunk, colour, g.mix(cloud, (0.30, 0.155, 0.05), (0.46, 0.26, 0.09)))
-    colour = g.mix(wall, colour, (1.0, 0.765, 0.40))
+    colour = g.mix(wall, colour, (0.78, 0.47, 0.17) if FAR[0] else (1.0, 0.765, 0.40))
     colour = g.mix(worn, colour, (1.0, 0.77, 0.42))
     rough = g.math("ADD", rough, g.math("MULTIPLY", dirt, 0.6))
     rough = g.mix(sunk, rough, g.between(chatter, 0.3, 0.7, 0.34, 0.46))
-    rough = g.mix(wall, rough, 0.15)
+    rough = g.mix(wall, rough, 0.18 if FAR[0] else 0.15)
     rough = g.mix(worn, rough, 0.13)
     quiet = g.math("SUBTRACT", 1.0, g.math("MULTIPLY", wall, 0.85))
     normal = g.relief(brushed, 0.0015, g.math("MULTIPLY", quiet, 0.13), edge_normal)
@@ -179,14 +184,15 @@ def gold(bore, unit, part="body"):
     )
 
 
-def tyre(word: str, ratio: float, centre: tuple[float, float], unit: float):
+def tyre(word: str, ratio: float, centre: tuple[float, float], unit: float, middle=0.0):
     """Moulded rubber with the team's name standing proud of it, around a turned black cover.
 
-    `unit` is one millimetre of the car in metres. The rubber ends
-    9.6 mm from the axle, as on the real wheel.
+    `unit` is one millimetre of the car in metres, `middle` the place of the wheel along its axle.
+    The rubber ends 9.6 mm from the axle, as on the real wheel. What makes rubber rubber is
+    after "wear.py" of NVIDIA's rally film: the tooth of the mould, a waxy film, a seam, a rubbed band.
     """
     r = Paint("tyre")
-    x, _, z = r.node("SeparateXYZ", r.place).outputs
+    x, deep, z = r.node("SeparateXYZ", r.place).outputs
     across, up = r.math("SUBTRACT", x, centre[0]), r.math("SUBTRACT", z, centre[1])
     far = r.math(
         "DIVIDE",
@@ -218,25 +224,66 @@ def tyre(word: str, ratio: float, centre: tuple[float, float], unit: float):
         r.between(r.math("ABSOLUTE", r.math("SUBTRACT", far, 9.7)), 0.0, 0.22, 1, 0),
         face,
     )
-    grain = r.noise(0.0045, detail=4)
-    ring = r.math("SINE", r.math("DIVIDE", far, unit * 0.055))
-    dust = r.between(r.noise(0.14, detail=6), 0.48, 0.75, 0, 0.4)
-    colour = r.mix(dust, (0.008, 0.008, 0.009), (0.028, 0.026, 0.023))
-    colour = r.mix(letters, colour, (0.05, 0.048, 0.045))
-    colour = r.mix(cover, colour, (0.05, 0.05, 0.053))
-    rough = r.mix(letters, r.between(grain, 0.3, 0.7, 0.52, 0.78), 0.42)
-    rough = r.mix(cover, rough, r.between(r.noise(0.09, detail=6), 0.35, 0.65, 0.26, 0.42))
-    normal = r.relief(grain, 0.002, 0.4, r.rounded(0.03))
+    grain, tooth = r.noise(0.0045, detail=4), r.noise(0.0016, detail=2)
+    ring = r.node("TexNoise", noise_dimensions="1D")
+    r.feed(ring.inputs["W"], r.math("DIVIDE", far, unit * 0.09))
+    ring.inputs["Detail"].default_value = 3
+    ring = ring.outputs[0]
+    aside = r.math("DIVIDE", r.math("ABSOLUTE", r.math("SUBTRACT", deep, middle)), unit)
+    tread = r.math("SUBTRACT", 1.0, r.between(r.math("ABSOLUTE", facing), 0.35, 0.6, 0, 1))
+    # Around the wheel: what the road rubs is drawn out along the way it rolls.
+    round_ = r.node("CombineXYZ", r.math("MULTIPLY", turn, 5.0), r.math("DIVIDE", aside, 0.9), 0.0).outputs[0]
+    rubbed = r.node("TexNoise", round_)
+    rubbed.inputs["Scale"].default_value, rubbed.inputs["Detail"].default_value = 1.4, 6
+    band = r.math("ADD", r.between(aside, 4.2, 6.4, 1, 0), r.math("MULTIPLY", r.math("SUBTRACT", rubbed.outputs[0], 0.5), 1.6))
+    band = r.math("MULTIPLY", r.between(band, 0.25, 0.75, 0, 1), tread)
+    seam = r.math("MULTIPLY", r.between(aside, 0.05, 0.17, 1, 0), tread)
+    # Two fine lines the mould leaves on the side, outside the letters and inside them.
+    line = 0.0
+    for at_ in (13.25, 10.25):
+        line = r.math("MAXIMUM", line, r.between(r.math("ABSOLUTE", r.math("SUBTRACT", far, at_)), 0.03, 0.10, 1, 0))
+    line = r.math("MULTIPLY", line, face)
+
+    # The waxy film that comes out of rubber: thin, uneven, wiped away in strokes.
+    slow = r.noise(0.17, detail=3, warp=0.5)
+    wiped = r.noise(0.05, (0.35, 1, 1.6), detail=3, warp=0.8)
+    film = r.math("MULTIPLY", r.between(slow, 0.38, 0.68, 0.1, 0.75), r.between(wiped, 0.35, 0.62, 1.0, 0.25))
+    dust = r.between(r.noise(0.05, detail=8, rough=0.7), 0.5, 0.78, 0, 0.55)
+    dust = r.math("MULTIPLY", dust, r.between(far, 12.6, 14.0, 0.35, 1.0))
+
+    colour = r.mix(film, (0.0075, 0.0075, 0.008), (0.030, 0.029, 0.028))
+    colour = r.mix(dust, colour, (0.062, 0.055, 0.046))
+    colour = r.mix(r.math("MULTIPLY", band, r.between(rubbed.outputs[0], 0.32, 0.68, 0.15, 0.85)), colour, (0.044, 0.041, 0.037))
+    top = r.between(r.noise(0.012, detail=5), 0.35, 0.65, 0.35, 1.0)  # the letters stand out, so they rub first
+    colour = r.mix(r.math("MULTIPLY", letters, top), colour, (0.085, 0.081, 0.075))
+    # The cover: black skin on aluminium, turned, gone at its rim, greasy round the bolt.
+    hub = r.math("MULTIPLY", r.between(r.math("ADD", far, r.math("MULTIPLY", r.math("SUBTRACT", slow, 0.5), 3.0)), 2.6, 5.6, 1, 0), cover)
+    rounded = r.rounded(0.02)
+    bare = r.math("MULTIPLY", r.math("MULTIPLY", r.edges(rounded), cover), r.between(r.noise(0.03, detail=6), 0.38, 0.6, 0.1, 1))
+    colour = r.mix(cover, colour, r.mix(ring, (0.034, 0.034, 0.037), (0.062, 0.062, 0.066)))
+    colour = r.mix(r.math("MULTIPLY", hub, 0.7), colour, (0.012, 0.010, 0.008))
+    colour = r.mix(bare, colour, (0.46, 0.46, 0.47))
+    rough = r.math("ADD", r.between(grain, 0.3, 0.7, 0.50, 0.70), r.math("MULTIPLY", film, 0.16))
+    rough = r.mix(dust, rough, 0.92)
+    rough = r.mix(r.math("MULTIPLY", band, 0.8), rough, 0.84)
+    rough = r.mix(letters, rough, 0.46)
+    smear = r.between(r.noise(0.09, detail=6, warp=0.6), 0.35, 0.65, 0.0, 0.10)
+    rough = r.mix(cover, rough, r.math("ADD", r.between(ring, 0.3, 0.7, 0.24, 0.36), smear))
+    rough = r.mix(r.math("MULTIPLY", hub, 0.6), rough, 0.2)
+    rubber = r.math("SUBTRACT", 1.0, cover)
+    normal = r.relief(r.math("MULTIPLY", grain, rubber), 0.002, 0.45, r.rounded(0.03))
+    normal = r.relief(r.math("MULTIPLY", tooth, rubber), 0.0007, 0.5, normal)
     normal = r.relief(letters, 0.012, 1.0, normal)
+    normal = r.relief(r.math("MAXIMUM", seam, line), 0.005, 0.9, normal)
     normal = r.relief(groove, 0.012, 1.0, normal, sunk=True)
-    normal = r.relief(r.math("MULTIPLY", ring, cover), 0.0003, 0.14, normal)
+    normal = r.relief(r.math("MULTIPLY", ring, cover), 0.0005, 0.22, normal)
     return r.finish(
         Base_Color=colour,
         Roughness=rough,
         Normal=normal,
-        Metallic=r.math("MULTIPLY", cover, 0.8),
-        Sheen_Weight=0.02,
-        Specular_IOR_Level=r.mix(cover, 0.28, 0.5),
+        Metallic=r.math("MULTIPLY", cover, r.mix(bare, 0.75, 1.0)),
+        Sheen_Weight=r.math("MULTIPLY", rubber, 0.05),
+        Specular_IOR_Level=r.mix(cover, 0.34, 0.5),
     )
 
 
@@ -253,6 +300,10 @@ def shell():
     colour = s.mix(worn, colour, (0.09, 0.09, 0.092))
     rough = s.mix(worn, rough, 0.22)
     normal = s.relief(cast, 0.003, 0.22, s.relief(grain, 0.0016, 0.14, edge))
+    # The two halves of the mould met along the middle: a hair of a ridge, seen only as a line of light.
+    aside = s.math("ABSOLUTE", s.node("SeparateXYZ", s.place).outputs[1])
+    seam = s.math("MULTIPLY", s.between(aside, 0.001, 0.004, 1, 0), s.between(s.noise(0.02, detail=3), 0.3, 0.6, 0.4, 1))
+    normal = s.relief(seam, 0.003, 0.8, normal)
     return s.finish(Base_Color=colour, Roughness=rough, Normal=normal)
 
 

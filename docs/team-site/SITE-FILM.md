@@ -55,7 +55,7 @@ Sections 1 to 4 are the story, 5 to 8 how we work, 9 to 14 what one needs while 
 2. **The camera from 25 to 30 s.** It goes back and to the right, then forward and to the left to the wheel. Going out is fine, this zigzag is not. Wanted: up over the car, then down.
 3. **The water in the air** at the end must be more glamorous.
 
-**Agreed, not built:**
+**Built on 31 December, in take 8:**
 - *Camera, one line up and one down, like a ball thrown into the air.* From the hero picture it rises until it hangs over the car, the stadium a ring of light around it. **The flash comes at the highest point,** where a ball stands still anyway. Then we fall, slowly, and land beside the front wheel, at its height: exactly where film B begins. One curve, never sideways and back. Same length, or a little shorter.
 - *Water:* on the way down we fall past the hanging drops. A few come close to the lens, large and round, each with the golden car upside down in it. They carry the sparkle, the feather no longer does.
 - *Feather, neither hidden nor obvious* (Aditya). At the door a dark shape crossing the light, with one short golden glint, for half a second. At the end small and a little soft behind the drops, sinking, never over the car and never in the middle. One notices it, and does not know why it is there.
@@ -63,7 +63,7 @@ Sections 1 to 4 are the story, 5 to 8 how we work, 9 to 14 what one needs while 
 **Still to do:** his yes to this. The team's own "Ga-ru-da" from a phone (`recordings/chant-1.mp3` and so on).
 
 ## 3. Film B, the machine
-*The first rough version (take 7) is with Aditya. It is older than this plan. This is the final plan, agreed.*
+*This is the final plan, agreed, and it is what the code makes.*
 
 | # | What one sees | Ready code | Frames |
 |---|---|---|---|
@@ -87,7 +87,9 @@ Row 0 is Aditya's: B begins where A ended. The skipped heartbeat of the words co
 
 **Row 1 and 2 are Aditya's criticism of the rough version:** it goes towards the wheel, stops, and then cuts to dark teeth. Going in must mean going in, and then it clicks into the clock. The dark teeth move to row 6.
 
-**To repair first:** the wheel stands elsewhere at the end of A than at the start of B. The open car jumps when it begins to close. The wheel does not become a gear yet. The car is too dark, the names cannot be read, the sparks are straight sticks.
+**Built (take 9), all twelve rows.** Not as planned: the stadium in the red stone is only a ring of lights and hardly seen; the breath is a calculated mist, not a simulated one.
+
+**Repaired:** the wheel stands elsewhere at the end of A than at the start of B. The open car jumps when it begins to close. The wheel does not become a gear yet. The car is too dark, the names cannot be read, the sparks are straight sticks.
 
 ## 4. Film C, the race
 *Nothing is built. The race is the original plan, the ending is Aditya's idea of 31 December 2026.*
