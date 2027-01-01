@@ -277,8 +277,10 @@ def light(now: float) -> None:
     power *= awake
     answer("body", (118, -12.6, 35), (0, -0.95, 0.31), (230, 150), 1.5 * power, warm, now)  # GARUDA lies in this sheet, dark on bright
     answer("body", (87, -13, 29), (-0.18, -0.93, 0.32), (110, 90), 1.3 * power, warm, now)  # and the crest in this one
-    for part, size, glow, colour in (("rearwing", (190, 120), 2.0, warm), ("ballast", (120, 70), 3.2, cold), ("nose", (120, 60), 1.0, cold)):
+    for part, size, glow, colour in (("rearwing", (190, 120), 2.0, warm), ("nose", (120, 60), 1.0, cold)):
         answer(part, sizes()[part][0], broad(part, now), size, glow * power, colour, now)
+    answer("ballast", sizes()["ballast"][0], (0, -1, 0), (150, 110), 1.5 * power, cold, now)  # flat ground faces: the side and the top
+    answer("ballast", sizes()["ballast"][0], (0, 0, 1), (150, 110), 0.8 * power, warm, now)
     behind(power)
 
 
