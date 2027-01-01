@@ -19,7 +19,24 @@ Fixed by Aditya:
 
 That is the film we have, with one difference: today the dream looks like a dream. In version 3 **the dream looks real.** So the end hits much harder.
 
-**Length 97.5 s** (now 94.4). 142 beats of our song, 2340 pictures. Every cut lies on a beat.
+**Length 104.4 s** (now 94.4). 152 beats of our song, 2505 pictures. Every cut lies on a beat.
+
+### The five big ideas
+1. **It races against itself.** Today our car drives alone, so nothing is at stake. New: seven black cars without a name stand before it, and it starts last. It overtakes one after the other. In the last scene they stand on the shelf behind the desk: dark, dusty, unpainted, a wing broken. **They are its own earlier versions.** It had to beat everything it once was. That is engineering, told without a word, and it is the reason why anybody should care who wins.
+2. **Everything in the dream lies on the desk.** The evening sun is the desk lamp. The torn clouds are the steam from the cup. The grandstands are the stacked books. The woods are pencil shavings. The thunder is a pencil that rolls over the wood. The circuit is a line on paper. Nobody notices while it runs. In the last ten seconds one recognises it, piece by piece, and wants to see the film again. Lamp and sun stand at the same place in the picture, so one turns into the other.
+3. **The dream has no cuts** (Aditya agreed to the mix, 1 January). From the feather to the opened car it is one flight, all joins hidden. Then the race: hard, fast cuts. Then flowing again to the end. The first real cut of the film comes after 58 seconds and hits like a punch.
+4. **The shadow has wings before the car does.** From the helicopter, in Becketts, the low sun throws the shadow of the car far over the wet track, and for a second it is the shadow of a bird. No sound points to it. Who sees it, sees it.
+5. **The picture opens with the sky.** Black bars inside, full screen outside.
+
+**How the flight hangs together** (idea 3)
+| From | To | Hidden how |
+|---|---|---|
+| Feather | Garage | the last golden stroke becomes the first long lamp |
+| Garage | Outside | through the door, we go under the car as it rolls |
+| Pit lane | Over Silverstone | one crane that does not stop where cranes stop, through a cloud of steam |
+| Sky | Grid | down through low cloud, out of it beside the car |
+| Grid | Watch | into the front wheel, closer and closer, same turn, same size |
+| Gears | Car opened | the gear becomes our wheel, we go back, and round it hang all parts |
 
 ## 2. The whole film, second by second
 
@@ -33,10 +50,10 @@ That is the film we have, with one difference: today the dream looks like a drea
 | 6 | 31.6 to 48.1 | 16.5 s | **Inside the machine** | wonder |
 | 7 | 48.1 to 57.7 | 9.6 s | **The car, opened** | "somebody really built this" |
 | 8 | 57.7 to 63.2 | 5.5 s | **Five lights** | nerves |
-| 9 | 63.2 to 76.9 | 13.7 s | **The race** | violence, speed |
-| 10 | 76.9 to 83.8 | 6.9 s | **Wind becomes wings** | goose bumps |
-| 11 | 83.8 to 87.9 | 4.1 s | **Crest and five names** | pride |
-| 12 | 87.9 to 97.5 | 9.6 s | **The desk** | "wait. *That* small?" |
+| 9 | 63.2 to 83.8 | 20.6 s | **The race,** last against seven | fear, violence, "come on!" |
+| 10 | 83.8 to 90.7 | 6.9 s | **Wind becomes wings** | goose bumps |
+| 11 | 90.7 to 94.8 | 4.1 s | **Crest and five names** | pride |
+| 12 | 94.8 to 104.4 | 9.6 s | **The desk** | "wait. *That* small?" and then "wait, those cars..." |
 
 ### 1. The feather (5.5 s)
 Black. An eagle's feather falls, its point touches black stone and writes one line in wet gold: **"Some wings are built."** We start close on the point and go back before the second word, so no word is ever cut off. The last stroke stretches into a long straight line of light: it *is* the first lamp of the garage.
@@ -54,7 +71,7 @@ The door goes up, and **no crowd** is behind it. There is **sky.** Torn clouds a
 The camera climbs, and climbs. Car, pit lane, grandstands, and then the whole circuit: 5.8 kilometres, in the real landscape, every bend where it really is. The wet track shines like a golden ribbon in the last sun. Lights come on along it, one stand after the other. **The song breaks out here.** The largest picture we have ever made.
 
 ### 5. Time stops (5.5 s)
-Down again, on the grid. Engine, flags, people on the stands, thousands of small lights. Then a flash in the crowd, and everything stands: each drop of water hangs, and in each one hangs the circuit, upside down. A black bird hangs over the track. Only the car's front wheel still turns, slower and slower. Silence. One heartbeat.
+Down again, on the grid. **And now one sees that it is not alone: seven black cars in front of it, only their red rear lights glow in the mist. It stands last.** Engine, flags, people on the stands, thousands of small lights. Then a flash in the crowd, and everything stands: each drop of water hangs, and in each one hangs the circuit, upside down. A black bird hangs over the track. Only the car's front wheel still turns, slower and slower. Silence. One heartbeat.
 
 ### 6. Inside the machine (16.5 s)
 Stays. It is the best we have. The wheel turns into the wheel of a watch: red stone, blue spring, one tick. Five names are cut into brass: **JAINAM, SIDDHANT, VEVAAN, ANSHUL, ADITYA.** Anchor, balance wheel, huge teeth, the flight through the gears. A gear becomes our wheel.
@@ -67,18 +84,21 @@ Then it closes, in five hits. Each part has weight: it starts late, it arrives h
 ### 8. Five lights (5.5 s)
 Real glass, rain on it. From **left to right,** one on each beat. The red light lies on everything: on wet asphalt, in the mist, along the gold. In the last lamp one sees the car, tiny and upside down. Out. Half a second without any sound. **"It's lights out, and here we go!"**
 
-### 9. The race (13.7 s)
-The best part of the lap, at true speed (a Formula 1 car does close to 300 km/h here, that is 80 metres in a second). Seven shots, each about two seconds:
+### 9. The race (20.6 s)
+Seven black cars, one golden. The best bends of Silverstone at true speed (a Formula 1 car does close to 300 km/h here, about 80 metres in a second). Here are the hard cuts, and here the seven black ones help us: in the spray one sees mostly their red lights, exactly as in a real race in the rain.
 
-| | Where | Camera |
-|---|---|---|
-| a | Start | On the ground behind it. Gas and spray swallow us, the lens gets wet |
-| b | **Copse,** flat out | Bolted to the nose, 10 mm lens. The kerb comes at us, the picture shakes |
-| c | **Maggots, Becketts, Chapel** | From a helicopter, long lens. Left, right, left, right: the most famous bends in the world, and one golden thing in them |
-| d | The same bends | Beside the front wheel. It turns in, presses, vibrates |
-| e | **Hangar Straight** | A hand above the asphalt. A wall of spray, then clear |
-| f | **Stowe** | A photographer behind the fence, 400 mm. Late, out of focus, sharp, gone |
-| g | Out of Stowe, low sun in the spray | Time sinks |
+| | Where | What happens | Camera | Long |
+|---|---|---|---|---|
+| a | Start | It is last. Seven red lights before us, then they jump away | low behind it | 2.1 s |
+| b | First metres | Spray swallows everything. One drives blind, after red points | bolted to the nose, lens wet | 2.1 s |
+| c | **Copse,** flat out | Inside, past the first two. The kerb comes at us | bolted, 10 mm, everything shakes | 1.4 s |
+| d | **Maggots, Becketts, Chapel** | Left, right, left, right. A golden thing threads through three black ones. **Its shadow has wings** | helicopter, long lens | 3.4 s |
+| e | Chapel | Wheel beside wheel, a hand apart. Rubber, sparks, once they touch | beside the front wheel | 2.1 s |
+| f | **Hangar Straight** | Behind the last one. Grey wall, no road, one red light. Longest shot: *will it dare?* | in the spray | 2.7 s |
+| g | the same | It pulls out. Out of the grey into the sun. Side by side, gold and black | a hand above the asphalt | 2.1 s |
+| h | **Stowe** | Both brake. The black one first | photographer behind the fence, 400 mm | 2.1 s |
+| i | after it | Looking back: the black one gets small in the mist | on the rear wing | 1.4 s |
+| j | Free road | Nobody in front any more. Silence. Time sinks, low sun in the spray | quite near | 1.4 s |
 
 ### 10. Wind becomes wings (6.9 s)
 The spray behind the car catches the sun and turns gold. Out of spray come threads, out of threads come lines, the lines run over the car, and behind it they grow into two wings. The last feather comes, the one that wrote the first line. *Ting.* **Now one understands the first sentence.**
@@ -88,22 +108,35 @@ The spray behind the car catches the sun and turns gold. Out of spray come threa
 Car and wings are our crest. Everything else goes black. Under it all five names together, engraved, **2.5 seconds.** No glow over it.
 
 ### 12. The desk (9.6 s)
-Black. A scratching sound. We are very near to a white line, we think it is the track. We go back: **it is a line on paper.** The whole of Silverstone is drawn on a blueprint, and on the blueprint a gloved hand sets down our car. 20 centimetres. The bars come back, the world is small and warm again. The hand goes, the car stands alone in the light of the lamp for two seconds. *All of it was on this desk.* The lamp goes out, click. One edge of gold stays, **and exactly this picture is the first picture of the page.**
+Black. A scratching sound. We are very near to a white line, we think it is the track. We go back: **it is a line on paper.** The whole of Silverstone is drawn on a blueprint, and on the blueprint a gloved hand sets down our car. 20 centimetres. **The sun of the race is the lamp beside it. The clouds were the steam of a cup. And on the shelf behind it, half in the dark, stand seven black cars.** One looks along them only for a moment: the same shape, clumsier, older, one with a broken wing. The bars come back, the world is small and warm again. The hand goes, the car stands alone in the light of the lamp for two seconds. *All of it was on this desk.* The lamp goes out, click. One edge of gold stays, **and exactly this picture is the first picture of the page.**
 Glove, desk and car are ours, calculated. Not filmed.
 
 ## 3. What stays, what goes, what is new
 
 | | Seconds | Share | Which |
 |---|---|---|---|
-| **Stays as it is** | 17.5 | 18 % | watch, gears, flight, the growing of the wings |
-| **Same scene, better** (light, camera, details, new render) | 39.6 | 41 % | feather, garage, names, five lights, crest, desk |
-| **New** | 40.4 | 41 % | door and sky, Silverstone from above, time stops, the car opened, the race, spray into gold |
+| **Stays as it is** | 17.5 | 17 % | watch, gears, flight, the growing of the wings |
+| **Same scene, better** (light, camera, details, new render) | 39.6 | 38 % | feather, garage, names, five lights, crest, desk |
+| **New** | 47.3 | 45 % | door and sky, Silverstone from above, time stops, the car opened, the race, spray into gold |
+
+**Before and after, as a film** (not technique)
+| | Before | After |
+|---|---|---|
+| What it is about | A beautiful car shows itself | A small car wants to be more than it was |
+| Who stands against it | nobody | seven black cars, its own past |
+| What can go wrong | nothing | it starts last, it drives blind, it must dare |
+| Where | garage, some stadium, a tunnel | garage, the real Silverstone, the desk |
+| Journey | many single clips | one flight, then a race, then waking up |
+| Quiet and loud | nearly always strong | breathes: silence, sky, silence, violence, wonder, a lamp |
+| The feather | writes, then comes back at the end | the same, and now the shadow announces it |
+| The end | "ah, it is small" | "it is small, and everything was on this desk, and it beat itself" |
+| Second time watching | the same film | one looks for the lamp, the cup, the books |
 
 **Goes out:** the stadium, the tunnel, the view from above on the grey floor, the three race pictures and flashes at 8 s, the gold wall with its leaves, the light bars round the parts, the glow over the crest.
 **Kept from behind the scenes:** the model of our car from its CAD, gold, engravings, watch, glove with its 45 bones, desk, sounds, the way pictures go to the twenty machines and come back as a film.
 
 ## 4. The song
-Today our song sits in the first film only, as an 11 second piece that repeats. Then it is gone. That is too little for a film of 97 seconds. New: **the song tells the story too.** Same song, same speed (87.4 beats a minute).
+Today our song sits in the first film only, as an 11 second piece that repeats. Then it is gone. That is too little for a film of 104 seconds. New: **the song tells the story too.** Same song, same speed (87.4 beats a minute).
 
 | Time | Song | Besides it |
 |---|---|---|
@@ -115,9 +148,10 @@ Today our song sits in the first film only, as an 11 second piece that repeats. 
 | 31.6 to 48.1 | the watch *ticks the beat* of the song | friction, springs, oil |
 | 48.1 to 57.7 | one deep tone, then drums with the five hits | steel, each part with its own sound |
 | 57.7 to 63.2 | nothing. Five hits. Nothing | rain on glass. The call |
-| 63.2 to 76.9 | **only drums. The engine sings** | engine, gearbox, spray, kerbs |
-| **76.9 to 87.9** | **the song, whole, as large as it can be** | the last *ting* |
-| 87.9 to 97.5 | its melody once more, quite small, like a music box | pencil, lamp, paper |
+| 63.2 to 82.4 | **only drums. The engines sing:** ours high and clear, the black ones deep and rough | gearbox, spray, kerbs, one touch of rubber |
+| 82.4 to 83.8 | nothing | one breath |
+| **83.8 to 94.8** | **the song, whole, as large as it can be** | the last *ting* |
+| 94.8 to 104.4 | its melody once more, quite small, like a music box | pencil, lamp, paper |
 
 - Engine: it rages, as Aditya wants. The page says honestly: the real car runs on gas, the engine is its dream.
 - Loudness -14, peaks never over -1. Now it is -12.7 with peaks at +1.4, which can crackle.
@@ -139,7 +173,7 @@ Today our song sits in the first film only, as an 11 second piece that repeats. 
 | **The picture itself** | Inside narrow with black bars, outside full screen | Nolan, IMAX |
 | **The judge** | Each shot is laid beside **three real photographs** and searched for at most five faults that one can *see*. Never "looks artificial", always "the tyre does not darken the floor" | NVIDIA's `TELLS.md` |
 
-**Honest limit.** NVIDIA tested 126 pictures of their early films on reviewers: **not one passed for a photograph.** So nobody can promise "like a real camera" in every shot. Our way to it: shots of 2 seconds, dusk, spray, long lenses, and no faces. Near shots: yes. The helicopter shot: 85 %. The fastest ones: 80 %.
+**Honest limit.** NVIDIA tested 126 pictures of their early films on reviewers: **not one passed for a photograph.** So nobody can promise "like a real camera" in every shot. Our way to it: shots of 2 seconds, dusk, spray, long lenses, and no faces. Near shots: yes. The helicopter shot: 85 %. The fastest ones: 80 %. The hidden joins: 85 %, and if one of them does not work, a cut on the beat stands in its place. The seven black cars: 90 %, because spray and dusk hide them and their bodies come from our own older designs.
 
 ### What the three reviews said, and what happens with it
 Flashes, sound peak, cropped line, lights from the wrong side, names too short, stadium, tunnel, exploded car, glow on the crest, too clean desk: **all right, all in the table above.**
@@ -160,9 +194,9 @@ They also built [a page where one can play with it](https://nanolize.github.io/n
 **What they cost:** the rally took 731 hours of large graphics cards and 4,518 dollars for the AI. 342 seconds a picture *on such a card.* We have twenty free machines without one. So we win with choice, not with force.
 
 ## 7. The rendering cycle
-1. **Grey film.** All 97.5 s with simple shapes, real movement and the song. Rhythm is decided here, where it costs nothing.
+1. **Grey film.** All 104.4 s with simple shapes, real movement and the song. Rhythm is decided here, where it costs nothing.
 2. **Three pictures that decide:** gold under the real sky. The car opened. Silverstone from above. If they are not clearly better than today, we stop.
-3. **One finished picture for each shot,** about 35. Each goes beside three photographs. All faults go on *one* list, repaired once.
+3. **One finished picture for each shot,** about 40. Each goes beside three photographs. All faults go on *one* list, repaired once.
 4. **Movement test:** every sixth picture of each new shot, small.
 5. **Flicker test:** eight pictures in a row at full size.
 6. **One full render,** sound, done. No rough films again and again in between.
@@ -172,6 +206,7 @@ They also built [a page where one can play with it](https://nanolize.github.io/n
 **Graphics cards:** can be rented (71 credits an hour, the account has 10). Only with Aditya's clear yes. The plan works without.
 
 ## 8. Not proven yet
+- Which older designs in the repo are good enough to become the black cars. At least one (`orbit_v2`) is there; the others are made from it and from our car.
 - The terrain server refused the test download on 1 January (too many requests). Plan B: the heights in our repo plus open world terrain, coarser, good enough for dusk.
 - Calculated driving has to be fitted from a rally car to ours.
 - Water spray at 300 km/h: no tool found yet that is ready. We shape it like our gas, which works.
@@ -194,7 +229,7 @@ Each place: **one sentence, one machine that really works, one thing to do.**
 
 | | Place | What one sees | What one does |
 |---|---|---|---|
-| 0 | **The film** | 97.5 s. Skip always there | watch |
+| 0 | **The film** | 104.4 s. Skip always there | watch |
 | 1 | **What is this sport?** | The track, 20 metres, drawn along the edge of the paper. Three sentences. A tiny car shoots through once, and it is over | Five lights: tap when they go out, see how fast you are. It takes five seconds and everybody does it twice |
 | 2 | **Eight grams of gas** | The cartridge, cut open, as large as the screen. The needle goes in, liquid boils, ice grows on the steel | Warm it with the lamp: pressure and thrust climb |
 | 3 | **The air** | Our car in a stream of a hundred thousand golden grains, from our own calculated air flow | Hold a finger in. Cut through the car and see the pressure |
@@ -243,7 +278,7 @@ Nothing starts before Aditya says go.
 |---|---|---|
 | 1 | Read Leon's and NVIDIA's code for what we need, search for more | a short list: what we take |
 | 2 | The three pictures that decide | three stills |
-| 3 | Grey film with the song | 97.5 s, rhythm |
+| 3 | Grey film with the song | 104.4 s, rhythm |
 | 4 | One place of the page, complete: the air, with the lamp | playable |
 | 5 | All shots as single pictures, one list of wishes | about 35 stills |
 | 6 | Full render. Meanwhile the other places of the page | |
