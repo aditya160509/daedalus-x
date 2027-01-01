@@ -204,7 +204,7 @@ Every sound follows the calculated drive: when a wheel hits the kerb in the pict
 | **The picture itself** | Inside narrow with black bars, outside full screen | Nolan, IMAX |
 | **The judge** | Each shot is laid beside **three real photographs** and searched for at most five faults that one can *see*. Never "looks artificial", always "the tyre does not darken the floor" | NVIDIA's `TELLS.md` |
 
-**Honest limit.** NVIDIA tested 126 pictures of their early films on reviewers: **not one passed for a photograph.** So nobody can promise "like a real camera" in every shot. But newer work is better: the stills of [RallyBench](https://github.com/matthewthedude/rallybench-film), written by Claude, free code, come very close to photographs (wet road, splash at the wheel, drone, golden evening sun). Our way to it: shots of 2 seconds, dusk, spray, long lenses, and no faces. Near shots: yes. The helicopter shot: 85 %. The fastest ones: 85 %, up from 80 since we have seen RallyBench. The hidden joins: 85 %, and if one of them does not work, a cut on the beat stands in its place. The seven black cars: 90 %, because spray and dusk hide them and their bodies come from our own older designs.
+**Honest limit.** NVIDIA tested 126 pictures of their early films on reviewers: **not one passed for a photograph.** So nobody can promise "like a real camera" in every shot. But newer work is better: the stills of [RallyBench](https://github.com/matthewthedude/rallybench-film), written by Claude, free code, come very close to photographs (wet road, splash at the wheel, drone, golden evening sun). Our way to it: shots of 2 seconds, dusk, spray, long lenses, and no faces. Near shots: yes. The helicopter shot: 85 %. The fastest ones: 90 %, since spray, evening light and wet road of RallyBench are free to use. The hidden joins: 85 %, and if one of them does not work, a cut on the beat stands in its place. The seven black cars: 90 %, because spray and dusk hide them and their bodies come from our own older designs.
 
 ### What the three reviews said, and what happens with it
 Flashes, sound peak, cropped line, lights from the wrong side, names too short, stadium, tunnel, exploded car, glow on the crest, too clean desk: **all right, all in the table above.**
@@ -237,7 +237,7 @@ They also built [a page where one can play with it](https://nanolize.github.io/n
 | Tests | on one machine here | small pictures on all twenty | |
 
 **Steps**
-1. Read what we take over (First Tracks for spray, NVIDIA for driving, shaking and judging, Leon for land and sky).
+1. What we take over is read and chosen (section 15). First each piece runs once alone in our Blender: spray, evening sky, wet road, clouds.
 2. **Three pictures that decide:** gold under the real sky. The car opened. Silverstone from above. If they are not clearly better than today, we stop.
 3. **Grey film,** 104.4 s, simple shapes, real movement, song. Rhythm is decided here.
 4. All code, in one go.
@@ -252,8 +252,8 @@ They also built [a page where one can play with it](https://nanolize.github.io/n
 | Stays as it is | about 4,600: car, gold, tools, watch, wings, feather, hand, desk |
 | Is changed | about 1,400: garage, lamps, names, desk, cameras |
 | Goes out | about 1,700: stadium, fans, tunnel, five separate sound files |
-| **New, ours** | **about 4,500:** circuit and land 1,000, driving 500, race and black cars 900, spray 400, car opened 400, the golden line and the joins 400, garage things 300, putting on the air 350, sound 250 |
-| Taken over, free licence | about 4,000, mostly the spray |
+| **New, ours** | **about 3,900:** circuit and land 900, driving 350, race and black cars 900, fitting the spray 150, car opened 400, the golden line and the joins 400, garage things 300, putting on the air 250, sound 250 |
+| Taken over, free licence | about 3,000: spray, evening sky, wet road, lens, clouds |
 | The page | today 1,900, new about 2,500 |
 
 **Size:** 1920 wide is sure. 2560 would be nicer on large screens and costs nearly twice the time; decided after step 2. 4K is not possible with our machines in sensible time.
@@ -265,7 +265,7 @@ They also built [a page where one can play with it](https://nanolize.github.io/n
 - The terrain server refused the test download on 1 January (too many requests). Plan B: the heights in our repo plus open world terrain, coarser, good enough for dusk.
 - Calculated driving has to be fitted from a rally car to ours.
 - Water spray: **found.** The [ski film First Tracks](https://github.com/RWitzner/first-tracks-ski-film) (MIT, 22,000 lines) calculates flying snow together with the air that carries it, 350,000 parcels in a picture, Blender 5.3 like ours. Read, not yet run. Its snow has to become water.
-- The code of RallyBench could not be fetched on 1 January; only its description and stills are known. It would help, the plan works without.
+- All the code below has been **read, not yet run** in our Blender 5.3. RallyBench is made for 5.2 with a graphics card, we have neither.
 - Claude has read about the commercials and films named here and seen single pictures, never watched them move.
 
 ---
@@ -347,7 +347,27 @@ Possible at once, without rendering anything: repair the live film by cutting (f
 
 *Taken over from the December plan because it still holds. Shot letters A, B and C mean the three old films.*
 
-## 15. What we reuse
+## 15. What we take over
+**Found and cloned on 1 January 2027** (outside our repo, under `/home/user/`; gone when this machine goes, the addresses stay). MIT means: free to use, name the author, keep the licence in `cinema/licenses/`.
+
+| Whose | Lines | Licence | What we take | For |
+|---|---|---|---|---|
+| **[RallyBench film](https://github.com/matthewthedude/rallybench-film)**, Matthew Abides | 18,800 | scripts MIT, pictures and textures CC BY | **`spray_core.py`** (170 lines): water from the tyre in five kinds (film, side strings, sheets out of puddles, bow wave, mist). Every drop follows a *formula*, so each picture can be calculated alone. Exactly what our twenty machines need | race, spray into gold |
+| | | | **`ext_b_air.py`, `env_scene.py`:** "Evening after the rain: torn clouds, the sun just above the trees, mist". Fog as part of each material instead of real fog, which costs almost nothing. The clouds can open while the film runs | door, sky, whole race |
+| | | | `road_mat.py`: wet road by heights in millimetres, drops make rings. `drive.py`: one run, 240 steps a second, for picture, sound *and* water. `ext_b.py`: a camera operator who is late. `post.py`: lens and film. `sound_*.py`: engine and tyres from the run. `edit_qc.py`: measures cuts and shaking beside real footage | race, sound, checking |
+| **[Window Seat](https://github.com/elcronos/window-seat)**, elcronos | 7,500 | MIT | **Clouds and water on glass without a graphics card:** 3,000 pictures in 4K in five and a half hours on *two* processor cores. Light in clouds from 10 million photons. Also an airfield in the rain, which is what Silverstone once was | flight through the cloud (the hidden join), drops on the lens, sky from above |
+| **[First Tracks](https://github.com/RWitzner/first-tracks-ski-film)**, Robin Witzner | 22,300 | MIT | `comp.py`: haze, air and glare are put on *after* the render. `light.py`: how light goes through flying drops | putting on the air |
+| **[Castle](https://github.com/Leonxlnx/castle-cinematic)**, Leon Lin | 10,700 | MIT | `sky.py`: burning sky in three layers, cheap. `vegetation_forest.py`: 23,000 trees. `water.py`: wet stone that mirrors | Silverstone from above |
+| **[Plants](https://github.com/alexderbin/sketch3d-blender-plants)** | not fetched | MIT | grass and trees only where the camera looks | the same |
+| **[Motocross tracks](https://github.com/Cod-e-Codes/procedural-motocross-track)** | not fetched | MIT | how a track is laid over real measured land | the same |
+| NVIDIA, rally and tools | 82,000 | Apache 2.0 | `tremble.py`, `TELLS.md`, ideas of `simulate.py`, `wet.py`, `wear.py` | everywhere |
+| Leon, [a house to walk through](https://github.com/Leonxlnx/this-house-doesnt-exist) | not fetched | MIT | light baked in Cycles, shown in the browser | the page |
+
+**Only to look at:** Leon's [alpine lake](https://github.com/Leonxlnx/procedural-alpine-lake) (27,000 lines, the best landscape of all, but **no licence in it**, so no code from there). [Rainline](https://dragonkingio.github.io/ai-game-dev-assistant/rainline.html), a whole wet race of 60 seconds: its scene is not in the repo.
+
+**What Rainline teaches, and it is the best lesson of the day.** Same idea as our race, open cars, rain, calculated spray, and still it looks like a game. Why: light from everywhere and nowhere, one grey over all; the same crowd and the same boards again and again; clean cars; spray as white dots; trees like paper. RallyBench has the same rain and looks like a photograph, because one thing is dark, one is bright, and everything is dirty. **So: one strong low light, little to see, much dirt, never grey.**
+
+### Already in our project
 | From | Licence | What | For | State |
 |---|---|---|---|---|
 | Leon, `escapement` | MIT | Gears, three of his shots, his camera (`cinema/leon/`) | B 2, 6 | runs |
