@@ -1157,6 +1157,21 @@ Not calculated again: the accepted run `garuda_10mm_settled` lies open on our en
 | desk | wet tracks hardly seen |
 New since rough film 1: entrance, tunnel, transition, driver and wheel, workbench wall, real skies, wet tarmac, pit building, all of the sound.
 
+## F27. What is still worth taking (1 January, evening; proposal, nothing of it has run here yet)
+NVIDIA has 14 films, all of them are on the disk; no newer ones today. In order of what they bring us:
+| Scene | For | Why |
+|---|---|---|
+| Robot badminton: hall, roof (concrete forks, roof light, shafts of dust, services) | `built`, tunnel | our hall is the plainest large thing in our best scene |
+| Concorde: glowing engine ring; Apollo: engine bell with sparks | new second before `rage`: a look into the burning engine | the shout needs a picture |
+| Concorde I: wheels, bogie, rubber, tarmac | `race_c`, `race_e` | a tyre that touches a runway, the fault of `race_c` |
+| Street after rain: lamps and things in a wet road | `grid`, `stop` | life in front of the garages |
+| Concorde and Apollo: people with motion capture | grid, stands | moving people instead of stiff ones |
+| Space elevator: arms, catches, sockets | `built` | something holds the parts |
+| Relay station: receiver bank; Apollo: control room | behind a window of the tunnel | somebody runs this hall |
+| Black hole: glowing threads | air that turns to gold | |
+| Concorde F: map table in lamplight | desk | |
+Outside NVIDIA: `perfect-yorker-3d` (MIT) has no stadium, only a photograph of an empty one; useful are its MakeHuman people (CC0) with running motion. `claude-blender-skills` (MIT): car film in snow, real recorded camera shake; workflow more than scenes.
+
 ## F18. Done means
 1. All 2504 pictures, none missing, none twice.
 2. Every number in F12 holds, or its exception is written down with a reason.
