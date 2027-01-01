@@ -11,6 +11,8 @@ Fixed by Aditya:
 - As big and as real as possible. 90 % of a great idea is better than 100 % of a small one.
 - **Take over as much good free code as possible** as the base, then go beyond it (licence read first).
 - The twenty machines may be used freely for tests. **The final render goes as one whole,** not scene by scene.
+- **The bar is a commercial that cost a million dollars** (1 January): every frame as good as our free machines can make it. Full HD, no 4K, no rented graphics card. What we save on size goes into light, samples and detail.
+- **Six ideas of 1 January are in** (section 1, "The six new ideas").
 
 ---
 
@@ -30,6 +32,14 @@ That is the film we have, with one difference: today the dream looks like a drea
 3. **The dream has no cuts** (Aditya agreed to the mix, 1 January). From the feather to the opened car it is one flight, all joins hidden. Then the race: hard, fast cuts. Then flowing again to the end. The first real cut of the film comes after 58 seconds and hits like a punch.
 4. **The shadow has wings before the car does.** From the helicopter, in Becketts, the low sun throws the shadow of the car far over the wet track, and for a second it is the shadow of a bird. No sound points to it. Who sees it, sees it.
 5. **The picture opens with the sky.** Black bars inside, full screen outside.
+
+### The six new ideas (agreed on 1 January)
+6. **The wet tracks.** In the last picture two tiny wet lines of tyres run over the blueprint and end under the car. Nobody points at them. *So was it a dream?* Then the lamp goes out.
+7. **Each black car loses by its own flaw.** Not luck, not courage: one is too wide, one too heavy, one has half a wing. Ours passes exactly where the flaw opens the road. On the shelf at the end one can see the same flaws again (table in F7).
+8. **Our own calculated air shapes the spray.** The water behind our car follows the air flow from our own simulation (`air.bin`). The wind that grows into wings is the real wind of this car.
+9. **The sun goes down during the race.** It touches the horizon when the last black car is behind us. Its last light is the lamp on the desk.
+10. **Through a raindrop.** When time stands still we fly into one hanging drop, the whole circuit upside down in it, and come out at the front wheel.
+11. **A giant shadow over Silverstone.** For one second a soft shadow with fingers passes over the land. One takes it for a cloud. In the last scene the hand crosses the drawing on the same way, at the same speed.
 
 **How the flight hangs together** (idea 3)
 | From | To | Hidden how |
@@ -71,10 +81,10 @@ Camera: 14 mm lens, a hand above the floor, slow and heavy, like a 25 kilogram f
 The door goes up, and **no crowd** is behind it. There is **sky.** Torn clouds after the rain, under them a strip of burning evening sun. Wet pit lane, steam rises. Here **the picture itself opens:** the black bars above and below slide away and the whole screen is full. That is what Nolan does with IMAX: narrow inside, huge outside. The car rolls out into the light, and for the first time the gold mirrors a real sky.
 
 ### 4. Over Silverstone (5.5 s)
-The camera climbs, and climbs. Car, pit lane, grandstands, and then the whole circuit: 5.8 kilometres, in the real landscape, every bend where it really is. The wet track shines like a golden ribbon in the last sun. Lights come on along it, one stand after the other. **The song breaks out here.** The largest picture we have ever made.
+The camera climbs, and climbs. Car, pit lane, grandstands, and then the whole circuit: 5.8 kilometres, in the real landscape, every bend where it really is. A shadow passes over it, too large for a cloud. The wet track shines like a golden ribbon in the last sun. Lights come on along it, one stand after the other. **The song breaks out here.** The largest picture we have ever made.
 
 ### 5. Time stops (5.5 s)
-Down again, on the grid. **And now one sees that it is not alone: seven black cars in front of it, only their red rear lights glow in the mist. It stands last.** Engine, flags, people on the stands, thousands of small lights. Then a flash in the crowd, and everything stands: each drop of water hangs, and in each one hangs the circuit, upside down. A black bird hangs over the track. Only the car's front wheel still turns, slower and slower. Silence. One heartbeat.
+Down again, on the grid. **And now one sees that it is not alone: seven black cars in front of it, only their red rear lights glow in the mist. It stands last.** Engine, flags, people on the stands, thousands of small lights. Then a flash in the crowd, and everything stands: each drop of water hangs, and in each one hangs the circuit, upside down. A black bird hangs over the track. We fly into one of the drops and through it. Behind it only the car's front wheel still turns, slower and slower. Silence. One heartbeat.
 
 ### 6. Inside the machine (16.5 s)
 Stays. It is the best we have. The wheel turns into the wheel of a watch: red stone, blue spring, one tick. Five names are cut into brass: **JAINAM, SIDDHANT, VEVAAN, ANSHUL, ADITYA.** Anchor, balance wheel, huge teeth, the flight through the gears. A gear becomes our wheel.
@@ -111,7 +121,7 @@ The spray behind the car catches the sun and turns gold. Out of spray come threa
 Car and wings are our crest. Everything else goes black. Under it all five names together, engraved, **2.5 seconds.** No glow over it.
 
 ### 12. The desk (9.6 s)
-Black. A scratching sound. We are very near to a white line, we think it is the track. We go back: **it is a line on paper.** The whole of Silverstone is drawn on a blueprint, and on the blueprint a gloved hand sets down our car. 20 centimetres. **The sun of the race is the lamp beside it. The clouds were the steam of a cup. And on the shelf behind it, half in the dark, stand seven black cars.** One looks along them only for a moment: the same shape, clumsier, older, one with a broken wing. The bars come back, the world is small and warm again. The hand goes, the car stands alone in the light of the lamp for two seconds. *All of it was on this desk.* The lamp goes out, click. One edge of gold stays, **and exactly this picture is the first picture of the page.**
+Black. A scratching sound. We are very near to a white line, we think it is the track. We go back: **it is a line on paper.** The whole of Silverstone is drawn on a blueprint, and on the blueprint a gloved hand sets down our car. 20 centimetres. **The sun of the race is the lamp beside it. The clouds were the steam of a cup. And on the shelf behind it, half in the dark, stand seven black cars.** One looks along them only for a moment: the same shape, clumsier, older, one with a broken wing. The bars come back, the world is small and warm again. The hand goes, the car stands alone in the light of the lamp for two seconds. Behind its wheels two thin wet lines shine on the paper. *All of it was on this desk. Or not?* The lamp goes out, click. One edge of gold stays, **and exactly this picture is the first picture of the page.**
 Glove, desk and car are ours, calculated. Not filmed.
 
 ## 3. What stays, what goes, what is new
@@ -258,9 +268,9 @@ They also built [a page where one can play with it](https://nanolize.github.io/n
 | Taken over, free licence | about 3,000: spray, evening sky, wet road, lens, clouds |
 | The page | today 1,900, new about 2,500 |
 
-**Size:** 1920 wide is sure. 2560 would be nicer on large screens and costs nearly twice the time; decided after step 2. 4K is not possible with our machines in sensible time.
+**Size:** 1920 x 1080 **[fixed]**. Not 2560, not 4K: the time goes into 32 samples instead of 14 and into detail.
 **Time:** measured on version 2: 95 seconds a picture on average, 58 machine hours in all, about three hours on twenty machines. If wide shots with grass, trees and water take three times as long, the new film needs about eight hours, one night. **That "three times" is a guess** until step 2.
-**Graphics cards:** can be rented (71 credits an hour, the account has 10). Only with Aditya's clear yes. The plan works without.
+**Graphics cards:** none. Only the twenty free machines (decided on 1 January).
 
 ## 8. Not proven yet
 - Which older designs in the repo are good enough to become the black cars. At least one (`orbit_v2`) is there; the others are made from it and from our car.
@@ -402,9 +412,22 @@ And now the gift of the real place **[measured]**:
 - In **Becketts** (158 to 187) it comes from behind on the right. A thing 1 m high throws a shadow **9.5 m** long, forward and to the left. That is where the wings of the shadow live.
 - Out of **Stowe** the road turns to 314 to 327: **the car drives into the sun.** Spray against the light turns gold by itself.
 
+**The sun goes down during the film [directions measured, which shot gets which: start].** `dusk.sun(shot)` is the only place for these numbers.
+
+| Shots | Height | Direction | Shadow of 1 m | Strength | Colour |
+|---|---|---|---|---|---|
+| `door` to `stop`, `race_a` to `race_d` | 6.0 | 301 | 9.5 m | 3.6 | (1.00, 0.64, 0.34) |
+| `race_e` | 4.5 | 303 | 13 m | 3.2 | (1.00, 0.59, 0.28) |
+| `race_f`, `race_g` | 3.5 | 305 | 16 m | 2.9 | (1.00, 0.55, 0.24) |
+| `race_h` | 2.5 | 306 | 23 m | 2.4 | (1.00, 0.50, 0.19) |
+| `race_i` | 1.5 | 308 | 38 m | 1.9 | (1.00, 0.45, 0.15) |
+| `race_j` | 0.8, its lower edge touches the land | 309 | 72 m | 1.5 | (1.00, 0.40, 0.11) |
+
+The sky darkens with it, the blue opposite gets deeper, lamps and red lights count for more. At `race_j` the horizon must be free: no wood, no stand within 3 degrees of the sun.
+
 | | Value [start] |
 |---|---|
-| Sun lamp | strength 3.6, colour (1.00, 0.64, 0.34), angle 1.2 degrees |
+| Sun lamp at 6 degrees | strength 3.6, colour (1.00, 0.64, 0.34), angle 1.2 degrees |
 | Sky | `evening()` of RallyBench (`ext_b_air.py`): cover 0.42, scale 0.45, gain 0.42, glow 3.0, dark 0.65, horizon (0.82, 0.55, 0.31), warm (1.0, 0.60, 0.26) |
 | Opposite the sun | deep blue grey (0.05, 0.07, 0.10). Half of the gold mirrors this: it makes the other half burn |
 | Haze | density 0.0016 a metre, 0.012 on the ground up to 3 m, in banks of 40 m |
@@ -501,6 +524,20 @@ Dry asphalt (0.045, 0.045, 0.048), stones 6 to 11 mm. Wet: 0.55 times as bright,
 4. **Tyres:** spin = v / 0.354. At the start the rear ones turn 1.5 times too fast, falling to 1.05 within 1.2 s. They flatten by 6 mm at the bottom.
 5. **The others:** same program, grip 0.97 to 0.90, each its own line (`d` + 0.4 m of slow noise). They brake 8 m earlier.
 6. **The race is a plan, not luck:** our distance to each black car at the cuts is fixed below. Solve for their start and grip until it fits within 1 m.
+
+**Seven flaws, seven ways to lose.** The flaw is built into the body (F6), calculated in `drive3.py`, seen in the race, and seen again on the shelf, left to right in this order:
+
+| Car | Its flaw | How it loses | Seen in |
+|---|---|---|---|
+| 7 | nose too long | front slides outwards in Copse, the inside opens | c |
+| 6 | square side pods | too much drag and too wide: it cannot hold our line | c |
+| 5 | half of the rear wing is missing | rear steps out in Becketts, 4 degrees, it lifts | d |
+| 4 | nose too flat | no grip in front, drifts out of Chapel into us: that is the touch | e |
+| 3 | no halo | passed in the cut | only its light |
+| 2 | wing too high | passed in the cut | only its light |
+| 1 | tail too thick: the best of them, but heavy | must brake 14 m earlier at Stowe | f, g, h |
+
+Grip and drag of each car follow from this, not the other way round. No caption explains it.
 
 | Shot | Time in the race | Where (s of our car) | Who is where |
 |---|---|---|---|
@@ -600,10 +637,11 @@ The car rolls over us: camera on the ground at 4 cm, 10 mm lens, car comes at 2 
 
 ### over (132) `dusk.py`. The largest picture
 Camera starts 1.5 m behind the car and rises: 3 m at f 15, 20 m at f 45, 140 m at f 90, **620 m at f 131**, moving back towards the east, looking at (250, 350), 21 mm. Through thin cloud from f 62 to 78. The track shines: sun mirrored in the wet road, brightest in the west. Floodlights and windows come on along the track, from the start in driving direction, 300 points over 60 pictures. **Song breaks out at f 0.**
+**The shadow of the hand:** f 92 to 118, soft edge of 40 m, 350 m wide, four fingers and a thumb close together, from south-west to north-east, darkens by 1.2 stops. A sheet in the shape of our glove between sun and land, seen by no lens. It is over before one is sure.
 Order of things to see: the car (until f 30), the straight (60), the whole shape (100). **Right when** somebody who knows racing says "Silverstone" before f 110. *Never:* everything sharp to the horizon. Far third sinks into golden haze.
 
 ### down (50), grid (41), stop (41) `dusk.py`
-`down`: falls through cloud (white for 6 pictures: the join) and comes out 12 m behind the grid, 2 m high, slows over 20 pictures. `grid`: goes past our car at wheel height; in front of it in the mist 14 red points that are 7 lights and their mirror images. Flags, umbrellas. `stop`: at **beat 45** a flash in the crowd: one picture 1.5 stops brighter, no more. Everything stands. 400 drops hang, a crow hangs at upper right. Camera *goes on*, towards the front wheel, 100 mm. Wheel turns 6 degrees a picture, slowing to 1. **Right when** the silence is louder than the song was.
+`down`: falls through cloud (white for 6 pictures: the join) and comes out 12 m behind the grid, 2 m high, slows over 20 pictures. `grid`: goes past our car at wheel height; in front of it in the mist 14 red points that are 7 lights and their mirror images. Flags, umbrellas. `stop`: at **beat 45** a flash in the crowd: one picture 1.5 stops brighter, no more. Everything stands. 400 drops hang, a crow hangs at upper right. **Through the drop:** one drop of 9 mm hangs on the way of the camera. f 12 to 24 it grows, in it the circuit upside down (real refraction, 1.333); f 25 to 28 we are inside: everything bends and runs to the edge; f 29 we are out. The drop is solid water, its skin a little wobbled, two tiny bubbles in it. *If it is not good after one repair: we pass close beside it.* Then the camera *goes on*, towards the front wheel, 100 mm. Wheel turns 6 degrees a picture, slowing to 1. **Right when** the silence is louder than the song was.
 
 ### into, click, tick, heart (114)
 `into` exists as `parts.py into`, 24 pictures, now 40: start from the last picture of `stop`. Rest: **existing pictures**, numbers 0 to 73 of the December render.
@@ -619,7 +657,7 @@ Five names, 23 pictures each. New: lamp at 12 degrees from the left, back light 
 **As built (`opened.py`) [start]:** the lens looks along the line, 40 degrees from square on and 11 down, so near parts are large and discs show their faces. One lens, 50 mm, for the whole take. Places are solved in the picture itself: no part can hide another. The line is 829 mm long and fills 90 % of the width. Hits in the order an engineer would take: axles and tungsten, wheels and bearings, halo with nose, rear wing, cartridge.
 
 `open_back`: out of our wheel (100 mm macro) back to 1.1 m from the line. `open_along`: 50 mm, 12 cm from the metal at the nearest, 82 pictures from nose to tail; focus runs with it; bearing balls still roll, tungsten is grey and heavy, in the foam one sees the cutter's path. `open_still`: back to 35 mm, whole line across 84 % of the width, **48 pictures, nothing moves but dust.** `open_close`: hits at local 9, 18, 26, 34, 42: wheels, axles, halo with nose, wing, cartridge. Before each hit a part draws back 4 mm for 3 pictures, flies in 5, goes 1.5 mm too far, returns. Camera shakes 1, -0.6, 0.35, -0.15, 0.05. Lamps fall to a third for 3 pictures.
-**Right when** an engineer can name every part in the still. This still is also made at 3840 x 2160: poster, first picture of the page, cover.
+**Right when** an engineer can name every part in the still. This still gets 128 samples: poster, first picture of the page, cover.
 
 ### lights (132) `race.py lamps`, exists
 Turned round: first lamp **left**. On at local 16, 33, 49, 66, 82, all out at 115. Pull back 15 %, so that all five have room. Red falls on wet housing, on the mist, on a wet strip of road below. In the glass of the fifth lamp our car, upside down, 30 pixels. 115 to 131: black, and no sound. Call starts at 117.
@@ -636,9 +674,11 @@ Turned round: first lamp **left**. On at local 16, 33, 49, 66, 82, all out at 11
 | **g** 50 | moves along on the **right**, the side of the sun, 3 m away, 1.5 m ahead, 25 cm high, looks back at it | 21, 0.6 | f 6 it pulls out, **f 14 the sun hits the gold: brightest moment of the race**, +1.5 stops over 5 pictures. Order from near to far: gold, black, glowing spray | people say "yes!" |
 | **h** 49 | behind a fence at Stowe, 90 m, 1.7 m high | 400, 0.5 | fence wires out of focus. Camera is 5 pictures late, finds them, sharp at f 16. Discs glow. Passes, kick | looks like sports television |
 | **i** 33 | on the rear wing, looks back | 14, 0.6 | black car shrinks into golden mist, its red light goes out at f 27 | relief |
-| **j** 33 | 4 m **behind** it, 30 cm high, follows | 50, 0.5 | it drives into the sun, which stands 13 to 19 degrees left of it and in the picture. Its spray is between us and the light: pure gold. From f 10 time slows: 1, 0.5, 0.2, 0.05. Sound goes before the picture does | the world is silent |
+| **j** 33 | 4 m **behind** it, 30 cm high, follows | 50, 0.5 | it drives into the sun, which stands 5 to 18 degrees left of it, **touches the horizon** and is in the picture. Its spray is between us and the light: pure gold. From f 10 time slows: 1, 0.5, 0.2, 0.05. Sound goes before the picture does | the world is silent |
 
 Spray amounts for `spray_core` [start]: film 1.3, pool 2.0, air 1.6; behind each black car the same. At 80 m/s it rises to 4 m at 15 m behind the car.
+
+**The water follows our own air.** `air.bin` holds the calculated flow round the car. Near the car (to 3 lengths behind it) each parcel of mist drifts with this flow, scaled to the speed of the picture; farther away the formula of RallyBench takes over, blended over one length. Still without any picture needing the one before: the path of a parcel is calculated from its birth each time. Black cars have no calculated flow, so theirs is the plain formula: rougher, wider, more torn. That is a difference one may see. **Say it honestly on the page:** the flow was calculated for the real speed of the model, in the film it is scaled.
 
 ### wings (165) `race.py wind`, exists from its picture 41 on
 f 0 to 45 new: single drops hang in the sunlight behind the car, gold, 1 to 4 mm. Each pulls out into a thread along its own flight (length 0.1 to 3 m). By f 45 the threads are the 25 lines we have. Then as built: run over the car, turn, feathers grow. **The last feather comes at f 148 with the *ting*.** Camera starts behind the car, where `race_j` left it, and goes round to the front.
@@ -648,9 +688,20 @@ Car fades into the crest by f 12. Nothing else in the picture. Glow at a half, a
 
 ### paper (66), hand (82), alone (49), click_off (33) `bench.py`, desk exists
 `paper`: macro 100 mm, 6 cm above the paper, along the white line; the line has graphite grains. **Bars return f 8 to 38.** Back in one pull: the whole circuit, 38 cm wide, drawn on our blueprint, corner names in pencil by hand. The lamp stands where the sun stood in `race_j`: **same place in the picture, same size within 10 %**.
-`hand`: as now (`desk`, its pictures 10 to 91), 1.1 times as fast, glove with folds and wear, touches at f 52, lets go at f 64.
+`hand`: as now (`desk`, its pictures 10 to 91), 1.1 times as fast, glove with folds and wear, touches at f 52, lets go at f 64. **The hand crosses the drawing from south-west to north-east,** as the shadow did in `over`, and its own shadow falls on the same bends.
 `alone`: nothing moves but the steam of the cup. Camera drifts 3 cm to the right: behind the car on the shelf seven dark models come into view, slowly into focus from f 20, one with a broken wing. Books like stands, shavings like woods, steam like cloud.
-`click_off`: glove at the edge of the picture, click at f 12. Then one golden edge. **The last picture is the first picture of the page:** saved as `desk.exr` and given to Part 2.
+**The wet tracks:** two lines, each 2.5 mm wide, 30 cm long, from the edge of the drawing along the pit lane to the rear wheels. Water on paper: darker, a little shiny, edges drawn into the fibres, broken twice, drying at their far end. In the light of the lamp from f 10. **Right when** one person in three sees them without being told, and nobody thinks they are a mistake.
+`click_off`: glove at the edge of the picture, click at f 12. Then one golden edge, and for 10 more pictures a last shine on the two wet lines. **The last picture is the first picture of the page:** saved as `desk.exr` and given to Part 2.
+
+## F11b. What makes it look like a million dollars
+Not size. These seven things, in this order. Each shot is asked all seven before it is called done.
+1. **One idea of light,** said in one sentence. If one needs two sentences, a lamp goes out.
+2. **Something between us and the subject:** fence, spray, a wheel, steam, a drop on the lens. At least in every second shot.
+3. **Three depths:** near and soft, sharp, far and hazy.
+4. **Something happens that nobody planned:** a drop runs, a flag turns, the camera is late.
+5. **A past:** wear, water, rubber, one thing crooked.
+6. **The light changes within the shot,** even if only by a third of a stop.
+7. **The first and the last picture could each hang on a wall.**
 
 ## F12. Checking: what is measured, what is looked at
 
@@ -690,8 +741,10 @@ One picture 2400 wide: on top first, middle and last picture of the shot. Below 
 | 16.5 | door | `hoist`, `door` | jerk first |
 | 18.5 to 20.5 | wind, flag rope, drops; song opens up; last beat nothing | new, CC0 | |
 | **20.58** | **song, full** | `run.mp3` | the first beat lies on picture 494 |
+| 24.4 | the shadow passes: one low breath under the song, 35 to 50 Hz | noise | felt, not heard |
 | 26 | engines stand, umbrellas, crowd far | `stadium`, `engine-near` | |
 | **30.9** | **flash.** All cut off within 15 ms | `flash` | then 0.7 s nothing |
+| 30.9 to 31.1 | in the drop: a dull bubble, as with one's head under water | noise, low pass 300 Hz | out of it: nothing again |
 | 31.6 | heart | `heart` | |
 | 33 to 48 | tick on each beat, cutting of brass (5 names), springs, teeth | `tick-near`, `latch0`, new: metal under load, oil | no echo, near |
 | 48 to 57.7 | one tone of 55 Hz, each part its own small sound as we pass; five hits | `hit`, `slam-heavy`, `metal0`, `set0` | hits on the picture, 2 pictures of silence before each |
@@ -718,14 +771,17 @@ Three things at a time at most: one that is there, one that happens, the song. *
 | | Value |
 |---|---|
 | Engine | Cycles on the processor, 2 to 4 cores a machine |
-| Samples | 14 with adaptive sampling 0.03 and denoising (colour and normal, "accurate"). Races: 10 are enough, blur hides noise. `open_still` 64 |
+| Samples | **Final: 32** (measured: 97 to 99.6 % of the detail of 96), races 20, `open_still` 128. Tests: 14. Adaptive 0.03, denoising with colour and normal, "accurate" |
 | Bounces | 8 in all, mirror 4, diffuse 2, glass 6. No caustics. Clamp 36 direct, 5 indirect |
 | Measured in December | 45 to 112 s a picture, mean **95 s**. Film 58 machine hours |
 | Budget | outside 200 s, inside 110 s. Over 300 s a picture: thin out the land first, never the samples |
 | New pictures | 2504 minus **239 that exist** (watch and gears) = 2265 |
-| If the budget holds | about 90 machine hours, 4.5 to 6 hours on twenty machines |
+| If the budget holds | 14 samples: about 90 machine hours. **32 samples: about twice that, roughly 9 to 12 hours on twenty machines, in two or three waves** because one job may last 350 minutes (estimate, to be measured on twenty test pictures) |
+| Gold that fills the picture | 155 s at 14 samples [measured, `g_name`]: over the limit, accepted, because these are the best pictures we have |
 
 **The existing 239 pictures** lie in the results of run 52980436114 of the render repository (**deleted there on 31 March 2027**, so fetch and keep them first). They are 818 lines high: cut to 816.
+
+**One film, one render:** tests may run at any time, in any size. The final pictures are all made in one go, from one commit, after the last scene is approved.
 
 **How to get faster, in this order:** only what the camera sees is built (cone plus 10 %). Trees and people as instances. Everything beyond 1.5 km is one picture behind the scene. Fog and mist never in Cycles. Shadows of things under 5 cm off.
 
@@ -744,6 +800,10 @@ Not reading about it: **each piece ends with one small picture that proves it.**
 | 7 | Putting on air | `comp.py` and `light.py` of First Tracks | one raw picture with and without |
 | 8 | Clouds without a graphics card | `clouds.h`, `light.cpp` of Window Seat | flight through one cloud, 480 wide |
 | 9 | Judging | `TELLS.md` | five faults in one of our own old pictures |
+
+| 10 | What of f1-round2 runs in our Blender | `world/items/`, one file after the other | fence, stand with people, barrier, tree: one picture each, with seconds and triangles |
+| 11 | The drop | glass, 1.333, camera through it | 12 small pictures, f 18 to 29 of `stop` |
+| 12 | Our air in the spray | `air.bin`, `spray_core.py` | the same picture with and without it |
 
 **Real clips to study, picture by picture** (all links in Part 3, "What we study for each new scene"): on board at Silverstone in the rain, Becketts from the stand, *F1* opening titles, Bugatti Bolide (what *not* to do), Honda Cog. Whoever can play video: count how many pictures each cut lasts, how late the camera is, how long the spray hangs. Whoever cannot: ask Aditya for the file and take it apart with ffmpeg.
 
@@ -772,6 +832,9 @@ Not reading about it: **each piece ends with one small picture that proves it.**
 | Helicopter shot looks false | longer lens, closer part, more trembling |
 | A hidden join is seen | a hard cut on the beat |
 | `race_e` shows weak tyres | 2 pictures shorter, blur 0.9 |
+| The drop looks like a glass ball | pass beside it, out of focus |
+| The hand's shadow is taken for a mistake | weaker, faster, or out |
+| The flow of our air makes no visible difference | plain formula for all. Then the page does not claim it |
 | Too slow | races at 8 samples. Then 1600 wide for races only. Never fewer pictures a second |
 
 ## F17. Traps we have already stepped into
@@ -893,6 +956,35 @@ Possible at once, without rendering anything: repair the live film by cutting (f
 **Only to look at:** Leon's [alpine lake](https://github.com/Leonxlnx/procedural-alpine-lake) (27,000 lines, the best landscape of all, but **no licence in it**, so no code from there). [Rainline](https://dragonkingio.github.io/ai-game-dev-assistant/rainline.html), a whole wet race of 60 seconds: its scene is not in the repo.
 
 **What Rainline teaches, and it is the best lesson of the day.** Same idea as our race, open cars, rain, calculated spray, and still it looks like a game. Why: light from everywhere and nowhere, one grey over all; the same crowd and the same boards again and again; clean cars; spray as white dots; trees like paper. RallyBench has the same rain and looks like a photograph, because one thing is dark, one is bright, and everything is dirty. **So: one strong low light, little to see, much dirt, never grey.**
+
+### Found on 1 January, second search
+Licences read, files listed, pictures looked at where there were any. **Nothing of it has been run yet.** `setup.sh` fetches f1-round2, formula-racing, Manhattan, Amber Window, the two of NVIDIA, and Silverstone from OpenTrackData. Our own repository is under the AGPL 3, so code under the GPL 3 may come in too: with its notice, in its own folder (`cinema/f1round2/`), named in the licences.
+
+| Whose | Lines | Licence | What we take | For |
+|---|---|---|---|---|
+| **[f1-round2](https://github.com/aipulsedaily/f1-round2)**, a film of 124 s with a Formula 1 car, only code | 222,000 of Python in `world/`, `audio/` and others | GPL 3 (film and sound themselves: not free) | `world/items/`: seats and steps of a stand, spectators, catch fence, steel barriers, tyre walls, marshal posts, pit wall, gantries, kerbs, gravel, lorries, rubber on the road, oak and pine. `build_surface.py`, `build_terrain.py`, `build_sky.py`. Engine from a physical model in `audio/layers.py` | **Silverstone and the race: saves us most of `land.py`** |
+| **[formula-racing](https://github.com/Berkay2002/formula-racing)**, Berkay Orhan | 12,600 | MIT, map data ODbL | `references/silverstone/`: line with heights, pits, buildings, whole map extract. `fetch_silverstone_terrain.py`: the right address of the laser survey | Silverstone. Its look is that of a game: places only |
+| **[OpenTrackData](https://github.com/chendo/opentrackdata)** | 7,300 | MIT, data ODbL | Silverstone with its measured width (13.0 m), pit lane | check of the line |
+| **[Manhattan film](https://github.com/Prithvi-Web/cinematic-city-blender)**, Prithvi | 14,900 | MIT | steam with torn edges, roofs seen from above, how 8K detail is judged | `over`, pit lane, cup |
+| **[Amber Window](https://github.com/KhademOHAli1/amber-window)** | 7,700 | MIT | liquid, a cup, warm light on a table | the desk |
+| [Spektrafilm](https://github.com/andreavolpato/spektrafilm) | 41,000 | GPL 3 | light through a real negative and print. Used as a tool, compared with our own look on five pictures, the better one wins | colour (F10, step 7) |
+| [numos-sky](https://github.com/Kim2091/numos-sky) | 26,000 | Apache 2.0 | formulas of air and cloud light; made for graphics cards | study |
+| [laptime-simulation](https://github.com/TUMFTM/laptime-simulation), TUM | 4,000 | LGPL 3 | check of our lap | `drive3.py` |
+| [enginesound](https://github.com/DasEtwas/enginesound) | 2,800 | MIT | engine from pipes and chambers | second choice for sound |
+| [realistic](https://github.com/Haoming9527/realistic), [animation skill](https://github.com/remi-kailli/blender-procedural-animation-skill), [skills](https://github.com/vargHQ/skills), [film making](https://github.com/manfye/blender-film-making) | 96,000 together | MIT | rules and checks, read when a shot is weak | judging |
+| NVIDIA, [street after rain](https://github.com/NVlabs/nanolize/tree/code2video-street-corner-after-rain), [projection booth](https://github.com/NVlabs/nanolize/tree/code2video-projection-booth) | 45,000 and 30,000 | Apache 2.0 | wet ground with puddles and lamps in it; a dark room with a past | pit lane, garage |
+| [silverstone-telemetry](https://github.com/polina-sorokoumova/silverstone-telemetry-lap-sim), ghostlap | | **none found** | nothing | look only |
+
+**Who is better at what** (stills looked at, code read in part)
+| For | We take | Because |
+|---|---|---|
+| spray, evening light, cameras outside the car, engine from the run | RallyBench | its splash at the wheel looks like a photograph; NVIDIA never leaves the cabin |
+| how the car moves, wear, drops, camera shake | NVIDIA's rally | 480 steps a second against 240, and far more in each step |
+| stands, fences, people, trees, kerbs | f1-round2 | made for exactly this kind of place |
+| where everything stands | formula-racing, OpenTrackData | real map |
+
+**Rule (Aditya):** always take the better one as the base, as much of it as possible, and then go beyond it.
+**The laser survey** still answers "too many requests" from here. Next try: from one of the twenty machines. If not: heights of formula-racing along the line.
 
 ### Already in our project
 | From | Licence | What | For | State |
