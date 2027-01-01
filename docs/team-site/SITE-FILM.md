@@ -900,11 +900,42 @@ Not reading about it: **each piece ends with one small picture that proves it.**
 
 **New: for 2.7 seconds we sit in the car (`race_f`).** Aditya's idea, and it makes the story better: the black gloves with gold seams that hold the steering wheel are **the same gloves that put the model on the desk at the end.** So one understands who dreams. Base: NVIDIA's rally, `region_wheel.py`, `region_driver.py`, `kit/operate`, drops on the visor from `water/wet.py`.
 - One sees gloves, steering wheel, the halo before us, rain, the one red light. **Never a face.** From outside, in the race only, a dark helmet sits behind the halo. In the garage, when it is opened and on the desk the car stays empty.
+- **He is there from the start, but one never sees him** (not sitting there from the first second: then the car loses its secret). Garage: empty car, wet footprints to the seat, one glove lies on it. `out`, `grid`, `stop`: a dark helmet behind the halo, nobody saw him get in. Race: we are he. Desk: the same glove.
 - *Falls back to the picture we have* (behind the halo, drops on the lens: already one of the best) if the gloves do not hold beside it.
 
 **How we know it is done:** each scene on one sheet with (1) the watch of second 36, (2) the NVIDIA scene it comes from, (3) a real photograph. Five faults at most, repaired twice this time.
 **Order:** tarmac and wet road (most seconds of the film), sky, verge and trees, gloves and wheel, houses and stands, people, desk.
 **Not forgotten:** time of a picture. Today 15 to 40 s at half size. These scenes were made for large graphics cards, so each one is first measured and then cut down to what the lens sees.
+
+## F21. Rough film 1, judged as its worst hater (1 January)
+All 44 shots, 2,504 pictures, 104.33 s, with sound. Rendered 960 x 540 with 10 samples: 20.3 machine hours on 40 machines. *Repaired* = changed after this film, seen in single pictures.
+
+| Scene | Faults, worst first | State |
+|---|---|---|
+| `feather` | background pure black, very little in it | open, small |
+| `g_*` garage | (1) the swings between GARUDA, wheel, 26 and crest are only streaks for up to half a second; (2) the far garage is dark and plain | open |
+| `door` | (1) the door is small and far away, the reveal is modest; (2) the wheel takes a third of the picture | open |
+| `out` | (1) black silhouette, the gold does not shine; (2) under the car one sees nearly nothing for a second | open |
+| `over` | (1) front of the pit building is a chequered box; (2) brown at the end; (3) trees were lumps; (4) the track did not read as a line | 3 and 4 *repaired* (oaks, golden line), sky *repaired*, 1 open |
+| `down`, `grid`, `stop` | (1) the same chequered building, now large; (2) road like black glass; (3) the white cloud at the start is empty for half a second | 2 *repaired* (`tarmac.py`, in the race; here it comes next), 1 and 3 open |
+| `into` | the building behind suddenly is gone and sky is there | open |
+| watch, names, gears | the best part; at `teeth` the first half is too dark | small |
+| `open_*` | (1) from afar all parts are small; (2) very empty | open, a matter of taste |
+| `lights` | toy frame on two legs | *repaired*: steel bridge across the track |
+| `race_a`, `race_b` | (1) chequered building; (2) road like black glass | 2 *repaired* |
+| `race_c`, `race_e` | (1) tyres are black holes or brown drums; (2) no water from the wheels | both *repaired*, tyre colour still to be judged |
+| `race_d` | (1) brown; (2) the cars are small; (3) the shadow with wings is hardly seen | open |
+| `race_f` | good; the red mist is a little pink | becomes the shot inside the car |
+| `race_g` | the spray cut half of the car away in blocks | *repaired*, now whole with wing and halo |
+| `race_h` | (1) spray is grey cotton; (2) cars are small and dull | (2) half repaired by the sky, 1 open |
+| `race_i` | our own spray hides the car we have beaten | *repaired* |
+| `race_j`, `wings` | best of our own; the sky was painted | *repaired*: real sky |
+| `crest` | fine | |
+| `paper`, `hand`, `alone`, `click_off` | (1) a blurred dark person behind the car in `hand`; (2) paper too clean; (3) the wet tracks are hardly seen | open |
+
+**Found by the way, and the largest single step:** NVIDIA does not calculate its skies, they are photographs (Poly Haven, CC0). Ours are now too: `industrial_sunset` for the day, `belfast_sunset` from `race_h` to `wings`.
+
+**Order of the next work:** pit building, tarmac in `grid` and `stop`, grass and verge of the Rally, people, then sitting in the car, then garage and door.
 
 ## F18. Done means
 1. All 2504 pictures, none missing, none twice.
