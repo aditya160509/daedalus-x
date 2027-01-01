@@ -230,7 +230,7 @@ def ease(x: float) -> float:
     return x * x * (3 - 2 * x)
 
 
-GAIN = {"race_d": -1.0, "race_f": -0.2, "race_e": 0.55, "race_c": 0.35, "grid": 0.35, "down": 0.3, "g_line": 0.4, "click_off": 0.5, "race_h": 0.3, "race_i": 0.0, "race_j": -1.1}
+GAIN = {"race_d": -0.45, "race_f": -0.2, "race_e": 0.55, "race_c": 0.35, "grid": 0.35, "down": 0.3, "g_line": 0.4, "click_off": 0.5, "race_h": 0.3, "race_i": 0.0, "race_j": -1.1}
 BLUE = dict.fromkeys(("teeth", "anchor", "balance", "train", "flight"), 0.45)  # how much of the blue behind the gears is taken away  # exposure of a shot in stops, where the eye has to get used to something
 
 
@@ -244,7 +244,7 @@ def exposure(shot: str, f: int) -> float:
     if shot == "stop" and f in (2, 3):
         return (1.5, 0.7)[f - 2]
     if shot == "crest":  # it goes out, and only the desk is left
-        return -9.0 * ease((f - 84) / 14) ** 2
+        return -9.0 * ease((f - 131) / 16) ** 2
     return GAIN.get(shot, 0.0)
 
 

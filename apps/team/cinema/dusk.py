@@ -24,6 +24,7 @@ from scipy.interpolate import PchipInterpolator
 # Height, compass direction, strength, colour: the sun goes down during the film (F3 of the build book).
 SUNS = {
     "day": (6.0, 301, 3.6, (1.00, 0.64, 0.34)),
+    "race_d": (6.0, 301, 1.1, (1.00, 0.76, 0.54)),  # from above the sun only draws shadows; the sky colours the road
     "race_e": (4.5, 303, 3.2, (1.00, 0.59, 0.28)),
     "race_f": (3.5, 305, 2.9, (1.00, 0.55, 0.24)),
     "race_g": (3.5, 305, 2.9, (1.00, 0.55, 0.24)),

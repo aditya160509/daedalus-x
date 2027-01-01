@@ -26,7 +26,7 @@ from mathutils import Matrix, Vector
 from take import lamp
 
 SHOTS = ("race_a", "race_b", "race_c", "race_d", "race_e", "race_f", "race_g", "race_h", "race_i", "race_j")
-SHUTTER = {"race_e": 0.75, "race_c": 0.6, "race_b": 0.6, "race_f": 0.6, "race_g": 0.6, "race_i": 0.6, "race_j": 0.4}
+SHUTTER = {"race_e": 0.75, "race_c": 0.6, "race_b": 0.6, "race_f": 0.6, "race_g": 0.6, "race_i": 0.6, "race_j": 0.4, "race_d": 0.22}
 MIDDLE = Matrix.Translation((-1.3475, 0, 0))
 
 

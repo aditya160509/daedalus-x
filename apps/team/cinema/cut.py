@@ -43,7 +43,7 @@ _V3 = [
     ("feather", 0), ("g_line", 8), ("g_name", 11), ("g_wheel", 15), ("g_number", 18), ("g_crest", 20), ("g_go", 23), ("door", 24), ("out", 27), ("over", 30), ("down", 38), ("grid", 41), ("stop", 43.5),
     ("into", 46), ("click", 48.4), ("tick", 49.6), ("heart", 50.5), ("names", 52.9), ("teeth", 60), ("anchor", 62), ("balance", 63), ("train", 64), ("flight", 66), ("open_back", 70), ("open_along", 72.5),
     ("open_still", 77.5), ("open_close", 80.4), ("lights", 84), ("race_a", 92), ("race_b", 95), ("race_c", 98), ("race_d", 100), ("race_e", 105), ("race_f", 108), ("race_g", 112), ("race_h", 115),
-    ("race_i", 118), ("race_j", 120), ("wings", 122), ("crest", 132), ("paper", 138), ("hand", 142), ("alone", 147), ("click_off", 150), ("", 152),
+    ("race_i", 118), ("race_j", 120), ("wings", 122), ("crest", 132), ("paper", 141), ("hand", 145), ("alone", 153), ("click_off", 156), ("", 160),
 ]  # fmt: skip
 _EXACT = {"click": 798, "tick": 818, "heart": 832, "names": 872, "teeth": 988, "anchor": 1021, "balance": 1038, "train": 1054, "flight": 1087, "open_close": 1324}
 _FIRST = [_EXACT.get(name, round(beat * 60 / BPM * FPS)) for name, beat in _V3]
@@ -52,6 +52,14 @@ V3_WHO = dict.fromkeys((s for s in V3 if s.startswith("g_")), "box.py") | {"door
 V3_WHO |= dict.fromkeys((s for s in V3 if s.startswith("open_")), "opened.py") | dict.fromkeys((s for s in V3 if s.startswith("race_")), "lap.py")
 V3_WHO |= dict.fromkeys(("paper", "hand", "alone", "click_off"), "bench.py")
 V3_WHO = {shot: V3_WHO.get(shot, "again.py") for shot in V3}
+
+
+# Rough film 2 (F23 of the plan): (what, pictures, where they come from). "old" are pictures of the film of December: its entrance and the
+# hall where the car closes stand in until they are built anew. Their number is the first picture in `films/film-1920.mp4`.
+SECOND = [("feather", 132, "new"), ("entrance", 460, 229)]
+SECOND += [(s, V3[s][1], "new") for s in ("out", "over", "down", "grid", "stop", "into", "click", "tick", "heart", "names", "teeth", "anchor", "balance", "train", "flight")]
+SECOND += [("closing", 145, 1309)] + [(s, V3[s][1], "new") for s in V3 if s == "lights" or s.startswith("race_")]
+SECOND += [(s, V3[s][1], "new") for s in ("wings", "crest", "paper", "hand", "alone", "click_off")]
 
 
 def frame(beat: float) -> int:

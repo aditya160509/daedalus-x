@@ -192,7 +192,7 @@ def wet_light(shine: float, lit: float) -> None:
 def build(shot: str, f: float) -> None:
     lit = 0.0 if shot == "click_off" and f >= CLICK else 1.0
     told = TOLD[shot] + f
-    theirs = {"paper": "card", "hand": "desk", "alone": "card", "click_off": "card"}[shot]
+    theirs = {"paper": "desk", "hand": "desk", "alone": "card", "click_off": "card"}[shot]
     race.TOLD[theirs] = TOLD[shot]
     race.EYE[theirs] = globals()[f"eye_{shot}"]
     race.printed = lambda: None  # the card with the crest stays in December
@@ -234,7 +234,7 @@ def main() -> None:
         begun = time.time()
         bpy.ops.wm.read_factory_settings(use_empty=True)
         take.BESIDE.clear()
-        build(a.shot, f)
+        build(a.shot, f * 81 / (take.LONG["hand"] - 1) if a.shot == "hand" else f)  # a hand that knows what it holds takes its time
         take.picture(file, a.wide, a.samples, f)
         print(f"{a.shot} at {f:g}: {time.time() - begun:.1f} s in all", flush=True)
 

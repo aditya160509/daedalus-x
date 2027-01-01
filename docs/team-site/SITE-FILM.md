@@ -969,8 +969,8 @@ One picture of every shot at 1920 x 1080 on the GitHub machines, 32 samples (rac
 | 48 to 57 | The car on the line: nothing behind it, nothing to see. The old one had a hall, and "dhoom, dhoom" | Parts on a thread in a black void, 13 small bells. A nice idea on paper, empty in the picture | The old hall with its lamp columns and wet floor, upgraded. Parts fly home with deep hits. And the shot of the gas bullet that **clicks** in comes back |
 | 58, 59 | Background is rubbish | grey puddles and sky behind the start lights | real grid: wet tarmac, pit building, stands, mist in red light |
 | 63 to 82 | Nice, but more quality | F20 | F20 goes on |
-| 82 | Sudden stop | engine, song and picture end on the same frame, without a cause | the sound of the engine goes on over the cut and *becomes* the wind of the tunnel (sound bridge) |
-| 84 | **His idea: the wind tunnel.** Camera goes round the car; with every swing the view changes: pressure colours, streamlines, as on our engineering site | | yes, below |
+| 82 | Sudden stop | engine, song and picture end on the same frame, without a cause | the last straight accelerates to the end; the engine goes on over the cut and *becomes* the wind of the wings (sound bridge) |
+| after 57 | **His idea: the wind tunnel.** Camera goes round the car; with every swing the view changes: pressure colours, streamlines, as on our engineering site | | yes, below |
 | 86 to 95 | Feather and names too fast, some things simply do not *click* | five names within 0.2 s | one name, one feather, one beat: at least 0.7 s each |
 | 96, 97 | There is no person, then suddenly a hand. And "ting ting ting", I hate that sound | the music box; the arm starts inside the picture | music box out. The person sits there, dark and out of focus, from the first picture of the desk; the hand comes in from outside, slowly, as in the old film |
 | end | Heartbeat, thak, thak, thak, then it shuts down | the old film had it, the new one does not | comes back |
@@ -989,7 +989,8 @@ Five levels, and **each may be used only once in a row**: nothing, room, near, f
 | Watch | no music: steel, oil, a dry tick |
 | Car closes | no music: five deep hits, one click |
 | Lights, race | no music: five hits, the call, engines and water. *The engines are the music* |
-| Wind tunnel, wings | our own `wings` swells, not the song. One bell on the last feather, as in the old film |
+| Wind tunnel | no music: blades of the fan, breath, one low tone for each sweep, silence |
+| Wings | our own `wings` swells, not the song. One bell on the last feather, as in the old film |
 | Desk | room, cloth, paper. Lamp out. Heart, slower, off |
 
 Rules: before each hit at least 0.14 s of nothing. At most three sounds at a time. No sound that is not in the picture or in the story. **No bells and nothing that goes "ting"**, except that one. Claude cannot hear: he measures the curve against the old film's, and Aditya gets the sound *before* any large render.
@@ -1005,12 +1006,27 @@ One thought: **we never see the car, we see what the light allows.** Camera move
 7. Crest in half shade. Silence. **The light goes from half to full: drop.**
 8. Now, for the first time, the whole car. It drives out. The crowd, the floodlights, Silverstone.
 
-### The wind tunnel (his idea, Claude's shape)
-After the race the car stands in our tunnel, the wheels still turn. Four views, and each change happens *inside* a swing of the camera (whip, same direction, so that the cut is not seen):
-**gold** (from the side), **pressure** (colours on its skin, from the front three-quarter), **streamlines** (from above), **vortices** behind the wing (from the back). Then the last streamlines do not leave: they bend up and **become the wings**. So the best shot of the old film gets a reason.
-- All from the real solution of the engineering site (`scene/tunnel/flowField.ts`: speed and pressure in the whole box; layers smoke, streamlines, pressure, flow-vis, vortices). Nothing invented.
-- *Claude disagrees in one point:* not 360 degrees each time. In 1.4 s that is 257 degrees a second, and the eye sees only streaks: the fault of the garage again. **About 90 degrees each time, together one full turn.** He said left to right is fine too.
-- Costs about 5 to 6 seconds.
+### The wind tunnel: between the finished car and the race (Aditya, in talk on 1 January, evening)
+**New order, agreed:** car closes, **wind tunnel**, five lights, race, full acceleration, the air turns to gold and becomes the wings. Before the race it has a reason (the car is being made ready), and it teaches the eye what the lines are. When they come back in gold after the race, everybody understands them. Setup and payoff.
+
+About 12 seconds, proposal. The hall in which the car closes *is* the tunnel: no cut, its lamp columns are the lamps of the tunnel.
+| Seconds | Picture | Sound |
+|---|---|---|
+| 0 to 2 | The gas clicks in. Behind the car, in the dark, a fan as high as a house begins to turn, blade after blade before a light | the "dhoom, dhoom" of the old film: now it is the blades |
+| 2 to 4 | One thin thread of smoke meets the nose and splits. Then a hundred threads. Here one sees *air* | a breath, growing |
+| 4 to 6 | The laser sheet runs over the car from nose to tail, the camera swings a quarter turn with it, and **behind the laser the gold is gone: pressure colours** on the skin | each sweep one low tone |
+| 6 to 8 | Second sweep, from above: streamlines, hundreds, coloured by speed | wind higher |
+| 8 to 10 | Third sweep, from behind: flow paint on the skin, the two vortices behind the wing | wind highest |
+| 10 to 12 | Fourth sweep: gold again. The fan runs out. Silence. Red falls on the nose: the first start light | nothing, then the first lamp |
+
+- **The laser changes the car, not a cut.** So each change has a cause one can see. Four quarter turns make one full circle round the car.
+- Modes as on the engineering site: smoke, streamlines, pressure, flow paint, vortices and wake, laser. All from the solution, nothing drawn by hand. The pressure on the skin lies in the repository (`apps/team/public/film/pressure.bin`); **the speed of the air in the whole box does not**: fetch it from the engineering site, or solve it again, before this scene is built.
+- No scales and no numbers in the picture (no writing in the film). The page tells them.
+
+**The end of the race (Claude decides, as asked): no finishing line and no flag.** A flag asks "who won", and this film says "it flies". On the last straight it is ahead, the throttle opens, the speed grows until spray, rails and lamps are lines; the track of sunlight on the wet road is the line it crosses. Sound goes away in one frame. The same lines as in the tunnel stand round the car, now gold, rise behind it, and close to wings.
+
+### Level (agreed)
+"Bring back" always means **upgrade**. No picture of December stays in the final film. What is taken over is timing, light and idea; model, surface, light and lens are built anew, and each scene must hold beside NVIDIA's watch, or be better.
 
 ### Where Claude agrees, and where not
 - **Right, and my mistake:** song four times; camera in one flight; the opened car on the thread; music box. I had written "the song tells the story too" into section 4. It was clever on paper and wrong in the ear.
@@ -1084,12 +1100,12 @@ I made one large mistake in the *way* of working: 2,504 pictures rendered before
 2. **Entrance** as one rough film of 30 s: old light and timing, new garage, shutter from behind, crest on the drop.
 3. Time stops, all black, drop, watch: one scene without a visible join.
 4. Car closes in the hall, with the click; start lights on the real grid.
-5. Wind tunnel into wings; names one after the other.
+5. Wind tunnel (after the car closes, before the lights); end of the race into gold air and wings; names one after the other.
 6. Desk: person from the start, heart, off.
 7. Race and Silverstone after F20; driver.
 8. Each scene: cards read, three photographs beside it, five tells, repaired twice. Then rough film 2, then the final render.
 
-**Aditya decides:** (a) old pictures or only ours in the animatic; (b) tunnel before the wings, 5 to 6 seconds longer; (c) crowd and floodlights at Silverstone after the drop.
+**Aditya decides:** (a) old pictures or only ours in the animatic; (b) the tunnel, now before the race, makes the film about 12 seconds longer; (c) crowd and floodlights at Silverstone after the drop.
 
 ## F18. Done means
 1. All 2504 pictures, none missing, none twice.

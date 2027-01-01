@@ -73,49 +73,11 @@ class Mix:
 
 
 def song(m: Mix) -> None:
-    """The one song: behind the door, in full over Silverstone, only its drums in the race, whole for the wings, a music box at the desk."""
-    run = level_to(load(m.sounds / "run.mp3"), 0.17)
-    wide = round(16 * BEAT * RATE)
-    loop = np.stack([np.interp(np.linspace(0, len(run) - 1, wide), np.arange(len(run)), run[:, c]) for c in (0, 1)], 1)
-
-    def piece(beat0: float, beat1: float, into=0.0) -> np.ndarray:
-        """From beat to beat of the film. The song begins anew with `beat0`."""
-        n = round((beat1 - beat0) * BEAT * RATE)
-        k = (np.arange(n) + round(into * BEAT * RATE)) % wide
-        return loop[k]
-
-    behind = piece(8, 27)
-    t = np.arange(len(behind)) / RATE
-    dull = low(behind, 240) * curve(t, (0, 0.0), (1.5, 0.5), (11, 1.25), (12.9, 1.1), (13.0, 1.1))[:, None]
-    opened = low(behind, 1400) * curve(t, (0, 0), (10.9, 0), (12.4, 0.75), (13.04, 1.0))[:, None]
-    m.lay(dull + opened, 8 * BEAT)
-    full = piece(30, 45)
-    t = np.arange(len(full)) / RATE
-    end = 45 * BEAT - 30 * BEAT
-    m.lay(full * curve(t, (0, 1.25), (5.3, 1.25), (5.6, 0.75), (end - 0.02, 0.9), (end, 0))[:, None], 30 * BEAT)
-    drums = piece(92, 120)
-    t = np.arange(len(drums)) / RATE
-    hits = band(drums, 55, 170) * 1.5 + high(drums, 5200) * 0.55
-    inside = curve(t, (0, 1), (AT["race_f"] - AT["race_a"], 1), (AT["race_f"] - AT["race_a"] + 0.1, 0), (AT["race_g"] - AT["race_a"] + 0.5, 0), (AT["race_g"] - AT["race_a"] + 0.62, 1), (99, 1))[:, None]
-    m.lay((hits * inside + low(hits, 300) * (1 - inside) * 0.8) * 0.95 * curve(t, (0, 0), (0.3, 0.9), (17.0, 1.1), (19.0, 1.0), (19.2, 0), (99, 0))[:, None], 92 * BEAT)
-    whole = piece(122, 139)
-    wings = level_to(load(m.sounds / "wings.mp3"), 0.10)
-    t = np.arange(len(whole)) / RATE
-    hold = AT["wings"] + 148 / FPS - 122 * BEAT
-    m.lay(room(whole * curve(t, (0, 0.55), (0.5, 1.05), (hold - 1.1, 1.3), (hold - 0.28, 0.10), (hold - 0.03, 0.05), (hold, 1.35), (10.9, 1.2), (11.0, 0), (99, 0))[:, None], 2.0, 0.35), 122 * BEAT)
-    m.lay(wings * curve(np.arange(len(wings)) / RATE, (0, 0), (0.6, 0.8), (10.5, 0.9), (12.0, 0), (99, 0))[:, None], 122 * BEAT)
-    # The music box: the loudest tone of each half beat of the song, on small bells.
-    mono = loop.mean(1)
-    half = round(BEAT * RATE / 2)
-    for k in range(13):
-        part = mono[(k * half) % wide :][:half] * np.hanning(half)
-        power = np.abs(np.fft.rfft(part, 32768))
-        hz = np.fft.rfftfreq(32768, 1 / RATE)
-        zone = (hz > 230) & (hz < 940)
-        tone = hz[zone][power[zone].argmax()]
-        tone = 440 * 2 ** (round(12 * np.log2(tone / 440)) / 12) * 2
-        at = AT["hand"] + 0.5 + k * BEAT / 2 * (1 + 0.012 * k)
-        m.lay(bell(int(1.6 * RATE), tone, 0.5) * (0.030 if k % 2 else 0.045) * (1 - 0.04 * k), at)
+    """Not the song: that has its one place in `mix4.py`. Here are our own `wings`, which hold their breath for the last feather."""
+    wings = level_to(load(m.sounds / "wings.mp3"), 0.15)
+    t, last = np.arange(len(wings)) / RATE, 148 / FPS
+    end = (AT["paper"] - AT["wings"]) + 0.6
+    m.lay(room(wings * curve(t, (0, 0), (1.2, 0.55), (last - 1.3, 1.0), (last - 0.5, 0.06), (last - 0.02, 0.0), (last + 0.04, 1.25), (last + 2.5, 1.0), (end - 1.6, 0.7), (end, 0), (99, 0))[:, None], 1.6, 0.25), AT["wings"])
 
 
 def engine(m: Mix) -> None:
@@ -228,8 +190,6 @@ def main(sounds: Path, data: Path, out: Path) -> None:
     # The car, opened: one deep tone, each part has its own small sound as we pass it.
     deep = sum(np.sin(2 * np.pi * 55 * h * T + h) * w for h, w in ((1, 1), (2, 0.35), (1.502, 0.25), (3, 0.12)))
     m.out += deep[:, None] * curve(T, (0, 0), (a["open_back"], 0), (a["open_along"], 0.055), (a["open_still"] + 1.5, 0.070), (a["open_close"] - 0.05, 0.02), (a["open_close"] + 2, 0), (LONG, 0))[:, None]
-    for k in range(13):
-        m.lay(room(bell(int(1.1 * RATE), 620 * 2 ** ((k * 7 % 12) / 12), 0.22) * 0.040 * (1 - 0.04 * k), 1.4, 0.5), a["open_along"] + 0.15 + 0.235 * k)
     for k, f in enumerate((9, 18, 26, 34, 42)):
         at = a["open_close"] + f / FPS
         for name, level, under in (("hit", 0.85, 700), (("metal0", "set0", "slam-heavy", "latch0", "slam-heavy")[k], 0.6, None), ("slam-heavy", 0.35 + 0.05 * k, 1500)):
@@ -259,6 +219,9 @@ def main(sounds: Path, data: Path, out: Path) -> None:
     m.put("hit", touch, 0.5, 500, peak=True)
     m.put("pass", a["race_h"] + 30 / FPS, 0.8, 7000, 0.55, None, 1.0, True)
     m.put("engine-pass", a["race_h"] + 30 / FPS, 0.75, None, 0.5, None, 1.05, True)
+    # No sudden end: the engine goes away over the cut and is the wind that the wings are made of.
+    m.put("engine-gone", a["race_j"] + 8 / FPS, 0.55, 1500, 0.5, ((0, 0), (0.15, 1), (1.4, 0.6), (3.2, 0), (99, 0)), 0.8, echo=1.4)
+    m.put("rush", a["wings"] + 0.35, 0.50, 2200, 0.5, ((0, 0), (0.8, 1), (2.4, 0.5), (4.5, 0), (99, 0)), 0.6)
     # Wind becomes wings. The last feather.
     m.noise(260, 2600, (a["race_j"] + 1.0, 0), (a["wings"], 0.03), (a["wings"] + 5.0, 0.05), (a["wings"] + 5.9, 0.005), (a["wings"] + 6.3, 0))
     ting = a["wings"] + 148 / FPS
@@ -266,7 +229,7 @@ def main(sounds: Path, data: Path, out: Path) -> None:
         m.lay(room(bell(int(4.0 * RATE), tone, 1.6) * level, 2.0, 0.4), ting + late)
     m.put("hit", ting, 0.5, 500, peak=True)
     for k in range(5):
-        m.put("tick-near", a["crest"] + (24 + 0.8 * k) / FPS, 0.22, None, 0.3 + 0.1 * k)
+        m.put("tick-near", a["crest"] + (14 + 16.5 * k + 6) / FPS, 0.30, 3000, 0.3 + 0.1 * k)
     # The desk.
     m.noise(50, 420, (a["paper"] - 0.4, 0), (a["paper"] + 0.4, 0.012), (LONG - 0.9, 0.010), (LONG - 0.02, 0.003))
     n = round(2.0 * RATE)
@@ -277,6 +240,8 @@ def main(sounds: Path, data: Path, out: Path) -> None:
         m.lay(band(m.pick.normal(0, 1, (n, 2)), 350, 2300) * np.hanning(n)[:, None] * level * 0.05, a["hand"] + at)
     m.put("set0", a["hand"] + 52 / FPS, 0.28, 3000, 0.45, None, 0.8, True, 0.5)
     m.put("click", a["click_off"] + 12 / FPS, 0.5, 5200, 0.66, None, 1.15, True, 0.4)
+    for k, loud in ((1, 0.85), (2, 0.70)):  # a heart, slower, and it is off
+        m.put("heart", a["click_off"] + 12 / FPS + (1.05 * k + 0.12 * k * k) * BEAT, loud, 240)
     x = m.out - m.out.mean(0)
     x = high(x, 26)
     peak = np.abs(x).max(1)

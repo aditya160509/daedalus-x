@@ -243,10 +243,12 @@ def wings(f: float) -> None:
 
 
 def crest(f: float) -> None:
-    """The car has become the crest. Nothing else. The five names come together and stand for two and a half seconds."""
+    """The car has become the crest. Nothing else. The five names come together and stand for two and a half seconds.
+
+    One name, one feather, one beat: the eye can read each before the next comes."""
     import race
 
-    race.WHEN[:] = [24 + 0.8 * k for k in range(5)]
+    race.WHEN[:] = [14 + 16.5 * k for k in range(5)]
     old_race("crest", "five", f)
 
 
