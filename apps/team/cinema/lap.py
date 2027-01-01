@@ -325,6 +325,8 @@ def water(shot: str, f: float) -> None:
         (p, u, r), (q, w, age) = spray3.water(shot, k, f, home, thin=1.0 if k == 0 or shot not in ("race_a", "race_b") else 0.35)
         drops.append((p @ turn.T, u @ turn.T, r))
         size = 0.16 + 0.42 * np.sqrt(age)
+        if shot == "race_i" and k == 0:  # we look through our own spray: whom we left behind must be seen in it
+            w, r = w * 0.10, r * 0.6
         mist.append(np.c_[q @ turn.T, size, w])
     p, u, r = (np.concatenate(v) for v in zip(*drops, strict=True))
     ahead = np.array((Vector(eye(shot, f)[1]) * SCALE - Vector(lens)).normalized())

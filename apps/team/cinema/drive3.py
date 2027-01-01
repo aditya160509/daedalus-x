@@ -92,7 +92,7 @@ def others(shot: str, f) -> dict[int, tuple]:
     if shot == "race_h":  # the heavy one brakes 14 m too early, and still does not stop
         return {1: (0.6 + 1.2 * blend(f, 0, 8) - 5.2 * blend(f, 9, 34) - 0.12 * np.maximum(0, f - 30), -2.7 + 1.7 * blend(f, 12, 40))}
     if shot == "race_i":
-        return {1: (-6 - 0.60 * f - 0.004 * f**2, 0.4 * np.sin(f / 11))}
+        return {1: (-5.5 - 0.42 * f - 0.007 * f**2, 0.4 * np.sin(f / 11))}
     return {}
 
 

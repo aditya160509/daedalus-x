@@ -26,6 +26,7 @@ WEST, SOUTH, EAST, NORTH = -1150, -1100, 1350, 1750  # what the map shows, in me
 CELL = 10.0  # metres between two heights
 FOLDER = [Path()]
 EMPTY: list = []  # places (x, y, radius) where no house may stand: there is the lens, or what it looks at
+LINE = [0.0]  # how strongly the golden line of the film glows on the track
 SHINE = [1.0]  # from high above the whole track is one wet ribbon
 
 
@@ -257,6 +258,9 @@ def asphalt():
     rough = p.mix(dry, damp, 0.34)
     rough = p.math("MULTIPLY", p.mix(pool, rough, 0.025), SHINE[0])
     normal = p.relief(p.math("MULTIPLY", stones, p.math("SUBTRACT", 1.0, pool)), 0.0022, 0.55)
+    if LINE[0]:
+        near = p.between(p.math("ABSOLUTE", p.math("SUBTRACT", across, drive)), 0.6, 4.6, 1, 0)
+        return p.finish(Base_Color=colour, Roughness=rough, Normal=normal, Emission_Color=(1.0, 0.56, 0.18), Emission_Strength=p.math("MULTIPLY", near, LINE[0]))
     return p.finish(Base_Color=colour, Roughness=rough, Normal=normal)
 
 
@@ -564,6 +568,32 @@ def leaves():
     return p.finish(Base_Color=colour, Roughness=0.7, Specular_IOR_Level=0.2)
 
 
+def oaks(look) -> list:
+    """Ten oaks, grown branch by branch by f1-round2 (see `oaks.py`). One unit wide and high: a copy brings its own size."""
+    file = FOLDER[0] / "oaks.npz"
+    if not file.exists():
+        return []
+    d, shapes, bark = np.load(file), [], metal.Paint("bark")
+    bark = bark.finish(Base_Color=(0.040, 0.032, 0.024), Roughness=0.9)
+    for n in range(10):
+        v, q, t, m = (d[f"{n}/{k}"] for k in "vqtm")
+        mesh = bpy.data.meshes.new(f"oak{n}")
+        mesh.vertices.add(len(v))
+        mesh.vertices.foreach_set("co", v.ravel())
+        corners = np.r_[q.ravel(), t.ravel()].astype(np.int32)
+        starts = np.r_[np.arange(len(q)) * 4, len(q) * 4 + np.arange(len(t)) * 3].astype(np.int32)
+        mesh.loops.add(len(corners))
+        mesh.loops.foreach_set("vertex_index", corners)
+        mesh.polygons.add(len(starts))
+        mesh.polygons.foreach_set("loop_start", starts)
+        mesh.materials.append(bark)
+        mesh.materials.append(look)
+        mesh.polygons.foreach_set("material_index", (m == 1).astype(np.int32))
+        mesh.update(calc_edges=True)
+        shapes.append(mesh)
+    return shapes
+
+
 def crowns(count: int, look) -> list:
     """Trees as one sees them from a hundred metres and more: heaps of leaves with holes, no two alike."""
     shapes = []
@@ -612,7 +642,7 @@ def planted() -> np.ndarray:
         count = int(np.prod(high - low) / 34)
         p = pick.uniform(low, high, (min(count, 9000), 2))
         p = p[inside(p, shape)]
-        rows.append(np.c_[p, pick.uniform(7, 15, len(p)), pick.uniform(5.5, 9.5, len(p))])
+        rows.append(np.c_[p, pick.uniform(8, 16, len(p)), pick.uniform(8.5, 14, len(p))])
     for shape, _, _ in things("hedge"):
         way = np.r_[0, np.cumsum(np.hypot(*np.diff(shape, axis=0).T))]
         at = np.arange(0, way[-1], 2.3) + pick.uniform(-0.5, 0.5, len(np.arange(0, way[-1], 2.3)))
@@ -627,7 +657,7 @@ def planted() -> np.ndarray:
         a, long = pick.choice((0.5, 0.5 + math.pi / 2)) + pick.normal(0, 0.25), pick.uniform(150, 620)
         t = np.arange(-long / 2, long / 2, 6.0)
         p = c + np.outer(t, (math.cos(a), math.sin(a))) + pick.normal(0, 1.2, (len(t), 2))
-        rows.append(np.c_[p, pick.uniform(3, 11, len(p)), pick.uniform(5, 9, len(p))])
+        rows.append(np.c_[p, pick.uniform(4, 12, len(p)), pick.uniform(7, 13, len(p))])
         if pick.random() < 0.3:
             m = int(pick.integers(60, 260))
             rows.append(np.c_[c + pick.normal(0, 1, (m, 2)) * pick.uniform(30, 90, 2), pick.uniform(8, 16, m), pick.uniform(7, 11, m)])
@@ -643,7 +673,7 @@ def woods(spot: Spot, eye: Vector, reach=7000.0) -> int:
     home = np.array((spot.turn.inverted() @ eye)[:2]) + spot.at[:2]
     p = p[np.hypot(*(p[:, :2] - home).T) < reach]
     look, shelf = leaves(), bpy.data.collections.new("crowns")
-    for k, mesh in enumerate(crowns(14, look)):
+    for k, mesh in enumerate(oaks(look) or crowns(14, look)):
         shelf.objects.link(bpy.data.objects.new(f"crown{k:02}", mesh))
     return scatter("woods", np.c_[p[:, :2], height(p[:, 0], p[:, 1]) - 0.3], np.c_[p[:, 3], p[:, 3], p[:, 2] * 1.05], shelf, spot)
 

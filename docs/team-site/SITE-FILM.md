@@ -1,6 +1,6 @@
 # Garuda: the film and the page
 
-**This is the one plan and the only file.** What Aditya and Claude agree on is changed here, in its place. Rewritten on 1 January 2027: the old plan of December is out (git still has it), version 2 stays live until version 3 is better. **Nothing of version 3 is built yet.**
+**This is the one plan and the only file.** What Aditya and Claude agree on is changed here, in its place. Rewritten on 1 January 2027: the old plan of December is out (git still has it), version 2 stays live until version 3 is better. **State on 1 January, evening: every one of the 44 shots is built and renders; the rough film is waiting for Aditya's word** (section F19).
 
 **Part 1 is the film, and behind it the build book (F1 to F18): every number, every camera, every sound. Part 2 is the page. Part 3 is what we take over and older know-how.** Where the build book and another part differ, the build book holds.
 
@@ -850,6 +850,35 @@ Not reading about it: **each piece ends with one small picture that proves it.**
 - `ffmpeg` in a loop eats the loop's input: always `-nostdin`.
 - Two outputs of random numbers are different on two machines if they come from `hash()`.
 - What was checked small can flicker large.
+
+## F19. What is built, and where it differs from this book
+| Program | Shots | Base it stands on |
+|---|---|---|
+| `box.py`, `take.py` | garage, door | ours; sky after RallyBench |
+| `opened.py` | the car opened | ours; five hits after Leon Lin |
+| `survey.py`, `land.py`, `oaks.py` | the land | formula-racing and OpenStreetMap (place, heights), Leon's people in the stands, oaks of f1-round2 |
+| `dusk.py` | `out`, `over`, `down`, `grid`, `stop` | sky after RallyBench |
+| `drive3.py`, `spray3.py`, `lap.py` | the race | water: `spray_core.py` of RallyBench, unchanged; springs and shaking after NVIDIA |
+| `again.py` | feather, into, watch, names, lights, wings, crest | December's programs: NVIDIA's watch, Leon's gears, ours |
+| `bench.py` | paper, hand, alone, lamp | NVIDIA's hand, Leon's desk |
+| `air3.py` | all | air after the render (First Tracks), drops on the lens (Window Seat) |
+| `mix3.py` | sound | engines, water, music box calculated; recordings CC0 |
+
+**Changed while building**
+- **Line of Silverstone: 5,890 m** from the open map with heights of the laser survey (real: 5,887). All places of F5 move by up to 80 m along the line. The server of the survey is not needed any more.
+- The racing line is the one that bends least (calculated). **Lap 92.1 s**, 299 km/h in Copse, 301 before Stowe.
+- `over` ends south-east of the circuit and looks at 301 degrees, into the sun: only from there the track shines. From picture 74 the golden line glows on it.
+- `door` is seen along the golden flank from behind the left rear wheel. In front of the nose, as first written, one saw no car.
+- `out`: the lens lies still and looks at the sun, the car rolls over it. No turn.
+- `alone`: nobody sits there any more. The shelf hangs 62 mm over the desk, so that the seven black cars stand above ours in the picture.
+- The car stands on the Wellington Straight of its drawing: only so the whole circuit fits on the sheet.
+- Mist, red light in the mist, lens drops and exposure are in `air3.py` and can be changed without rendering.
+
+**Traps found today**
+- Single drops spoil the depth for the mist: close small holes in the depth first (`grey_closing`).
+- A camera bracket that shakes faster than the shutter only makes soup. Big shaking under 7 Hz, tiny above.
+- Houses of the map stand where a lens wants to be (Stowe) or across the track (bridges): `land.EMPTY` and a distance of 13 m.
+- `faced` metal needs its sheet of light *inside* the room.
 
 ## F18. Done means
 1. All 2504 pictures, none missing, none twice.

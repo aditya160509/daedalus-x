@@ -19,7 +19,7 @@ from scipy.ndimage import gaussian_filter, grey_closing, map_coordinates, zoom
 SLICES = 26
 WET_LENS = {"race_a": 26, "race_b": 60, "race_f": 46}  # drops on the glass
 OPEN = ("out", "over", "down", "grid", "stop", "into", "race", "lights", "wings", "crest")  # full screen; the others have bars
-MIST = {"race_a": 0.8, "race_b": 1.3, "race_c": 0.5, "race_d": 0.045, "race_e": 0.5, "race_f": 1.3, "race_g": 1.5, "race_h": 0.5, "race_i": 0.34, "race_j": 0.30, "out": 1.0, "down": 0.8, "grid": 1.0, "stop": 0.9, "into": 0.6}
+MIST = {"race_a": 0.8, "race_b": 1.3, "race_c": 0.5, "race_d": 0.045, "race_e": 0.5, "race_f": 1.3, "race_g": 1.5, "race_h": 0.5, "race_i": 0.9, "race_j": 0.30, "out": 1.0, "down": 0.8, "grid": 1.0, "stop": 0.9, "into": 0.6}
 COLOUR = {  # mist in the light, mist in the shade
     "race": ((1.55, 0.88, 0.40), (0.105, 0.125, 0.165)),
 }

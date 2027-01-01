@@ -18,6 +18,7 @@
 | elcronos, [Window Seat](https://github.com/elcronos/window-seat) | The idea of the drops on the lens, `../air3.py`; written anew | MIT, `window-seat-LICENSE` |
 | Troy Sobotka, Benjamin Wrensch | The AgX curve as a formula in `../air3.py` | MIT |
 | NVIDIA, rally | How a bracket trembles and a body sits on its springs, `../lap.py`, `../drive3.py`; written anew | Apache 2.0, `rally-LICENSE` |
+| [f1-round2](https://github.com/aipulsedaily/f1-round2) | The oaks in all woods of Silverstone are grown by its `tree_oak.py`; `../oaks.py` runs it and keeps the shapes | GPL 3, `f1-round2-LICENSE` |
 | Leon Lin, escapement | The five hits in `../opened.py` follow his `shot_2B` | MIT, `escapement-LICENSE` |
 | Ryan, [anatomy](https://github.com/wheresryan22/anatomy) | The rules of the drawings on the page (`../../src/draw/`): one camera, four tones, one lit subject. The code is ours | MIT, `anatomy.txt` |
 | Alejandro Paul, Herr Von Muellerhoff | The hand the feather writes with (`../../fonts/`, `../../tools/write.py`) | OFL 1.1, `../../fonts/OFL.txt` |

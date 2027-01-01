@@ -3,6 +3,16 @@
 The first seconds of the team site, rendered in Blender 5.3 from code. The plan, the look and the limits are in
 [`docs/team-site/ENTRANCE-FILM.md`](../../../docs/team-site/ENTRANCE-FILM.md).
 
+**Version 3** (plan: [`docs/team-site/SITE-FILM.md`](../../../docs/team-site/SITE-FILM.md), what is built: F19): the clock is `V3` in `cut.py`, the programs
+are `box.py`, `opened.py`, `dusk.py`, `lap.py`, `again.py`, `bench.py`; `air3.py` finishes the pictures, `mix3.py` makes the sound. All of them take the same arguments:
+
+```bash
+film-work/blender/bin/python apps/team/cinema/lap.py film-work/data/car.npz film-work/data OUT race_g --at 0.5 --wide 960 --samples 10
+film-work/blender/bin/python apps/team/cinema/air3.py OUT/done OUT/race_g-0500.exr
+```
+
+Below are the files of version 2, most of which version 3 still uses.
+
 | File | What it does |
 |---|---|
 | `mesh.py` | Takes the car from its CAD, with the exact direction of the surface at every point |
