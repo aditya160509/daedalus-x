@@ -332,13 +332,12 @@ Nothing starts before Aditya says go.
 
 | | Step | He sees |
 |---|---|---|
-| 1 | Read Leon's and NVIDIA's code for what we need, search for more | a short list: what we take |
-| 2 | The three pictures that decide | three stills |
-| 3 | Grey film with the song | 104.4 s, rhythm |
-| 4 | One place of the page, complete: the air, with the lamp | playable |
-| 5 | All shots as single pictures, one list of wishes | about 35 stills |
-| 6 | Full render. Meanwhile the other places of the page | |
-| 7 | One deployment | version 3 |
+| 1 | Read what we take over. The three pictures that decide | three stills |
+| 2 | Grey film with the song | 104.4 s, rhythm |
+| 3 | All code of the film in one go | |
+| 4 | Scene by scene: one sheet, his word, render | twelve sheets |
+| 5 | The page, place by place, while the machines render. First: the air, with the lamp | playable |
+| 6 | Colour and sound over the whole film, one deployment | version 3 |
 
 Possible at once, without rendering anything: repair the live film by cutting (flashes out, sound peak down, lamps mirrored, names longer). A few hours.
 
