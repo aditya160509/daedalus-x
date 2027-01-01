@@ -5,6 +5,229 @@ Sections 1 to 4 are the story, 5 to 8 how we work, 9 to 14 what one needs while 
 
 **One car dreams of a race, shows itself, stops time, opens, races, and leaves its wings behind.**
 
+## 0. Version 3: the big plan
+
+Written on 1 January 2027 after Aditya's order: no limits, think as big as possible, site and film, write everything down, **build nothing yet.**
+Version 2 (everything below this section) is live and stays live until version 3 is better. Where the two differ, this section holds for version 3.
+
+### 0.1 The honest starting point
+**Film: 8 to 8.8 of 10** (two outside reviews, both read, both mostly right). Close to the metal it is a luxury watch film. As soon as the world gets wide (stadium, tunnel, seen from above) it is a video game.
+**Site: 6 of 10** (my own mark). The film is a world. What comes after it is a page with pieces on it: a drawn machine, a car to turn, a hand, a list. Each piece is good, nothing joins them, and the engineering is told in six short sentences.
+
+The one reason behind nearly all faults: **wide places are invented, near things are real.** Our watch, our glove and our car come from real measures. Our stadium and our tunnel come from my head. So version 3 has one rule:
+
+> **Everything one sees has a real source.** A real circuit, a real sky, our real car, our real numbers. Nothing is "some stadium" any more.
+
+### 0.2 The one idea
+Every site that won in the last years has one idea that fits in one sentence. Igloo: everything is frozen in ice. Lando Norris: the face and the helmet. Oryzo: a cork coaster, presented like a rocket. Ours was there all the time:
+
+> ## The longest second in the world.
+> Our race lasts about **one second**. Our season lasts a year. The film shows what that second feels like. **The site is that second, opened.**
+
+Scrolling does not move a page. **Scrolling moves time.** A clock runs from 0.000 to 1.070 s, the car goes down its real 20 metres, and wherever something decides the race, time nearly stands still and one goes *into* it: the gas, the weight, the air, the wheels. At the end stands the finish line, and with it the thing no other team has: **the sealed prediction** (`docs/innovation.md`). We say our time before the race, lock it with a fingerprint, and open it in front of everybody.
+
+Why this is the right one:
+- It is true. It needs no invented story, and a judge can check every number.
+- It joins film and site. The film already stops time once. The site lets the visitor do it.
+- It gives every piece of engineering a place: not "here are our parts" but "at 0.004 s this one decides".
+- Nobody can copy it without our data.
+
+### 0.3 What I looked at, and what it taught
+Seen with my own eyes, as pictures from a browser: Igloo, Lando Norris, Lusion, Oryzo, Bruno Simon, OFF+BRAND, Monet 100, Red Bull Racing, Apple, about 50 pictures. Not seen, because they did not open here: the Awwwards gallery, Messenger, Active Theory. Read: makers' own reports on Igloo and Monet 100, the measured comparison of 12 winners, American Cinematographer on *F1*. **Commercials I only read about, I could not watch any of them move.**
+
+| From | What it does | What we take |
+|---|---|---|
+| [Igloo](https://www.igloo.inc) ([report](https://www.awwwards.com/igloo-inc-case-study.html)) | One world, one material. Scenes melt into each other through frost and split colours, never a hard change. Even the writing is part of the picture | One world, one camera, no "sections". Our change between scenes is **time**: everything smears along the track |
+| [Lando Norris](https://landonorris.com), Site of the Year 2025 | The pointer uncovers the helmet on the face. One gesture, understood in a second | Our own one gesture: **the lamp** (0.6) |
+| [Oryzo](https://oryzo.ai) (Lusion) | One small thing, lit like a jewel, two words beside it, much black | One object, one sentence, much room |
+| [Bruno Simon](https://bruno-simon.com) | One drives. People stay for minutes | The lap (0.8, chapter 9) |
+| [Monet 100](https://github.com/Egaliy/monet-100), made with Claude | All light calculated in Blender and only *shown* in the browser. Looks like a film, 99 of 100 points for speed | **Exactly our way:** film light, live, without heating the phone |
+| Red Bull Racing, Porsche | First thing one sees is a cookie window | No cookies, no window, nothing in the way |
+| [Ciechanowski's watch](https://ciechanow.ski/mechanical-watch/) | One understands a machine because one moves *each* part oneself, in the right order | Depth of explaining, one thought at a time |
+| [Anatomy](https://github.com/wheresryan22/anatomy) | Explains by building a real working object | Every chapter is a machine that really works |
+| *F1* (2025), [how it was filmed](https://ascmag.com/articles/f1-the-movie-cinematography) | 15 camera places on a car, a 10 mm lens a hand above the ground. They refused the studio screen: "there would be no kinetic energy" | Our race: cameras bolted to the car on a real circuit |
+| [Audi Rings](https://futuredeluxe.com/work/audi-rings) for Sky F1, 2026 | One material after the other, very near, in the rhythm of racing | Near shots stay our strength |
+| [A racing film made with Claude](https://higgsfield.ai/@michelangelobagel2540/blogs/how-to-make-a-cgi-race-car-film-with-claude-on-a-higgsfield-gpu) | Wide lens on the metal, dirt, haze, nothing glossy, ten rented graphics cards | Their test rhythm; the cards perhaps (0.11) |
+| [12 winners, measured](https://dappasol.com/guides/award-winning-websites) | 5 to 10 MB, the best draw with **23 to 29** calls a picture. Usability is every winner's lowest mark | Our drawn machine needs 320 calls. Goal under 60. And easy to use, where the others fail |
+
+**What nobody has:** a site for a racing car that is *true* down to the thousandth of a second. That gap is ours.
+
+### 0.4 What the reviews found, and what I say to it
+Measured by me on the live film: loudness -12.7 LUFS, **peak +1.4 dB (too high, can crackle)**, **three hard flashes within one second** (8.3, 8.9, 9.25 s; more than three a second is the danger line for people with epilepsy). Both right.
+
+| Point | Who | My verdict | Answer |
+|---|---|---|---|
+| Flashes and race pictures at 8.3 s, before we know the car | 2 | **Right, and worst.** It also gives away the best scene | Out. Gold line melts into the light strips |
+| Peak of the sound | 2 | Right | -14 LUFS, peak -1 dB |
+| Line of the feather is cut off | 2 | Right | Wider. Each word stays whole. 5.5 s instead of 8.5 |
+| Start lights fill from right to left | 2 | Right, every fan sees it | Left to right |
+| Names too short | 2 | Right | All five, 2.5 s |
+| Stadium, crowd, floor like a showroom | both | Right. **Cannot be repaired,** it is invented | Replaced by the real circuit (0.5) |
+| From above, 34 to 36 s: weakest picture | 2 | Right | Out |
+| Race tunnel repeats itself | both | Right | Out. Silverstone |
+| Parts of the car: no clear picture that stands | both | Right, 1 wants a new build, 2 new light. **New build:** it is the picture every engineer will stop at | 0.5, scene 6 |
+| Gold wall and leaves at 62 s, "another film" | both | Right. My idea, it was wrong | Out |
+| Light bars in the hall | both | Right | Out |
+| Feather looks like metal | 1 | Half right. It is hair, but too clean | Softer, duller, split, down that moves |
+| Tyres less real than the body | 1 | Right | Rubber with small balls of wear, dust, a seam, a flat spot |
+| Glow over the crest | both | Right | Half, and before the crest |
+| Glove stiff, desk too clean, end too dark | both | Right | 0.5, scene 11 |
+| Use a real film of the real car at the end | 1 | **The best sentence in both reviews** | Yes, if the team films it. See 0.12 |
+| Do not add scenes, freeze the story | 1 | Agreed in spirit: scenes are **replaced**, not added. The story stays | |
+
+What both did not say, and I do:
+- **The film has no outside.** 94 seconds without a sky. The eye never gets a rest, and gold without a sky has nothing large to mirror. This is the real reason why wide shots look false.
+- **Nobody ever wants anything.** There is a car and there is skill, but no moment of doubt. A second of "will it hold?" before the lights costs nothing and makes everything after it bigger.
+- **Scale is used once.** The turn at the end is the best thing in the film, and it could be three times as strong if the dream before it were *real*.
+
+### 0.5 The film, version 3
+**Story in one breath:** a car 20 centimetres long lies on a desk at night and dreams that it is real, on the greatest circuit of the world. Same story as now. But now the dream is *really* real, so waking up hits.
+
+**The place: Silverstone.** Not "like" it. The British state has measured England by laser from the air, every metre, and [gives it away](https://environment.data.gov.uk/dataset/9ba4d5ac-d596-445a-9056-dae3ddec0178) (Open Government Licence). Course and widths come from the [TUM database](https://github.com/TUMFTM/racetrack-database), buildings and trees from OpenStreetMap. Others [have built it from exactly this](https://github.com/Berkay2002/formula-racing). Our own repo already has its line with heights (5.8 km, 11 m between lowest and highest point).
+
+**The light: 20 minutes after rain, last sun under dark clouds.** A photographed real sky (Poly Haven, CC0), not a painted one. Gold then mirrors a whole burning horizon on one side and cold cloud on the other. Wet asphalt is dark, so the car stands out by itself. This one decision does more for realism than everything else in this table.
+
+| | Scene | Now | New | What makes it big | I expect |
+|---|---|---|---|---|---|
+| 1 | **Feather** | 8.5 s | 5.5 s | Starts on the nib, goes back before the second word. No white flash: the last stroke of gold *is* the first light strip | 95 % |
+| 2 | **Garage** | 18 s | 12 s | A real pit garage: tyre blankets, air lines, tape marks, a wet footprint. Camera at 10 mm, a hand above the floor. One doubt: a mechanic's hand rests on the body, and stays a moment too long | 90 % |
+| 3 | **The door goes up** | stadium | 7 s | No crowd first. **Sky.** Wet pit lane, steam, far thunder. Then the camera climbs, and climbs, and below lies the *whole* circuit, 5.8 kilometres, every stand, every wood, lights going on one after the other. We have not had a picture of this size yet | 85 % |
+| 4 | **Time stops** | 4 s | 4 s | On the grid. Rain hangs in the air, each drop holds the circuit upside down. A crow hangs over the track | 90 % |
+| 5 | **Watch, names, gears** | 14 s | 14 s | Stays. Names by a low light from the side, the cut is dark, no white bars in the letters. Blue behind it weaker | 97 % |
+| 6 | **The car, opened** | 5 s | 9 s | New. See below | 92 % |
+| 7 | **Five lights** | 5 s | 4.5 s | Left to right. In the last one one sees the car, small and upside down, in the glass. Then no sound at all for half a second | 95 % |
+| 8 | **The race** | 7 s | 14 s | Maggots, Becketts, Chapel, Hangar Straight, Stowe, at true speed. See below | 80 to 85 % |
+| 9 | **Wind becomes wings** | 8 s | 8 s | Stays. But it starts from *spray*: water behind the car at 300 km/h is lit by the sun, turns gold, becomes lines, becomes feathers. So the step from real to magic has a cause | 92 % |
+| 10 | **Crest and names** | 5 s | 5 s | Crest quite alone on black. All five names 2.5 s, set like an engraving, not like credits | 97 % |
+| 11 | **The desk** | 11 s | 12 s | See below | 93 % |
+
+Together about **95 s**, as now.
+
+**Scene 6, the car opened.** Today parts fly about. New: they hang on **one line,** like a skeleton in a museum, in the order in which they work: nose, body, axle, bearings, wheels, cartridge, wing. Black behind them, no floor, no bars. Two large soft walls of light, warm left, cold right. The camera goes along the line, a hand's breadth away: machined steel, turned tungsten, foam with the traces of the cutter, a bearing whose balls still roll. Then it goes back, and **everything stands still for two full seconds.** That picture is the poster, the first picture of the site and the cover of the portfolio. Then five hits, and it is a car.
+
+**Scene 8, the race, shot by shot.** Rule from *F1*: cameras are bolted to the car, carried by hand, or hang under a helicopter. Nothing flies like a ghost. True speed: 320 km/h is 89 metres a second, so 14 seconds are 1.2 kilometres; the cuts jump over the rest.
+
+| | Where | Camera |
+|---|---|---|
+| a | Lights out. Rear tyres, half a turn too much, spray | on the ground behind it, lens gets wet |
+| b | Copse | bolted to the nose, 10 mm, the kerb comes at us |
+| c | **Maggots, Becketts, Chapel** in one go | helicopter, long lens: the famous snake, and one golden thing in it. The one shot every fan will know |
+| d | the same, inside | beside the front wheel: it turns in, loads, shakes |
+| e | Hangar Straight | a hand above the asphalt, 300 km/h, a wall of spray, then clear air |
+| f | Stowe | seen by a photographer through the fence, 400 mm, late, a little out of focus, then sharp |
+| g | out of Stowe, sun in the spray | **time sinks. The spray turns gold** |
+
+Real because of: bumps of the real surface, heavy body and hard wheels, grass and rubber balls beside the line, flags all in the same wind, a crowd only as what it is at that distance: colour, umbrellas, flashes. No face, ever.
+
+**Scene 11, the desk.** The crest stays black, then something scratches: a pencil. We are so near that the white line of Silverstone fills the picture, and while we go back it is **a line on paper.** The whole circuit was drawn on this blueprint, and our car stands on it, 20 centimetres long. *All of it was on this desk.* Warm lamp, real dust, notes in the margin in the team's own handwriting, a broken front wing from the first try, a cold cup. The hand is away sooner, the car stays lit for two seconds. Then the lamp: click. And the car is still there in the dark, because the site takes over with exactly this picture.
+
+**Sound, version 3.** One thing new: **the film breathes.** Outside there is wind, far rain, a flag rope against a pole. After 40 seconds of closeness that is a shock. Silence before the lights. Call at the start stays only if it sounds real to Aditya, and best from the team. Engine as now (he wanted it to rage), the page says honestly that it is a dream.
+
+### 0.6 The site: how it works
+**One world, one camera, one clock.** Black hall, a 20 metre track, a golden car. Scrolling moves the clock. Chapters are not under each other, they are *moments*.
+
+**The signature gesture: the lamp.** The pointer (on a phone: the finger) is the lamp from the desk. **Everything lies there as a white drawing. Where the light falls, it becomes real:** gold, steel, rubber, in film quality. So one *finds* the car instead of being shown it. It is our story as a gesture: a drawing becomes real because somebody works on it. And it works everywhere in the same way: car, gas, air, names, partner's name.
+
+**How one moves:** scroll, or keys, or touch a moment on the time line at the bottom. Near a moment the clock gets heavy and slow, between them it runs. Anybody can leave at any time: the menu goes to each moment, and **a plain view** ("just the facts") shows all text, numbers and contacts as one calm page, for judges in a hurry, for search engines and for readers with a screen reader. Winners lose points exactly there, we win them.
+
+**Changes between scenes:** time smears. Everything stretches along the direction of travel, colours part a little, and the next moment comes out of it sharp. A third of a second. One transition for everything.
+
+### 0.7 The look
+| | |
+|---|---|
+| **Colour** | Black is the room. Gold belongs *only* to our car and to what it has earned. Each moment has one light: red (start), white and ice (gas), cold blue (air), steel (wheels), deep gold (finish), paper (team). The background is never flat and never a pasted gradient: it is the real fall-off of a lamp in haze, with film grain, so that it shows no bands |
+| **Type** | Mona Sans, wide and heavy for the few large words, normal for reading. **Numbers are the heroes:** the clock is as high as a quarter of the screen, with digits that do not jump. The feather's handwriting appears three times in all, never more |
+| **Words** | One thought a screen, twelve words at most, then silence. Each has a second level for who wants to know: the formula, the source, "how we know". No "innovative", no "passion" |
+| **Movement** | Things have weight. Gold is heavy: starts late, stops late. Lines are light. Nothing bounces. Nothing fades in from below just because it can |
+| **Sound** | One heartbeat under everything, its speed follows the clock. Each part has its own real sound. Off until the first touch, as now |
+| **Pointer, buttons** | Pointer is the glow of the lamp. Buttons are engraved lines that catch its light. Focus for keyboards always visible |
+| **While loading** | The feather draws the outline of the car. When it is done, so is the loading. Never a percentage |
+| **Small things** | Tab picture with the crest, a picture for WhatsApp and Instagram from scene 6, a missing page that says "0.000 s. False start." |
+
+### 0.8 The site, moment by moment
+Every chapter: one sentence, **one machine that really works, one thing to do, one true number.**
+
+| | Clock | Chapter | What one sees | What one *does* | True number, and from where |
+|---|---|---|---|---|---|
+| 0 | | **The film** | As now, Skip always there | watch | |
+| 1 | 0.000 | **Are you faster than a light?** | Start line. Five lamps, as in the film | Tap when they go out. Own reaction in milliseconds, and how far our car would be by then. *Most people find: it is already at the finish.* The first laugh, and now they know how short a second is | Own measurement against our race calculation |
+| 2 | 0.004 | **Eight grams** | We are inside the cartridge. The needle goes through the lid in slow motion, liquid boils, ice grows on the steel | Warm the cartridge with the lamp: pressure climbs, thrust climbs. See what ten degrees do | Pressure of carbon dioxide (about 57 bar at 20 °C, table value), 8 g |
+| 3 | 0.050 | **Every gram is late** | A brass balance, as fine as the watch. Our car on one side | Take tungsten off, put it on, move it. The balance tips, the finish time changes, and below the minimum weight the rule book *says no* with a red stamp | Our weight, the rule's minimum, our race calculation |
+| 4 | 0.180 | **The air** | The film's golden wind, but live: a hundred thousand grains through *our own* solved air flow | Hold a finger into it. Cut through the car and see the pressure. Turn the wing and see what it costs | `air.bin`, `pressure.bin`, CFD runs. Only solved cases, never an invented one between them |
+| 5 | 0.300 | **Nothing may rub** | One bearing, large as a house, eight balls, a drop of oil | Flick it. It turns, and turns. Then flick a bad one. That difference is all one needs to understand | **From the team:** which bearings, how long they run |
+| 6 | 0.450 | **From a block** | A block of foam in the machine | Scroll *is* the cutter. Shavings fly, the car appears. Backwards it is a block again. On the side: all earlier cars, each with its time and what was wrong with it | **From the team:** pictures of old versions, hours of milling |
+| 7 | 0.700 | **The car, opened** | The line of scene 6, but live | Lamp over it: drawing becomes part. Take one out, turn it, read it | 23 parts, CAD |
+| 8 | 1.070 | **The sealed second** | Finish line, light barrier. Behind it a brass box with a wax seal. On it a long number: the fingerprint of our prediction | Before the race: countdown, and one can check the fingerprint oneself. **On race day the seal breaks in front of everybody,** and there it stands: what we said, what it became. Right or wrong | `docs/innovation.md`. Prediction now 1.07 s, 0.99 to 1.14 |
+| 9 | | **The dream** | "Now drive it." Our car, five metres long, Silverstone, after the rain | One lap. Arrow keys or thumb. Best time stays on the device | `apps/race` already has driving, sound, timing and 21 circuits |
+| 10 | | **Five people** | The desk, seen from above. Not five portraits in a row: **five places at one table,** each with the thing that belongs to them: a caliper, a sketch book, a ledger, a cutter, a notebook | Lamp on a place: the photograph appears, and one sentence in their handwriting | **From the team** |
+| 11 | | **Your name here** | The hand and the car, as now. Aditya: "that's enough, that's great" | Type a name, see it in gold. New: "Send this to us" makes a picture of the car with their name on it. A partner gets something to show before he has paid | |
+| 12 | | **What it cost, what it gave back** | Small, on paper: hours, money, waste, what we tried to save | | Sustainability is a mark of its own for judges. **From the team** |
+
+The drawn machine of version 2 ("What is STEM Racing?") is not lost: as a short prologue before 1, in three sentences, in the new look. Who has never heard of this sport has to get it in ten seconds.
+
+**Order of worth, if we had to choose:** 8, 1, 4, 2, the lamp, 7, 10. Then the rest. 9 last: it is the greatest fun and the largest piece of work, and nobody must drive to understand us.
+
+### 0.9 How that gets film quality in a browser
+- **Light is calculated once, in Cycles, and only shown** (way of Monet 100): room, track, desk, soft shadows. What moves (car, lamp, grains) is live. That is how our hand already works, and it costs next to nothing.
+- **The car gets a second skin:** from the film's model its fine engravings, scratches and brush lines are baked into pictures, 30 to 60 thousand triangles carry what now takes millions.
+- Wherever one only watches: film. Wherever one touches: live. Never the other way round.
+- Drawing and real thing are **the same model, drawn twice,** the lamp mixes them. Cheap.
+- Wind on the graphics card, with WebGPU where it exists, fewer grains elsewhere.
+- **Limits stay those of version 2** (CPU, RAM, GPU, battery: nothing drawn at rest), plus: under 6 MB before the film, under 60 draw calls a picture, 60 pictures a second on a two-year-old phone. Old phones get film pictures instead of live ones, and it still looks finished.
+
+### 0.10 How big, how sure
+| | How big it makes us | How sure I am | If it fails |
+|---|---|---|---|
+| Time as scrolling, sealed second | ★★★★★ | 95 % | there is nothing in it we have not done before |
+| The lamp | ★★★★★ | 95 % | |
+| A real sky over gold | ★★★★★ | 95 % | one test picture tells |
+| The car opened, new | ★★★★ | 92 % | |
+| Silverstone from above | ★★★★★ | 85 % | dusk, mist over the far half |
+| Silverstone at 300 km/h | ★★★★★ | 80 % | fewer shots, more spray, longer lenses. **80 % of this is worth more than 100 % of the tunnel** |
+| Live wind with 100 000 grains | ★★★★ | 90 % | fewer grains |
+| The lap | ★★★★ | 75 % | stays a link to the game we have |
+| A human face in the film | | 30 % | **we do not do it** |
+
+### 0.11 What it costs
+- **Pictures:** version 2 ran about three hours on the twenty free machines. An open landscape with grass, trees and water is heavier. How much, only a test picture tells. I will not guess.
+- **A rented graphics card** would be much faster. Seen today through the Higgsfield connection: 71 credits an hour for one card, and the account has 10 credits. So that costs money. **Nothing is rented without Aditya's clear yes.** The plan works without it, only slower.
+- **Reuse** (Aditya's wish: do not do again what exists): watch, gears, feather, glove, desk, wings, crest, sounds and the whole pipeline stay. New are: Silverstone, sky, garage things, the car opened, race cameras. Leon's [alpine lake](https://github.com/Leonxlnx/procedural-alpine-lake) and [castle](https://github.com/Leonxlnx/castle-cinematic) show how land, trees and sky come out of code.
+
+### 0.12 What only the team can give
+Without these the site stays pretty instead of true. In this order:
+1. **Ten seconds of phone film:** a real hand sets the real car on a real table. Window light, no flash. Perhaps it becomes the last picture of the film: after 90 calculated seconds, one real one. Nothing we can calculate beats it.
+2. Five photographs, and one handwritten sentence each, photographed on white paper.
+3. Every older version of the car: one picture, its time, what was wrong with it.
+4. True numbers: weight, bearings, hours of work, money, race dates.
+5. The prediction, really sealed in the app before the race.
+6. A mail address for partners.
+7. The shout for the start lights.
+
+### 0.13 Rules we must not trip over
+Read in the [World Finals regulations 2026](https://stemracing.com/s/SRWF26_Competition_Regulations.pdf). **India's own rules can differ: the team has to check them.**
+- **AI must be declared** (C2.18.3). Where AI helped with anything in the project, the official *AI Assistance and Verification Log* belongs in the portfolio. If it is missing, the marks concerned stop at **80 %.** If it is there, AI costs nothing: "Honest disclosure of AI use will not negatively impact scoring". Film and site belong in it.
+- **The team has to be able to explain it** (C2.18.5). Judges ask. So each of the five should know: whose idea, why Silverstone, where the air comes from, what the sealed number is. I write a one-page answer sheet for that at the end.
+- There is a **Digital Media Award,** and "Digital Media Proficiency" gives up to 20 points. Judged are strategy and audience too, not only beauty. So the site needs something people send on: own reaction time, own name on the car.
+- No Formula 1 word marks in our name or address. **No F1 logo, no sponsor boards, no "Silverstone" as a title.** The circuit is shown, the data sources are named in the credits. Before the film goes on a big stage somebody should ask the circuit, politely.
+- The laps in `racing/gps` are **not for commercial use.** A site with partners on it is a grey zone, so film and site use the TUM line and state data instead. The game's circuit file has to be made anew from them before chapter 9.
+- No more than three flashes a second, anywhere.
+
+### 0.14 In which order
+Nothing of this starts before Aditya says go. Each step ends with something to look at, and the next begins only if it is good.
+
+| | Step | What he sees | Why here |
+|---|---|---|---|
+| 0 | **First aid for the live film,** cut only, nothing rendered: flashes out, sound peak, lamps left to right (the shot can be mirrored, there is no writing in it), names longer, shot from above out, music re-cut on its beat | the repaired film | hours, not days, and the live site is better at once |
+| 1 | **Three pictures that decide:** gold car under the real sky on wet asphalt. The car opened. Silverstone from above | three stills | if these are not clearly better than version 2, the plan is wrong and we have lost nothing |
+| 2 | **One moment of the site, complete:** the air, with the lamp | playable | if this does not feel like the best site he knows, the rest will not either |
+| 3 | The whole film in grey, with sound | 95 s without beauty | rhythm is decided here, where it is cheap |
+| 4 | Each shot as one finished picture | about 35 stills, one list of wishes | one list, one repair, as in version 2 |
+| 5 | The site's other moments, one after the other, in the order of worth | each playable | |
+| 6 | One full render, sound, one deployment | version 3 | |
+
+**When it is finished:** if somebody who knows nothing about us says "wait, *that* small?" at the end of the film, and sends the link on without being asked.
+
+
 ## 1. The whole page
 
 | | What | Long | Kind | Sound |
