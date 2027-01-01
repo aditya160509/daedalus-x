@@ -19,7 +19,7 @@ from scipy.ndimage import gaussian_filter, map_coordinates, median_filter, zoom
 SLICES = 26
 WET_LENS = {"race_a": 26, "race_b": 60, "race_f": 46}  # drops on the glass
 OPEN = ("out", "over", "down", "grid", "stop", "into", "race", "lights", "wings", "crest")  # full screen; the others have bars
-MIST = {"race_a": 0.8, "race_b": 1.3, "race_c": 0.5, "race_d": 0.045, "race_e": 0.9, "race_f": 1.3, "race_g": 1.5, "race_h": 0.5, "race_i": 0.9, "race_j": 0.30, "out": 1.0, "down": 0.8, "grid": 1.0, "stop": 0.9, "into": 0.6}
+MIST = {"race_a": 0.8, "race_b": 1.3, "race_c": 0.5, "race_d": 0.045, "race_e": 0.9, "race_f": 0.75, "race_g": 1.5, "race_h": 0.5, "race_i": 0.9, "race_j": 0.30, "out": 1.0, "down": 0.8, "grid": 1.0, "stop": 0.9, "into": 0.6}
 COLOUR = {  # mist in the light, mist in the shade
     "race": ((1.55, 0.88, 0.40), (0.105, 0.125, 0.165)),
 }
@@ -90,7 +90,7 @@ def misted(light: np.ndarray, deep: np.ndarray, side: dict, shot: str) -> np.nda
             if q[2] > -0.2:
                 continue
             d2 = (u[None] * middle - q[0]) ** 2 + (v[:, None] * middle - q[1]) ** 2 + (middle + q[2]) ** 2
-            colour = colour + np.array((2.6, 0.06, 0.025)) * (on * 0.10 / (0.05 + d2))[..., None]
+            colour = colour + np.array((2.6, 0.06, 0.025)) * (on * (0.035 if shot == "race_f" else 0.10) / (0.05 + d2))[..., None]
         glow += (clear * cover)[..., None] * grow(colour)
         clear = clear * (1 - cover)
         above += sheet
@@ -112,6 +112,7 @@ def rays(light: np.ndarray, side: dict, strong: float) -> np.ndarray:
     k = 4
     small = np.clip(light[: high // k * k, : wide // k * k].reshape(high // k, k, wide // k, k, 3).mean((1, 3)) - 1.6, 0, 12)
     y, x = np.mgrid[0 : small.shape[0], 0 : small.shape[1]].astype(float)
+    small *= np.exp(-((np.hypot(x - cx / k, y - cy / k) / (0.07 * small.shape[1])) ** 2))[..., None]  # from the sun alone, not from every bright cloud
     total = np.zeros_like(small)
     for i in range(40):
         u = 1 - 0.55 * i / 40
@@ -229,7 +230,7 @@ def ease(x: float) -> float:
     return x * x * (3 - 2 * x)
 
 
-GAIN = {"race_d": -0.55, "race_f": -0.2, "race_e": 0.55, "race_c": 0.35, "grid": 0.35, "down": 0.3, "g_line": 0.4, "click_off": 0.5, "race_h": 0.3, "race_i": 0.0, "race_j": -1.1}
+GAIN = {"race_d": -1.0, "race_f": -0.2, "race_e": 0.55, "race_c": 0.35, "grid": 0.35, "down": 0.3, "g_line": 0.4, "click_off": 0.5, "race_h": 0.3, "race_i": 0.0, "race_j": -1.1}
 BLUE = dict.fromkeys(("teeth", "anchor", "balance", "train", "flight"), 0.45)  # how much of the blue behind the gears is taken away  # exposure of a shot in stops, where the eye has to get used to something
 
 

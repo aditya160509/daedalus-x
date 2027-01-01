@@ -183,7 +183,7 @@ def eye(shot: str, f: float):
         home = here.place((post[0] + 150, post[1] - 40, post[2] + 78))
         sway = 1.2 * Vector([float(drive3.hum(second, 430 + k, 0.22)) for k in range(3)])
         look = car_ + 0.55 * Vector([float(drive3.hum(second, 440 + k, 0.8)) for k in range(3)])
-        return (home + sway) / SCALE, look / SCALE, 190, 5.6, look / SCALE
+        return (home + sway) / SCALE, look / SCALE, 290, 5.6, look / SCALE
     if shot == "race_g":  # a second car beside it, close over the ground
         drift = Vector([float(drive3.hum(second, 450 + k, 0.7)) for k in range(3)])
         calm = stand(shot, 0, f, leaning=False)
@@ -400,7 +400,7 @@ def build(shot: str, f: float) -> None:
     if shot == "race_d":
         winged(f)
     gold_light(shot, f, sun)
-    dusk.haze(sun, thick=0.00025 if shot == "race_d" else 0.0009, most=0.9)
+    dusk.haze(sun, thick=0.00010 if shot == "race_d" else 0.0009, most=0.9)
     take.BESIDE |= {"sun": np.array(sun), "lights": np.array([[*(stand(shot, k, f) @ (Vector((158, 0, 33)) * SCALE)), blinks(k, f, shot)] for k in drive3.cars(shot)[1:]] or np.zeros((0, 4)))}
 
 

@@ -164,7 +164,7 @@ def wet_tracks(shine: float) -> None:
     p = take.metal.Paint("wet paper")
     rim = p.node("Attribute", attribute_name="wet").outputs["Fac"]
     fibre = p.noise(0.02, detail=5)
-    much = p.math("MULTIPLY", p.between(p.math("ADD", rim, p.math("MULTIPLY", p.math("SUBTRACT", fibre, 0.5), 0.9)), 0.30, 0.55, 0, 1), shine)
+    much = p.math("MULTIPLY", p.between(p.math("ADD", rim, p.math("MULTIPLY", p.math("SUBTRACT", fibre, 0.5), 0.9)), 0.16, 0.36, 0, 1), shine)
     p.finish(Base_Color=(0.0012, 0.005, 0.022), Roughness=0.10, Alpha=p.math("MULTIPLY", much, 0.92))
     for side in (-24.5, 24.5):
         n, rows, faces, wet = 130, [], [], []
@@ -173,7 +173,7 @@ def wet_tracks(shine: float) -> None:
             x, y = 128 + 176 * u, side + 5.5 * math.sin(2.2 * u) * u
             hole = 1.0 if math.sin(19 * u + side) + 0.6 * math.sin(41 * u) < 1.32 - 0.35 * u else 0.25
             for e, v in ((-1.45, 0.0), (-0.9, 1.0), (0.9, 1.0), (1.45, 0.0)):
-                rows.append((x, y + e * 2.5, 0.30 + 0.02 * v))
+                rows.append((x, y + e * 3.3, 0.30 + 0.02 * v))
                 wet.append(v * (1 - 0.72 * u) * hole)
             if i:
                 b = 4 * i
@@ -184,7 +184,7 @@ def wet_tracks(shine: float) -> None:
 
 def wet_light(shine: float, lit: float) -> None:
     """What the water mirrors towards the lens: a pale strip behind it. Only the water sees it."""
-    for where, size, glow, colour in (((250, 214, 46), (260, 60), 8.0 * shine * (0.35 + 0.65 * lit), (1.0, 0.82, 0.60)), ((330, 120, 90), (120, 80), 5.0 * shine, (0.62, 0.78, 1.0))):
+    for where, size, glow, colour in (((250, 214, 46), (260, 60), 20.0 * shine * (0.35 + 0.65 * lit), (1.0, 0.82, 0.60)), ((330, 120, 90), (120, 80), 12.0 * shine, (0.62, 0.78, 1.0))):
         o = race.lamp(where, (212, 0, 0), size, glow, colour)
         o.light_linking.receiver_collection = kit.group("wet")
 

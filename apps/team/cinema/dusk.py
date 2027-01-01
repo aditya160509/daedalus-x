@@ -310,6 +310,9 @@ def out(f: float) -> None:
     haze(sun, 0.0004)
     take.BESIDE["sun"] = np.array(sun)
     take.lamp((-420, -60, 60), (-60, 0, 16), (120, 220), 2.4, (1.0, 0.72, 0.42), only=True)
+    for side in (-1, 1):  # the wet ground throws the evening up at its belly and flanks; only the gold knows of it
+        take.lamp((20 + rolled(f) * -0.0, 190 * side, 6), (-60, 0, 14), (420, 60), 5.0, (1.0, 0.74, 0.44), only=True)
+    take.lamp((230, 0, 130), (-120, 0, 24), (260, 120), 2.6, (0.66, 0.80, 1.0), only=True)
 
 
 def steam_drain(f: float) -> None:
@@ -336,7 +339,7 @@ def grid_scene(f: float, full=1.0, eye_=None) -> None:
     for o in bpy.data.objects:
         if o.name.startswith("sun"):
             o.data.energy *= full
-    if full > 0.3:
+    if full > 0.045:
         look = lap.primer()
         for k in range(1, 8):
             lap.PARTS[k] = lap.black_car(k, sys.argv[1], look, None)

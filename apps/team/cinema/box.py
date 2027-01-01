@@ -55,7 +55,8 @@ WAY = [
     (224, (81, -73, 34), (87, -14, 29.6), 50, 5.6),
     (243, (112, -74, 27), (20, 6, 27), 32, 4.0),
     (UP - 1, (163, -63, 15), (-300, 2, 31), 20, 4.5),  # along the golden flank, into the door: the sun must find the car, not only the floor
-    (UP + 60, (157, -62, 14.5), (-300, 2, 33), 20, 4.5),
+    (UP + 12, (161, -63, 15), (-300, 2, 31), 21, 4.5),
+    (UP + 60, (141, -62, 14.5), (-300, 4, 42), 32, 4.5),
 ]
 
 
@@ -581,4 +582,4 @@ def build(shot: str, f: float) -> None:
 
 
 if __name__ == "__main__":
-    take.run(build, eye, lambda shot, f: {}, lambda shot: 0.5, lambda shot: 0.0004)
+    take.run(build, eye, lambda shot, f: {}, lambda shot: 0.5 if shot == "door" else 0.27, lambda shot: 0.0004)

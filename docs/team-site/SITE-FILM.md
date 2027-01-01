@@ -1,6 +1,6 @@
 # Garuda: the film and the page
 
-**This is the one plan and the only file.** What Aditya and Claude agree on is changed here, in its place. Rewritten on 1 January 2027: the old plan of December is out (git still has it), version 2 stays live until version 3 is better. **State on 1 January, evening: every one of the 44 shots is built and renders; the rough film is waiting for Aditya's word** (section F19).
+**This is the one plan and the only file.** What Aditya and Claude agree on is changed here, in its place. Rewritten on 1 January 2027: the old plan of December is out (git still has it), version 2 stays live until version 3 is better. **State on 1 January, evening: every one of the 44 shots is built and renders; rough film 1 was seen by Aditya: read **F23** first, it counts before everything else** (section F19).
 
 **Part 1 is the film, and behind it the build book (F1 to F18): every number, every camera, every sound. Part 2 is the page. Part 3 is what we take over and older know-how.** Where the build book and another part differ, the build book holds.
 
@@ -172,6 +172,8 @@ Glove, desk and car are ours, calculated. Not filmed.
 | Hand, car, blueprint, lamp | **upgraded** | hand, desk, the click | Silverstone on the paper, black cars on the shelf, used things |
 
 ## 4. The song
+> **Overruled by F23** wherever the two disagree (Aditya's verdict on rough film 1, 1 January).
+
 Today our song sits in the first film only, as an 11 second piece that repeats. Then it is gone. That is too little for a film of 104 seconds. New: **the song tells the story too.** Same song, same speed (87.4 beats a minute).
 
 | Time | Song | Besides it |
@@ -552,6 +554,8 @@ Grip and drag of each car follow from this, not the other way round. No caption 
 | j | | 5120 to 5200 | nobody |
 
 ## F8. Cameras
+> **Overruled by F23** wherever the two disagree (Aditya's verdict on rough film 1, 1 January).
+
 
 **Real lenses only:** 10, 14, 21, 35, 50, 100 macro, 400. Sensor 36 mm wide. Opening: 2.8 inside, 4 outside, 8 macro (gold five centimetres away has nearly no depth). Focus lies on *one named thing*.
 
@@ -728,6 +732,8 @@ One picture 2400 wide: on top first, middle and last picture of the shot. Below 
 **One round of repair for each sheet.** Then Aditya's word. No second round for what nobody sees.
 
 ## F13. Sound: every cue
+> **Overruled by F23** wherever the two disagree (Aditya's verdict on rough film 1, 1 January).
+
 
 `mix3.py` builds all of it from the clock and `lap.npz`. Times in seconds of the film.
 
@@ -943,6 +949,147 @@ All 44 shots, 2,504 pictures, 104.33 s, with sound. Rendered 960 x 540 with 10 s
 One picture of every shot at 1920 x 1080 on the GitHub machines, 32 samples (races 20, `open_still` 128): all 44 without error. The time of each, times the length of its shot: **151 machine hours, 3.8 hours on 40 machines**, if the shares are even. Plan **4 to 5 hours** (start of the machines, uneven shares). On 20 machines 7.6 hours, which is over the 6 hours that one job may last.
 - Dearest: `g_crest` 518 s, `teeth` 513, `g_wheel` 502, `g_name` 481, `train` 452. Cheapest: `open_still` 46.
 - From one picture of each shot, so it may be wrong by a fifth or so. The new pit building and everything of F20 is not in it: measure again before the final render.
+
+## F23. Rough film 1: what Aditya said, what Claude found, what we do next (1 January 2027, 14:30 UTC)
+**Where this section and an older one disagree, this one counts** (above all sections 4, F8, F13, and the garage, the opened car, `into`, `lights`, `wings`, `hand` in F11). Marks: **agreed** = Aditya said it; **proposal** = Claude's, waiting for his word.
+
+### His verdict in one line
+> "I think the first film was better." The old one was *one whole*. This one has better ideas and worse craft: sound first, then camera, then the entrance, then empty backgrounds.
+
+### What he said, scene by scene, and why it happens
+| Second | What he said | Cause, found by comparing both films | What we do |
+|---|---|---|---|
+| whole | Sound is really bad. The song is in the wrong places and comes again and again. In the old film it came once and sat right | **Measured, one value a second.** Old: 16 seconds quiet (-14 to -21 dB), a dead stop, then the drop at 25.7 s on the crest, 10 s loud, gone. New: -10 to -15 dB almost without a break from second 14 to 95. Nothing can hit if nothing is quiet. And the song starts four times | **Song once** (agreed), at the place of the old film: far behind walls, nearer, a held breath, **first beat = the light reaches the crest** |
+| 0 to 5 | The song starts at once. The line that the feather pulls into the next scene looks poor | The line is only a stroke that leaves the picture, the garage line is only a lamp: two things, one cut | No song before the garage. The gold line must *become* the lamp: same place, same angle, same thickness, same speed on both sides of the cut (graphic match) |
+| 5 to 19 | Camera is strange: up, down, stops, looks up again for no reason | One flight with five stops: 14 seconds of starting and braking. The old film had five calm pushes with hard cuts | **Cuts again.** One small, slow move for each shot, one reason for each |
+| 5 to 19 | The old entrance was better. The crest was lit from half shade to full: "that was right". Show the car late, build suspense, show it from behind | Old: **the light moved**, not the camera. Each shot woke out of black. New: the lamps are on, one sees everything at once | The old entrance, upgraded (below) |
+| 17 to 20 | Shutter opens too fast, it must be dark, seen from behind | 1.5 s, in a room that is already bright | 3 s, in black, from behind the car: only its outline against the gap |
+| 30 to 31 | The car suddenly has another tint, then the water goes. Before, everything went black and then came the drop | `stop` and `into` are two programs with two kinds of light. The join shows | One scene, one light. The world goes **fully black** round the car, then the drop falls, as in the old film |
+| 34 to 35 | A "ting". I do not want that | bell-like `metal0`, `tick-near`, `winding` on the cut to the watch | out |
+| 48 to 57 | The car on the line: nothing behind it, nothing to see. The old one had a hall, and "dhoom, dhoom" | Parts on a thread in a black void, 13 small bells. A nice idea on paper, empty in the picture | The old hall with its lamp columns and wet floor, upgraded. Parts fly home with deep hits. And the shot of the gas bullet that **clicks** in comes back |
+| 58, 59 | Background is rubbish | grey puddles and sky behind the start lights | real grid: wet tarmac, pit building, stands, mist in red light |
+| 63 to 82 | Nice, but more quality | F20 | F20 goes on |
+| 82 | Sudden stop | engine, song and picture end on the same frame, without a cause | the sound of the engine goes on over the cut and *becomes* the wind of the tunnel (sound bridge) |
+| 84 | **His idea: the wind tunnel.** Camera goes round the car; with every swing the view changes: pressure colours, streamlines, as on our engineering site | | yes, below |
+| 86 to 95 | Feather and names too fast, some things simply do not *click* | five names within 0.2 s | one name, one feather, one beat: at least 0.7 s each |
+| 96, 97 | There is no person, then suddenly a hand. And "ting ting ting", I hate that sound | the music box; the arm starts inside the picture | music box out. The person sits there, dark and out of focus, from the first picture of the desk; the hand comes in from outside, slowly, as in the old film |
+| end | Heartbeat, thak, thak, thak, then it shuts down | the old film had it, the new one does not | comes back |
+
+### The sound, new (agreed in its principle, the times are a proposal)
+Five levels, and **each may be used only once in a row**: nothing, room, near, full, the drop.
+
+| Part | Sound |
+|---|---|
+| Feather | only the room and the pen. No music |
+| Garage | song through the wall, 3 steps nearer; each lamp a dry switch |
+| Shutter | song gone, chain and motor, low roll |
+| 0.14 s before the crest | **real silence** |
+| **Crest** | **drop.** The only one. Song in full, out onto the track, crowd, engine |
+| Time stops | everything cut off in one frame. Heart |
+| Watch | no music: steel, oil, a dry tick |
+| Car closes | no music: five deep hits, one click |
+| Lights, race | no music: five hits, the call, engines and water. *The engines are the music* |
+| Wind tunnel, wings | our own `wings` swells, not the song. One bell on the last feather, as in the old film |
+| Desk | room, cloth, paper. Lamp out. Heart, slower, off |
+
+Rules: before each hit at least 0.14 s of nothing. At most three sounds at a time. No sound that is not in the picture or in the story. **No bells and nothing that goes "ting"**, except that one. Claude cannot hear: he measures the curve against the old film's, and Aditya gets the sound *before* any large render.
+
+### The entrance, new (proposal)
+One thought: **we never see the car, we see what the light allows.** Camera moves 2 to 5 cm a second, or not at all. The light does the acting.
+1. The gold line of the feather becomes the first lamp.
+2. **From behind, in black.** One tube flickers on far away: a tail, a wing, nothing else. Wet footprints go to the car, a glove lies on it.
+3. GARUDA: a light runs over the letters from left to right (raking light), and is gone.
+4. Wheel: only its rim, then it turns a little. Weight.
+5. 26: same light, other direction.
+6. Black. Chain. **The shutter, from behind the car, slowly.** A gap of evening light runs over the wet floor towards us, and stands as a bright edge round a black car.
+7. Crest in half shade. Silence. **The light goes from half to full: drop.**
+8. Now, for the first time, the whole car. It drives out. The crowd, the floodlights, Silverstone.
+
+### The wind tunnel (his idea, Claude's shape)
+After the race the car stands in our tunnel, the wheels still turn. Four views, and each change happens *inside* a swing of the camera (whip, same direction, so that the cut is not seen):
+**gold** (from the side), **pressure** (colours on its skin, from the front three-quarter), **streamlines** (from above), **vortices** behind the wing (from the back). Then the last streamlines do not leave: they bend up and **become the wings**. So the best shot of the old film gets a reason.
+- All from the real solution of the engineering site (`scene/tunnel/flowField.ts`: speed and pressure in the whole box; layers smoke, streamlines, pressure, flow-vis, vortices). Nothing invented.
+- *Claude disagrees in one point:* not 360 degrees each time. In 1.4 s that is 257 degrees a second, and the eye sees only streaks: the fault of the garage again. **About 90 degrees each time, together one full turn.** He said left to right is fine too.
+- Costs about 5 to 6 seconds.
+
+### Where Claude agrees, and where not
+- **Right, and my mistake:** song four times; camera in one flight; the opened car on the thread; music box. I had written "the song tells the story too" into section 4. It was clever on paper and wrong in the ear.
+- **Right:** upgrade the old scenes instead of inventing new ones for everything.
+- **Not quite:** the whole old film back. Its arena looked like paper dolls in the wide shots, and its race was ten seconds without a race. We take its *timing, light and sound*, and put the new world under it: real sky, real tarmac, real water, Silverstone.
+- **Not:** all 400 words of the list into the film. A film with every technique in it has none. Each shot gets one idea of picture, one of light, one of sound.
+- **Driver:** he is not seen sitting there from the first second. Empty car, glove, helmet on the grid, his hands in the race, the same hand at the desk.
+
+### Why NVIDIA's watch looks so good: read in the code, not in the picture
+Counted in the programs, whole files:
+
+| | Lines | wear, dust, scratches, oil | coat (second skin) | lamps and light shaping | chance with a fixed seed |
+|---|---|---|---|---|---|
+| NVIDIA, watch | 4,049 | 58 | 10 | 68 | 103 |
+| NVIDIA, Concorde wheels | 24,883 | 795 | 117 | 457 | 1,498 |
+| Our garage | 585 | 3 | 0 | 3 | 18 |
+| Our Silverstone, sky, race | 1,224 | 3 | 0 | 8 | 33 |
+
+Words in a program prove nothing by themselves, but the distance is no accident. Their own rules lie in `nanolize/nano-code2video/harness/kit/cards/` (`real`, `light`, `lens`, `motion`, `camlike`, `paving`) and `judge/TELLS.md`. **They are read before each scene and used as its check list:**
+1. Nothing in line: moved things 3 to 15 % off, turned 5 to 25 degrees, one in eight clearly out of place.
+2. No two alike: 8 to 12 variants of everything that repeats.
+3. Every edge is rounded: hand-sized 0.3 to 1 mm, frames 2 to 5 mm. A razor edge is the mark of a render.
+4. Three layers for each surface: what it is, what use did to it, what lies on it. Roughness varies by 0.1 to 0.2; one value everywhere *is* plastic.
+5. Contact: the lowest 10 to 50 cm of everything is darker and dirtier. Nothing stands on a mathematical line.
+6. Smallest things 1 to 5 cm: screws, switches, clips. Else the place looks like a toy.
+7. One light idea for each scene, in one sentence, *before* a lamp is set. Subject 0.5 to 1 stop over what is round it; key to fill 2 to 3 stops at dusk.
+8. Shaking from seeded noise in gusts, never from sine waves.
+9. Before the work is handed in: crop 1:1 beside **three photographs** of the real thing, and name at most five tells, each with its place and what the photograph shows instead.
+
+### The glossary: what of Aditya's list we use, and where
+His whole list stays our dictionary. These words decide this film:
+
+| Group | Word | Where |
+|---|---|---|
+| Composition | negative space, silhouette, figure-ground separation | entrance: the car as black against light |
+| | frame within a frame | shutter: the gap frames the car |
+| | leading lines, vanishing point | wet pit lane, grid, footprints |
+| | depth layering, foreground framing | every shot has something near, the subject, and a place behind it: **never again a void** |
+| | lead room, diagonal composition | race |
+| | visual hierarchy, eye trace | the eye finds the crest in the same place where the 26 was |
+| | tangent avoidance, rule of thirds | check of each first, middle and last picture |
+| Shots | macro, insert, hero shot, three-quarter, profile, worm's-eye, POV, packshot | GARUDA, click of the gas, first whole car, tunnel, `out`, in the car, crest |
+| Camera | motivated movement, push-in, pullback reveal, arc shot, ease in and out, anticipation, overshoot, inertial motion, parallax | one for each shot; no stop without a reason |
+| | whip pan | only in the tunnel, to hide the change of view |
+| | rack focus | desk: from the black cars to ours |
+| | speed ramping, bullet time | `race_g`, raindrop |
+| Editing | graphic match, match on action, invisible cut, occlusion | line to lamp, drop to watch, gear to wheel, streamlines to wings |
+| | J-cut, L-cut, sound bridge | engine heard before the shutter; engine becomes wind |
+| | hit point, internal and external rhythm, rhythmic montage | crest, five hits, five names |
+| | delayed gratification, contrast and release | the whole entrance |
+| | rule of six (Murch): feeling, story, rhythm, eye, plane, space | order in which we judge each cut |
+| Light | low-key, chiaroscuro, silhouette, rim, kicker | garage |
+| | raking and grazing light, light sweep, gobo | letters, 26, crest |
+| | strip lights, reflection cards, black cards, negative fill | gold is only what it mirrors: each gold shot gets its own cards |
+| | motivated and practical lighting, light linking, falloff, flicker | tubes, shutter, desk lamp |
+| Sky | HDRI, image-based lighting, rotation, exposure | done: photographed skies |
+| Surface | PBR, Fresnel, anisotropy, clearcoat, roughness map, imperfection maps, fingerprints, edge wear, cavity, patina, multi-scale detail, texture breakup | car, tyre, garage, tools |
+| Models | bevels, chamfers, panel gaps, fasteners, instancing, set dressing, hero props | garage, pit building, tunnel |
+| Render | adaptive sampling, clamping, denoising, temporal flicker, AOV | F14; flicker is tested in motion, not in stills |
+| Lens | depth of field, bokeh, shutter angle, halation, veiling glare, lens breathing | shutter angle 90 to 110 degrees in quick moves, 180 else |
+| Colour | 60-30-10: dark blue, gold, white; warm against cool; colour script; highlight roll-off; black point | garage blue-black and gold; race grey-blue and red; sunset; tunnel cold white with colours; desk blue and lamp |
+| Effects | splash sheets, motion trails, staggered assembly, secondary motion, settling | water, tunnel, car closes |
+| After | light wrap, bloom, dithering, matched exposure between neighbours | the join of `stop` and `into` |
+| Sound | silence as contrast, riser, impact, sub-drop, room tone, foley, leitmotif, Doppler, dynamic range, transient shaping | table above |
+| Story | setup and payoff, visual rhyme, motif, foreshadowing, material storytelling, climax, denouement | glove, gold line, lamp, heart at the beginning and the end |
+| Making | animatic, previs, style frames, shot list, A/B test, contact sheet | next steps |
+
+### What we do next, in this order
+I made one large mistake in the *way* of working: 2,504 pictures rendered before anybody had heard the sound or felt the rhythm. Turned round:
+1. **Sound first.** The whole film as an animatic: existing pictures, old and new, in the new order, with the new sound. No new render. Aditya listens. *Nothing large is rendered before he says yes to this.*
+2. **Entrance** as one rough film of 30 s: old light and timing, new garage, shutter from behind, crest on the drop.
+3. Time stops, all black, drop, watch: one scene without a visible join.
+4. Car closes in the hall, with the click; start lights on the real grid.
+5. Wind tunnel into wings; names one after the other.
+6. Desk: person from the start, heart, off.
+7. Race and Silverstone after F20; driver.
+8. Each scene: cards read, three photographs beside it, five tells, repaired twice. Then rough film 2, then the final render.
+
+**Aditya decides:** (a) old pictures or only ours in the animatic; (b) tunnel before the wings, 5 to 6 seconds longer; (c) crowd and floodlights at Silverstone after the drop.
 
 ## F18. Done means
 1. All 2504 pictures, none missing, none twice.
