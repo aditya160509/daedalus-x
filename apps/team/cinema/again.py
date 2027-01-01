@@ -148,7 +148,7 @@ def evening(shot: str, place: float, gain: float, sun: float, seconds=52.0) -> N
     land.FOLDER[0] = take.Path(sys.argv[1]).resolve().parent
     at, way, _ = land.track(np.array(place))
     spot = land.Spot(float(at[0]), float(at[1]), math.degrees(math.atan2(way[0], way[1])))
-    dusk.sky(shot, spot, seconds, gain=1.6 * gain)
+    dusk.sky(shot, spot, seconds, gain=1.7 * gain)
     for o in bpy.data.objects:
         if o.name.startswith("sun") and o.type == "LIGHT":
             o.data.energy *= sun

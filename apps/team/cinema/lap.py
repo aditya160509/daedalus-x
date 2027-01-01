@@ -11,6 +11,7 @@ from functools import cache
 from pathlib import Path
 
 import bpy
+import cut
 import drive3
 import dusk
 import kit
@@ -383,7 +384,9 @@ def build(shot: str, f: float) -> None:
     sun = dusk.sky(shot, here, 40 + f / 24, mirrored=True)
     land.ground(here)
     s0, s1 = (c["s"] - 260, c["s"] + 420) if shot != "race_i" else (c["s"] - 420, c["s"] + 120)
-    land.road(here, s0, s1, 1.0)
+    long = drive3.state(shot, 0, cut.V3[shot][1])["s"], drive3.state(shot, 0, 0)["s"]
+    near = (min(long) - 25, max(long) + 75) if shot != "race_i" else (min(long) - 75, max(long) + 10)
+    land.road(here, min(s0, near[0] - 2), max(s1, near[1] + 2), 1.0, near, shot)
     land.kerbs(here)
     land.CLOSE[:] = [here.back(Vector(eye(shot, f)[0]) * SCALE)[:2], 60.0]  # all of it is streaks
     land.EMPTY.clear()
@@ -425,5 +428,5 @@ def gold_light(shot: str, f: float, sun: Vector) -> None:
 
 
 if __name__ == "__main__":
-    land.FOLDER[0] = Path(sys.argv[1]).resolve().parent
+    land.FOLDER[0] = land.tarmac.LIBRARY[0] = Path(sys.argv[1]).resolve().parent
     take.run(build, eye, moves, lambda shot: SHUTTER.get(shot, 0.5), lambda shot: 0.0)

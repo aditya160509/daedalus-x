@@ -5,6 +5,7 @@ The sky follows `evening()` of RallyBench by Matthew Abides (MIT, see licenses/)
 python apps/team/cinema/dusk.py <car.npz> <art folder> <out folder> <shot> [--at .5 | --run COUNT FIRST LAST EVERY]
 """
 
+import json
 import math
 import sys
 from functools import cache
@@ -32,39 +33,39 @@ SUNS = {
 }
 
 
-def sky(shot: str, spot: land.Spot, seconds=0.0, gain=1.6, mirrored=True) -> Vector:
-    """Torn clouds, a low sun in a gap between them, deep blue on the other side. Gives the way to the sun."""
+PHOTOS = {"race_j": "belfast_sunset", "race_i": "belfast_sunset", "race_h": "belfast_sunset", "wings": "belfast_sunset"}  # the others: industrial_sunset
+AIR: dict = {"near": (0.72, 0.37, 0.14), "far": (0.10, 0.135, 0.20)}  # the colour of the far air, towards the sun and away from it
+
+
+def sky(shot: str, spot: land.Spot, seconds=0.0, gain=1.7, mirrored=True) -> Vector:
+    """A photographed evening sky (Poly Haven, CC0; `skies.py` makes it small), turned until its sun stands over ours."""
     up, compass, strong, colour = SUNS.get(shot, SUNS["day"])
+    name = PHOTOS.get(shot, "industrial_sunset")
+    folder = land.FOLDER[0] / "skies"
+    seen = json.loads((folder / "skies.json").read_text())[name]
+    up = 0.35 * up + 0.65 * seen["up"]
     sun = spot.way(compass, up)
+    for side, much in (("near", 0.9), ("far", 1.2)):
+        air = np.array(seen[side])
+        grey = air.mean()  # a photograph of the horizon is more colourful than the air before it
+        tone = np.array((1.75, 1.06, 0.56) if side == "near" else (0.90, 1.0, 1.16))
+        air = (grey + (air - grey) * 0.7) ** 1.45 * gain * much * tone
+        AIR[side] = tuple(float(v) for v in air * min(1.0, 0.85 / air.max()))
     world = bpy.context.scene.world = bpy.data.worlds.new("evening")
     p = metal.Paint.__new__(metal.Paint)
     p.mat, p.nodes = world, world.node_tree.nodes
-    way = p.nodes.new("ShaderNodeTexCoord").outputs["Generated"]
-    x, y, z = p.node("SeparateXYZ", way).outputs
-    z = p.math("MAXIMUM", z, 0.012)
-    near = p.math("MAXIMUM", p.node("VectorMath", way, tuple(sun), operation="DOT_PRODUCT").outputs["Value"], 0.0)
-    low, far = p.math("EXPONENT", p.math("MULTIPLY", z, -9.0)), p.math("ADD", z, 0.055)
-    flat = Vector((sun.x, sun.y)).normalized()
-    along = p.math("ADD", p.math("MULTIPLY", x, flat.x), p.math("MULTIPLY", y, flat.y))
-    aside = p.math("SUBTRACT", p.math("MULTIPLY", x, flat.y), p.math("MULTIPLY", y, flat.x))
-    seen = p.node("CombineXYZ", p.math("ADD", p.math("DIVIDE", aside, far), 0.01 * seconds), p.math("MULTIPLY", p.math("DIVIDE", along, far), 0.62), 3.0).outputs[0]
-    cloud = p.node("TexNoise", seen)
-    for word, v in (("Scale", 0.45), ("Detail", 7.0), ("Roughness", 0.56), ("Distortion", 0.35)):
-        cloud.inputs[word].default_value = v
-    dense = p.between(cloud.outputs[0], 0.36, 0.56, 0, 1)
-    dense = p.math("MULTIPLY", dense, p.between(p.node("SeparateXYZ", way).outputs[2], 0.015, 0.10, 0.12, 1))  # far away they melt into the haze
-    edge = p.math("MULTIPLY", p.math("MULTIPLY", dense, p.math("SUBTRACT", 1.0, dense)), 4.0)
-    glow = {e: p.math("POWER", near, float(e)) for e in (5, 16, 110, 500)}
-    clear = p.mix(low, (0.055, 0.085, 0.145), p.mix(glow[5], (0.16, 0.19, 0.24), (0.50, 0.27, 0.11)))
-    dark = p.mix(low, (0.040, 0.050, 0.070), p.mix(glow[5], (0.10, 0.11, 0.13), (0.19, 0.115, 0.075)))
-    base = p.mix(p.math("MULTIPLY", dense, 0.9), clear, dark)
-    burn = p.math("ADD", p.math("MULTIPLY", glow[500], 9.0), p.math("ADD", p.math("MULTIPLY", glow[110], 1.5), p.math("MULTIPLY", glow[16], 0.34)))
-    burn = p.math("MULTIPLY", burn, p.between(dense, 0.0, 1.0, 1.0, 0.35))
-    burn = p.math("ADD", burn, p.math("MULTIPLY", edge, p.math("ADD", p.math("MULTIPLY", glow[16], 0.9), 0.03)))
-    disc = p.between(near, math.cos(math.radians(0.62)), math.cos(math.radians(0.50)), 0, 60)
-    light = p.node("VectorMath", tuple(c ** 1.3 for c in colour), operation="SCALE")
-    p.feed(light.inputs["Scale"], p.math("ADD", burn, disc))
-    p.feed(p.nodes["Background"].inputs[0], p.mix(1.0, base, light.outputs[0], "ADD"))
+    turned = p.nodes.new("ShaderNodeVectorRotate")
+    turned.rotation_type = "Z_AXIS"
+    p.feed(turned.inputs["Vector"], p.nodes.new("ShaderNodeTexCoord").outputs["Generated"])
+    # the middle of the picture lies at +x for Blender; the clouds move on, a fifth of a degree in a second
+    turned.inputs["Angle"].default_value = -math.atan2(sun.y, sun.x) + math.radians(0.2 * (seconds % 60))
+    photo = p.nodes.new("ShaderNodeTexEnvironment")
+    photo.image = bpy.data.images.load(str(folder / f"{name}.exr"), check_existing=True)
+    p.feed(photo.inputs["Vector"], turned.outputs[0])
+    dense = p.node("Gamma", photo.outputs[0], 1.45).outputs[0]  # a print of it: deeper, and gold where the sun is
+    near = p.math("MAXIMUM", p.node("VectorMath", p.nodes.new("ShaderNodeTexCoord").outputs["Generated"], tuple(sun), operation="DOT_PRODUCT").outputs["Value"], 0.0)
+    toned = p.mix(p.math("POWER", near, 5.0), (0.90, 1.0, 1.16), (1.75, 1.06, 0.56))
+    p.feed(p.nodes["Background"].inputs[0], p.mix(1.0, dense, toned, "MULTIPLY"))
     p.nodes["Background"].inputs[1].default_value = gain
     lamp = bpy.data.lights.new("sun", "SUN")
     lamp.energy, lamp.color, lamp.angle = strong * 2.4, colour, math.radians(1.2)
@@ -91,7 +92,7 @@ def haze(sun: Vector, thick=0.00011, most=0.93) -> None:
         way.inputs["Scale"].default_value = -1.0
         near = p.math("MAXIMUM", p.node("VectorMath", way.outputs[0], tuple(sun), operation="DOT_PRODUCT").outputs["Value"], 0.0)
         air = p.nodes.new("ShaderNodeEmission")
-        p.feed(air.inputs[0], p.mix(p.math("POWER", near, 3.0), (0.10, 0.135, 0.20), (0.72, 0.37, 0.14)))
+        p.feed(air.inputs[0], p.mix(p.math("POWER", near, 6.0), AIR["far"], AIR["near"]))
         both = p.nodes.new("ShaderNodeMixShader")
         for socket, value in zip(both.inputs, (p.math("MULTIPLY", share, first), body, air.outputs[0]), strict=True):
             tree.links.new(value, socket)
@@ -331,7 +332,7 @@ def grid_scene(f: float, full=1.0, eye_=None) -> None:
     lap.PARTS.clear()
     ours = [o.name for o in take.kit.group("car").objects]
     lap.PARTS[0] = {"body": [n for n in ours if not n.startswith("wheel")], "wheels": [n for n in ours if n.startswith("wheel")]}
-    sun = sky("grid", here, 30, gain=1.6 * full)
+    sun = sky("grid", here, 30, gain=1.7 * full)
     for o in bpy.data.objects:
         if o.name.startswith("sun"):
             o.data.energy *= full

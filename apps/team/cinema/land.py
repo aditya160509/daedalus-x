@@ -12,6 +12,7 @@ from pathlib import Path
 
 import bpy
 import metal
+import tarmac
 import numpy as np
 from mathutils import Matrix, Vector
 from PIL import Image, ImageDraw
@@ -312,8 +313,16 @@ def ground(spot: Spot, fine=8.0, reach=9000.0) -> None:
     solid("ground", p, grid(len(ys), len(xs)), earth(), spot, smooth=True, map=p * (1, 1, 0))
 
 
-def road(spot: Spot, first=0.0, last=None, step=2.0) -> None:
-    """The track as a strip of its own, 9 points across, with a crown so that water runs off."""
+def road(spot: Spot, first=0.0, last=None, step=2.0, near=None, name="") -> None:
+    """The track as a strip of its own, 9 points across, with a crown so that water runs off.
+
+    `near`: the stretch (from, to) that a shot sees from close by. It gets the worn road of `tarmac.py`.
+    """
+    if near and tarmac.ready():
+        a, b = (float(round(v)) for v in near)
+        road(spot, first, a, step)
+        road(spot, b, last, step)
+        first, last = a, b
     length = len(survey()["line"]) * STEP
     s = np.arange(first, (last if last is not None else length) + step, step)
     at, way, wide = track(s)
@@ -325,8 +334,12 @@ def road(spot: Spot, first=0.0, last=None, step=2.0) -> None:
     k = (s / STEP).astype(int) % len(bend)
     line_ = racing_line()[k]
     p = np.concatenate([at[:, None, :2] + right[:, None] * d[..., None], (at[:, 2:3] + 0.05 + 0.10 * (1 - share[None] ** 2))[..., None]], -1)
-    solid("road", p.reshape(-1, 3), grid(len(s), 9), asphalt(), spot, smooth=True, map=p.reshape(-1, 3),
+    o = solid("road", p.reshape(-1, 3), grid(len(s), 9), asphalt(), spot, smooth=True, map=p.reshape(-1, 3),
+          s=np.broadcast_to(s[:, None], d.shape).ravel(), d=-(d - (wide[:, :1] - wide[:, 1:]) / 2).ravel(),
           road=np.stack([np.broadcast_to(s[:, None], d.shape), d, half], -1).reshape(-1, 3), drive=np.broadcast_to(line_[:, None], d.shape).ravel())  # fmt: skip
+    if near and tarmac.ready():
+        shift = (wide[:, 0] - wide[:, 1]) / 2
+        tarmac.lay(o, name, (first, last), list(zip(s[::10], wide[::10].sum(1), strict=True)), shift - line_, 26)
 
 
 @cache

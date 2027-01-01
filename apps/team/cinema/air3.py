@@ -14,7 +14,7 @@ from pathlib import Path
 import numpy as np
 import OpenEXR
 from PIL import Image
-from scipy.ndimage import gaussian_filter, grey_closing, map_coordinates, zoom
+from scipy.ndimage import gaussian_filter, map_coordinates, median_filter, zoom
 
 SLICES = 26
 WET_LENS = {"race_a": 26, "race_b": 60, "race_f": 46}  # drops on the glass
@@ -61,9 +61,10 @@ def misted(light: np.ndarray, deep: np.ndarray, side: dict, shot: str) -> np.nda
     toward = np.clip(ray @ sun, -1, 1)
     lit, shade = COLOUR["race"]
     phase = 0.16 + 0.55 * np.maximum(0, toward) ** 3 + 2.6 * np.maximum(0, toward) ** 26
-    small = deep[: h * 4, : w * 4].reshape(h, 4, w, 4).max((1, 3))
-    small = grey_closing(small, size=(7, 7))  # single drops stand in the air; they are no wall for the mist
-    clear, glow = np.ones((h, w)), np.zeros((h, w, 3))
+    wall = median_filter(np.minimum(deep, 1e4), size=5 if wide < 1200 else 9).astype(np.float32)  # single drops are no wall for the mist
+    wall = np.exp(gaussian_filter(np.log(np.maximum(wall, 0.05)), wide / 960 * 1.3))  # nor is the edge of a moving thing sharp
+    grow = lambda a: zoom(a.astype(np.float32), (high / h, wide / w) + (1,) * (a.ndim - 2), order=1)  # noqa: E731
+    clear, glow = np.ones((high, wide), np.float32), np.zeros((high, wide, 3), np.float32)
     lamps = side.get("lights", np.zeros((0, 4)))
     places = [((q[:3] - eye) @ turn, q[3]) for q in lamps]
     torn = np.exp(0.26 * noise((h, w), 9, 5) + 0.13 * noise((h, w), 23, 6))
@@ -81,8 +82,8 @@ def misted(light: np.ndarray, deep: np.ndarray, side: dict, shot: str) -> np.nda
         soft = float(np.median(size[here])) / middle * scale
         np.add.at(sheet, (b[inside], a[inside]), mass[here][inside] * 26000 / max(1e-3, middle / scale) ** 2 / 1e4)
         sheet = gaussian_filter(sheet, min(70, max(1.0, soft)))[40 : 40 + h, 80 : 80 + w] * torn * much
-        cover = 1 - np.exp(-sheet)
-        cover *= np.clip((small - edges[i]) / (edges[i + 1] - edges[i]), 0, 1)  # things stand in it, not on it
+        cover = grow(1 - np.exp(-sheet))
+        cover *= np.clip((wall - edges[i]) / (edges[i + 1] - edges[i]), 0, 1)  # things stand in it, not on it
         deepin = np.exp(-above * 0.55)  # what lies behind much mist gets less sun
         colour = np.array(lit) * (phase * deepin)[..., None] + np.array(shade)
         for q, on in places:
@@ -90,11 +91,10 @@ def misted(light: np.ndarray, deep: np.ndarray, side: dict, shot: str) -> np.nda
                 continue
             d2 = (u[None] * middle - q[0]) ** 2 + (v[:, None] * middle - q[1]) ** 2 + (middle + q[2]) ** 2
             colour = colour + np.array((2.6, 0.06, 0.025)) * (on * 0.10 / (0.05 + d2))[..., None]
-        glow += (clear * cover)[..., None] * colour
+        glow += (clear * cover)[..., None] * grow(colour)
         clear = clear * (1 - cover)
         above += sheet
-    grow = lambda a: zoom(a, (high / h, wide / w) + (1,) * (a.ndim - 2), order=1)  # noqa: E731
-    return light * grow(clear)[..., None] + grow(glow)
+    return light * clear[..., None] + glow
 
 
 def rays(light: np.ndarray, side: dict, strong: float) -> np.ndarray:
@@ -229,7 +229,7 @@ def ease(x: float) -> float:
     return x * x * (3 - 2 * x)
 
 
-GAIN = {"race_d": -0.55, "race_f": -0.2, "race_e": 0.55, "race_c": 0.35, "grid": 0.35, "down": 0.3, "g_line": 0.4, "click_off": 0.5, "race_h": 0.75, "race_i": 0.3}
+GAIN = {"race_d": -0.55, "race_f": -0.2, "race_e": 0.55, "race_c": 0.35, "grid": 0.35, "down": 0.3, "g_line": 0.4, "click_off": 0.5, "race_h": 0.3, "race_i": 0.0, "race_j": -1.1}
 BLUE = dict.fromkeys(("teeth", "anchor", "balance", "train", "flight"), 0.45)  # how much of the blue behind the gears is taken away  # exposure of a shot in stops, where the eye has to get used to something
 
 

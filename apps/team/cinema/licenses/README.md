@@ -18,6 +18,9 @@
 | elcronos, [Window Seat](https://github.com/elcronos/window-seat) | The idea of the drops on the lens, `../air3.py`; written anew | MIT, `window-seat-LICENSE` |
 | Troy Sobotka, Benjamin Wrensch | The AgX curve as a formula in `../air3.py` | MIT |
 | NVIDIA, rally | How a bracket trembles and a body sits on its springs, `../lap.py`, `../drive3.py`; written anew | Apache 2.0, `rally-LICENSE` |
+| [NVIDIA code2video-rally](https://github.com/NVlabs/nanolize/tree/code2video-rally) | The worn, wet road near the lens: `nvidia/rally/` (`paving.py`, `wet.py`, `assets.py`, `craft.py`, `sim.py`) unchanged, called by `../tarmac.py` | as in its LICENSE, `rally-LICENSE` |
+| [Poly Haven](https://polyhaven.com) | The evening skies (`belfast_sunset`, `industrial_sunset`, `kloppenheim_06`) and photographed surfaces | CC0 |
+| [ambientCG](https://ambientcg.com) | Photographed asphalt and ground | CC0 |
 | [f1-round2](https://github.com/aipulsedaily/f1-round2) | The oaks in all woods of Silverstone are grown by its `tree_oak.py`; `../oaks.py` runs it and keeps the shapes | GPL 3, `f1-round2-LICENSE` |
 | Leon Lin, escapement | The five hits in `../opened.py` follow his `shot_2B` | MIT, `escapement-LICENSE` |
 | Ryan, [anatomy](https://github.com/wheresryan22/anatomy) | The rules of the drawings on the page (`../../src/draw/`): one camera, four tones, one lit subject. The code is ours | MIT, `anatomy.txt` |
