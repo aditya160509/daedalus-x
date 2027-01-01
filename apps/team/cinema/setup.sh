@@ -51,7 +51,7 @@ get render https://github.com/krishna31102004/blender-render-repo film
 mkdir -p data
 [ -f data/tum.csv ] || curl -fsSL -o data/tum.csv https://raw.githubusercontent.com/TUMFTM/racetrack-database/master/tracks/Silverstone.csv
 cp -r render/film-data/{skies,surfaces} data/
-cp render/film-data/{car.npz,cuts.npz,people.npz,silverstone.npz,oaks.npz,flow.npz,crest.png,mark.png} data/
+cp render/film-data/{car.npz,cuts.npz,people.npz,silverstone.npz,oaks.npz,flow.npz,driver.blend,booth.blend,crest.png,mark.png} data/
 
 if [ "$(uname)" = Linux ] && [ "$(id -u)" = 0 ] && ! ldconfig -p | grep -q libXxf86vm; then
   apt-get update -qq || true

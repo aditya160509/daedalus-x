@@ -8,6 +8,9 @@ def cross(a,b,*r,**k):
     return _cross(a,b,*r,**k)
 np.cross=cross   # numpy 2 no longer crosses flat vectors; NVIDIA's code was written for the older one
 import bpy,build
+import region_driver as rd
+rd.GLOVE,rd.PALM,rd.THREAD=(.020,.020,.021),(.011,.011,.012),(.78,.42,.075)  # our gloves: black, sewn in gold
+rd.SUIT,rd.SECOND=(.010,.010,.011),(.30,.17,.04)
 from mathutils import Vector,Matrix
 rep,base=build.build(dict(only={'WHEEL','DRIVER'},surface=False,motion=False,look=False,cams=False))
 for p in rep['packages']:

@@ -20,6 +20,7 @@
 | NVIDIA, rally | How a bracket trembles and a body sits on its springs, `../lap.py`, `../drive3.py`; written anew | Apache 2.0, `rally-LICENSE` |
 | [NVIDIA code2video-rally](https://github.com/NVlabs/nanolize/tree/code2video-rally) | The worn, wet road near the lens: `nvidia/rally/` (`paving.py`, `wet.py`, `assets.py`, `craft.py`, `sim.py`) unchanged, called by `../tarmac.py` | as in its LICENSE, `rally-LICENSE` |
 | NVIDIA code2video-rally | The driver (helmet, suit, gloves) and the steering wheel in the race: built by its `region_driver.py` and `region_wheel.py`, frozen by `../driver_bake.py`, gloves recoloured | Apache 2.0, `rally-LICENSE` |
+| [NVIDIA The Projection Booth](https://github.com/NVlabs/nanolize/tree/code2video-projection-booth) | The workbench wall of the garage: bench, power corner, racks, chair, jacket, built by its `region_*.py`, frozen by `../booth_bake.py` | Apache 2.0, `rally-LICENSE` |
 | [Poly Haven](https://polyhaven.com) | The evening skies (`belfast_sunset`, `industrial_sunset`, `kloppenheim_06`) and photographed surfaces | CC0 |
 | [ambientCG](https://ambientcg.com) | Photographed asphalt and ground | CC0 |
 | [f1-round2](https://github.com/aipulsedaily/f1-round2) | The oaks in all woods of Silverstone are grown by its `tree_oak.py`; `../oaks.py` runs it and keeps the shapes | GPL 3, `f1-round2-LICENSE` |

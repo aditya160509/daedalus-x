@@ -170,6 +170,9 @@ def light(shot: str, f: float) -> float:
     else:  # now, and only now, the whole car: in the evening that comes in
         box.outside(4)
         sky(1.5)
+        for o in bpy.data.objects:
+            if o.name.startswith("sun"):
+                o.data.energy = 5.0  # rubber stays black
         on = 0.35 + 0.65 * wake(f, 0, 12)
         lamp((box.DOOR - 30, 0, 60), (40, 0, 14), (190, 120), 7 * on, EVENING)
         lamp((-150, -190, 70), (30, 0, 24), (190, 60), 9.0 * on, EVENING, only=True, hard=1)
@@ -206,6 +209,26 @@ def glove() -> None:
         bpy.data.objects[n].matrix_world = lay
 
 
+def workshop(mine: set) -> None:
+    """NVIDIA's workbench wall (`booth_bake.py`) behind the car, in the place of the plainer things that stood there."""
+    file = Path(sys.argv[1]).resolve().parent / "booth.blend"
+    if not file.exists():
+        return
+    unit = take.kit.SCALE
+    bpy.context.view_layer.update()
+    for o in mine:
+        c = sum((o.matrix_world @ Vector(c) for c in o.bound_box), Vector()) / 8 / unit if o.type == "MESH" else o.matrix_world.translation / unit
+        if c.y > 96 and -64 < c.x < 214 and c.z < 132:
+            bpy.data.objects.remove(o)
+    with bpy.data.libraries.load(str(file)) as (_, here):
+        here.collections = ["workshop"]
+    for x in (72.0,):
+        o = bpy.data.objects.new("workshop", None)
+        o.instance_type, o.instance_collection = "COLLECTION", here.collections[0]
+        o.location = (x * unit, 171.0 * unit, 0.0)
+        bpy.context.scene.collection.objects.link(o)
+
+
 def shutter(f: float) -> float:
     """Three seconds and more. The chain takes up its slack, it jerks, and then it goes up like something that weighs a tonne."""
     if f < 4:
@@ -222,7 +245,9 @@ def build(shot: str, f: float) -> None:
     shoot.world(0.0)
     up = light(shot, f)
     box.walls(look, up)
+    before = set(bpy.data.objects)
     box.things(-100, look)
+    workshop(set(bpy.data.objects) - before)
     box.tubes(-100, look, 0)  # they hang there, dark
     where, at, *_ = eye(shot, f)
     kit.dust((where.x - MIDDLE, where.y, where.z), (at.x - MIDDLE, at.y, at.z), f / 60 + len(shot), 46, 0.45, 1.3, 0.030)

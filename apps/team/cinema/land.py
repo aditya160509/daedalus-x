@@ -535,7 +535,7 @@ def crowd(spot: Spot, seats: np.ndarray) -> None:
         p = metal.Paint(f"person {name}")
         own = p.node("ObjectInfo").outputs["Random"]
         shift = p.node("HueSaturation")
-        for word, low, high in (("Hue", 0.42, 0.58), ("Saturation", 0.3, 1.0), ("Value", 0.7, 2.0)):
+        for word, low, high in (("Hue", 0.40, 0.60), ("Saturation", 0.05, 0.75), ("Value", 0.16, 0.95)):
             p.feed(shift.inputs[word], p.between(own, 0, 1, low, high))
         shift.inputs["Color"].default_value = (float(r), float(g), float(b), 1)
         looks.append(p.finish(Base_Color=shift.outputs[0], Roughness=max(0.45, float(rough))))
@@ -555,9 +555,19 @@ def crowd(spot: Spot, seats: np.ndarray) -> None:
             shelf.objects.link(bpy.data.objects.new(f"{level}{i:02}", mesh))
         scatter(f"crowd {level}", some[:, :3], np.ones((len(some), 3)), shelf, spot, some[:, 3] - math.pi / 2)
     pick = np.random.default_rng(4)
-    under = seats[(pick.random(len(seats)) < 0.10) & (far < 420)]
+    under = seats[(pick.random(len(seats)) < 0.24) & (far < 420)]
     if len(under):
         umbrellas(spot, under)
+    lit = seats[(pick.random(len(seats)) < 0.035) & (far < 500)]  # somebody always films it
+    if len(lit):
+        phone = bpy.data.collections.new("phones")
+        mesh = bpy.data.meshes.new("phone")
+        mesh.from_pydata([(-0.05, 0, -0.09), (0.05, 0, -0.09), (0.05, 0, 0.09), (-0.05, 0, 0.09)], [], [(0, 1, 2, 3)])
+        p = metal.Paint("phone")
+        mesh.materials.append(p.finish(Base_Color=(0, 0, 0), Emission_Color=(0.80, 0.90, 1.0), Emission_Strength=9.0))
+        p.mat.cycles.emission_sampling = "NONE"
+        phone.objects.link(bpy.data.objects.new("phone", mesh))
+        scatter("phones", lit[:, :3] + (0, 0, 1.05), np.ones((len(lit), 3)), phone, spot, lit[:, 3] - math.pi / 2)
 
 
 def umbrellas(spot: Spot, seats: np.ndarray) -> None:

@@ -383,33 +383,18 @@ EYES = (40.0, 0.0, 53.0)  # of the one who drives, in mm of the car
 def seated(what: str, at=EYES) -> list[str]:
     """NVIDIA's driver (`driver_bake.py`) in our car: `pilot` is what he sees of himself, `helmet` what others see of him.
 
-    His gloves are black with gold seams, as the hand at the desk has them. Gives the names of the things.
+    His gloves are sewn black with gold seams (`driver_build.py`), as the hand at the desk has them. Gives the names of the things.
     """
     file = Path(sys.argv[1]).resolve().parent / "driver.blend"
     if not file.exists():
         return []
     with bpy.data.libraries.load(str(file)) as (_, here):
         here.collections = [what]
-    place, names, done = Matrix.Translation(Vector(at) * SCALE) @ Matrix.Rotation(math.pi, 4, "Z"), [], set()
+    place, names = Matrix.Translation(Vector(at) * SCALE) @ Matrix.Rotation(math.pi, 4, "Z"), []
     for o in list(here.collections[0].objects):
         bpy.context.scene.collection.objects.link(o)
         o.matrix_world = place
         names.append(o.name)
-        for look in {s.material for s in o.material_slots if s.material} - done:
-            done.add(look)
-            p = look.node_tree.nodes.get("Principled BSDF") if look.node_tree else None
-            if not p or what != "pilot" or not any(w in (o.name + look.name).lower() for w in ("glove", "suit", "cuff", "strap")):
-                continue
-            thread = any(w in look.name.lower() for w in ("thread", "stitch", "seam"))
-            tint = (2.6, 1.35, 0.28, 1) if thread else (0.16, 0.16, 0.17, 1)
-            base = p.inputs["Base Color"]
-            if base.links:
-                m = look.node_tree.nodes.new("ShaderNodeMix")
-                m.data_type, m.blend_type, m.inputs[0].default_value, m.inputs[7].default_value = "RGBA", "MULTIPLY", 1.0, tint
-                look.node_tree.links.new(base.links[0].from_socket, m.inputs[6])
-                look.node_tree.links.new(m.outputs[2], base)
-            else:
-                base.default_value = tuple(min(1, a * b) for a, b in zip(base.default_value, tint, strict=True))
     return names
 
 
