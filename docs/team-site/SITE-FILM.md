@@ -939,6 +939,11 @@ All 44 shots, 2,504 pictures, 104.33 s, with sound. Rendered 960 x 540 with 10 s
 
 **Order of the next work:** `stop` and `into` with the same ground, grass and verge of the Rally, people, then sitting in the car, then garage and door.
 
+## F22. How long the final render takes (measured 1 January)
+One picture of every shot at 1920 x 1080 on the GitHub machines, 32 samples (races 20, `open_still` 128): all 44 without error. The time of each, times the length of its shot: **151 machine hours, 3.8 hours on 40 machines**, if the shares are even. Plan **4 to 5 hours** (start of the machines, uneven shares). On 20 machines 7.6 hours, which is over the 6 hours that one job may last.
+- Dearest: `g_crest` 518 s, `teeth` 513, `g_wheel` 502, `g_name` 481, `train` 452. Cheapest: `open_still` 46.
+- From one picture of each shot, so it may be wrong by a fifth or so. The new pit building and everything of F20 is not in it: measure again before the final render.
+
 ## F18. Done means
 1. All 2504 pictures, none missing, none twice.
 2. Every number in F12 holds, or its exception is written down with a reason.
