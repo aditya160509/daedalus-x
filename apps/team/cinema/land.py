@@ -12,6 +12,7 @@ from pathlib import Path
 
 import bpy
 import metal
+import pits
 import tarmac
 import numpy as np
 from mathutils import Matrix, Vector
@@ -445,6 +446,10 @@ def houses(spot: Spot, people=True) -> None:
                 p = p[::-1]
             base, n = float(height(*p.mean(0))), len(p)
             tall = min(max(tall, 3.0), 12.5)
+            eye = CLOSE[0] if CLOSE[0] is not None else spot.at[:2]
+            near = np.hypot(*(edge - eye).T).min()
+            if near < 170 and np.ptp(p, axis=0).max() > 25 and (tarmac.LIBRARY[0] / "surfaces").exists() and pits.building(spot, p, base, max(tall, 7.2)):
+                continue
             front(spot, p, base, tall, wall)
             roof = np.c_[p + (p - p.mean(0)) * 0.03, np.full(n, base + tall + 0.05)]
             lid = solid(f"{kind} roof", roof, [tuple(range(n))], top, spot)

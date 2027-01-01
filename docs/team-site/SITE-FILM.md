@@ -935,7 +935,9 @@ All 44 shots, 2,504 pictures, 104.33 s, with sound. Rendered 960 x 540 with 10 s
 
 **Found by the way, and the largest single step:** NVIDIA does not calculate its skies, they are photographs (Poly Haven, CC0). Ours are now too: `industrial_sunset` for the day, `belfast_sunset` from `race_h` to `wings`.
 
-**Order of the next work:** pit building, tarmac in `grid` and `stop`, grass and verge of the Rally, people, then sitting in the car, then garage and door.
+**Also done the same evening, seen in single pictures:** the pit building in real shapes (`pits.py`), NVIDIA's wet tarmac in `grid` and the race (`tarmac.py`), spray with exact edges (`air3.py`). To repair: a yellow-green glow in the tail of the car in `race_j`; more rooms with light in the pit building.
+
+**Order of the next work:** `stop` and `into` with the same ground, grass and verge of the Rally, people, then sitting in the car, then garage and door.
 
 ## F18. Done means
 1. All 2504 pictures, none missing, none twice.

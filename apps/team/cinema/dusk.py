@@ -352,7 +352,7 @@ def grid_scene(f: float, full=1.0, eye_=None) -> None:
         land.kerbs(here)
         lap.rails(here, -160, 380)
     land.ground(here)
-    land.road(here, -300, 700, 1.0)
+    land.road(here, -300, 700, 1.0, (-70, 130), "grid")
     haze(sun, 0.0006)
     pick = np.random.default_rng(3)
     p = np.stack([pick.uniform(-95, 12, 500), pick.normal(0, 8, 500), 0.25 + 1.1 * pick.random(500) ** 2], -1)

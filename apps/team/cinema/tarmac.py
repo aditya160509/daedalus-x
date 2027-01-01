@@ -14,7 +14,7 @@ import bpy
 import numpy as np
 
 KIT = Path(__file__).parent / "nvidia" / "rally"
-LIBRARY = [Path()]  # the photographed surfaces, CC0 (setup.sh)
+LIBRARY = [Path(sys.argv[1]).resolve().parent if len(sys.argv) > 1 else Path()]  # the photographed surfaces, CC0 (setup.sh)
 WET = 0.62
 
 

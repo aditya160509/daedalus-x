@@ -428,5 +428,5 @@ def gold_light(shot: str, f: float, sun: Vector) -> None:
 
 
 if __name__ == "__main__":
-    land.FOLDER[0] = land.tarmac.LIBRARY[0] = Path(sys.argv[1]).resolve().parent
+    land.FOLDER[0] = Path(sys.argv[1]).resolve().parent
     take.run(build, eye, moves, lambda shot: SHUTTER.get(shot, 0.5), lambda shot: 0.0)
