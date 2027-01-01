@@ -1,4 +1,4 @@
-"""All the sound of version 3, 104.3 seconds: song, engines, water, steel, and the silences between them.
+"""Feather, flight over Silverstone, tunnel, race, wings and desk: everything that one hears and that is not the song or the watch.
 
 python apps/team/cinema/mix3.py <sounds> <folder of silverstone.npz> <out.wav>          (numpy, scipy, ffmpeg, bpy for `land.py`)
 
@@ -20,8 +20,10 @@ from scipy.io import wavfile
 from scipy.signal import butter, fftconvolve, sosfilt
 
 BEAT = 60 / cut.BPM
-LONG = sum(n for _, n in V3.values()) / FPS
-AT = {shot: a / FPS for shot, (a, _) in V3.items()}
+AT, _sum = {}, 0
+for _shot, _n in cut.SECOND:
+    AT[_shot], _sum = _sum / FPS, _sum + _n
+LONG = _sum / FPS
 N = round(LONG * RATE)
 T = np.arange(N) / RATE
 
@@ -74,7 +76,7 @@ class Mix:
 
 def song(m: Mix) -> None:
     """Not the song: that has its one place in `mix4.py`. Here are our own `wings`, which hold their breath for the last feather."""
-    wings = level_to(load(m.sounds / "wings.mp3"), 0.15)
+    wings = level_to(load(m.sounds / "wings.mp3"), 0.21)
     t, last = np.arange(len(wings)) / RATE, 148 / FPS
     end = (AT["paper"] - AT["wings"]) + 0.6
     m.lay(room(wings * curve(t, (0, 0), (1.2, 0.55), (last - 1.3, 1.0), (last - 0.5, 0.06), (last - 0.02, 0.0), (last + 0.04, 1.25), (last + 2.5, 1.0), (end - 1.6, 0.7), (end, 0), (99, 0))[:, None], 1.6, 0.25), AT["wings"])
@@ -82,7 +84,7 @@ def song(m: Mix) -> None:
 
 def engine(m: Mix) -> None:
     """Eight engines from one rule: a beat for each cylinder that fires, harder with the throttle, and the pipe that colours it."""
-    for shot in (s for s in V3 if s.startswith("race_")):
+    for shot in (s for s in AT if s.startswith("race_")):
         n = round(V3[shot][1] / FPS * RATE)
         f = np.arange(n) / RATE * FPS
         fade = np.minimum(1, np.minimum(np.arange(n), n - np.arange(n)) / (0.006 * RATE))
@@ -104,7 +106,7 @@ def engine(m: Mix) -> None:
             away = np.hypot(dx, dy)
             side = (dx * np.cos(ours["yaw"]) - dy * np.sin(ours["yaw"])) / np.maximum(1.5, away)
             # How near the lens is: bolted to us, or far away.
-            lens = {"race_d": 190.0, "race_h": 0.0, "race_g": 3.2, "race_a": 0.0, "race_j": 5.0}.get(shot, 1.4)
+            lens = {"race_0": 3.4, "race_d": 190.0, "race_h": 0.0, "race_g": 3.2, "race_a": 0.0, "race_j": 5.0}.get(shot, 1.4)
             if shot == "race_h":
                 lens = np.maximum(8, 165 - 78 * (f / FPS))
             if shot == "race_a":
@@ -121,11 +123,73 @@ def engine(m: Mix) -> None:
                 x = low(x, 1500) * 3.2
             if shot == "race_j":
                 x *= np.clip(1 - (f - 10) / 12, 0, 1)[:, None]
-            m.lay(x * 0.55, AT[shot])
-        water = np.interp(f, *{"race_a": ((0, 49), (0.1, 0.5)), "race_b": ((0, 50), (0.5, 1.1)), "race_c": ((0, 33), (0.5, 0.6)), "race_d": ((0, 82), (0.05, 0.05)), "race_e": ((0, 49), (0.8, 0.8)), "race_f": ((0, 66), (1.3, 1.4)),
+            m.lay(x * 0.74, AT[shot])
+        water = np.interp(f, *{"race_0": ((0, 8, 20, 60), (0.0, 0.3, 0.9, 0.7)), "race_a": ((0, 49), (0.1, 0.5)), "race_b": ((0, 50), (0.5, 1.1)), "race_c": ((0, 33), (0.5, 0.6)), "race_d": ((0, 82), (0.05, 0.05)), "race_e": ((0, 49), (0.8, 0.8)), "race_f": ((0, 66), (1.3, 1.4)),
                               "race_g": ((0, 12, 14, 50), (1.4, 1.3, 0.5, 0.6)), "race_h": ((0, 25, 49), (0.05, 0.3, 0.8)), "race_i": ((0, 33), (0.9, 0.5)), "race_j": ((0, 10, 22, 33), (0.5, 0.4, 0, 0))}[shot])  # fmt: skip
         spray = band(m.pick.normal(0, 1, (n, 2)), 500, 900 if shot == "race_f" else 7500) * 0.075 + low(m.pick.normal(0, 1, (n, 2)), 180) * 0.10
         m.lay(spray * (water * fade)[:, None], AT[shot])
+
+
+def tunnel(m: Mix) -> None:
+    """The hall wakes up. What one hears are blades, air, a belt and a light that runs over metal; then five hits, nothing, a voice."""
+    import tunnel as hall
+
+    a, n = AT["tunnel"], round(470 / FPS * RATE)  # `tunnel`, and on into `rage`
+    f = np.arange(n) / RATE * FPS
+    take_ = np.where(f < hall.SHOUT, 0, 1)
+    coarse = np.arange(0, 471, 1.0)
+    wind = np.interp(f, coarse, [hall.wind("tunnel", x) if x < hall.SHOUT else hall.wind("rage", x - hall.SHOUT) for x in coarse])
+    angle = np.cumsum((0.02 + 0.30 * np.minimum(wind, 1.6) ** 1.3) * FPS / RATE)
+    blade = (angle * 9 / (2 * np.pi)) % 1.0  # nine times in a turn a blade goes past the light: dhoom
+    thump = np.exp(-blade / 0.16) * (1 - np.exp(-blade / 0.012))
+    low_ = np.sin(2 * np.pi * np.cumsum(38 + 34 * np.exp(-blade / 0.10)) / RATE) * thump
+    gas = m.pick.normal(0, 1, (n, 2))
+    whoosh = band(gas, 110, 620) * (0.25 + 0.95 * thump)[:, None]
+    inside = curve(f, (0, 0), (262, 0), (306, 1), (hall.SHOUT - 0.5, 1), (hall.SHOUT, 0), (470, 0))  # under a helmet: dull and near
+    there = curve(f, (0, 0), (6, 0.9), (70, 1.0), (262, 0.85), (306, 0.42), (344, 0.30), (352, 0.0), (hall.SHOUT, 0.0), (hall.SHOUT + 8, 0.8), (430, 1.0), (436, 0.0), (470, 0))
+    m.lay((np.stack([low_, low_], 1) * 0.60 + whoosh * 0.14) * (there * np.minimum(1, 0.35 + wind))[:, None], a)
+    # The air itself: it opens with the speed, and it is never still.
+    gust = 0.75 + 0.25 * drive3.hum(f / FPS, 120, 2.2)
+    air = low(gas, 900) * 0.055 + band(m.pick.normal(0, 1, (n, 2)), 900, 5200) * 0.050 * (np.minimum(1.4, wind) ** 2)[:, None]
+    m.lay(air * (there * wind * gust * (1 - 0.55 * inside))[:, None], a)
+    belt_ = band(m.pick.normal(0, 1, (n, 2)), 45, 260) * 0.085
+    m.lay(belt_ * (there * np.minimum(1.5, wind) ** 1.5)[:, None], a)
+    for k, (first, _) in enumerate(hall.SWEEPS):  # the laser: a deep tone that slides, a breath of sand on metal. No bell
+        q = round(1.35 * RATE)
+        t = np.arange(q) / RATE
+        up = np.exp(-(((t - 0.62) / 0.36) ** 2))
+        tone = np.sin(2 * np.pi * np.cumsum((58 + 9 * k) * (1 + 0.55 * t / 1.35)) / RATE) + 0.35 * np.sin(2 * np.pi * np.cumsum((116.5 + 18 * k) * (1 + 0.55 * t / 1.35)) / RATE)
+        sand = band(m.pick.normal(0, 1, (q, 2)), 2600, 9000) * 0.05
+        pan = np.stack([1 - 0.75 * t / 1.35, 0.25 + 0.75 * t / 1.35], 1)
+        m.lay((tone[:, None] * 0.17 + sand) * up[:, None] * pan, a + first / FPS - 0.25)
+    for k in range(2):  # he breathes
+        q = round(1.05 * RATE)
+        t = np.arange(q) / RATE
+        m.lay(band(m.pick.normal(0, 1, (q, 2)), 380 if k else 620, 1500 if k else 2300) * (np.sin(np.pi * t / 1.05) ** 2)[:, None] * 0.085, a + (300 + 26 * k) / FPS)
+    for k in range(5):  # five lamps that nobody sees
+        at = a + (282 + 16.476 * k) / FPS
+        m.put("hit", at, 0.80 + 0.05 * k, 420, peak=True)
+        m.put("latch1", at, 0.42, 2600, 0.5, None, 0.8, True)
+        m.put("slam-heavy", at, 0.16, 900, 0.5, None, 0.8, True)
+    say = level_to(load(HERE.parent / "call.mp3"), 0.20)
+    wide = say.copy()
+    for late, much in ((0.083, 0.40), (0.121, 0.30), (0.31, 0.16)):
+        x = int(late * RATE)
+        wide[x:] += much * low(say, 3000)[:-x]
+    m.lay(high(wide, 200) * 1.25, a + 359 / FPS)
+    # It rages: our own engine, held, and let go.
+    at = AT["rage"]
+    m.put("engine-revs", at + 0.02, 0.95, None, 0.5, ((0, 0), (0.05, 1), (1.9, 1), (2.6, 0.5), (3.0, 0), (99, 0)), 1.12)
+    m.put("engine-roar", at + 0.05, 0.85, 6500, 0.5, ((0, 1), (1.6, 0.8), (2.6, 0), (99, 0)), 1.0)
+    m.put("burst", at, 0.45, 5000)
+    # The wave: everything is pulled into it, the lowest tone falls, and on its other side there is water.
+    over = at + 55 / FPS
+    m.put("rush", over, 1.05, None, 0.5, None, 0.9, True)
+    m.put("rush", over + 0.05, 0.7, 700, 0.5, None, 0.5, True)
+    q = round(1.5 * RATE)
+    t = np.arange(q) / RATE
+    fall = np.sin(2 * np.pi * np.cumsum(30 + 62 * np.exp(-t / 0.30)) / RATE) * np.exp(-t / 0.55)
+    m.lay(np.stack([fall, fall], 1) * 0.62, over - 0.02)
 
 
 def main(sounds: Path, data: Path, out: Path) -> None:
@@ -143,74 +207,8 @@ def main(sounds: Path, data: Path, out: Path) -> None:
     pen = np.abs(drive3.hum(t, 90, 7)) ** 0.7 * (drive3.hum(t, 91, 2.3) > -0.55)
     m.lay(band(m.pick.normal(0, 1, (n, 2)), 1800, 6500) * (pen * 0.055)[:, None], 1.28)
     m.put("rush", 5.5, 0.35, 5000, shape=((0, 0), (0.1, 1), (0.9, 0), (9, 0)), peak=True)
-    # The garage.
-    m.noise(40, 300, (a["g_line"], 0), (a["g_line"] + 0.5, 0.016), (a["door"] + 2, 0.010), (a["over"], 0))
-    hum = sum(np.sin(2 * np.pi * 100 * h * T + h) / h**1.5 for h in (1, 2, 3, 5))
-    for k, shot in enumerate(("g_line", "g_name", "g_wheel", "g_number", "g_crest")):
-        ear, at = (0.5, 0.25, 0.3, 0.8, 0.65)[k], a[shot]
-        for late, level in ((0, 0.5), (0.11 + 0.02 * k, 0.28), (0.24, 0.36)):
-            m.put("click", at + late, level * (0.8, 1, 0.9, 0.55, 1)[k], 6000, ear, None, 0.85 + 0.07 * k, True, 0.8)
-        m.out += (hum * curve(T, (0, 0), (at, 0), (at + 0.3, 0.0035), (a["over"], 0), (LONG, 0)))[:, None] * (1 - ear, ear)
-    m.put("engine-start", a["g_crest"], 0.50, 2600, 0.6, ((0, 0), (0.1, 1), (4.5, 0.9), (6.4, 0.5), (7.0, 0), (99, 0)), echo=1.2)
-    # The door: a jerk, then its motor, a flag rope, wind.
-    m.put("door", a["door"], 0.8, 5000, echo=1.3)
-    m.put("hoist", a["door"] + 0.15, 0.55, 4200, shape=((0, 0), (0.1, 1), (1.7, 1), (2.0, 0), (99, 0)))
-    m.noise(200, 1600, (a["door"] + 0.5, 0), (a["out"], 0.030), (a["out"] + 1.3, 0.05), (a["over"] - 0.68, 0.012), (a["over"], 0.05), (a["down"], 0.07), (a["grid"], 0.03), (a["stop"] + 1, 0))
-    m.put("engine-near", a["out"] + 0.3, 0.55, 3800, 0.5, ((0, 0), (0.2, 1), (1.2, 0.8), (1.36, 0), (99, 0)))
-    for k in range(5):
-        m.put("latch1", a["out"] + 0.2 + 0.37 * k, 0.05, None, 0.85, None, 1.9 + 0.1 * k)
-    # Over Silverstone: the shadow of the hand, more felt than heard.
-    shadow = a["over"] + 105 / FPS
-    m.out += (np.sin(2 * np.pi * 41 * T) + 0.5 * np.sin(2 * np.pi * 47 * T))[:, None] * curve(T, (0, 0), (shadow - 0.6, 0), (shadow, 0.10), (shadow + 0.7, 0), (LONG, 0))[:, None]
-    m.put("rush", a["down"] + 0.55, 0.55, 3500, peak=True)
-    crowd = endless(level_to(load(HERE / "stadium.mp3"), 0.07), N)
-    flash = 45 * BEAT
-    m.out += low(crowd, 3200) * curve(T, (0, 0), (a["over"] + 0.5, 0), (a["over"] + 2, 0.5), (a["down"] + 1, 1.0), (flash, 1.3), (flash + 0.015, 0), (LONG, 0))[:, None]
-    m.put("engine-revs", a["grid"] - 0.3, 0.42, 2400, 0.42, ((0, 0), (0.3, 1), (flash - a["grid"] + 0.29, 1), (flash - a["grid"] + 0.31, 0), (99, 0)), 0.8)
-    for b in (flash,):  # all of it ends within fifteen thousandths
-        m.out *= np.where((T > b + 0.012) & (T < b + 0.03), 0, 1)[:, None]
-    m.put("flash", flash, 0.55)
-    drop = a["stop"] + 27 / FPS
-    m.put("rush", drop, 0.30, 320, peak=True, speed=0.6)
-    m.noise(90, 260, (drop - 0.25, 0), (drop, 0.09), (drop + 0.25, 0))
-    m.put("heart", a["into"] + 0.15, 0.95, 240)
-    # The watch: near, dry, oil and steel.
-    for b in range(49, 70):
-        m.put("tick-near", b * BEAT - 0.012, 0.34 if b < 60 else 0.24, None, 0.5 + 0.12 * (-1) ** b)
-    m.put("winding", a["click"], 0.20, 5000)
-    for k in range(5):
-        at, n = a["names"] + 0.05 + k * V3["names"][1] / FPS / 5, int(0.62 * RATE)
-        x = band(m.pick.normal(0, 1, (n, 2)), 2400, 8200) * (np.abs(drive3.hum(np.arange(n) / RATE, 95 + k, 16)) * np.sin(np.pi * np.arange(n) / n) ** 0.4)[:, None]
-        m.lay(x * 0.085, at)
-        m.put("metal0", at, 0.10, 5200, 0.5, None, 0.9 + 0.06 * k)
-    m.put("ratchet", a["teeth"] + 0.2, 0.30, 5200)
-    m.put("watch", a["teeth"], 0.20, 4200, shape=((0, 0), (0.3, 1), (6.3, 1), (6.9, 0), (99, 0)))
-    m.noise(45, 150, (a["teeth"], 0), (a["train"], 0.10), (a["flight"] + 2.2, 0.18), (a["open_back"], 0.02), (a["open_back"] + 0.5, 0))
-    m.put("rush", a["open_back"], 0.55, 4000, peak=True)
-    # The car, opened: one deep tone, each part has its own small sound as we pass it.
-    deep = sum(np.sin(2 * np.pi * 55 * h * T + h) * w for h, w in ((1, 1), (2, 0.35), (1.502, 0.25), (3, 0.12)))
-    m.out += deep[:, None] * curve(T, (0, 0), (a["open_back"], 0), (a["open_along"], 0.055), (a["open_still"] + 1.5, 0.070), (a["open_close"] - 0.05, 0.02), (a["open_close"] + 2, 0), (LONG, 0))[:, None]
-    for k, f in enumerate((9, 18, 26, 34, 42)):
-        at = a["open_close"] + f / FPS
-        for name, level, under in (("hit", 0.85, 700), (("metal0", "set0", "slam-heavy", "latch0", "slam-heavy")[k], 0.6, None), ("slam-heavy", 0.35 + 0.05 * k, 1500)):
-            m.put(name, at, level, under, 0.5, None, 1.0 - 0.03 * k, True, 0.9)
-    # Five lights, rain on glass. Then nothing, and the call.
-    m.noise(2500, 9000, (a["lights"], 0), (a["lights"] + 0.3, 0.009), (a["lights"] + 115 / FPS, 0.009), (a["lights"] + 115 / FPS + 0.01, 0))
-    for k, f in enumerate((16, 33, 49, 66, 82)):
-        m.put("hit", a["lights"] + f / FPS, 0.85, 420, peak=True)
-        m.put("latch1", a["lights"] + f / FPS, 0.5, None, 0.3 + 0.1 * k, None, 0.8, True)
-    idle = (0.25, 1), (115 / FPS - 0.01, 1.3), (115 / FPS, 0)
-    m.put("engine-start", a["lights"], 0.16, 420, 0.5, ((0, 0), *idle, (99, 0)))
-    say = level_to(load(HERE.parent / "call.mp3"), 0.16)
-    wide = say.copy()
-    for late, much in ((0.083, 0.45), (0.121, 0.34), (0.31, 0.16)):
-        n = int(late * RATE)
-        wide[n:] += much * low(say, 3000)[:-n]
-    m.lay(high(wide, 220) * 1.15, a["lights"] + 117 / FPS)
+    tunnel(m)
     engine(m)
-    m.put("engine-roar", a["race_a"] + 0.02, 0.75, None, 0.5, ((0, 1), (1.6, 0.8), (2.6, 0), (99, 0)), 1.05)
-    m.put("burst", a["race_a"], 0.55)
-    m.put("cheer", a["race_a"], 0.22, 4200, shape=((0, 0), (0.2, 1), (2.0, 0.4), (4, 0), (99, 0)))
     for f in (9, 13, 16, 19, 22):  # the kerb: in the picture and in the ear on the same frame
         m.put("hit", a["race_c"] + f / FPS, 0.50, 260, 0.62, None, 1.3, True)
     touch = a["race_e"] + 31 / FPS
@@ -240,7 +238,7 @@ def main(sounds: Path, data: Path, out: Path) -> None:
         m.lay(band(m.pick.normal(0, 1, (n, 2)), 350, 2300) * np.hanning(n)[:, None] * level * 0.05, a["hand"] + at)
     m.put("set0", a["hand"] + 52 / FPS, 0.28, 3000, 0.45, None, 0.8, True, 0.5)
     m.put("click", a["click_off"] + 12 / FPS, 0.5, 5200, 0.66, None, 1.15, True, 0.4)
-    for k, loud in ((1, 0.85), (2, 0.70)):  # a heart, slower, and it is off
+    for k, loud in ((1, 0.62), (2, 0.50)):  # a heart, slower, and it is off
         m.put("heart", a["click_off"] + 12 / FPS + (1.05 * k + 0.12 * k * k) * BEAT, loud, 240)
     x = m.out - m.out.mean(0)
     x = high(x, 26)

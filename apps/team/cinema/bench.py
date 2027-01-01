@@ -29,7 +29,7 @@ MM = 0.196  # millimetres of paper for one metre of Silverstone
 SHEET = (-108.0, -179.0, 312.0, 118.0)
 HOME = (54.0, 0.0)  # the middle of the car on the desk
 UNDER = 1200.0  # and the place of the track under it: a straight, so that the whole circuit fits on the sheet
-TOLD = {"paper": 0.0, "hand": 10.0, "alone": 92.0, "click_off": 141.0}  # the second of the story of the hand (in pictures)
+TOLD = {"paper": -56.0, "hand": 10.0, "alone": 92.0, "click_off": 141.0}  # the second of the story of the hand (in pictures)
 CLICK = 12
 CORNERS = {"Abbey": 433, "Village": 900, "Luffield": 2130, "Copse": 3061, "Maggots": 3615, "Becketts": 3855, "Stowe": 5009, "Club": 5560}
 

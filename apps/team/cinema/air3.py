@@ -19,7 +19,7 @@ from scipy.ndimage import gaussian_filter, map_coordinates, median_filter, zoom
 SLICES = 26
 WET_LENS = {"race_a": 26, "race_b": 60, "race_f": 46}  # drops on the glass
 OPEN = ("rage", "out", "over", "down", "grid", "stop", "into", "race", "lights", "wings", "crest")  # full screen; the others have bars
-MIST = {"race_a": 0.8, "race_b": 1.3, "race_c": 0.5, "race_0": 0.8, "tunnel": 1.0, "rage": 1.0, "race_d": 0.045, "race_e": 0.9, "race_f": 0.75, "race_g": 1.5, "race_h": 0.5, "race_i": 0.9, "race_j": 0.30, "out": 1.0, "down": 0.8, "grid": 1.0, "stop": 0.9, "into": 0.6}
+MIST = {"race_a": 0.8, "race_b": 1.3, "race_c": 0.5, "race_0": 0.16, "tunnel": 1.0, "rage": 1.0, "n_door": 0.13, "race_d": 0.045, "race_e": 0.9, "race_f": 0.75, "race_g": 1.5, "race_h": 0.5, "race_i": 0.9, "race_j": 0.30, "out": 1.0, "down": 0.8, "grid": 1.0, "stop": 0.9, "into": 0.6}
 COLOUR = {  # mist in the light, mist in the shade
     "race": ((1.55, 0.88, 0.40), (0.105, 0.125, 0.165)),
 }
@@ -230,7 +230,7 @@ def ease(x: float) -> float:
     return x * x * (3 - 2 * x)
 
 
-GAIN = {"race_d": -0.45, "race_f": -0.2, "race_e": 0.55, "race_c": 0.35, "grid": 0.35, "down": 0.3, "g_line": 0.4, "click_off": 0.5, "race_h": 0.3, "race_i": 0.0, "race_j": -1.1}
+GAIN = {"n_seat": 1.5, "n_half": 0.7, "n_door": 0.6, "built": 0.8, "n_line": 0.5, "race_d": -0.45, "race_f": -0.2, "race_e": 0.55, "race_c": 0.35, "grid": 0.35, "down": 0.3, "g_line": 0.4, "click_off": 0.5, "race_h": 0.3, "race_i": 0.0, "race_j": -1.1}
 BLUE = dict.fromkeys(("teeth", "anchor", "balance", "train", "flight"), 0.45)  # how much of the blue behind the gears is taken away  # exposure of a shot in stops, where the eye has to get used to something
 
 

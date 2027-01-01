@@ -32,12 +32,16 @@ FAN = (600.0, 0.0, 128.0, 150.0)  # where it turns, and how large
 GOLD, PRESSURE, LINES, PAINT = 0, 1, 2, 3
 SWEEPS = ((98, PRESSURE), (150, LINES), (202, PAINT), (250, GOLD))
 RUNS = 24  # pictures the laser needs from nose to tail
+LONG_BUILT = 112
 SHOUT = 372  # where the take ends: lights out
 
 
 # --- the camera: it slows down where there is something to see, and never stands ------------------------
 
-KEYS = [  # picture, eye, aim, lens, sharp at
+KEYS = [  # picture, eye, aim, lens. Before 0 lies `built`: the parts come home while the lens goes round to the front
+    (-114, (214, -268, 47), (58, 0, 43), 33),
+    (-60, (62, -288, 41), (50, 0, 36), 34),
+    (-26, (-128, -226, 26), (62, 0, 40), 30),
     (-2, (-250, -128, 20), (96, 0, 50), 27),
     (44, (-206, -138, 21), (60, 0, 40), 30),
     (74, (-142, -132, 24), (-22, 0, 19), 41),
@@ -49,9 +53,9 @@ KEYS = [  # picture, eye, aim, lens, sharp at
     (228, (262, -112, 104), (108, 0, 30), 40),
     (252, (308, -70, 78), (112, 0, 34), 40),
     (272, (250, -12, 84), (40, 0, 42), 32),
-    (290, (120, 0, 78), (-140, 0, 44), 27),
-    (308, (52, 0, 56.5), (-300, 0, 41), 24),
-    (SHOUT + 4, (39, 0, 53.5), (-400, 0, 40), 25),
+    (290, (128, 0, 76), (-140, 0, 45), 25),
+    (308, (80, 0, 54.5), (-300, 0, 44), 21),
+    (SHOUT + 4, (73, 0, 50.5), (-400, 0, 45), 21),
 ]
 
 
@@ -63,7 +67,7 @@ def path():
 
 def make_smooth(at, rows):
     """The keys, and then a hand that weighs something: the mean over eleven pictures. So no key can be felt."""
-    first, t = PchipInterpolator(at, rows), np.arange(-20, SHOUT + 24, 0.25)
+    first, t = PchipInterpolator(at, rows), np.arange(-132, SHOUT + 24, 0.25)
     v = first(np.clip(t, at[0], at[-1]))
     w = np.hanning(61)
     w /= w.sum()
@@ -71,7 +75,7 @@ def make_smooth(at, rows):
     return lambda f: np.array([np.interp(f, t, c) for c in v.T])
 
 
-SIDE = ((52, -172, 17), (52, 0, 24), 35)  # `rage` and the first shot of the race have the same lens in the same place
+SIDE = ((50, -238, 19), (50, 0, 27), 33)  # `rage` and the first shot of the race have the same lens in the same place
 
 
 def eye(shot: str, f: float):
@@ -81,7 +85,7 @@ def eye(shot: str, f: float):
         where = Vector(where) + Vector((-10 * smooth(f, 0, 90), 0, 0)) + shake * shaking(f, 31)
         look = Vector(look) + 1.4 * shake * shaking(f, 41)
         return where, look, lens, 5.6, Vector((52, -30, 20))
-    v = path()[1](f)
+    v = path()[1](f - LONG_BUILT if shot == "built" else f)
     where, look = Vector(v[:3]), Vector(v[3:6])
     near = Vector((min(150, max(-44, where.x * 0.55 + look.x * 0.45)), 0, 26))
     sharp = near.lerp(Vector((-30, 0, 30)), smooth(f, 285, 306))
@@ -100,6 +104,8 @@ def shaking(f: float, seed: int) -> Vector:
 
 def wind(shot: str, f: float) -> float:
     """Speed of the air, 1 as solved. The fan needs two seconds; at the end it runs out while five hits fall."""
+    if shot == "built":
+        return 0.0
     if shot == "rage":
         return 1.0 + 1.5 * smooth(f, 0, 30)
     return smooth(f, 6, 74) * (1 - 0.72 * smooth(f, 262, 320))
@@ -129,6 +135,12 @@ def rolled(shot: str, f: float) -> float:
 
 def moves(shot: str, f: float) -> dict:
     out = {}
+    if shot == "built":  # December's five hits: axles, wheels, seat and halo, wings, gas. The last is the click
+        import parts
+
+        for name, (off, spin) in parts.pose("close" if f < 88 else "lock", f if f < 88 else f - 88).items():
+            out[name] = Matrix.Translation(off * SCALE) @ spin.to_matrix().to_4x4()
+        return out
     spin, shake = rolled(shot, f), 0.10 * min(1.0, wind(shot, f) ** 2) + (0.30 * smooth(f, 4, 26) if shot == "rage" else 0)
     jolt = take.spot(shake * shaking(f, 61))
     for o in kit.group("car").objects:
@@ -329,12 +341,12 @@ def blow(shot: str, f: float) -> None:
     head = 1 / (1 + np.exp(np.clip((t - far) / 9, -40, 40)))  # the first smoke has a front
     # One thread at first, then a comb. It stands in the middle of the car and behind it: what is before the car would only hide it.
     side = p[:, :1, 1]
-    open_ = smooth(f, 262, 300) if shot == "tunnel" else 0.25
+    open_ = smooth(f, 262, 300) * 0.5 if shot == "tunnel" else 0.10
     rows = np.where(np.abs(side) < 3, 1.0, np.where(side > 0, 0.55, 0.9 * open_)) * (np.abs(side) < 70 * smooth(f, 52, 92) + 3.2 if shot == "tunnel" else 1.0)
     less = {GOLD: 1.0, PRESSURE: 0.30, LINES: 0.05, PAINT: 0.06}
     mode = sum(shown(p, k) * v for k, v in less.items())
     last = smooth(f, 262, 290) if shot == "tunnel" else 1.0
-    much = np.clip(puffs, 0.03, 1) ** 1.4 * head * rows * mode * (0.50 + 0.2 * last) * min(1, strong * 2.5 + 0.0)
+    much = np.clip(puffs, 0.03, 1) ** 1.4 * head * rows * mode * (0.50 + 0.1 * last) * (1.0 if shot == "tunnel" else 0.62) * min(1, strong * 2.5 + 0.0)
     much *= np.clip(1 - (p[..., 0] - 180) / 330, 0.12, 1)
     look = thread("smoke", (0.80, 0.90, 1.0), 0.62)
     strands("smoke", p, 0.075 + 0.0007 * np.clip(t - 300, 0, 500), look, much=np.clip(much, 0, 0.92))
@@ -532,18 +544,28 @@ def fan(dark, steel) -> None:
 
 def light(shot: str, f: float) -> None:
     """One idea: the light is behind the fan, and the blades cut it. The rest is thin lamps in the ribs, for the gold to mirror."""
-    on = 0.06 + 0.94 * smooth(f, 2, 46) if shot == "tunnel" else 1.0
+    on = 0.06 + 0.94 * smooth(f, 2, 46) if shot == "tunnel" else 0.06 if shot == "built" else 1.0
     x, _, z, r = FAN
+    hits = (16, 33, 49, 66, 82)
     take.box((x + 128, -r, z - r), (x + 130, r, z + r), glowing("behind the fan", (1.0, 0.70, 0.40), 1.1 * on, x))
     back = lamp((x + 100, 0, z + 20), (40, 0, 20), (230, 230), 30.0 * on, (1.0, 0.74, 0.46))
     back.data.spread = math.radians(70)
-    tube_ = plain("tube", (1, 1, 1), 0.3, glow=5.5 * on)
-    warm = plain("warm tube", (1.0, 0.66, 0.36), 0.3, glow=6.0 * on)
     for k in range(int((LAST - FIRST) / 84) + 1):
         xx = FIRST + k * 84
         for side in (-1, 1):
             if (k + (side > 0)) % 2 == 0:
-                take.box((xx - 1.6, side * (WIDE - 16.5), 26), (xx + 1.6, side * (WIDE - 15.2), 190), warm if k % 4 == 0 else tube_)
+                # each hit wakes the next lamps, from the fan to the front: the hall comes on with the car
+                n = min(4, max(0, int((LAST - xx) / 250)))
+                lit = 1.0 if shot != "built" else 0.05 if f < hits[n] else 0.62 + 0.9 * math.exp(-(f - hits[n]) / 3)
+                hue = (1.0, 0.66, 0.36) if k % 4 == 0 else (1, 1, 1)
+                take.box((xx - 1.6, side * (WIDE - 16.5), 26), (xx + 1.6, side * (WIDE - 15.2), 190), plain("tube", hue, 0.3, glow=5.7 * lit))
+    if shot == "built":  # light for the metal comes with the hits too
+        on = 0.35 + 0.13 * sum(f >= h for h in hits)
+        lamp((-60, -240, 120), (54, 0, 26), (300, 60), 2.6 * on, (1.0, 0.84, 0.62), only=True, hard=1)
+        lamp((190, 200, 130), (54, 0, 30), (240, 30), 5.0 * on, (0.62, 0.78, 1.0), only=True)
+        for h in hits:
+            if 0 <= f - h < 9:
+                lamp((54, -60, 120), (54, 0, 10), (60, 60), 26 * math.exp(-(f - h) / 1.8), (1.0, 0.72, 0.42))
     for y in (-96, 96):
         o = lamp((40, y, HIGH - 16), (40, y * 0.2, 0), (560, 7), 6.5 * on, (0.78, 0.88, 1.0))
         o.visible_camera = False
@@ -585,11 +607,17 @@ def fire(f: float) -> None:
 
 def build(shot: str, f: float) -> None:
     bpy.context.scene.cycles.transparent_max_bounces = 48
-    write_pressure()
-    wear(shot, f)
+    if shot == "tunnel":
+        write_pressure()
+        wear(shot, f)
     hall(shot, f)
     light(shot, f)
-    blow(shot, f)
+    if shot != "built":
+        blow(shot, f)
+    else:
+        import parts
+
+        parts.sparks(f)
     shoot.world(0.012)
 
 

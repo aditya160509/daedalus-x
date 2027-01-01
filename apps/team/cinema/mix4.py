@@ -21,7 +21,7 @@ from scipy.io import wavfile
 HERE = Path(__file__).parent
 RATE = 44100
 AT, _a = {}, 0
-for _name, _n, _ in cut.SECOND:
+for _name, _n in cut.SECOND:
     AT[_name] = _a / FPS
     _a += _n
 LONG = _a / FPS
@@ -48,6 +48,7 @@ def entrance(sounds: Path, out: Path) -> float:
         ("Path(__file__).parent", f"Path({str(HERE)!r})"),
         ("crowd = ours if ours is not None else low(chant(n, stadium - 2 / FPS, 1), 1500)", "crowd = 0.0"),
         ("x = load(file if file.exists() else sounds / f\"{name}.mp3\") * level", 'x = load(file if file.exists() else sounds / f"{name}.mp3") * level * {"engine-near": 0, "engine-pass": 0, "engine-gone": 0, "flash": 0.45}.get(name, 1)'),
+        ("level_ * 0.09", "level_ * 0.0"),  # two small bells on the eyes of the nose: nothing goes ting in this film
         ("put(\"heart\", stop + f / FPS, loud * 1.5", 'put("heart", stop + f / FPS, loud * 0.0'),  # the watch film brings its own
     )
     run(program, {}, str(sounds), str(out))
@@ -57,7 +58,7 @@ def entrance(sounds: Path, out: Path) -> float:
 def machine(sounds: Path, out: Path) -> None:
     """December's second film: the watch and the five hits, with our lengths. Dry: nothing in it rings."""
     shots = {"still": cut.V3["stop"][1]} | {s: cut.V3[s][1] for s in ("into", "click", "tick", "heart", "names", "teeth", "anchor", "balance", "train", "flight")}
-    shots |= {"open": 33, "close": 88, "lock": 24, "roar": 36, "leaf": 40}
+    shots |= {"open": 1, "close": 88, "lock": 24, "roar": 36, "leaf": 40}
     program = changed(
         "mix_b.py",
         ("from cut import BPM, FPS, MACHINE, spans", f"import cut\nfrom cut import BPM, FPS, spans\ncut.MACHINE.clear()\ncut.MACHINE.update({shots!r})\nMACHINE = cut.MACHINE"),
@@ -97,13 +98,11 @@ def main(sounds: Path, data: Path, out: Path) -> None:
         part = part[: max(0, len(mix) - k)]
         mix[k : k + len(part)] += part
 
-    v3 = {s: first / FPS for s, (first, _) in cut.V3.items()}
-    lay(c, 0, v3["g_line"] - 0.05, 0, 1.0, (0.01, 0.12))
+    lay(c, 0, LONG, 0, 0.84)
     first = zero + 10 / FPS
-    lay(a, first, len(a) / RATE, AT["entrance"], 0.86)
-    lay(b, 0, (sum(n for s, n, _ in cut.SECOND[cut.SECOND.index(next(x for x in cut.SECOND if x[0] == "stop")) :][:11]) + 145) / FPS, AT["stop"], 0.62, (0.01, 0.25))
-    lay(c, v3["lights"], v3["wings"] + 0.0, AT["lights"], 0.84, (0.05, 0.05))
-    lay(c, v3["wings"] - 0.05, len(c) / RATE, AT["wings"] - 0.05, 0.84, (0.05, 0.05))
+    lay(a, first, len(a) / RATE, AT["n_line"], 0.90)
+    long = sum(n for s, n in cut.SECOND if AT["stop"] <= AT[s] < AT["built"]) + 1 + cut.V3["built"][1]
+    lay(b, 0, long / FPS, AT["stop"], 0.66, (0.01, 0.2))
     mix = np.tanh(mix)
     mix *= 0.89 / np.abs(mix).max()
     wavfile.write(out, RATE, np.int16(mix * 32767))
@@ -111,7 +110,7 @@ def main(sounds: Path, data: Path, out: Path) -> None:
     for name, at in AT.items():
         print(f"{name:10} {at:6.2f}")
     print(re.sub(r"\s+", " ", " ".join(f"{v:.0f}" for v in level)))
-    drop = AT["entrance"] + (cut.frame(24.5) - 10) / FPS
+    drop = AT["n_crest"] + 33 / FPS
     print(f"drop at {drop:.2f} s, whole {LONG:.2f} s")
 
 
