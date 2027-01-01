@@ -1157,7 +1157,7 @@ Not calculated again: the accepted run `garuda_10mm_settled` lies open on our en
 | desk | wet tracks hardly seen |
 New since rough film 1: entrance, tunnel, transition, driver and wheel, workbench wall, real skies, wet tarmac, pit building, all of the sound.
 
-## F27. What is still worth taking (1 January, evening; proposal, nothing of it has run here yet)
+## F27. What is still worth taking (1 January, evening; **agreed: "whatever you think is best"**; nothing of this table has run here yet)
 NVIDIA has 14 films, all of them are on the disk; no newer ones today. In order of what they bring us:
 | Scene | For | Why |
 |---|---|---|
@@ -1171,6 +1171,42 @@ NVIDIA has 14 films, all of them are on the disk; no newer ones today. In order 
 | Black hole: glowing threads | air that turns to gold | |
 | Concorde F: map table in lamplight | desk | |
 Outside NVIDIA: `perfect-yorker-3d` (MIT) has no stadium, only a photograph of an empty one; useful are its MakeHuman people (CC0) with running motion. `claude-blender-skills` (MIT): car film in snow, real recorded camera shake; workflow more than scenes.
+
+## F28. Both rally films once more, part by part (agreed: take as much as possible)
+Files looked up on the disk, 1 January, evening. *In* = already in our film. *Ran* = built here as a test.
+
+**RallyBench (MIT), 18,353 lines**
+| Part | File | For | State |
+|---|---|---|---|
+| Turbo engine, radiator, pipes, tubular frame, gold heat foil | `studio_bay.py` | the burning second at the shout; something alive inside when the car is built | **ran at once**, 436 parts, 145,000 faces |
+| Wheels, brake disc, caliper, springs, links | `car_wheels.py`, `car_rig.py` | glowing discs and moving springs in `race_c`, `race_e`, `race_h` | needs three small repairs (`np.cross`, `openvdb`, its materials) |
+| Breakdown in a dark studio, one camera without a cut | `studio.py`, `layers.py` | `built`: the shell comes down last; a **wire mode** as one more mode of the tunnel | open |
+| Water on glass that refracts | `rain_sim.py`, `rain_glass.py` | visor in `race_f` instead of our painted drops | open |
+| Spray of the wheels | `spray_core.py` | race | **in** |
+| Leaves, crumbs, stones, mud on the road | `road_litter.py` | edge of the track, `race_c`, `race_g` | open |
+| **Engine, road, space, mix** | `sound_engine.py`, `sound_road.py`, `sound_space.py`, `sound_studio.py` | firing order, turbo, gears, tyres on a wet road, echo of the place: better than our engine | open, **first in the next round** |
+| Camera, film, grade | `post.py` | compare with `air3.py`, keep the better | open |
+| Cloth that is calculated, belts, suit | `driver_cloth.py`, `driver_gear.py` | the person at the desk | open |
+
+**NVIDIA Rally (Apache 2.0), 69,181 lines**
+| Part | File | For | State |
+|---|---|---|---|
+| Driver, steering wheel | `region_driver`, `region_wheel` | `race_f`, `rage` | **in** |
+| Worn road, wet road | `paving.py`, `wet.py` | race, grid, `stop` | **in** |
+| Display and switches | `region_dash` | a live display on the wheel: revs, gear, no words | open |
+| Rain in the air, thrown water, mist | `region_rain`, `region_glass` | `race_f`, `race_g`; replaces the cotton in `race_h` | open |
+| Roll cage, seat | `region_shell`, `region_shell_fit` | frame in the picture of `race_f` | test, only if the halo is not enough |
+| Verge, grass, near trees, far forest, wind | `region_vergel`, `region_verger`, `region_trees`, `region_forest`, `kit/flora` | everything beside the track, `race_d` most of all | open |
+| Posts, signs, traces of people | `region_furni`, `region_life` | track side, without words | open |
+| Age of materials | `kit/fitout/wear.py` | our car, tyres, garage, hall | open |
+| Parts and panels | `kit/fitout/parts.py`, `panels.py` | controls and doors of the tunnel | open |
+| Drive calculated 480 times a second | `simulate.py`, `channels.py` | shaking and tyres, compare with `drive3.py` | open |
+| Camera that is bolted on, shutter, lens | `camlike.py`, `shutter.py`, `post/optics.py` | bolted race shots | open |
+| Sound that follows the drive | `post/sound/sound.py` | with RallyBench's engine, the better of both | open |
+
+**Honest limit:** our real car has no engine, it runs on gas. In the film the engine is its dream (section 4), and the page says so. No names and brands of those cars come into the picture.
+
+**Order of the next round,** after Aditya's criticism: (1) sound of engine and road, (2) engine in fire at the shout, (3) hall of Robot badminton for `built` and tunnel, (4) wheel with brakes, road and verge for `race_c` and `race_d`, (5) water on the visor, (6) moving people, (7) wear on everything that is near.
 
 ## F18. Done means
 1. All 2504 pictures, none missing, none twice.
