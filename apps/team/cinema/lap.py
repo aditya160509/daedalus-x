@@ -311,7 +311,7 @@ def drop_look(white: float, boost: float):
     return p.mat
 
 
-NEAR = {"race_e": 1.2, "race_c": 1.0, "race_f": 0.5, "race_b": 0.4}  # no drop nearer to the lens than this, in metres: it would be a grey stripe
+NEAR = {"race_e": 0.9, "race_c": 0.9, "race_f": 0.5, "race_b": 0.4}  # no drop nearer to the lens than this, in metres: it would be a grey stripe
 
 
 def water(shot: str, f: float) -> None:
@@ -401,9 +401,19 @@ def build(shot: str, f: float) -> None:
     take.BESIDE |= {"sun": np.array(sun), "lights": np.array([[*(stand(shot, k, f) @ (Vector((158, 0, 33)) * SCALE)), blinks(k, f, shot)] for k in drive3.cars(shot)[1:]] or np.zeros((0, 4)))}
 
 
+def fill(way, where, to, size, glow: float, colour) -> None:
+    """Light for everything near the lens, rubber and black cars too; no mirror shows it."""
+    o = lamp(where, to, size, glow, colour)
+    o.visible_glossy = False
+    o.matrix_world = way @ Matrix.LocRotScale(o.location, o.rotation_euler, None)
+
+
 def gold_light(shot: str, f: float, sun: Vector) -> None:
     """Outside the gold lives from the sky. Only where it turns its dark side to us does it get one large soft sheet."""
     way = stand(shot, 0, f)
+    if shot in ("race_e", "race_c"):  # the sky from before, the last sun from behind: so a tyre is round and its tread is seen
+        fill(way, (-150, -20, 150), (0, -44, 20), (160, 150), 16, (0.62, 0.78, 1.0))
+        fill(way, (190, 110 if shot == "race_c" else -40, 80), (0, 30 if shot == "race_c" else -44, 16), (120, 60), 15, (1.0, 0.72, 0.48))
     for where, size, glow, colour in {
         "race_a": (((240, -120, 90), (160, 110), 1.6, (0.62, 0.78, 1.0)),),
         "race_g": (((-120, 190, 70), (220, 120), 2.2, (1.0, 0.72, 0.42)),),

@@ -154,6 +154,36 @@ def evening(shot: str, place: float, gain: float, sun: float, seconds=52.0) -> N
             o.data.energy *= sun
 
 
+def truss(race) -> None:
+    """The lamps hang under a steel bridge over the whole track, as on a real grid, not in a frame on two legs."""
+    for o in list(bpy.data.objects):
+        if o.type != "MESH" or not o.name.startswith(("box", "pipe")):
+            continue
+        at, size = o.location / kit.SCALE, o.dimensions / kit.SCALE
+        if abs(at.x - race.GANTRY) < 30 and (abs(abs(at.y) - 96) < 3 or (o.name.startswith("pipe") and at.z < 42)):
+            bpy.data.objects.remove(o)
+        elif size.y > 150 and abs(at.x - race.GANTRY) < 30:
+            o.scale.y *= 1.05
+    steel, rust = kit.metal.painted(), kit.metal.steel()
+    x, low, high = race.GANTRY - 12, 88.0, 112.0
+    for dx in (-9, 9):
+        for z in (low, high):
+            take.tube((x + dx, -420, z), (x + dx, 420, z), 1.7, steel)
+        for k in range(-21, 21):
+            a, b = (low, high) if k % 2 else (high, low)
+            take.tube((x + dx, 20 * k, a), (x + dx, 20 * (k + 1), b), 0.8, steel)
+    for k in range(-21, 22):
+        for z in (low, high):
+            take.tube((x - 9, 20 * k, z), (x + 9, 20 * k, z), 0.7, steel)
+    for y in (-72, -24, 24, 72):  # what the box hangs on, each with its bolts
+        take.box((x - 2, y - 2.2, 83), (x + 3, y + 2.2, low + 1), rust)
+        take.tube((x + 3, y, 86), (x + 4.2, y, 86), 0.8, rust)
+    for k, y in enumerate((-60, 8, 47)):  # cables, none of them straight
+        rows = [(x + 9, y + 90 * u + 2 * math.sin(9 * u + k), low - 1.5 - 5 * math.sin(math.pi * u)) for u in np.linspace(0, 1, 12)]
+        for a, b in zip(rows[:-1], rows[1:], strict=True):
+            take.tube(a, b, 0.35, kit.plain("cable", (0.01, 0.01, 0.01), 0.5))
+
+
 def lights(f: float) -> None:
     """Five lamps, now from left to right, on the beats of the clock, a little farther away, the red light on a wet road."""
     import race
@@ -171,6 +201,7 @@ def lights(f: float) -> None:
     for o in bpy.data.objects:
         if o.name.startswith("Plane"):
             o.data.materials[0] = take.metal.floor(True)
+    truss(race)
     on = sum(f >= 16 + k * race.BEAT for k in range(5)) * (f < 115)
     if on:  # it lies on the wet road, and on everything else
         o = race.lamp((race.GANTRY + 40, 0, 92), (race.GANTRY + 150, 0, 0), (170, 30), 7.0 * on, (1.0, 0.045, 0.018))
