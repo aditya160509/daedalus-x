@@ -6,6 +6,10 @@
 # It fills film-work/, which git ignores:
 #   ref/escapement  Leon Lin's film          ref/watch     NVIDIA, The Watchmaker
 #   ref/nanolize    NVIDIA's lesson cards    ref/rally     NVIDIA, the rally car
+#   ref/rallybench  water, evening light, wet road (MIT)
+#   ref/firsttracks air put on after the render (MIT)
+#   ref/windowseat  clouds and drops without a graphics card (MIT)
+#   ref/castle      Leon's sky and woods (MIT)
 #   render          the second repository, whose twenty machines render
 #   data            car.npz, cuts.npz, crest.png, mark.png
 #   blender         Python with Blender 5.3.1
@@ -13,6 +17,7 @@ set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 mkdir -p film-work/ref
 cd film-work
+export GIT_LFS_SKIP_SMUDGE=1
 
 get() { # folder, address, branch
   [ -d "$1/.git" ] || git clone -q --depth 1 ${3:+-b "$3"} "$2" "$1"
@@ -22,6 +27,10 @@ get ref/escapement https://github.com/Leonxlnx/escapement
 get ref/watch https://github.com/NVlabs/nanolize code2video-watchmaker
 get ref/rally https://github.com/NVlabs/nanolize code2video-rally
 get ref/nanolize https://github.com/NVlabs/nanolize
+get ref/rallybench https://github.com/matthewthedude/rallybench-film
+get ref/firsttracks https://github.com/RWitzner/first-tracks-ski-film
+get ref/windowseat https://github.com/elcronos/window-seat
+get ref/castle https://github.com/Leonxlnx/castle-cinematic
 get render https://github.com/krishna31102004/blender-render-repo film
 
 mkdir -p data
@@ -37,4 +46,4 @@ uv pip install -q --python blender/bin/python bpy==5.3.1 numpy scipy pillow
 
 blender/bin/python ../apps/team/cinema/shoot.py data/car.npz data out crest --at 0.51 --wide 96 --samples 1 \
   | tail -1
-echo "Ready. Now read docs/team-site/HANDOVER.md"
+echo "Ready. Now read docs/team-site/SITE-FILM.md, the build book F1 to F18"
