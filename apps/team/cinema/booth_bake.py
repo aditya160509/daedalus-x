@@ -36,4 +36,10 @@ for name in ("ROOM", "POWER", "BENCH", "BREAK"):
         kept += len(mesh.polygons)
 p = np.array([list(c) for o in shelf.objects for c in o.bound_box])
 print("workshop", len(shelf.objects), "things", kept, "faces", p.min(0).round(2), p.max(0).round(2))
+for image in bpy.data.images:  # the photographs travel inside, or cloth is pink on every other machine
+    if image.users and image.source == "FILE":
+        if image.size[0] > 1024:
+            image.scale(1024, max(1, round(1024 * image.size[1] / image.size[0])))
+        image.pack()
+        print("packed", image.name, tuple(image.size))
 bpy.data.libraries.write(sys.argv[2], {shelf}, compress=True)

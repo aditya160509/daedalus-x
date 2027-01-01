@@ -92,7 +92,8 @@ def misted(light: np.ndarray, deep: np.ndarray, side: dict, shot: str) -> np.nda
                 continue
             d2 = (u[None] * middle - q[0]) ** 2 + (v[:, None] * middle - q[1]) ** 2 + (middle + q[2]) ** 2
             colour = colour + np.array((2.6, 0.06, 0.025)) * (on * (0.035 if shot == "race_f" else 0.10) / (0.05 + d2))[..., None]
-        cover *= 1 - close
+        if shot == "race_f":  # only there something stands at the lens
+            cover *= 1 - close
         glow += (clear * cover)[..., None] * grow(colour)
         clear = clear * (1 - cover)
         above += sheet
