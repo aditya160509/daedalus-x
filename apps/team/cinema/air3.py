@@ -19,7 +19,7 @@ from scipy.ndimage import gaussian_filter, grey_closing, map_coordinates, zoom
 SLICES = 26
 WET_LENS = {"race_a": 26, "race_b": 60, "race_f": 46}  # drops on the glass
 OPEN = ("out", "over", "down", "grid", "stop", "into", "race", "lights", "wings", "crest")  # full screen; the others have bars
-MIST = {"race_a": 0.8, "race_b": 1.3, "race_c": 0.5, "race_d": 0.045, "race_e": 0.5, "race_f": 1.3, "race_g": 1.5, "race_h": 0.5, "race_i": 0.55, "race_j": 0.30, "out": 1.0, "down": 0.8, "grid": 1.0, "stop": 0.9, "into": 0.6}
+MIST = {"race_a": 0.8, "race_b": 1.3, "race_c": 0.5, "race_d": 0.045, "race_e": 0.5, "race_f": 1.3, "race_g": 1.5, "race_h": 0.5, "race_i": 0.34, "race_j": 0.30, "out": 1.0, "down": 0.8, "grid": 1.0, "stop": 0.9, "into": 0.6}
 COLOUR = {  # mist in the light, mist in the shade
     "race": ((1.55, 0.88, 0.40), (0.105, 0.125, 0.165)),
 }
@@ -67,6 +67,8 @@ def misted(light: np.ndarray, deep: np.ndarray, side: dict, shot: str) -> np.nda
     lamps = side.get("lights", np.zeros((0, 4)))
     places = [((q[:3] - eye) @ turn, q[3]) for q in lamps]
     torn = np.exp(0.26 * noise((h, w), 9, 5) + 0.13 * noise((h, w), 23, 6))
+    if shot in ("race_i", "race_h"):  # torn by the wind, no cotton
+        torn = torn * np.exp(0.55 * noise((h, w), 15, 8) + 0.35 * noise((h, w), 40, 9)) * 0.8
     above = np.zeros((h, w))
     for i in range(SLICES):
         here = which == i
@@ -227,7 +229,7 @@ def ease(x: float) -> float:
     return x * x * (3 - 2 * x)
 
 
-GAIN = {"race_d": -0.55, "race_f": -0.2, "race_e": 0.5, "race_c": 0.2, "grid": 0.35, "down": 0.3, "g_line": 0.4, "click_off": 0.5}
+GAIN = {"race_d": -0.55, "race_f": -0.2, "race_e": 0.5, "race_c": 0.2, "grid": 0.35, "down": 0.3, "g_line": 0.4, "click_off": 0.5, "race_h": 0.75, "race_i": 0.3}
 BLUE = dict.fromkeys(("teeth", "anchor", "balance", "train", "flight"), 0.45)  # how much of the blue behind the gears is taken away  # exposure of a shot in stops, where the eye has to get used to something
 
 

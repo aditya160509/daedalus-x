@@ -25,6 +25,8 @@ STEP = 0.5  # metres between two points of the line, and for one pixel of the ma
 WEST, SOUTH, EAST, NORTH = -1150, -1100, 1350, 1750  # what the map shows, in metres
 CELL = 10.0  # metres between two heights
 FOLDER = [Path()]
+EMPTY: list = []  # places (x, y, radius) where no house may stand: there is the lens, or what it looks at
+SHINE = [1.0]  # from high above the whole track is one wet ribbon
 
 
 @cache
@@ -253,7 +255,7 @@ def asphalt():
     damp = p.between(slow, 0.35, 0.65, 0.27, 0.13)
     damp = p.math("ADD", damp, p.between(stones, 0.35, 0.7, 0.0, 0.12))
     rough = p.mix(dry, damp, 0.34)
-    rough = p.mix(pool, rough, 0.025)
+    rough = p.math("MULTIPLY", p.mix(pool, rough, 0.025), SHINE[0])
     normal = p.relief(p.math("MULTIPLY", stones, p.math("SUBTRACT", 1.0, pool)), 0.0022, 0.55)
     return p.finish(Base_Color=colour, Roughness=rough, Normal=normal)
 
@@ -414,6 +416,8 @@ def houses(spot: Spot, people=True) -> None:
                 continue
             p = p[:-1]
             edge = np.concatenate([np.linspace(a, b, 12) for a, b in zip(p, np.roll(p, -1, axis=0), strict=True)])
+            if any(np.hypot(*(edge - (x, y)).T).min() < r for x, y, r in EMPTY):
+                continue
             if free.query(edge)[0].min() < 13:  # bridges and what the map draws over the track
                 continue
             if kind == "stand":
@@ -423,7 +427,7 @@ def houses(spot: Spot, people=True) -> None:
             if sum(p[:, 0] * np.roll(p[:, 1], -1) - np.roll(p[:, 0], -1) * p[:, 1]) < 0:
                 p = p[::-1]
             base, n = float(height(*p.mean(0))), len(p)
-            tall = min(max(tall, 3.0), 24.0)
+            tall = min(max(tall, 3.0), 12.5)
             front(spot, p, base, tall, wall)
             roof = np.c_[p + (p - p.mean(0)) * 0.03, np.full(n, base + tall + 0.05)]
             lid = solid(f"{kind} roof", roof, [tuple(range(n))], top, spot)

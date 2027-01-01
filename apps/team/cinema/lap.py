@@ -384,6 +384,10 @@ def build(shot: str, f: float) -> None:
     land.road(here, s0, s1, 1.0)
     land.kerbs(here)
     land.CLOSE[:] = [here.back(Vector(eye(shot, f)[0]) * SCALE)[:2], 60.0]  # all of it is streaks
+    land.EMPTY.clear()
+    if shot == "race_h":
+        a, b = (here.back(Vector(v) * SCALE)[:2] for v in eye(shot, f)[:2])
+        land.EMPTY[:] = [(*(a + (b - a) * u), 34) for u in np.linspace(0, 1, 8)]
     land.houses(here)
     land.woods(here, Vector(eye(shot, f)[0]) * SCALE, 2600)
     rails(here, s0, s1)

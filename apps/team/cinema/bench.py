@@ -155,7 +155,7 @@ def shelf(lit: float) -> None:
         for name in (*made["body"], *made["wheels"]):
             o = bpy.data.objects[name]
             o.matrix_world = place @ o.matrix_world
-    race.lamp((110, 130, 210), (110, 272, 80), (460, 50), 30.0 * lit, (1.0, 0.74, 0.48)).visible_glossy = True
+    race.lamp((110, 130, 210), (110, 272, 80), (460, 50), 17.0 * lit, (1.0, 0.74, 0.48)).visible_glossy = True
     race.lamp((110, 400, 190), (110, 272, 80), (500, 30), 9.0, (0.45, 0.62, 1.0))
 
 
@@ -171,15 +171,22 @@ def wet_tracks(shine: float) -> None:
         for i in range(n):
             u = i / (n - 1)
             x, y = 128 + 176 * u, side + 5.5 * math.sin(2.2 * u) * u
-            hole = 1.0 if math.sin(19 * u + side) + 0.6 * math.sin(41 * u) < 1.15 - 0.5 * u else 0.1
+            hole = 1.0 if math.sin(19 * u + side) + 0.6 * math.sin(41 * u) < 1.32 - 0.35 * u else 0.25
             for e, v in ((-1.45, 0.0), (-0.9, 1.0), (0.9, 1.0), (1.45, 0.0)):
-                rows.append((x, y + e * 1.5, 0.30 + 0.02 * v))
+                rows.append((x, y + e * 2.5, 0.30 + 0.02 * v))
                 wet.append(v * (1 - 0.72 * u) * hole)
             if i:
                 b = 4 * i
                 faces += [(b - 4 + e, b - 3 + e, b + 1 + e, b + e) for e in range(3)]
-        o = take.mesh("wet track", rows, faces, p.mat)
+        o = take.mesh("wet track", rows, faces, p.mat, "wet")
         o.data.attributes.new("wet", "FLOAT", "POINT").data.foreach_set("value", np.array(wet, np.float32))
+
+
+def wet_light(shine: float, lit: float) -> None:
+    """What the water mirrors towards the lens: a pale strip behind it. Only the water sees it."""
+    for where, size, glow, colour in (((250, 214, 46), (260, 60), 8.0 * shine * (0.35 + 0.65 * lit), (1.0, 0.82, 0.60)), ((330, 120, 90), (120, 80), 5.0 * shine, (0.62, 0.78, 1.0))):
+        o = race.lamp(where, (212, 0, 0), size, glow, colour)
+        o.light_linking.receiver_collection = kit.group("wet")
 
 
 def build(shot: str, f: float) -> None:
@@ -206,6 +213,7 @@ def build(shot: str, f: float) -> None:
             o.hide_render = False
     shelf(lit)
     wet_tracks(soft((told - 96) / 14))
+    wet_light(soft((told - 96) / 14), lit)
     race.shoot.world(0.03)
 
 

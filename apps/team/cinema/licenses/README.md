@@ -8,6 +8,16 @@
 | Leon Lin, escapement | `../leon/desk.py`: the walnut and the pencils of the last scene, unchanged | MIT, `escapement-LICENSE` |
 | NVIDIA, [nanolize, rally](https://github.com/NVlabs/nanolize) | `../nvidia/operate/`: the person at the desk, the glove and how it takes hold, unchanged. The rubber in `../metal.py` follows their `wear.py`, the glow in `../lens.py` their `optics.py` | Apache 2.0, `rally-LICENSE` |
 | Matthew Abides, [RallyBench](https://github.com/matthewthedude/rallybench-film) | The evening sky behind the door in `../box.py` follows his `evening()`; written anew, changed: "Garuda" | MIT, `rallybench-LICENSE` |
+| Matthew Abides, RallyBench | `../rallybench/spray_core.py`, unchanged: the water of the race. `../spray3.py` feeds it with our drive; the look of a drop in `../lap.py` and the sky in `../dusk.py` follow his: "Garuda" | MIT, `rallybench-LICENSE` |
+| Berkay Orhan, [formula-racing](https://github.com/Berkay2002/formula-racing) | The line of Silverstone with its heights, and his map extract, from which `../survey.py` makes `silverstone.npz` | MIT, `formula-racing-LICENSE` |
+| OpenStreetMap contributors | Woods, hedges, stands, houses, roads and gravel of Silverstone in `silverstone.npz` | [ODbL 1.0](https://www.openstreetmap.org/copyright) |
+| Environment Agency | The heights along the track: contains Environment Agency data, 1 m laser survey, 2022 | [Open Government Licence 3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/) |
+| TUM, [racetrack-database](https://github.com/TUMFTM/racetrack-database) | The widths of the track | LGPL 3.0 |
+| Leon Lin, city-after-dark | The same people also sit in the stands of `../land.py` | MIT, `city-after-dark-LICENSE` |
+| Robin Witzner, [First Tracks](https://github.com/RWitzner/first-tracks-ski-film) | The way to put air on after the render, `../air3.py`; written anew | MIT, `first-tracks-LICENSE` |
+| elcronos, [Window Seat](https://github.com/elcronos/window-seat) | The idea of the drops on the lens, `../air3.py`; written anew | MIT, `window-seat-LICENSE` |
+| Troy Sobotka, Benjamin Wrensch | The AgX curve as a formula in `../air3.py` | MIT |
+| NVIDIA, rally | How a bracket trembles and a body sits on its springs, `../lap.py`, `../drive3.py`; written anew | Apache 2.0, `rally-LICENSE` |
 | Leon Lin, escapement | The five hits in `../opened.py` follow his `shot_2B` | MIT, `escapement-LICENSE` |
 | Ryan, [anatomy](https://github.com/wheresryan22/anatomy) | The rules of the drawings on the page (`../../src/draw/`): one camera, four tones, one lit subject. The code is ours | MIT, `anatomy.txt` |
 | Alejandro Paul, Herr Von Muellerhoff | The hand the feather writes with (`../../fonts/`, `../../tools/write.py`) | OFL 1.1, `../../fonts/OFL.txt` |

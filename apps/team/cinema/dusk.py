@@ -74,7 +74,7 @@ def sky(shot: str, spot: land.Spot, seconds=0.0, gain=1.6, mirrored=True) -> Vec
     return sun
 
 
-def haze(sun: Vector, thick=0.00011, most=0.93) -> None:
+def haze(sun: Vector, thick=0.00008, most=0.93) -> None:
     """Air between the lens and everything: put into each material, not as a volume. Gold towards the sun, blue away from it."""
     for look in bpy.data.materials:
         tree = look.node_tree
@@ -252,7 +252,9 @@ def over(f: float) -> None:
     where = Vector(eye("over", f)[0]) * SCALE
     sun = sky("over", spot, f / 24)
     land.ground(spot)
+    land.SHINE[0] = 1 - 0.62 * take.smooth(f, 60, 100)
     land.road(spot)
+    land.SHINE[0] = 1.0
     land.kerbs(spot)
     land.houses(spot, people=f < 60)
     land.parked(spot)

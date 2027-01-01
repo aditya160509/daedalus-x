@@ -167,7 +167,10 @@ def lights(f: float) -> None:
 
     race.EYE["lamps"] = eye
     old_race("lights", "lamps", f)
-    evening("day", 1516, 0.34, 0.0)
+    evening("day", 20, 0.55, 0.0)
+    for o in bpy.data.objects:
+        if o.name.startswith("Plane"):
+            o.data.materials[0] = take.metal.floor(True)
     on = sum(f >= 16 + k * race.BEAT for k in range(5)) * (f < 115)
     if on:  # it lies on the wet road, and on everything else
         o = race.lamp((race.GANTRY + 40, 0, 92), (race.GANTRY + 150, 0, 0), (170, 30), 7.0 * on, (1.0, 0.045, 0.018))
@@ -185,7 +188,7 @@ def wings(f: float) -> None:
             o.hide_render = True
     day = 1 - take.smooth(f, 4, 52)
     if day > 0.004:  # the sun of the race goes out while the wind begins
-        evening("race_j", 5230.0, day, 0.5 * day, 60.0)
+        evening("race_j", 4700.0, day, 0.5 * day, 60.0)
     left = 1 - min(1.0, f / 46)
     if left > 0:
         pick = np.random.default_rng(61)

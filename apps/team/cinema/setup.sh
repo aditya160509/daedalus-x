@@ -49,7 +49,8 @@ done
 get render https://github.com/krishna31102004/blender-render-repo film
 
 mkdir -p data
-cp render/film-data/{car.npz,cuts.npz,people.npz,crest.png,mark.png} data/
+[ -f data/tum.csv ] || curl -fsSL -o data/tum.csv https://raw.githubusercontent.com/TUMFTM/racetrack-database/master/tracks/Silverstone.csv
+cp render/film-data/{car.npz,cuts.npz,people.npz,silverstone.npz,crest.png,mark.png} data/
 
 if [ "$(uname)" = Linux ] && [ "$(id -u)" = 0 ] && ! ldconfig -p | grep -q libXxf86vm; then
   apt-get update -qq || true
@@ -57,7 +58,7 @@ if [ "$(uname)" = Linux ] && [ "$(id -u)" = 0 ] && ! ldconfig -p | grep -q libXx
     libsm6 libice6 ffmpeg > /dev/null
 fi
 [ -x blender/bin/python ] || uv venv -q --python 3.13 blender
-uv pip install -q --python blender/bin/python bpy==5.3.1 numpy scipy pillow
+uv pip install -q --python blender/bin/python bpy==5.3.1 numpy scipy pillow OpenEXR
 
 blender/bin/python ../apps/team/cinema/shoot.py data/car.npz data out crest --at 0.51 --wide 96 --samples 1 \
   | tail -1
