@@ -354,7 +354,7 @@ film-work/blender/bin/python apps/team/cinema/finish.py OUT/done OUT/feather-060
 | wheels | axles at 0 and 121 | front 19.2 to 33, rear 15.2 to 33 | radius 14.15 |
 | gas chamber | mouth at the tail | 0 | axis at 31.2 |
 
-In the film: wheelbase 3.03 m, wheels 0.71 m high, 1.65 m wide. It has no suspension and no driver. Both stay so: nobody sits in it, it dreams.
+In the film: wheelbase 3.03 m, wheels 0.71 m high, 1.65 m wide. It has no suspension and no driver. In the race, and only there, somebody sits in it: the hand from the desk (F20).
 
 ### The clock [fixed]
 The song: 87.4 beats a minute. One beat is 0.6865 s or 16.476 pictures. A cut lies on `round(beat * 1440 / 87.4)`. **152 beats, 2504 pictures, numbers 0 to 2503, 104.3 s.**
@@ -879,6 +879,32 @@ Not reading about it: **each piece ends with one small picture that proves it.**
 - A camera bracket that shakes faster than the shutter only makes soup. Big shaking under 7 Hz, tiny above.
 - Houses of the map stand where a lens wants to be (Stowe) or across the track (bridges): `land.EMPTY` and a distance of 13 m.
 - `faced` metal needs its sheet of light *inside* the room.
+
+## F20. The next big stretch: everything as good as the watch (Aditya's criticism, 1 January)
+> "You can see the quality: oh, this dial, this watch, its quality is damn great. You can clearly see the difference between our from-scratch scenes and the scenes from NVIDIA or other repositories. Push our code beyond realism."
+
+**He is right, and the cause is simple.** The watch is one object of 2,600 lines. Our whole Silverstone, sky, race and grandstands together are about 1,800 lines, written in one afternoon. So near things look rich and the world looks plain. This is not a question of samples or of 4K.
+
+**Rule for this stretch: do not write a surface ourselves if NVIDIA or Leon have built that thing already.** Take the finished scene with its materials, run it unchanged first, then put our car in, then our light, then go beyond it. A scene may only stay if it holds beside second 33 to 48 (the watch) on one sheet.
+
+| Shot, second | Plain today | Ready-made scene to take | Lines |
+|---|---|---|---|
+| `over` start, `down`, `grid`, `stop` (20 to 31) | tarmac is one dark mirror, buildings are boxes with a pattern | **Concorde, scene I** `region_tarmac.py`, scenes A, B, J `region_apron.py`: old concrete and tarmac in low evening sun, patches, joints, tyre marks, service things. Houses: **Street after rain** `region_house.py`, `region_frame.py`, `region_wire.py` | 1,400 to 3,200 each |
+| race, near the road (`race_a`, `c`, `e`, `g`) | road is smooth, kerbs are two colours | **Rally** `kit/paving.py`, `region_roada.py`, `water/wet.py`; **Concorde** `region_wheels.py` (wheels that touch a runway) | 830 to 4,500 |
+| verge, trees, hedges | grass is a picture, one kind of tree | **Rally** `kit/flora` (trees, undergrowth, scatter), `region_vergel.py`, `region_verger.py`; **Pyramids** `kit/flora` for the view from above | 8,800 |
+| sky | one noise, flat clouds | `kit/sky.py` of **Concorde, Apollo and Pyramids**, tested against our evening; flying between clouds from Concorde | 1,400 |
+| stands, grid | stiff little figures | `kit/people/figures.py` and `mocap.py` (Concorde, Apollo), photographed cloth and paint (`assets/pbr`) | 1,700 |
+| tyres, our car | tyre without water and past | **Rally** `kit/fitout/wear.py`, `wet.py` | 3,100 |
+| desk | blueprint is clean | **Concorde**: the map with compass on the desk, `hero` paper; **Pear tree** wood and plates | |
+| start lights, gantry, garage | good, but few small things | **Projection booth**, **Last bowl**: what lies about, steam, used paint | |
+
+**New: for 2.7 seconds we sit in the car (`race_f`).** Aditya's idea, and it makes the story better: the black gloves with gold seams that hold the steering wheel are **the same gloves that put the model on the desk at the end.** So one understands who dreams. Base: NVIDIA's rally, `region_wheel.py`, `region_driver.py`, `kit/operate`, drops on the visor from `water/wet.py`.
+- One sees gloves, steering wheel, the halo before us, rain, the one red light. **Never a face.** From outside, in the race only, a dark helmet sits behind the halo. In the garage, when it is opened and on the desk the car stays empty.
+- *Falls back to the picture we have* (behind the halo, drops on the lens: already one of the best) if the gloves do not hold beside it.
+
+**How we know it is done:** each scene on one sheet with (1) the watch of second 36, (2) the NVIDIA scene it comes from, (3) a real photograph. Five faults at most, repaired twice this time.
+**Order:** tarmac and wet road (most seconds of the film), sky, verge and trees, gloves and wheel, houses and stands, people, desk.
+**Not forgotten:** time of a picture. Today 15 to 40 s at half size. These scenes were made for large graphics cards, so each one is first measured and then cut down to what the lens sees.
 
 ## F18. Done means
 1. All 2504 pictures, none missing, none twice.
