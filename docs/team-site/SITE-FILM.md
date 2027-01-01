@@ -326,6 +326,7 @@ film-work/blender/bin/python apps/team/cinema/finish.py OUT/done OUT/feather-060
 - The car is given in **millimetres of the real car**. In Blender **1 mm = 0.025 m**, so the 20 cm car is 5 m long. `kit.SCALE` is the only place for it. Everything else in the world has its true size in metres.
 - **x runs from nose to tail, z up. Looking along the drive, +y is on the driver's RIGHT.** Our comments say "left" because they look from the front, and the parts named `..._left` lie at +y. Do not trust the names, trust this line.
 - `race.spot((x, y, z))` counts x from the **front axle**. `kit.at(x, y, z)` counts x from the **middle** (53.9 mm further back). Mixing them shifts everything by 1.35 m.
+- **The cuts in `cuts.npz` count from the middle too [measured].** From the front axle GARUDA stands at x = 118 (100 to 136), the 26 at 110, the crest at 87. The places in F11 for these three were mixed; `box.py` has the right ones.
 - The circuit: x east, y north, z up, metres. In the JSON the third number is *south*, so north = minus third number.
 - Far from the origin Blender loses precision: **each shot puts its own origin under the car** and moves the landscape.
 
@@ -585,6 +586,8 @@ f 0 to 30 falls, 30 to 112 writes, 112 to 131 the last stroke runs away. Camera 
 | 198 | (62, -70, 36) | (78, -22, 36) crest | 50 |
 | 247 | (-92, -36, 7) | (-300, 0, 12) the gap of the door | 14 |
 
+**As built (`box.py`, `WAY`) [start]:** the places above moved to the measured x, lens from 14 to 50 and back on one smooth curve, at most 6 mm of the car a picture and 106 degrees a second. The first lamp hangs square to the first look, so it is level in the picture, as the last stroke of the feather is.
+
 Five tubes come on at beats 8, 11, 15, 18, 20, each flickers 5 to 9 pictures, one stays dim. On the crest one feather is missing. At f 205 an air hose swings out its last 2 cm. Steam from the tyre covers. Engine starts at beat 20. **Right when** one reads GARUDA for 1.5 s and never asks where one is. *Never:* lamps in an even row.
 
 ### door (50) `box.py`
@@ -611,6 +614,8 @@ Five names, 23 pictures each. New: lamp at 12 degrees from the left, back light 
 ### open_back, open_along, open_still, open_close (231) `opened.py`
 **The line:** from left to right in the order nose, front wing, tether eye, bearing, wheel, bearing, axle with tube, body, halo above it, tungsten, axle with tube, bearings, wheels, cartridge, rear wing. Gap between two parts = 0.6 of the smaller one. Total 640 mm = 16 m in the film. Each part turned 8 to 20 degrees towards the lens so that one sees what it is. All 23 parts, none hides another **[fixed]**.
 **Light:** black room, no floor. Left a sheet of 9 x 5 m, warm, 4 m away; right one of 7 x 5 m, cold, half as strong; behind, a strip that draws the upper edge. Dust between.
+**As built (`opened.py`) [start]:** the lens looks along the line, 40 degrees from square on and 11 down, so near parts are large and discs show their faces. One lens, 50 mm, for the whole take. Places are solved in the picture itself: no part can hide another. The line is 829 mm long and fills 90 % of the width. Hits in the order an engineer would take: axles and tungsten, wheels and bearings, halo with nose, rear wing, cartridge.
+
 `open_back`: out of our wheel (100 mm macro) back to 1.1 m from the line. `open_along`: 50 mm, 12 cm from the metal at the nearest, 82 pictures from nose to tail; focus runs with it; bearing balls still roll, tungsten is grey and heavy, in the foam one sees the cutter's path. `open_still`: back to 35 mm, whole line across 84 % of the width, **48 pictures, nothing moves but dust.** `open_close`: hits at local 9, 18, 26, 34, 42: wheels, axles, halo with nose, wing, cartridge. Before each hit a part draws back 4 mm for 3 pictures, flies in 5, goes 1.5 mm too far, returns. Camera shakes 1, -0.6, 0.35, -0.15, 0.05. Lamps fall to a third for 3 pictures.
 **Right when** an engineer can name every part in the still. This still is also made at 3840 x 2160: poster, first picture of the page, cover.
 
