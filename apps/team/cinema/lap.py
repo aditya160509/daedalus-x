@@ -153,7 +153,7 @@ def tremble(seconds: float, seed: int, much: float) -> Vector:
 
 BOLTED = {  # eye and aim in mm of the car, lens, opening, how much the bracket shakes (mm at the aim, 400 mm away)
     "race_b": ((16, 0, 47), (-420, 0, 15), 13, 5.6, 7.0),
-    "race_c": ((52, 47, 19), (-120, 24, 9), 15, 5.6, 3.0),
+    "race_c": ((62, 50, 11.5), (-110, 20, 13), 17, 8.0, 3.0),
     "race_e": ((66, -41.5, 16), (-60, -40, 11), 21, 5.6, 2.6),
     "race_f": ((37.5, 0, 54.0), (-190, 0, 14), 19, 16.0, 5.0),
     "race_i": ((158, 0, 58), (620, 0, 26), 18, 5.6, 7.0),
@@ -448,7 +448,7 @@ def gold_light(shot: str, f: float, sun: Vector) -> None:
     way = stand(shot, 0, f)
     if shot in ("race_e", "race_c"):  # the sky from before, the last sun from behind: so a tyre is round and its tread is seen
         fill(way, (-150, -20, 150), (0, -44, 20), (160, 150), 16, (0.62, 0.78, 1.0))
-        fill(way, (190, 110 if shot == "race_c" else -40, 80), (0, 30 if shot == "race_c" else -44, 16), (120, 60), 15, (1.0, 0.72, 0.48))
+        fill(way, (190, 110 if shot == "race_c" else -40, 80), (0, 30 if shot == "race_c" else -44, 16), (120, 60), 4.5, (1.0, 0.84, 0.68))
     if shot == "race_f":  # the sky through the halo on his hands, and a little of the red before him
         fill(way, (-60, -46, 120), (22, 0, 40), (70, 60), 95.0, (0.70, 0.84, 1.0))
         fill(way, (60, 70, 92), (22, 0, 40), (30, 50), 70.0, (1.0, 0.74, 0.46))
