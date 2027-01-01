@@ -1020,7 +1020,7 @@ About 12 seconds, proposal. The hall in which the car closes *is* the tunnel: no
 | 10 to 12 | Fourth sweep: gold again. The fan runs out. Silence. Red falls on the nose: the first start light | nothing, then the first lamp |
 
 - **The laser changes the car, not a cut.** So each change has a cause one can see. Four quarter turns make one full circle round the car.
-- Modes as on the engineering site: smoke, streamlines, pressure, flow paint, vortices and wake, laser. All from the solution, nothing drawn by hand. The pressure on the skin lies in the repository (`apps/team/public/film/pressure.bin`); **the speed of the air in the whole box does not**: fetch it from the engineering site, or solve it again, before this scene is built.
+- Modes as on the engineering site: smoke, streamlines, pressure, flow paint, vortices and wake, laser. All from the solution, nothing drawn by hand. The pressure on the skin lies in the repository (`apps/team/public/film/pressure.bin`), and all the air comes from our engineering site (F24).
 - No scales and no numbers in the picture (no writing in the film). The page tells them.
 
 **The end of the race (Claude decides, as asked): no finishing line and no flag.** A flag asks "who won", and this film says "it flies". On the last straight it is ahead, the throttle opens, the speed grows until spray, rails and lamps are lines; the track of sunlight on the wet road is the line it crosses. Sound goes away in one frame. The same lines as in the tunnel stand round the car, now gold, rise behind it, and close to wings.
@@ -1105,7 +1105,31 @@ I made one large mistake in the *way* of working: 2,504 pictures rendered before
 7. Race and Silverstone after F20; driver.
 8. Each scene: cards read, three photographs beside it, five tells, repaired twice. Then rough film 2, then the final render.
 
-**Aditya decides:** (a) old pictures or only ours in the animatic; (b) the tunnel, now before the race, makes the film about 12 seconds longer; (c) crowd and floodlights at Silverstone after the drop.
+**Aditya decides:** (a) old pictures or only ours in the animatic; (b) the tunnel, now before the race, makes the film about 12 seconds longer. Crowd and floodlights at Silverstone after the drop: **agreed**.
+
+## F24. Ready-made scenes: what each of our scenes is built from (1 January, evening)
+The repositories are all on the disk, and the names of their parts were looked up there. **Run in our Blender so far: watch, hand, desk, road, water, spray, oaks, people. All others are a choice from names and pictures until they have run.** **Rule: take the scene as it is, run it unchanged, put our car in, our light, then go beyond.** NVIDIA's films are Apache 2.0, Leon Lin, RallyBench, First Tracks, Window Seat, castle and formula-racing MIT, f1-round2 GPL 3. Names stand in `apps/team/cinema/licenses/README.md`.
+
+| Our scene | First choice | Also | What is ours, and goes beyond |
+|---|---|---|---|
+| 1 Feather | our `quill.py` | Pyramids: feathers of the falcon | line becomes lamp |
+| 2 Garage, shutter | **Projection booth** `region_hall`, `reels`, `bench`, `power`, `life`: a dark room lit by one beam, used machines | Rally `kit/fitout` (`panels`, `parts`, `wear`), Fish market `rig`, `tools`, Amber Window | car in the dark, light that runs over letters |
+| 3 Crest, first whole car | our gold, Watch: materials and light of the metal | Apollo `region_glove` for the glove on the car | crest from half shade to full |
+| 4 Silverstone, pit lane, grid | **Concorde** `region_tarmac`, `region_apron`, `region_horizon`; Rally `paving.py`, `wet.py` (built in) | Street after rain `house`, `road`, `wire`, `goods`; Last bowl `street`; people of Concorde and Apollo; oaks of f1-round2; skies of Poly Haven | the real circuit, crowd and floodlights (**agreed**) |
+| 5 Time stops, drop | Street after rain, Rally `wet.py` (single drops as lenses) | Window Seat: drops on glass | the world upside down in the drop |
+| 6 Watch | **The Watchmaker**, Leon's Escapement | | five names, cut in brass |
+| 7 Car closes | Apollo `region` of the docking and Space elevator: parts that meet in the dark; Leon's five hits | Robot badminton: machine hall, hydraulics, painted steel, `floor` | our parts, our order, the gas that clicks |
+| 8 Wind tunnel | **our own solved flow** (`viz.bin`, `velocity.bin`) | Concorde `air`, `skin`, `trim`; Relay station: machine rooms; Apollo `spray`; Space elevator: large structure; lines after Black hole (many thin glowing threads) | everything in it |
+| 9 Start, race, in the car | **Rally**: `region_wheel`, `region_driver`, `region_driver_fine`, `kit/operate`, `wet.py`, `paving.py`, `kit/flora`, `region_vergel` | RallyBench: spray; Concorde `region_wheels`, `bogie`, `rubber`; castle: trees and mist | calculated race on the real circuit |
+| 10 Air becomes wings | our December wings, upgraded | Pyramids: wing of the falcon, First Tracks: light through flying drops | the same lines as in the tunnel |
+| 11 Desk | **Leon's desk**, NVIDIA's hand | Concorde scene F `hand`, `chart`, `tape`, `side` (map table in lamplight), Pear tree: hands, wood, plate | the same glove, seven black cars |
+
+Not used, and why: Fish market, Last bowl and Pear tree as whole scenes (food, kitchens, families have no place in our story): only their surfaces and small things. Black hole: only the way its threads glow.
+
+**Honest limit:** NVIDIA's films were made for large graphics cards. What does not fit into the time of a picture is cut down to what the lens sees, and measured first.
+
+### The air of the wind tunnel is there
+Not calculated again: the accepted run `garuda_10mm_settled` lies open on our engineering site (`/api/v1/cfd/runs/garuda_10mm_settled/`, files `vtk/velocity.bin`, `viz.bin`). 20 m/s, drag checked to 0.3 %. It holds: pressure on the skin (264,772 points), flow paint, vortices, and speed and pressure in a box of 956 x 248 x 168 mm on a 4 mm grid. In the film the car is life-size, so the numbers are never shown there.
 
 ## F18. Done means
 1. All 2504 pictures, none missing, none twice.
@@ -1393,3 +1417,648 @@ Learned from NVIDIA's rally film. It is filmed from the driver's seat, so it tea
 | Battery | **No drawing when nothing moves**, film let go after it ended | always drawing | 0 pictures at rest, film let go after 4 s |
 
 Not measured: pictures per second and GPU memory, which only a real device can tell. The machine still needs about 320 draw calls (wish: 50); left so, it draws only while somebody scrolls.
+
+---
+
+# PART 4: DICTIONARY
+Aditya's whole list, as he gave it. **How it is used:** before a scene is built, its groups are read once and three words are chosen: one for the picture, one for the light, one for the sound. After it is rendered, the list is read again as a check: what is missing, what disturbs. The words that carry this film stand in F23.
+**1. Cinematic composition and visual grammar**
+
+These are the principles that make individual frames look professionally composed.
+
+- **Rule of thirds**: Positioning subjects along a 3×3 composition grid
+- **Rule of odds**: Using odd-numbered groups of visual elements
+- **Golden ratio**: Composition based on approximately 1.618:1 proportions
+- **Fibonacci spiral**: Guiding attention along a spiral
+- **Golden triangle**: Composing subjects along triangular divisions
+- **Triangular composition**: Arranging three visual elements into a triangle
+- **Diagonal composition**: Using diagonals to create energy and tension
+- **Dynamic symmetry**: Geometric organization using diagonals and reciprocal lines
+- **Leading lines**: Directing the eye toward the subject
+- **S-curve composition**: Guiding attention along a curved path
+- **Symmetrical composition**: Creating balance, authority and precision
+- **Asymmetrical balance**: Balancing unequal visual elements
+- **Radial composition**: Arranging elements around a central point
+- **Central composition**: Placing the subject centrally
+- **Frame within a frame**: Using environmental geometry to frame the subject
+- **Negative space**: Deliberately leaving empty areas
+- **Visual hierarchy**: Controlling the order in which elements attract attention
+- **Visual weight**: Perceived prominence of an element
+- **Figure-ground separation**: Distinguishing the subject from its surroundings
+- **Gestalt principles**: Similarity, proximity, closure and continuity
+- **Focal point**: Primary point of visual attention
+- **Eye trace**: Guiding the viewer's gaze across shots
+- **Foreground framing**: Using nearby objects to create depth
+- **Depth layering**: Foreground, middle ground and background
+- **Vanishing point**: Where perspective lines converge
+- **Forced perspective**: Manipulating perceived scale
+- **Lead room**: Space ahead of a moving subject
+- **Headroom**: Space above a subject
+- **Tangent avoidance**: Preventing awkward intersections between silhouettes
+- **Visual tension**: Creating deliberate compositional imbalance
+- **Mise-en-scène**: Everything arranged within the shot
+
+References: [Rules of Shot Composition](https://www.studiobinder.com/blog/rules-of-shot-composition-in-film/) and [Cinematography: Theory and Practice](https://api.pageplace.de/preview/DT0400.9781000433692_A41593664/preview-9781000433692_A41593664.pdf#page=47).
+
+**2. Composition rules you should specifically study**
+
+Rule of thirds
+
+Off-centre subject placement.
+
+Diagonal composition
+
+Speed, movement and energy.
+
+Triangular composition
+
+Three elements creating hierarchy.
+
+Leading lines
+
+Environmental lines guide the eye.
+
+Frame within a frame
+
+Useful for the garage door reveal.
+
+Depth layering
+
+Foreground, middle ground and background.
+
+**3. Camera shots and framing**
+
+- **EWS / Extreme wide shot**: Subject small within a large environment
+- **WS / Wide shot**: Full subject and surroundings
+- **MS / Medium shot**: Partial subject with context
+- **CU / Close-up**: Focus on a particular feature
+- **ECU / Extreme close-up**: Very small details filling the frame
+- **Macro cinematography**: Extreme magnification of physical details
+- **Establishing shot**: Introduces the environment
+- **Hero shot**: Definitive premium presentation of the product
+- **Beauty shot**: Shot designed to maximize aesthetic appeal
+- **Insert shot**: Isolated shot of an important detail
+- **Cutaway**: Shot temporarily leaving the main subject
+- **Detail shot**: Highlights a specific component
+- **Reveal shot**: Gradually exposes the subject
+- **Silhouette shot**: Subject defined primarily by its outline
+- **Profile shot**: Side-on view
+- **Three-quarter shot**: Angled front or rear view
+- **Bird's-eye view**: Directly overhead
+- **Worm's-eye view**: Extremely low viewpoint
+- **Dutch angle**: Tilted camera horizon
+- **POV shot**: First-person perspective
+- **Over-the-shoulder**: Foreground subject framing another subject
+- **Tracking shot**: Camera follows a moving subject
+- **Oner**: Extended uninterrupted shot
+- **Tableau shot**: Carefully staged, often static composition
+- **Packshot**: Final branded product presentation
+
+**4. Camera movement and animation**
+
+- **Dolly in / out**: Physically move toward or away from the subject
+- **Truck left / right**: Horizontal camera translation
+- **Pedestal**: Vertical camera translation
+- **Pan**: Horizontal camera rotation
+- **Tilt**: Vertical camera rotation
+- **Roll**: Rotation around the optical axis
+- **Orbit**: Circular movement around a subject
+- **Arc shot**: Partial orbit
+- **Crane shot**: Sweeping elevated movement
+- **Jib movement**: Controlled rising or descending camera movement
+- **Push-in**: Gradually approaching the subject
+- **Pullback reveal**: Moving away to reveal additional context
+- **Whip pan**: Extremely rapid camera rotation
+- **Dolly zoom**: Changing focal length while moving the camera
+- **Parallax**: Relative motion between objects at different depths
+- **Rack focus**: Shifting focus between subjects
+- **Focus breathing**: Apparent framing change during focus adjustment
+- **Motion control**: Precisely repeatable camera movement
+- **Camera banking**: Tilting during a curved movement
+- **Camera drift**: Subtle continuous movement
+- **Motivated camera movement**: Movement justified by action or storytelling
+- **Counter-movement**: Camera movement opposing subject movement
+- **Spline interpolation**: Smooth motion along mathematical curves
+- **Bézier curves**: Controllable animation trajectories
+- **Ease-in / ease-out**: Gradual acceleration and deceleration
+- **S-curve easing**: Smooth acceleration followed by deceleration
+- **Overshoot**: Passing the target before settling
+- **Follow-through**: Continued secondary motion after primary motion stops
+- **Anticipation**: Preparatory motion before an action
+- **Secondary animation**: Supporting motion such as dust or feathers
+- **Inertial motion**: Movement conveying mass and momentum
+- **Motion path**: Defined trajectory of an animated object
+- **F-curves**: Animation parameter curves over time
+- **Speed ramping**: Changing playback speed within a shot
+
+**5. Editing, transitions and cinematic rhythm**
+
+This category is particularly important for the GARUDA films.
+
+- **Hard cut**: Immediate transition between shots
+- **Match cut**: Connecting visually or conceptually similar shots
+- **Graphic match**: Matching shapes, positions or colours
+- **Motion match**: Matching direction and speed across shots
+- **Match on action**: Continuing an action through a cut
+- **Match dissolve**: Dissolving between aligned visual elements
+- **Morph transition**: Transforming one object into another
+- **Invisible cut**: Concealing an edit
+- **Occlusion transition**: Hiding a cut behind a passing object
+- **Flash transition**: Using a burst of light to conceal a cut
+- **Whip-pan transition**: Connecting shots through motion blur
+- **Smash cut**: Abrupt contrast between shots
+- **Jump cut**: Deliberate discontinuity in time or position
+- **Cross-cutting**: Alternating between different actions
+- **Montage**: Combining shots to compress time or convey meaning
+- **Rhythmic montage**: Editing according to visual or musical rhythm
+- **Metric montage**: Editing according to shot duration
+- **Tonal montage**: Editing according to emotional atmosphere
+- **Intellectual montage**: Creating meaning through juxtaposition
+- **J-cut**: Next scene's audio begins before its image
+- **L-cut**: Previous scene's audio continues into the next image
+- **Sound bridge**: Audio connecting two scenes
+- **Beat synchronization**: Aligning edits or movement with musical beats
+- **Hit point**: A precise moment where image and sound coincide
+- **Internal rhythm**: Rhythm of movement within a shot
+- **External rhythm**: Rhythm created by the editing
+- **Visual cadence**: Recurring pattern of visual events
+- **Shot economy**: Conveying information without unnecessary shots
+- **Shot-reverse-shot**: Alternating complementary viewpoints
+- **180-degree rule**: Maintaining consistent spatial orientation
+- **30-degree rule**: Avoiding awkward cuts between similar angles
+- **Continuity editing**: Maintaining coherent time, space and action
+- **Elliptical editing**: Omitting unnecessary intermediate actions
+- **Temporal compression**: Condensing a longer event
+- **Temporal dilation**: Extending a short event
+- **Freeze frame**: Holding a single frame
+- **Bullet time**: Moving the viewpoint around apparently frozen action
+- **Rule of six**: Walter Murch's hierarchy of editing priorities
+
+Walter Murch's Rule of Six prioritizes emotion, story, rhythm, eye trace, screen-plane continuity and spatial continuity. Claude should explicitly study it.
+
+StudioBinder+1
+
+**6. Lighting techniques**
+
+- **Three-point lighting**: Key, fill and backlight
+- **Key light**: Principal illumination
+- **Fill light**: Controls shadow contrast
+- **Backlight**: Separates the subject from the background
+- **Rim light**: Highlights the subject's outline
+- **Kicker light**: Accent illumination from behind or the side
+- **Edge lighting**: Emphasizes contours and edges
+- **Grazing light**: Low-angle light revealing surface texture
+- **Raking light**: Directional light emphasizing relief
+- **Specular lighting**: Lighting designed around reflective highlights
+- **Strip lighting**: Long narrow light sources
+- **Softbox lighting**: Large, diffuse illumination
+- **Area lighting**: Illumination from a surface
+- **Practical lighting**: Visible light sources within the scene
+- **Motivated lighting**: Light justified by an identifiable source
+- **Available light**: Existing environmental illumination
+- **High-key lighting**: Bright, relatively low-contrast lighting
+- **Low-key lighting**: Dark, high-contrast lighting
+- **Chiaroscuro**: Dramatic contrast between light and darkness
+- **Tenebrism**: Extreme darkness surrounding illuminated subjects
+- **Rembrandt lighting**: Characteristic triangular patch of light
+- **Split lighting**: Illuminating one side of the subject
+- **Butterfly lighting**: Frontal elevated lighting
+- **Silhouette lighting**: Illuminating the background behind a dark subject
+- **Negative fill**: Removing reflected light to deepen shadows
+- **Bounce lighting**: Indirect reflected illumination
+- **Light wrapping**: Light appearing to wrap around edges
+- **Light falloff**: Reduction in intensity with distance
+- **Inverse-square law**: Physical relationship between distance and illumination
+- **Light linking**: Restricting which objects a light affects
+- **Shadow linking**: Controlling shadow relationships
+- **Light cookies / Gobos**: Patterns projected through light
+- **Barn doors**: Restricting light spread
+- **Flags**: Blocking unwanted light
+- **Diffusion**: Softening a light source
+- **Catchlight**: Visible reflection of a light source
+- **Specular highlight shaping**: Designing reflected light shapes
+- **Volumetric lighting**: Light interacting with atmospheric particles
+- **God rays**: Visible directional light shafts
+- **Caustics**: Concentrated reflected or refracted light
+- **IES profiles**: Measured light distribution patterns
+- **Flicker animation**: Time-varying light intensity
+- **Light sweep**: Moving illumination across a surface
+
+**7. HDRIs and environment lighting**
+
+- **HDRI**: High dynamic range image
+- **IBL**: Image-based lighting
+- **Environment map**: Surrounding image used for lighting or reflections
+- **Equirectangular projection**: Common panoramic HDRI representation
+- **EXR**: High-dynamic-range image file format
+- **HDRI rotation**: Repositioning environmental illumination
+- **HDRI exposure**: Adjusting environmental brightness
+- **Studio HDRI**: Controlled studio reflection environment
+- **Outdoor HDRI**: Natural environmental lighting
+- **Reflection cards**: Surfaces used to shape reflections
+- **Black cards**: Dark surfaces controlling metallic reflections
+- **Reflection blockers**: Objects preventing unwanted reflections
+- **Reflection probes**: Captured approximations of surrounding reflections
+- **Light probes**: Samples of environmental illumination
+- **Global illumination**: Direct and indirect light transport
+- **Indirect illumination**: Light bouncing between surfaces
+- **Ambient illumination**: Surrounding environmental light
+- **Color bleeding**: Reflected colour transferred between surfaces
+- **Sky texture**: Procedural sky illumination
+- **Nishita sky model**: Physically based atmospheric sky model
+- **Shadow catcher**: Surface capturing shadows for compositing
+- **Ray visibility**: Controlling visibility to different ray types
+- **Environment separation**: Different environments for camera and lighting rays
+
+For GARUDA, reflection cards, strip lights, grazing light, negative fill and HDRI rotation are particularly important. Gold is largely defined by what it reflects.
+
+**8. Shaders and physically based materials**
+
+- **PBR**: Physically based rendering
+- **BSDF**: Bidirectional scattering distribution function
+- **BRDF**: Bidirectional reflectance distribution function
+- **BTDF**: Bidirectional transmittance distribution function
+- **Principled BSDF**: General-purpose physically based Blender shader
+- **Base color**: Underlying material colour
+- **Albedo**: Intrinsic diffuse reflectance
+- **Metallic**: Controls metallic versus dielectric behaviour
+- **Roughness**: Controls reflection spread
+- **Glossiness**: Inverse-style representation of surface roughness
+- **Specular**: Reflective component of a material
+- **IOR**: Index of refraction
+- **Fresnel effect**: Reflectivity varying with viewing angle
+- **Anisotropy**: Direction-dependent reflections
+- **Anisotropic rotation**: Orientation of directional reflections
+- **Clearcoat / Coat**: Additional reflective surface layer
+- **Transmission**: Light passing through a material
+- **Subsurface scattering**: Light scattering beneath a surface
+- **Sheen**: Soft grazing-angle reflection
+- **Iridescence**: Angle-dependent colour variation
+- **Thin-film interference**: Colour effects from thin material layers
+- **Emission**: Material emitting light
+- **Opacity / Alpha**: Surface transparency
+- **Microfacet distribution**: Statistical model of microscopic surface orientations
+- **GGX**: Common microfacet reflection model
+- **Energy conservation**: Preventing nonphysical amplification of light
+- **Layered materials**: Multiple interacting material layers
+- **Material blending**: Combining materials using masks
+- **Procedural shading**: Generating materials mathematically
+- **Triplanar mapping**: Projecting textures along three axes
+- **Texture bombing**: Breaking obvious texture repetition
+- **Stochastic texturing**: Randomized texture sampling
+- **Surface imperfection maps**: Scratches, fingerprints, smudges and stains
+
+**9. Blender shader nodes and node techniques**
+
+These are the actual terms Claude should search for inside the source code and Blender node graphs.
+
+- **Surface shaders**: Principled BSDF, Diffuse BSDF, Glossy BSDF, Glass BSDF, Transparent BSDF, Emission
+- **Shader blending**: Mix Shader, Add Shader, Mix Color
+- **Procedural textures**: Noise Texture, Voronoi Texture, Wave Texture, White Noise, Gradient Texture, Gabor Texture
+- **Image textures**: Image Texture, Environment Texture
+- **Coordinates**: Texture Coordinate, UV, Generated, Object, Camera, Normal
+- **Transformations**: Mapping, Vector Rotate, Vector Transform
+- **Surface detail**: Bump, Normal Map, Displacement, Vector Displacement
+- **Colour manipulation**: Color Ramp, Hue/Saturation, RGB Curves, Brightness/Contrast, Gamma
+- **Mathematical operations**: Math, Vector Math, Map Range, Clamp, Float Curve
+- **Geometry data**: Geometry, Position, Normal, Tangent, Pointiness, Backfacing
+- **Object variation**: Object Info, Random, Attribute, Named Attribute
+- **Optical effects**: Fresnel, Layer Weight, Light Path
+- **Volumetric shaders**: Principled Volume, Volume Scatter, Volume Absorption
+- **Output**: Material Output, World Output
+- **Advanced workflows**: Node groups, nested node groups, shader masks, procedural material layering
+
+**10. Textures and microscopic surface realism**
+
+- **UV unwrapping**: Mapping a 3D surface into 2D texture coordinates
+- **UV seams**: Boundaries between UV islands
+- **UDIM**: Multiple texture tiles for high-resolution assets
+- **Texel density**: Texture resolution per unit of surface
+- **Texture atlas**: Multiple textures packed into one image
+- **Base color map**: Surface colour texture
+- **Roughness map**: Spatial variation in roughness
+- **Metallic map**: Spatial variation in metallic behaviour
+- **Normal map**: Simulated fine surface orientation
+- **Bump map**: Simulated height-based shading detail
+- **Displacement map**: Actual or subdivided surface displacement
+- **Height map**: Scalar surface elevation information
+- **Ambient occlusion map**: Local occlusion information
+- **Curvature map**: Highlights convex and concave regions
+- **Cavity map**: Fine recessed surface detail
+- **Thickness map**: Local material thickness
+- **Edge wear mask**: Wear concentrated along edges
+- **Grunge map**: Irregular surface imperfections
+- **Patina**: Surface changes caused by age and use
+- **Micro-scratches**: Extremely fine surface abrasions
+- **Brushed metal**: Directional machining texture
+- **Turning marks**: Circular lathe machining patterns
+- **Milling marks**: Patterns left by cutting tools
+- **Tool chatter**: Repeated machining vibration marks
+- **Burnishing**: Polished surface changes from friction
+- **Oxidation**: Chemically altered surface appearance
+- **Oil residue**: Thin surface contamination
+- **Fingerprint masks**: Localized handling marks
+- **Micro-pitting**: Tiny surface depressions
+- **Microgeometry**: Small physical surface features
+- **Multi-scale texturing**: Detail at macro, medium and microscopic scales
+- **Texture breakup**: Interrupting uniform material appearance
+- **Material variation**: Differences between nominally identical surfaces
+
+**11. Asset creation and 3D modelling**
+
+- **Hard-surface modelling**: Boolean modelling, bevels, chamfers, fillets, panel gaps, support loops
+- **CAD workflows**: STEP import, BREP, tessellation, mesh conversion, CAD cleanup
+- **Mesh quality**: Topology, manifold geometry, watertight meshes, non-manifold edges
+- **Shading geometry**: Weighted normals, custom split normals, smooth shading, hard edges
+- **Geometry refinement**: Subdivision surfaces, remeshing, retopology, decimation
+- **Repeated assets**: Instancing, linked duplicates, array modifiers, collection instances
+- **Procedural assets**: Geometry Nodes, parametric modelling, procedural mesh generation
+- **Surface detail**: High-poly modelling, low-poly modelling, normal baking, displacement
+- **Engraving**: Boolean engraving, V-carving, debossing, embossing, signed distance fields
+- **Mechanical assets**: Involute gears, bearings, fasteners, tolerances, mechanical constraints
+- **Environment assets**: Modular kits, set dressing, hero props, background props
+- **Asset capture**: Photogrammetry, LiDAR scanning, material scanning
+- **Organic assets**: Sculpting, multiresolution modelling, cloth simulation
+- **Asset management**: Asset libraries, versioning, proxies, LODs, linked assets
+
+**12. Geometry Nodes**
+
+- **Geometry manipulation**: Set Position, Transform Geometry, Join Geometry
+- **Instancing**: Instance on Points, Realize Instances, Rotate Instances, Scale Instances
+- **Distribution**: Distribute Points on Faces, Mesh to Points, Poisson Disk
+- **Curves**: Curve to Mesh, Resample Curve, Trim Curve, Sample Curve, Set Curve Radius
+- **Fields**: Position, Index, Normal, Random Value, Named Attribute
+- **Geometry analysis**: Geometry Proximity, Raycast, Sample Nearest, Sample Index
+- **Selection**: Boolean Math, Compare, Separate Geometry, Delete Geometry
+- **Repetition**: Repeat Zones, procedural arrays
+- **Animation**: Scene Time, Simulation Zones, interpolation
+- **Surface generation**: Mesh Boolean, Extrude Mesh, Subdivide Mesh
+- **Particles**: Point clouds, procedural trails, particle instancing
+- **Optimization**: Instance reuse, geometry caching, selective realization
+
+**13. Rendering and light transport**
+
+- **Ray tracing**: Tracing light paths through a scene
+- **Path tracing**: Monte Carlo estimation of light transport
+- **Monte Carlo sampling**: Statistical sampling of rendering integrals
+- **Importance sampling**: Concentrating samples where they contribute most
+- **Multiple importance sampling**: Combining sampling strategies
+- **Samples per pixel**: Number of rendering samples per pixel
+- **Adaptive sampling**: Allocating more samples to noisy regions
+- **Noise threshold**: Target sampling noise level
+- **Light bounces**: Number of permitted light interactions
+- **Diffuse bounces**: Indirect diffuse interactions
+- **Glossy bounces**: Reflective interactions
+- **Transmission bounces**: Refractive interactions
+- **Volume bounces**: Atmospheric scattering interactions
+- **Russian roulette**: Probabilistic termination of light paths
+- **Fireflies**: Isolated excessively bright render samples
+- **Sample clamping**: Limiting extreme sample contributions
+- **Denoising**: Removing stochastic rendering noise
+- **OIDN**: Open Image Denoise
+- **OptiX denoising**: NVIDIA GPU-assisted denoising
+- **Temporal consistency**: Maintaining stable appearance across frames
+- **Temporal flicker**: Frame-to-frame variation in noise or shading
+- **BVH**: Bounding volume hierarchy for ray acceleration
+- **Light Tree**: Hierarchical light-sampling optimization
+- **Persistent data**: Reusing render data between frames
+- **Render passes**: Separate image contributions for compositing
+- **AOV**: Arbitrary output variable
+- **Cryptomatte**: Object and material selection masks
+- **Distributed rendering**: Rendering across multiple machines
+- **Render farm**: Infrastructure for parallel rendering
+
+**14. Camera optics and lens simulation**
+
+- **Focal length**: Determines field of view for a given sensor
+- **Sensor size**: Virtual or physical imaging surface dimensions
+- **Field of view**: Angular extent of the image
+- **Aperture**: Lens opening
+- **F-stop**: Ratio of focal length to aperture diameter
+- **Depth of field**: Range of acceptably sharp distances
+- **Circle of confusion**: Blur diameter used to evaluate focus
+- **Bokeh**: Appearance of out-of-focus highlights
+- **Aperture blades**: Geometry influencing bokeh shape
+- **Anamorphic lens**: Lens system with asymmetric magnification
+- **Lens compression**: Apparent compression associated with distant camera placement
+- **Barrel distortion**: Outward-curving lens distortion
+- **Pincushion distortion**: Inward-curving lens distortion
+- **Chromatic aberration**: Colour separation from optical dispersion
+- **Spherical aberration**: Focus variation across a lens
+- **Vignetting**: Darkening near image edges
+- **Lens flare**: Internal scattering and reflection artifacts
+- **Veiling glare**: Contrast reduction from stray light
+- **Ghosting**: Secondary optical reflections
+- **Diffraction spikes**: Star-shaped highlights from aperture diffraction
+- **Shutter angle**: Exposure duration relative to frame interval
+- **Motion blur**: Integration of movement during exposure
+- **Rolling shutter**: Sequential sensor exposure artifacts
+- **Film grain**: Photochemical-style image texture
+- **Halation**: Glow around bright highlights associated with film
+- **Lens breathing**: Field-of-view change during focusing
+- **Focus pull**: Controlled focus-distance animation
+- **Exposure value**: Combined measure of exposure settings
+
+**15. Colour theory and colour grading**
+
+Illustrative 60-30-10 colour palette for GARUDA: dominant dark blue, secondary gold and restrained white highlights.
+
+- **60-30-10 rule**: Dominant, secondary and accent colour proportions
+- **Complementary colours**: Colours opposite each other on a colour wheel
+- **Analogous colours**: Neighbouring colours
+- **Triadic colour scheme**: Three evenly spaced hues
+- **Split-complementary**: One hue and two neighbours of its complement
+- **Monochromatic palette**: Variations of one hue
+- **Tetradic palette**: Four-hue colour scheme
+- **Colour script**: Planned colour progression throughout a film
+- **Colour contrast**: Separation through colour differences
+- **Luminance contrast**: Separation through brightness differences
+- **Simultaneous contrast**: Colours changing perceived appearance of neighbours
+- **Warm-cool contrast**: Contrasting warm and cool colours
+- **Colour temperature**: Warmth or coolness of illumination
+- **White balance**: Neutralizing or deliberately shifting illumination colour
+- **Hue**: Colour family
+- **Saturation**: Colour intensity
+- **Luminance**: Photometric brightness
+- **Chroma**: Colourfulness relative to a reference white
+- **Dynamic range**: Range between dark and bright information
+- **Exposure latitude**: Recoverable exposure range
+- **Highlight roll-off**: Smooth transition into bright highlights
+- **Shadow crushing**: Loss of dark-region detail
+- **Black point**: Minimum displayed tonal level
+- **Tone mapping**: Mapping scene luminance to display range
+- **AgX**: Blender's cinematic view transform
+- **ACES**: Academy Color Encoding System
+- **OCIO**: OpenColorIO colour management
+- **Scene-linear workflow**: Processing values proportional to scene light
+- **Display-referred workflow**: Processing values intended for display
+- **LUT**: Lookup table for colour transformations
+- **Lift / Gamma / Gain**: Shadow, midtone and highlight controls
+- **ASC CDL**: Standardized colour correction parameters
+- **Selective grading**: Adjusting isolated colours or regions
+- **Colour isolation**: Separating selected colours from surrounding tones
+- **Film emulation**: Simulating photochemical film appearance
+- **False colour**: Visualizing exposure or other image measurements
+- **Waveform monitor**: Displaying luminance distribution
+- **Vectorscope**: Displaying hue and saturation distribution
+
+**16. VFX, simulations and particles**
+
+- **Particles**: Emitters, particle lifetime, velocity, drag, turbulence, instancing
+- **Fluid simulation**: FLIP, APIC, viscosity, surface tension, vorticity
+- **Smoke and gas**: Mantaflow, density fields, temperature fields, buoyancy, dissipation
+- **Volumes**: OpenVDB, voxel grids, density, anisotropic scattering
+- **Water**: Droplet simulation, splash sheets, surface tension, refraction
+- **Rigid bodies**: Collision shapes, constraints, restitution, friction
+- **Cloth**: Cloth constraints, bending stiffness, pinning, self-collision
+- **Forces**: Wind, vortex, turbulence, drag, force fields
+- **Destruction**: Fracture, Voronoi fracture, debris, constraint breaking
+- **Motion trails**: Ribbon trails, spline trails, velocity trails, trail decay
+- **Energy effects**: Emissive curves, animated noise, bloom, additive blending
+- **Time manipulation**: Time remapping, frozen simulation, bullet time
+- **Exploded views**: Radial explosion, axial separation, staggered assembly, component choreography
+- **Simulation control**: Substeps, solver iterations, cache baking, deterministic seeds
+- **Motion detail**: Secondary motion, collision response, inertial settling
+
+**17. Compositing and post-production**
+
+- **Multi-pass compositing**: Combining separately rendered image contributions
+- **Beauty pass**: Main rendered image
+- **Diffuse pass**: Diffuse lighting contribution
+- **Glossy pass**: Reflective lighting contribution
+- **Transmission pass**: Refractive contribution
+- **Emission pass**: Emissive contribution
+- **Volume pass**: Atmospheric contribution
+- **Z-depth pass**: Distance information
+- **Mist pass**: Normalized depth-based atmospheric information
+- **Motion vector pass**: Screen-space motion information
+- **Normal pass**: Surface orientation information
+- **Cryptomatte**: Precise object and material masks
+- **Alpha compositing**: Combining images using transparency
+- **Premultiplied alpha**: RGB values already multiplied by opacity
+- **Straight alpha**: RGB stored independently of opacity
+- **Holdout**: Geometry masking rendered regions
+- **Additive blending**: Adding light contributions
+- **Screen blending**: Brightening blend operation
+- **Bloom**: Soft glow around bright areas
+- **Glare**: Optical spreading around highlights
+- **Streaks**: Directional highlight extensions
+- **Lens distortion**: Post-production optical distortion
+- **Light wrap**: Integrating foreground edges with background light
+- **Depth compositing**: Combining elements using distance
+- **Rotoscoping**: Creating animated isolation masks
+- **Tracking**: Following features across frames
+- **Defocus**: Simulating optical blur
+- **Sharpening**: Enhancing local image detail
+- **Temporal filtering**: Processing across multiple frames
+- **Banding**: Visible steps in smooth gradients
+- **Dithering**: Noise introduced to reduce quantization artifacts
+
+**18. Sound design and musical storytelling**
+
+- **Diegetic sound**: Sound originating within the story world
+- **Non-diegetic sound**: External score or narration
+- **Foley**: Recreated physical sound effects
+- **Soundscape**: Overall acoustic environment
+- **Ambience**: Background environmental sound
+- **Room tone**: Subtle acoustic signature of a location
+- **Leitmotif**: Recurring musical idea associated with a subject
+- **Sonic motif**: Recurring recognizable sound
+- **Sound bridge**: Sound linking different scenes
+- **Sonic match cut**: Transition through matching sounds
+- **Mickey Mousing**: Synchronizing sound closely to physical action
+- **Crescendo**: Gradual increase in musical intensity
+- **Decrescendo**: Gradual decrease
+- **Ostinato**: Repeating musical pattern
+- **Downbeat**: First beat of a musical measure
+- **Syncopation**: Emphasis on unexpected beats
+- **Riser**: Sound building anticipation
+- **Impact**: Strong accent sound
+- **Stinger**: Short dramatic musical cue
+- **Sub-drop**: Descending low-frequency effect
+- **Whoosh**: Sound emphasizing movement
+- **Reverse reverb**: Reverb swelling before a sound
+- **Doppler effect**: Frequency shift caused by relative movement
+- **Spatial audio**: Sound positioned in three-dimensional space
+- **Stereo panning**: Positioning sound across left and right channels
+- **Dynamic range**: Difference between quiet and loud audio
+- **Transient shaping**: Controlling the attack and sustain of sounds
+- **Sidechain compression**: Dynamically reducing one sound based on another
+- **Psychoacoustics**: Human perception of sound
+- **Silence as contrast**: Removing sound to amplify the next event
+
+**19. Storytelling and art direction**
+
+- **Visual motif**: Recurring meaningful visual element
+- **Symbolism**: Using imagery to represent abstract ideas
+- **Foreshadowing**: Introducing clues to later events
+- **Setup and payoff**: Establishing an element and resolving it later
+- **Chekhov's gun**: Introduced narrative elements should have purpose
+- **Visual metaphor**: Representing an idea through imagery
+- **Visual rhyme**: Repeating similar shapes or compositions
+- **Anthropomorphism**: Giving an object human characteristics
+- **Narrative arc**: Overall progression of the story
+- **Inciting incident**: Event initiating the narrative
+- **Rising action**: Increasing tension
+- **Climax**: Peak dramatic moment
+- **Denouement**: Resolution after the climax
+- **Contrast and release**: Alternating tension with relief
+- **Delayed gratification**: Withholding a reveal to increase impact
+- **Environmental storytelling**: Communicating through surroundings
+- **Worldbuilding**: Creating a coherent fictional environment
+- **Material storytelling**: Using surface wear and detail to communicate history
+- **Scale reveal**: Changing the viewer's perception of physical size
+- **Visual continuity**: Maintaining coherent appearance across scenes
+- **Shape language**: Using shapes to communicate character
+- **Design language**: Recurring visual design principles
+- **Art direction**: Overall control of visual identity
+- **Look development / Lookdev**: Establishing materials, lighting and final appearance
+- **Production design**: Designing the physical or virtual world
+- **Style frames**: Representative finished visual frames
+- **Moodboard**: Collection of visual references
+- **Storyboard**: Sequential illustrations of planned shots
+- **Animatic**: Timed storyboard
+- **Previs**: Preliminary 3D visualization
+- **Techvis**: Technical visualization of production requirements
+- **Postvis**: Preliminary compositing and effects visualization
+
+**20. Professional production and quality assurance**
+
+- **Production planning**: Shot list, shot manifest, asset manifest, sequence breakdown, frame ranges
+- **Pipeline engineering**: Dependency graph, asset versioning, reproducible builds, deterministic rendering
+- **Render management**: Render queue, frame chunking, distributed rendering, render retries
+- **Intermediate formats**: OpenEXR, multilayer EXR, PNG sequences, ProRes, DNxHR
+- **Scene interchange**: USD, Alembic, FBX, glTF
+- **Video delivery**: H.264, H.265, AV1, VP9, CRF, bitrate, GOP, keyframes
+- **Colour quality**: Waveform, vectorscope, histogram, false colour, gamut clipping
+- **Image quality**: SSIM, PSNR, LPIPS, perceptual comparison
+- **Motion quality**: Temporal coherence, judder, strobing, motion aliasing
+- **Quality assurance**: Contact sheets, A/B tests, blind reviews, frame-by-frame inspection
+- **Performance**: GPU memory, VRAM, BVH build time, render throughput, instancing
+- **Licensing**: SPDX, MIT, Apache 2.0, CC0, attribution, derivative works
+
+Technical references for Claude
+
+[Blender Reference Manual](https://docs.blender.org/manual/en/latest/)
+
+Shader nodes, Geometry Nodes, Cycles, lighting, simulations, compositing and animation.
+
+[Physically Based Rendering](https://pbr-book.org/4ed/contents)
+
+Light transport, BRDFs, materials, sampling, optics and rendering mathematics.
+
+[StudioBinder](https://www.studiobinder.com/blog/)
+
+Cinematography, shot composition, camera movement, editing and filmmaking grammar.
+
+[Houdini Documentation](https://www.sidefx.com/docs/houdini/)
+
+Procedural geometry, simulations, particles, destruction and advanced VFX.
+
+[OpenColorIO](https://opencolorio.org/)
+
+Professional colour management and scene-linear production workflows.
+
+[Poly Haven](https://polyhaven.com/)
+
+CC0 HDRIs, scanned materials, textures and photorealistic assets.
