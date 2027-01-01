@@ -211,6 +211,16 @@ def main(sounds: Path, data: Path, out: Path) -> None:
     engine(m)
     for f in (9, 13, 16, 19, 22):  # the kerb: in the picture and in the ear on the same frame
         m.put("hit", a["race_c"] + f / FPS, 0.50, 260, 0.62, None, 1.3, True)
+    # Inside the helmet: his breath, short and hard, rain on the visor, the wheel in his hands.
+    begin, long = a["race_f"], V3["race_f"][1] / FPS
+    for k, at in enumerate(np.arange(0.1, long - 0.3, 0.52)):
+        q = round(0.44 * RATE)
+        t = np.arange(q) / RATE
+        out_ = k % 2
+        m.lay(band(m.pick.normal(0, 1, (q, 2)), 420 if out_ else 800, 1500 if out_ else 2700) * (np.sin(np.pi * t / 0.44) ** 1.6)[:, None] * (0.16 if out_ else 0.11), begin + at)
+    for at in np.sort(m.pick.uniform(0, long, 90)):
+        q = int(m.pick.uniform(0.004, 0.011) * RATE)
+        m.lay(band(m.pick.normal(0, 1, (q, 2)), 1400, 7000) * np.exp(-np.arange(q) / q * 5)[:, None] * m.pick.uniform(0.05, 0.22), begin + at)
     touch = a["race_e"] + 31 / FPS
     n = int(0.09 * RATE)
     m.lay(band(m.pick.normal(0, 1, (n, 2)), 350, 2600) * np.hanning(n)[:, None] * 0.9, touch)

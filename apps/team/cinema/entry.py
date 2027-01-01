@@ -25,7 +25,7 @@ MOVES = {
     "n_name": (((96, -112, 37), (106, -13, 35.5)), ((116, -109, 37), (124, -13, 35.5)), 56, 5.6),
     "n_wheel": (((-86, -128, 15), (4, -32, 15)), ((-52, -104, 14.5), (2, -32, 14.5)), 46, 4.0),
     "n_number": (((92, -30, 148), (106, -1, 43)), ((116, -20, 140), (112, -1, 43)), 52, 5.6),
-    "n_seat": (((96, -58, 78), (14, 0, 40)), ((82, -50, 73), (12, 0, 40)), 42, 3.6),
+    "n_seat": (((74, -52, 70), (15, -2, 43)), ((62, -45, 65), (13, -2, 44)), 74, 4.0),
     "n_door": (((312, -9, 47), (40, 0, 44)), ((282, -6, 45), (40, 0, 45)), 31, 6.3),
     "n_crest": (((62, -118, 33), (84, -14, 29)), ((74, -110, 32), (87, -14, 29)), 62, 6.3),
     "n_half": (((-178, -112, 17), (44, 0, 25)), ((-164, -124, 19), (50, 0, 25)), 41, 5.0),
@@ -134,8 +134,8 @@ def light(shot: str, f: float) -> float:
         breath(4)
     elif shot == "n_seat":  # the place is empty
         on = wake(f, 4, 26) * (1 - smooth(f, 40, 48))
-        lamp((-70, 20, 96), (10, 0, 40), (90, 8), 24 * on, COLD)
-        lamp((60, 70, 120), (16, 0, 38), (10, 60), 22 * on, WHITE)
+        lamp((-70, 20, 96), (10, 0, 40), (90, 8), 60 * on, COLD)
+        lamp((60, 70, 120), (16, 0, 38), (10, 60), 52 * on, WHITE)
         lamp((40, -130, 92), (60, -14, 30), (200, 14), 7 * on, WARM, only=True, hard=1)
         breath(3)
     elif shot == "n_door":  # the shutter. Everything in the room is black against it
@@ -179,6 +179,33 @@ def light(shot: str, f: float) -> float:
     return 0.0
 
 
+def glove() -> None:
+    """One glove hangs over the halo, as its owner left it. In the race he wears it, and at the desk it puts the model down."""
+    import lap
+
+    names = lap.seated("pilot", (0, 0, 0))
+    keep = [n for n in names if "glove.R" in n or ("glove" in n and "_R" in n)]
+    for n in names:
+        if n not in keep:
+            bpy.data.objects.remove(bpy.data.objects[n])
+    main = next((bpy.data.objects[n] for n in keep if "glove.R" in n), None)
+    if main is None:
+        return
+    p = np.empty(len(main.data.vertices) * 3, np.float32)
+    main.data.vertices.foreach_get("co", p)
+    p = p.reshape(-1, 3)
+    middle = p.mean(0)
+    _, axes = np.linalg.eigh(np.cov((p - middle).T))  # thin, broad, long
+    lie = Matrix(np.stack([axes[:, 2], np.cross(axes[:, 0], axes[:, 2]), axes[:, 0]]).tolist())
+    down = ((p - middle) @ np.array(lie).T)[:, 2].min()
+    x, y = 11.5, -0.5
+    hit, where, *_ = bpy.context.scene.ray_cast(bpy.context.evaluated_depsgraph_get(), take.spot((x, y, 90)), Vector((0, 0, -1)))
+    high = where.z if hit else 44 * take.kit.SCALE
+    lay = Matrix.Translation((x * take.kit.SCALE, y * take.kit.SCALE, high - down - 0.006)) @ Matrix.Rotation(math.radians(118), 4, "Z") @ lie.to_4x4() @ Matrix.Translation(Vector((-middle).tolist()))
+    for n in keep:
+        bpy.data.objects[n].matrix_world = lay
+
+
 def shutter(f: float) -> float:
     """Three seconds and more. The chain takes up its slack, it jerks, and then it goes up like something that weighs a tonne."""
     if f < 4:
@@ -199,6 +226,8 @@ def build(shot: str, f: float) -> None:
     box.tubes(-100, look, 0)  # they hang there, dark
     where, at, *_ = eye(shot, f)
     kit.dust((where.x - MIDDLE, where.y, where.z), (at.x - MIDDLE, at.y, at.z), f / 60 + len(shot), 46, 0.45, 1.3, 0.030)
+    if shot == "n_seat":
+        glove()
     if shot == "n_door":  # dust and damp of the lane in the light: parcels for `air3.py`
         pick = np.random.default_rng(6)
         p = np.stack([pick.uniform(-7, 5, 700), pick.normal(0, 2.0, 700), pick.uniform(0.1, 2.6, 700)], -1) + np.array((0.012, 0.004, 0.0)) * f
