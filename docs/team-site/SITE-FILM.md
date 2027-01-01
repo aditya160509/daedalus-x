@@ -1141,6 +1141,8 @@ Not calculated again: the accepted run `garuda_10mm_settled` lies open on our en
 
 **Sound (agreed):** the song once. Everything else is real and exact: engine, splashing water, tyres, fan, metal, cloth. Every small thing that moves is heard.
 
+**Built the same night:** `flow.py` (our solved air: 1,204 threads, pressure, paint), `tunnel.py` (`built`, `tunnel`, `rage`), `wave.py` (the transition), `entry.py` (the entrance: seven cuts, light does the acting, shutter from behind, crest from half shade to full), `mix4.py` (one song, one drop at 21.9 s). Order and lengths: `SECOND` in `cut.py`, 121 s. Not built yet: glove on the car, driver in the car, people in motion, ready-made rooms for the garage.
+
 ## F18. Done means
 1. All 2504 pictures, none missing, none twice.
 2. Every number in F12 holds, or its exception is written down with a reason.

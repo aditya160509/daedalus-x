@@ -37,7 +37,7 @@ def joined(a: np.ndarray, b: np.ndarray, f: int) -> np.ndarray:
     torn = 0.11 * cloud(high, wide, (5, 7), 1, move) + 0.055 * cloud(high, wide, (13, 9), 2, move * 1.5) + 0.022 * cloud(high, wide, (46, 14), 3, move * 2.1)
     front = u + torn + 0.10 * np.sin(np.pi * y) - 0.05  # nearer the car it is faster
     away = front - x  # above 0: the race
-    share = np.clip(away / 0.045, 0, 1)
+    share = np.clip(away / 0.10, 0, 1)
     share = (share * share * (3 - 2 * share))[..., None]
     near = np.exp(-((away / 0.17) ** 2))
     near = gaussian_filter(near, wide / 320)
@@ -46,7 +46,9 @@ def joined(a: np.ndarray, b: np.ndarray, f: int) -> np.ndarray:
     both = (a * (1 - pull) + drawn(a) * pull) * (1 - share) + (b * (1 - pull) + drawn(b) * pull) * share
     wisps = 0.62 + 0.38 * cloud(high, wide, (30, 5), 4, move * 1.8)
     white = np.clip(np.exp(-(((away - 0.01) / 0.085) ** 2)) * wisps + 0.35 * np.exp(-((np.maximum(0, away) / 0.30) ** 2)) * (away > 0) * wisps, 0, 1)
-    white = gaussian_filter(white, wide / 500)[..., None] * np.array((1.0, 0.97, 0.93))
+    # Vapour has no edge: it is drawn out along its way, thin in front and thick behind, and only its heart is white.
+    fog = gaussian_filter1d(gaussian_filter(white, wide / 190), wide / 30, axis=1)
+    white = (0.30 * gaussian_filter(white, wide / 260) + 0.95 * fog * (0.75 + 0.25 * cloud(high, wide, (70, 6), 6, move * 2.6))).clip(0, 1)[..., None] * np.array((1.0, 0.97, 0.93))
     return 1 - (1 - both) * (1 - white * 0.93)
 
 
