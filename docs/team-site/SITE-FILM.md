@@ -718,7 +718,7 @@ Three things at a time at most: one that is there, one that happens, the song. *
 | New pictures | 2504 minus **239 that exist** (watch and gears) = 2265 |
 | If the budget holds | about 90 machine hours, 4.5 to 6 hours on twenty machines |
 
-**The existing 239 pictures** lie in the results of run 52980436114 of the render repository (kept for a limited time, so fetch and keep them first). They are 818 lines high: cut to 816.
+**The existing 239 pictures** lie in the results of run 52980436114 of the render repository (**deleted there on 31 March 2027**, so fetch and keep them first). They are 818 lines high: cut to 816.
 
 **How to get faster, in this order:** only what the camera sees is built (cone plus 10 %). Trees and people as instances. Everything beyond 1.5 km is one picture behind the scene. Fog and mist never in Cycles. Shadows of things under 5 cm off.
 
