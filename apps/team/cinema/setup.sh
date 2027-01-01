@@ -13,7 +13,7 @@
 #   ref/f1round2    a Formula 1 film of code: stands, fences, people, trees (GPL 3)
 #   ref/formularacing  Silverstone from the open map (MIT, data ODbL)
 #   ref/manhattan, ref/amber   steam and roofs; cup and table (MIT)
-#   ref/street, ref/booth      NVIDIA: wet street, dark room (Apache 2.0)
+#   ref/nv-...      all other films of NVIDIA (Apache 2.0)
 #   render          the second repository, whose twenty machines render
 #   data            car.npz, cuts.npz, crest.png, mark.png
 #   blender         Python with Blender 5.3.1
@@ -39,8 +39,10 @@ get ref/f1round2 https://github.com/aipulsedaily/f1-round2
 get ref/formularacing https://github.com/Berkay2002/formula-racing
 get ref/manhattan https://github.com/Prithvi-Web/cinematic-city-blender
 get ref/amber https://github.com/KhademOHAli1/amber-window
-get ref/street https://github.com/NVlabs/nanolize code2video-street-corner-after-rain
-get ref/booth https://github.com/NVlabs/nanolize code2video-projection-booth
+# all films of NVIDIA (Apache 2.0), each in its own branch
+for film in apollo-11 black-hole concorde fish-market last-bowl pear-tree projection-booth pyramids relay-station robot-badminton space-elevator street-corner-after-rain; do
+  get "ref/nv-$film" https://github.com/NVlabs/nanolize "code2video-$film"
+done
 # of this one only Silverstone is wanted, not its 500 MB
 [ -f ref/opentrack-silverstone.geojson ] || curl -fsSL -o ref/opentrack-silverstone.geojson \
   https://raw.githubusercontent.com/chendo/opentrackdata/main/web/data/silverstone.geojson
