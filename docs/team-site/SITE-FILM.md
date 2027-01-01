@@ -9,6 +9,8 @@ Fixed by Aditya:
 - **Nothing from the team, nothing physical, in the film.** Everything in it is made by us. Team photos and facts can come to the page later; film and page must be complete without them.
 - No sealed prediction, no clock as the frame of the page. Both were ideas of Claude and are out.
 - As big and as real as possible. 90 % of a great idea is better than 100 % of a small one.
+- **Take over as much good free code as possible** as the base, then go beyond it (licence read first).
+- The twenty machines may be used freely for tests. **The final render goes as one whole,** not scene by scene.
 
 ---
 
@@ -225,14 +227,14 @@ They also built [a page where one can play with it](https://nanolize.github.io/n
 **What they cost:** the rally took 731 hours of large graphics cards and 4,518 dollars for the AI. 342 seconds a picture *on such a card.* We have twenty free machines without one. So we win with choice, not with force.
 
 ## 7. How we build it, and faster than last time
-**All code is written in one go,** not shot after shot. Then it is checked scene by scene, and each scene is rendered as soon as it is good.
+**All code is written in one go,** not shot after shot. Then it is checked scene by scene; the final render comes at the end, in one go.
 
 | | Last time | Now | Saves |
 |---|---|---|---|
 | Code | shot by shot, repaired in between | **one go,** all scenes, on the plan that is fixed before | most of the back and forth |
 | Mist, spray, glow, colour | inside the render: each change means rendering again | **put on afterwards,** from the depth of each picture (way of First Tracks). Changing the mist takes seconds | the largest saving of all |
 | Finished scenes | rendered again with everything | watch and gears: **the 239 pictures we have are kept,** only coloured anew | a tenth of the film |
-| Machines | wait for our yes, then all at once | work all the time: scene 3 renders while scene 4 is checked | the night |
+| Machines | wait for our yes, then all at once | test pictures at any time; the final film in one go, one night | waiting |
 | Checking | whole rough films | **one sheet for each scene:** our picture, three real photographs, five faults at most | |
 | Tests | on one machine here | small pictures on all twenty | |
 
@@ -757,7 +759,7 @@ Not reading about it: **each piece ends with one small picture that proves it.**
 | 4 | **All code in one go,** F4 from top to bottom | every shot gives a picture without error |
 | 5 | One sheet for each of the twelve scenes | his word, one repair each |
 | 6 | Every sixth picture of each new shot, small. Then flicker test | nothing jumps |
-| 7 | Render, scene by scene, as each is ready | |
+| 7 | Render the whole film in one go, when every scene is approved | |
 | 8 | F10 over the whole film, F13, one film | he has heard it |
 
 **If something does not work, this takes its place at once. No fighting:**
