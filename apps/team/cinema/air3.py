@@ -1,0 +1,276 @@
+"""Puts air, lens, colour, bars and grain on a raw picture. numpy only; the whole film again in an hour, without Blender.
+
+python apps/team/cinema/air3.py <out folder> <shot folder or picture .exr> ...      (numpy, scipy, pillow, OpenEXR)
+
+Order (F10 of the build book): mist by depth, glow of lamps in it, rays, water on the lens, glow of the lens, fringes, corners,
+exposure, look, grain, bars. The way to put air on afterwards is that of First Tracks by Robin Witzner (MIT), the drops on the
+lens that of Window Seat by elcronos (MIT), both written anew.
+"""
+
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+import OpenEXR
+from PIL import Image
+from scipy.ndimage import gaussian_filter, grey_closing, map_coordinates, zoom
+
+SLICES = 26
+WET_LENS = {"race_a": 26, "race_b": 60, "race_f": 46}  # drops on the glass
+OPEN = ("out", "over", "down", "grid", "stop", "into", "race", "lights", "wings", "crest")  # full screen; the others have bars
+MIST = {"race_a": 0.8, "race_b": 1.3, "race_c": 0.6, "race_d": 0.20, "race_e": 0.5, "race_f": 1.3, "race_g": 1.5, "race_h": 0.8, "race_i": 1.2, "race_j": 0.30, "out": 1.0, "down": 0.8, "grid": 1.0, "stop": 0.9, "into": 0.6}
+COLOUR = {  # mist in the light, mist in the shade
+    "race": ((1.55, 0.88, 0.40), (0.105, 0.125, 0.165)),
+}
+
+
+def read(file: Path) -> dict[str, np.ndarray]:
+    """The layers of a raw picture: light, depth."""
+    with OpenEXR.File(str(file), separate_channels=True) as raw:  # every pass is a part of its own
+        c = {name: np.asarray(channel.pixels, np.float32) for part in raw.parts for name, channel in part.channels.items()}
+    light = np.stack([next(v for n, v in c.items() if n.endswith(f"Combined.{k}")) for k in "RGB"], -1)
+    deep = next(v for n, v in c.items() if ".Depth." in n or n.endswith((".Z.Z", "Depth.Z")))
+    return {"light": np.nan_to_num(light).clip(0, 400), "deep": deep}
+
+def noise(shape, cells: int, seed: int) -> np.ndarray:
+    small = np.random.default_rng(seed).standard_normal((cells * shape[0] // shape[1] + 2, cells + 2))
+    return zoom(small, (shape[0] / small.shape[0], shape[1] / small.shape[1]), order=3)[: shape[0], : shape[1]]
+
+
+def misted(light: np.ndarray, deep: np.ndarray, side: dict, shot: str) -> np.ndarray:
+    """The fine spray as 26 sheets one behind the other: what is before a thing covers it, what is behind does not."""
+    much = MIST.get(shot, 0.0)
+    if not much or "mist" not in side or not len(side["mist"]):
+        return light
+    high, wide = deep.shape
+    h, w = high // 4, wide // 4
+    eye, turn, lens = side["eye"], side["turn"], float(side["lens"])
+    p = (side["mist"][:, :3] - eye) @ turn
+    far = -p[:, 2]
+    ok = far > {"race_e": 3.2, "race_c": 2.5, "race_b": 2.5, "race_f": 2.2, "race_i": 3.0, "race_j": 8.5}.get(shot, 0.6)  # what is nearer would only be a veil
+    p, far, size, mass = p[ok], far[ok], side["mist"][ok, 3], side["mist"][ok, 4]
+    scale = lens / 36 * w
+    x, y = p[:, 0] / far * scale + w / 2, h / 2 - p[:, 1] / far * scale
+    edges = np.geomspace(0.45, 160, SLICES + 1)
+    which = np.clip(np.searchsorted(edges, far) - 1, 0, SLICES - 1)
+    sun = (side["sun"] @ turn) if "sun" in side else np.array((0, 0, -1.0))
+    u, v = (np.arange(w) - w / 2) / scale, (h / 2 - np.arange(h)) / scale
+    ray = np.stack([np.broadcast_to(u, (h, w)), np.broadcast_to(v[:, None], (h, w)), -np.ones((h, w))], -1)
+    ray /= np.linalg.norm(ray, axis=-1, keepdims=True)
+    toward = np.clip(ray @ sun, -1, 1)
+    lit, shade = COLOUR["race"]
+    phase = 0.16 + 0.55 * np.maximum(0, toward) ** 3 + 2.6 * np.maximum(0, toward) ** 26
+    small = deep[: h * 4, : w * 4].reshape(h, 4, w, 4).max((1, 3))
+    small = grey_closing(small, size=(7, 7))  # single drops stand in the air; they are no wall for the mist
+    clear, glow = np.ones((h, w)), np.zeros((h, w, 3))
+    lamps = side.get("lights", np.zeros((0, 4)))
+    places = [((q[:3] - eye) @ turn, q[3]) for q in lamps]
+    torn = np.exp(0.26 * noise((h, w), 9, 5) + 0.13 * noise((h, w), 23, 6))
+    above = np.zeros((h, w))
+    for i in range(SLICES):
+        here = which == i
+        if not here.any():
+            continue
+        middle = (edges[i] * edges[i + 1]) ** 0.5
+        sheet = np.zeros((h + 80, w + 160))
+        a, b = np.round(x[here]).astype(int) + 80, np.round(y[here]).astype(int) + 40
+        inside = (a >= 0) & (a < w + 160) & (b >= 0) & (b < h + 80)
+        soft = float(np.median(size[here])) / middle * scale
+        np.add.at(sheet, (b[inside], a[inside]), mass[here][inside] * 26000 / max(1e-3, middle / scale) ** 2 / 1e4)
+        sheet = gaussian_filter(sheet, min(70, max(1.0, soft)))[40 : 40 + h, 80 : 80 + w] * torn * much
+        cover = 1 - np.exp(-sheet)
+        cover *= np.clip((small - edges[i]) / (edges[i + 1] - edges[i]), 0, 1)  # things stand in it, not on it
+        deepin = np.exp(-above * 0.55)  # what lies behind much mist gets less sun
+        colour = np.array(lit) * (phase * deepin)[..., None] + np.array(shade)
+        for q, on in places:
+            if q[2] > -0.2:
+                continue
+            d2 = (u[None] * middle - q[0]) ** 2 + (v[:, None] * middle - q[1]) ** 2 + (middle + q[2]) ** 2
+            colour = colour + np.array((3.4, 0.10, 0.045)) * (on * 0.55 / (0.10 + d2))[..., None]
+        glow += (clear * cover)[..., None] * colour
+        clear = clear * (1 - cover)
+        above += sheet
+    grow = lambda a: zoom(a, (high / h, wide / w) + (1,) * (a.ndim - 2), order=1)  # noqa: E731
+    return light * grow(clear)[..., None] + grow(glow)
+
+
+def rays(light: np.ndarray, side: dict, strong: float) -> np.ndarray:
+    """Light that streams past what stands before the sun."""
+    if "sun" not in side or strong <= 0:
+        return light
+    s = side["sun"] @ side["turn"]
+    if s[2] > -0.15:
+        return light
+    high, wide, _ = light.shape
+    scale = float(side["lens"]) / 36 * wide
+    cx, cy = s[0] / -s[2] * scale + wide / 2, high / 2 - s[1] / -s[2] * scale
+    if not (-0.4 * wide < cx < 1.4 * wide and -0.5 * high < cy < 1.5 * high):
+        return light
+    k = 4
+    small = np.clip(light[: high // k * k, : wide // k * k].reshape(high // k, k, wide // k, k, 3).mean((1, 3)) - 1.6, 0, 12)
+    y, x = np.mgrid[0 : small.shape[0], 0 : small.shape[1]].astype(float)
+    total = np.zeros_like(small)
+    for i in range(40):
+        u = 1 - 0.55 * i / 40
+        at = [cy / k + (y - cy / k) * u, cx / k + (x - cx / k) * u]
+        for c in range(3):
+            total[..., c] += map_coordinates(small[..., c], at, order=1, mode="constant") * 0.95**i
+    return light + strong * zoom(total / 17, (high / small.shape[0], wide / small.shape[1], 1), order=1)
+
+
+def wet_lens(light: np.ndarray, shot: str, frame: int) -> np.ndarray:
+    """Drops on the front glass: in each the world stands on its head. The wind moves them on, in jerks."""
+    count = WET_LENS.get(shot, 0)
+    if not count:
+        return light
+    high, wide, _ = light.shape
+    pick = np.random.default_rng(len(shot) * 7 + ord(shot[-1]))
+    y, x = np.mgrid[0:high, 0:wide].astype(np.float32)
+    sx, sy, edge = x.copy(), y.copy(), np.zeros((high, wide), np.float32)
+    blurred = gaussian_filter(light, (wide * 0.004, wide * 0.004, 0))
+    for _ in range(count):
+        a, b, r = pick.uniform(0, 1), pick.uniform(0, 1), 0.0035 + 0.013 * pick.random() ** 2.4
+        begin, go = pick.uniform(-30, 40), pick.uniform(0.0, 0.006)
+        if frame < begin:
+            continue
+        steps = np.floor((frame - begin) / pick.uniform(3, 9))
+        cx, cy = (a + (a - 0.5) * go * steps) * wide, (b + (b - 0.62) * go * steps) * high
+        size = r * wide
+        x0, x1, y0, y1 = (int(max(0, cx - 1.3 * size)), int(min(wide, cx + 1.3 * size + 1)), int(max(0, cy - 1.3 * size)), int(min(high, cy + 1.3 * size + 1)))
+        if x0 >= x1 or y0 >= y1:
+            continue
+        u, v = (x[y0:y1, x0:x1] - cx) / size, (y[y0:y1, x0:x1] - cy) / size
+        turn = np.arctan2(v, u)
+        d = np.hypot(u, v) * (1 + 0.10 * np.sin(2 * turn + 9 * a) + 0.06 * np.sin(3 * turn + 9 * b))
+        inside = np.clip((1 - d) * size / 2.5, 0, 1)
+        bend = 9.0 * size * np.minimum(1, d) ** 1.2
+        sx[y0:y1, x0:x1] = np.where(inside > 0, cx - u * bend, sx[y0:y1, x0:x1])
+        sy[y0:y1, x0:x1] = np.where(inside > 0, cy - v * bend * 0.8, sy[y0:y1, x0:x1])
+        edge[y0:y1, x0:x1] = np.maximum(edge[y0:y1, x0:x1], np.where(inside > 0, 0.80 + 0.24 * np.clip(-v, -1, 1), 0))
+    bent = np.stack([map_coordinates(blurred[..., c], [sy, sx], order=1, mode="reflect") for c in range(3)], -1)
+    share = gaussian_filter((edge > 0).astype(np.float32), 0.0007 * wide)[..., None] * 0.9
+    edge = np.where(edge > 0, edge, 0.9)
+    return light * (1 - share) + bent * edge[..., None] * share
+
+
+def glass(light: np.ndarray) -> np.ndarray:
+    """What strays in the lens, a fringe of a hair at the corners, and corners a third of a stop darker."""
+    high, wide, _ = light.shape
+    strong = np.minimum(light, 48)
+    out = light * (1 - 0.088)
+    for far, much in ((0.0022, 0.05), (0.010, 0.024), (0.045, 0.014)):
+        k = max(1, int(far * wide / 4))
+        small = strong[: high // k * k, : wide // k * k].reshape(high // k, k, wide // k, k, 3).mean((1, 3))
+        soft = gaussian_filter(small, (far * wide / k, far * wide / k, 0))
+        out += much * zoom(soft, (high / small.shape[0], wide / small.shape[1], 1), order=1)
+    hot = np.maximum(strong.mean(2) - 0.9, 0)
+    out += 0.014 * gaussian_filter(hot, 0.0035 * wide)[..., None] * (1.0, 0.24, 0.07)
+    y, x = np.mgrid[0:high, 0:wide].astype(np.float32)
+    dy, dx = y - high / 2, x - wide / 2
+    far = (dx**2 + dy**2) / (wide / 2) ** 2
+    for c, side in ((0, -1), (2, 1)):
+        k = side * 0.00055 * far
+        out[..., c] = map_coordinates(out[..., c], (y + dy * k, x + dx * k), order=1, mode="nearest")
+    return out * (1 - 0.20 * np.clip(far, 0, 1.3)[..., None] ** 1.3)
+
+
+# AgX as Blender has it ("Medium High Contrast"), as a formula: base log curve after Troy Sobotka, fitted by Benjamin Wrensch (MIT).
+INTO = np.array(((0.842479062253094, 0.0784335999999992, 0.0792237451477643), (0.0423282422610123, 0.878468636469772, 0.0791661274605434), (0.0423756549057051, 0.0784336, 0.879142973793104)))
+BACK = np.linalg.inv(INTO)
+
+
+def look(light: np.ndarray, warm=1.0) -> np.ndarray:
+    v = np.clip(np.log2(np.maximum(light @ INTO.T, 1e-10)), -12.47393, 4.026069)
+    v = (v + 12.47393) / 16.5
+    x2, x4 = v * v, (v * v) ** 2
+    v = 15.5 * x4 * x2 - 40.14 * x4 * v + 31.96 * x4 - 6.868 * x2 * v + 0.4298 * x2 + 0.1191 * v - 0.00232
+    v = np.clip(v, 0, 1)
+    grey = v @ np.array((0.2126, 0.7152, 0.0722))
+    v = np.clip(v, 0, 1) ** 1.14  # the contrast of the look
+    v = grey[..., None] ** 1.14 + (v - grey[..., None] ** 1.14) * 1.22
+    shown = np.clip(v @ BACK.T, 0, 1)
+    tone = shown.mean(-1, keepdims=True)
+    return np.clip(shown * ((1 - tone) * np.array((0.985, 1.0, 1.035)) + tone * np.array((1.018, 1.0, 0.975))) ** warm, 0, 1)
+
+
+def grain(shown: np.ndarray, seed: int) -> np.ndarray:
+    high, wide, _ = shown.shape
+    pick = np.random.default_rng(seed)
+    one, three = pick.standard_normal((high, wide, 1), np.float32), pick.standard_normal((high, wide, 3), np.float32)
+    n = gaussian_filter(0.8 * one + 0.35 * three, (0.5 * wide / 1920, 0.5 * wide / 1920, 0))
+    n /= n.std()
+    tone = shown.mean(-1, keepdims=True)
+    return np.clip(shown + 0.030 * (tone * (1.1 - tone) + 0.012) * n, 0, 1)
+
+
+def bars(shown: np.ndarray, shot: str, f: int) -> np.ndarray:
+    """Narrow inside, wide outside. At the door they slide away, at the desk they come back."""
+    closed = 0.0 if shot.startswith(OPEN) else 1.0
+    if shot == "door":
+        closed = 1 - ease((f - 24) / 20)
+    if shot == "paper":
+        closed = ease((f - 8) / 30)
+    high, wide, _ = shown.shape
+    edge = (high - wide / 2.353) / 2 * closed
+    whole = int(edge)
+    out = shown.copy()
+    out[:whole], out[high - whole :] = 0, 0
+    if whole < edge:
+        out[whole] *= 1 - (edge - whole)
+        out[high - whole - 1] *= 1 - (edge - whole)
+    return out
+
+
+def ease(x: float) -> float:
+    x = min(1.0, max(0.0, x))
+    return x * x * (3 - 2 * x)
+
+
+GAIN = {"race_d": -0.75, "race_f": -0.3}  # exposure of a shot in stops, where the eye has to get used to something
+
+
+def exposure(shot: str, f: int) -> float:
+    if shot == "door":
+        return 0.5 * ease(f / 12) * (1 - 0.0) - 1.1 * ease((f - 16) / 20)
+    if shot == "out":
+        return -0.6
+    if shot == "race_g":
+        return 0.45 * ease((f - 12) / 5) * (1 - 0.6 * ease((f - 20) / 16))
+    if shot == "stop" and f in (2, 3):
+        return (1.5, 0.7)[f - 2]
+    if shot == "crest":  # it goes out, and only the desk is left
+        return -9.0 * ease((f - 84) / 14) ** 2
+    return GAIN.get(shot, 0.0)
+
+
+def finish(file: Path, shot: str, f: int, first: int) -> np.ndarray:
+    raw = read(file)
+    side = {k: v for k, v in np.load(file.with_suffix(".npz")).items()} if file.with_suffix(".npz").exists() else {}
+    light = misted(raw["light"], raw["deep"], side, shot)
+    if "veil" in side:  # inside a cloud
+        v = float(side["veil"])
+        light = light * (1 - v) + v * np.array((1.05, 0.90, 0.76))
+    light = rays(light, side, 0.16 if shot.startswith(("race_g", "race_j", "race_h", "out", "over")) else 0.0)
+    light = wet_lens(light, shot, f)
+    light = glass(light) * 2 ** exposure(shot, f)
+    return bars(grain(look(light), first + f), shot, f)
+
+
+def main() -> None:
+    out = Path(sys.argv[1])
+    for given in map(Path, sys.argv[2:]):
+        for file in sorted(given.glob("*.exr")) if given.is_dir() else [given]:
+            numbered = file.stem.isdigit()
+            shot, f = (file.parent.name, int(file.stem)) if numbered else (file.stem.rsplit("-", 1)[0], None)
+            if f is None:  # a single look: its name holds the place in the shot, in thousandths
+                import cut
+
+                f = round(int(file.stem.rsplit("-", 1)[1]) / 1000 * (cut.V3.get(shot, (0, 50))[1] - 1))
+            to = out / (f"{shot}/{file.stem}.png" if numbered else f"{file.stem}.png")
+            to.parent.mkdir(parents=True, exist_ok=True)
+            Image.fromarray(np.uint8(finish(file, shot, f, sum(map(ord, shot)) * 1000) * 255 + 0.5)).save(to)
+
+
+if __name__ == "__main__":
+    main()

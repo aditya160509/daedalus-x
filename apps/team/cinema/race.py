@@ -835,6 +835,8 @@ def over(f: float) -> None:
 
 TEAM = ("JAINAM", "SIDDHANT", "VEVAAN", "ANSHUL", "ADITYA")
 HOLD = COUNT["wind"] - 1
+WHEN: list = []  # pictures on which the five names come; version 3 lets them come together
+FROM_LEFT = [False]  # the five lamps: as on a real gantry, version 3 begins at the left
 
 
 def eye_five(f):
@@ -860,7 +862,7 @@ def signed(f: float) -> dict:
     t = take(HOLD)
     t["up"] = rising(HOLD)
     look, bright = gold("feather gold"), gold("logo gold", 0.05, 0.2)
-    when = [k * 0.75 * BEAT for k in range(5)]
+    when = WHEN or [k * 0.75 * BEAT for k in range(5)]
     for side in (1, -1):
         for k in range(6):
             hot = 0.0
@@ -1316,7 +1318,7 @@ def lamps(f: float) -> None:
     for s in (-1, 1):
         kit.box((GANTRY - 18 - MIDDLE, s * 96 - 5, 0), (GANTRY - 8 - MIDDLE, s * 96 + 5, 92), steel)
     for k in range(5):
-        y, z, age = (2 - k) * 34.0, 62.0, f - FIRST - k * BEAT
+        y, z, age = (k - 2 if FROM_LEFT[0] else 2 - k) * 34.0, 62.0, f - FIRST - k * BEAT
         glow = 0.0 if age < 0 else min(1.0, 0.35 + age / 3) * (1 + 0.5 * math.exp(-age / 4))
         if f >= OUT:
             glow = 0.35 * math.exp(-(f - OUT) / 1.6)

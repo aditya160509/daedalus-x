@@ -1,0 +1,554 @@
+"""Silverstone as it lies there: ground, track, woods, hedges, stands, houses. From `silverstone.npz` (see `survey.py`).
+
+The map counts x to the east and y to the north, in metres. A shot puts its own origin under the car and turns the land so
+that the car drives towards -x, as it does in the garage: `Spot` does both. What is far is a picture on the ground, what is
+near the lens is real.
+"""
+
+import math
+import tempfile
+from functools import cache
+from pathlib import Path
+
+import bpy
+import metal
+import numpy as np
+from mathutils import Matrix, Vector
+from PIL import Image, ImageDraw
+from scipy import sparse
+from scipy.ndimage import distance_transform_edt, gaussian_filter, map_coordinates
+from scipy.optimize import lsq_linear
+from scipy.spatial import cKDTree
+
+Image.MAX_IMAGE_PIXELS = None
+STEP = 0.5  # metres between two points of the line, and for one pixel of the map
+WEST, SOUTH, EAST, NORTH = -1150, -1100, 1350, 1750  # what the map shows, in metres
+CELL = 10.0  # metres between two heights
+FOLDER = [Path()]
+
+
+@cache
+def survey() -> dict:
+    d = np.load(FOLDER[0] / "silverstone.npz")
+    return {k: d[k] for k in d.files}
+
+
+def things(*kinds: str):
+    """Every thing of the map of these kinds: its outline, its height, whether it is closed."""
+    d = survey()
+    wanted = {list(d["names"]).index(k) for k in kinds}
+    for i, kind in enumerate(d["kind"]):
+        if kind in wanted:
+            yield d["points"][d["starts"][i] : d["starts"][i + 1]], float(d["tall"][i]), bool(d["closed"][i])
+
+
+def track(s):
+    """Place, direction and half widths of the track `s` metres after the start line."""
+    line, wide = survey()["line"], survey()["wide"]
+    k = np.asarray(s, float) / STEP
+    low, share = np.floor(k).astype(int), (k % 1)[..., None]
+    n = len(line)
+    at = line[low % n] * (1 - share) + line[(low + 1) % n] * share
+    way = line[(low + 3) % n, :2] - line[(low - 3) % n, :2]
+    way /= np.linalg.norm(way, axis=-1, keepdims=True)
+    return at, way, wide[low % n]
+
+
+@cache
+def heights() -> np.ndarray:
+    """A grid of heights. The survey knows them along the track; the plain between is as smooth as the real one."""
+    line = survey()["line"]
+    y, x = np.mgrid[SOUTH:NORTH:CELL, WEST:EAST:CELL]
+    far, near = cKDTree(line[::8, :2]).query(np.stack([x, y], -1), k=24)
+    share = 1 / (far + 12) ** 2
+    z = (line[::8, 2][near] * share).sum(-1) / share.sum(-1)
+    return gaussian_filter(z, 1.2)
+
+
+def height(x, y):
+    """The ground at a place of the map, a little lower than the road that lies on it."""
+    x, y = np.asarray(x, float), np.asarray(y, float)
+    where = np.stack([(y.ravel() - SOUTH) / CELL, (x.ravel() - WEST) / CELL])
+    inside = map_coordinates(heights(), where, order=1, mode="nearest").reshape(x.shape)
+    out = np.maximum(0, np.hypot(x - 100, y - 325) - 1700) / 1000
+    roll = 5 * np.sin(x / 830 + 1) * np.cos(y / 1040) + 3 * np.sin((x + y) / 430)
+    return inside - 0.12 + np.minimum(1, out) * roll + 4 * out**1.5
+
+
+class Spot:
+    """Where a shot stands on the map, and how the land is turned for it."""
+
+    def __init__(self, x: float, y: float, heading: float) -> None:
+        self.at = np.array((x, y, float(height(x, y)) + 0.12))
+        self.turn = Matrix.Rotation(math.radians(90 + heading), 4, "Z")
+
+    def local(self, p) -> np.ndarray:
+        return np.asarray(p, float) - self.at
+
+    def place(self, p) -> Vector:
+        """A place of the map as a place of the scene."""
+        return self.turn @ Vector(self.local(p))
+
+    def way(self, compass: float, up: float) -> Vector:
+        """A direction of the map (degrees from north over east, degrees over the horizon) in the scene."""
+        a, b = math.radians(compass), math.radians(up)
+        return self.turn.to_3x3() @ Vector((math.sin(a) * math.cos(b), math.cos(a) * math.cos(b), math.sin(b)))
+
+    def hang(self, o) -> None:
+        o.matrix_world = self.turn @ o.matrix_world
+
+
+# --- the picture on the ground ----------------------------------------------------------------------
+
+
+def drawn(lines, polygons=()) -> np.ndarray:
+    """Lines (points, width in metres) and filled outlines, drawn twice as fine and made smaller: soft edges."""
+    k = 1.0 / STEP * 2
+    size = (round((EAST - WEST) * k), round((NORTH - SOUTH) * k))
+    picture = Image.new("L", size)
+    pen = ImageDraw.Draw(picture)
+
+    def put(p):
+        return [((x - WEST) * k, (NORTH - y) * k) for x, y in np.asarray(p)[:, :2]]
+
+    for p in polygons:
+        if len(p) > 2:
+            pen.polygon(put(p), fill=255)
+    for p, wide in lines:
+        pen.line(put(p), fill=255, width=max(1, round(wide * k)), joint="curve")
+    return np.asarray(picture.reduce(2))
+
+
+@cache
+def maps() -> dict[str, Path]:
+    """The land as three pictures of half a metre a pixel. Made once on each machine, from the survey alone."""
+    folder = Path(tempfile.gettempdir()) / f"garuda-land-{(FOLDER[0] / 'silverstone.npz').stat().st_size}"
+    found = {k: folder / f"{k}.png" for k in ("hard", "soft", "grown")}
+    if all(f.exists() for f in found.values()):
+        return found
+    folder.mkdir(exist_ok=True)
+    line = survey()["line"]
+    loop = np.vstack([line, line[:20]])
+    main = drawn([(loop, 14.5)])
+    other = drawn([(p, 11) for p, _, _ in things("raceway")], [p for p, _, shut in things("paved", "runway") if shut])
+    roads = drawn([(p, 6) for p, _, _ in things("road")] + [(p, 2.5) for p, _, _ in things("way")])
+    gravel = drawn([], [p for p, _, shut in things("gravel") if shut])
+    wood = drawn([(p, 3) for p, _, _ in things("hedge")], [p for p, _, shut in things("wood") if shut])
+    houses = drawn([], [p for p, _, shut in things("house", "stand") if shut])
+    # How far it is to the track: the verge is mown in stripes that follow it, asphalt runs off beside the bends.
+    far = distance_transform_edt(main < 128) * STEP
+    _, bend = bends()
+    k = cKDTree(line[::4, :2])
+    y, x = np.mgrid[NORTH - 2 : SOUTH - 2 : -4, WEST + 2 : EAST + 2 : 4]
+    near = k.query(np.stack([x, y], -1))[1]
+    sharp = gaussian_filter(np.abs(bend[::4])[near], 3)
+    sharp = np.asarray(Image.fromarray(np.float32(sharp)).resize(main.shape[::-1], Image.BILINEAR))
+    runoff = np.clip((2 + 15 * np.clip(sharp / 0.008, 0, 1) - far) / 1.5, 0, 1) * 255
+    fields = np.zeros(main.shape, np.uint8)
+    pen = Image.fromarray(fields)
+    draw = ImageDraw.Draw(pen)
+    pick = np.random.default_rng(2)
+    for p, _, shut in things("field", "grass"):
+        if shut:
+            draw.polygon([((a - WEST) / STEP, (NORTH - b) / STEP) for a, b in p], fill=int(pick.integers(30, 255)))
+    for name, channels in (("hard", (main, np.maximum(other, runoff), roads)), ("soft", (gravel, np.minimum(255, far * 2), np.asarray(pen))), ("grown", (wood, houses, gaussian_filter(wood, 5)))):
+        half = folder / f"{name}.part.png"
+        Image.fromarray(np.stack([np.uint8(c) for c in channels], -1)).save(half, compress_level=1)
+        half.replace(found[name])
+    return found
+
+
+@cache
+def bends() -> tuple[np.ndarray, np.ndarray]:
+    """Direction (radians from north over east) and curve (1/m, to the right) along the line."""
+    line = survey()["line"]
+    way = np.roll(line[:, :2], -6, axis=0) - np.roll(line[:, :2], 6, axis=0)
+    turn = np.unwrap(np.arctan2(way[:, 0], way[:, 1]))
+    change = np.gradient(turn, STEP)
+    change[:12] = change[12]
+    change[-12:] = change[-13]
+    return turn, change
+
+
+def sheet(p: metal.Paint, name: str, uv):
+    image = p.node("TexImage", uv, extension="EXTEND", interpolation="Linear")
+    image.image = bpy.data.images.load(str(maps()[name]), check_existing=True)
+    image.image.colorspace_settings.name = "Non-Color"
+    return p.node("SeparateColor", image.outputs[0]).outputs
+
+
+def earth():
+    """All ground in one material: mown grass in stripes, rough grass, fields, gravel, old asphalt, all of it just rained on."""
+    p = metal.Paint("earth")
+    p.place = p.node("Attribute", attribute_name="map").outputs["Vector"]
+    x, y, _ = p.node("SeparateXYZ", p.place).outputs
+    uv = p.node("CombineXYZ", p.math("DIVIDE", p.math("SUBTRACT", x, WEST), EAST - WEST), p.math("DIVIDE", p.math("SUBTRACT", y, SOUTH), NORTH - SOUTH), 0.0).outputs[0]
+    # Outside of what the map shows there are fields, one beside the other, each in its own colour.
+    edge = p.node("CombineXYZ", p.math("ABSOLUTE", p.math("SUBTRACT", x, (WEST + EAST) / 2)), p.math("ABSOLUTE", p.math("SUBTRACT", y, (SOUTH + NORTH) / 2)), 0.0).outputs[0]
+    ex, ey, _ = p.node("SeparateXYZ", edge).outputs
+    known = p.math("MULTIPLY", p.between(ex, (EAST - WEST) / 2 - 90, (EAST - WEST) / 2 - 10, 1, 0), p.between(ey, (NORTH - SOUTH) / 2 - 90, (NORTH - SOUTH) / 2 - 10, 1, 0))
+    patches = p.node("TexVoronoi", p.node("VectorMath", p.place, (1 / 330, 1 / 210, 0), operation="MULTIPLY").outputs[0], distance="CHEBYCHEV")
+    patches.inputs["Scale"].default_value = 1.0
+    main, other, roads = (p.math("MULTIPLY", v, known) for v in sheet(p, "hard", uv)[:3])
+    gravel, far, field = sheet(p, "soft", uv)[:3]
+    gravel = p.math("MULTIPLY", gravel, known)
+    field = p.mix(known, p.between(p.node("SeparateColor", patches.outputs["Color"]).outputs[0], 0, 1, 0.15, 1), field)
+    wood, houses, shade = (p.math("MULTIPLY", v, known) for v in sheet(p, "grown", uv)[:3])
+    big, middle, fine = p.noise(160, detail=6), p.noise(14, detail=7, rough=0.65), p.noise(0.7, detail=5)
+    tone = p.math("ADD", p.math("MULTIPLY", big, 0.45), p.math("ADD", p.math("MULTIPLY", middle, 0.35), p.math("MULTIPLY", fine, 0.20)))
+    rough_grass = p.mix(p.between(tone, 0.38, 0.62, 0, 1), (0.012, 0.024, 0.006), (0.040, 0.058, 0.016))
+    # Straw where it is dry, and the grey of old runways that still come through.
+    rough_grass = p.mix(p.between(p.noise(55, detail=6, warp=0.8), 0.56, 0.72, 0, 0.55), rough_grass, (0.095, 0.082, 0.042))
+    # Fields differ as a whole, and each has its own furrows.
+    plough = p.node("TexNoise", p.node("VectorMath", p.node("Mapping", p.place, vector_type="POINT").outputs[0], (0.02, 0.35, 1), operation="MULTIPLY").outputs[0]).outputs[0]
+    fields = p.mix(field, (0.075, 0.066, 0.034), (0.030, 0.042, 0.013))
+    fields = p.mix(p.between(plough, 0.35, 0.65, 0, 0.5), fields, (0.030, 0.030, 0.014))
+    grass = p.mix(p.math("MULTIPLY", p.between(field, 0.05, 0.12, 0, 1), 0.8), rough_grass, fields)
+    # The mower goes along the track, four metres wide, there and back: light and dark by turns. Only near the track.
+    metres = p.math("MULTIPLY", far, 127.5)
+    stripe = p.math("GREATER_THAN", p.math("FRACT", p.math("DIVIDE", p.math("ADD", metres, p.math("MULTIPLY", middle, 0.9)), 8.0)), 0.5)
+    mown = p.mix(stripe, (0.022, 0.046, 0.010), (0.046, 0.080, 0.020))
+    mown = p.mix(p.between(tone, 0.40, 0.66, 0, 0.6), mown, (0.060, 0.058, 0.024))
+    colour = p.mix(p.between(metres, 34, 52, 1, 0), grass, mown)
+    old = p.mix(p.between(tone, 0.36, 0.64, 0, 1), (0.036, 0.036, 0.038), (0.078, 0.076, 0.073))
+    stones = p.mix(p.between(fine, 0.3, 0.7, 0, 1), (0.115, 0.098, 0.072), (0.215, 0.188, 0.145))
+    colour = p.mix(p.math("MULTIPLY", shade, 0.6), colour, (0.012, 0.013, 0.006))
+    colour = p.mix(wood, colour, (0.010, 0.010, 0.006))
+    colour = p.mix(gravel, colour, stones)
+    hard = p.math("MAXIMUM", p.math("MAXIMUM", other, roads), p.math("MAXIMUM", main, houses))
+    colour = p.mix(hard, colour, old)
+    water = p.between(p.math("ADD", p.noise(9, detail=3), p.math("MULTIPLY", fine, 0.06)), 0.56, 0.61, 0, 1)
+    rough = p.mix(hard, 0.82, p.mix(water, p.between(middle, 0.3, 0.7, 0.28, 0.46), 0.07))
+    return p.finish(Base_Color=colour, Roughness=rough, Specular_IOR_Level=p.mix(hard, 0.25, 0.5), Normal=p.relief(p.math("MULTIPLY", tone, p.math("SUBTRACT", 1.0, hard)), 0.35, 0.5))
+
+
+def asphalt():
+    """The race track after rain: dark, old, patched. Water shines beside the line the cars have dried."""
+    p = metal.Paint("asphalt")
+    p.place = p.node("Attribute", attribute_name="map").outputs["Vector"]
+    road = p.node("Attribute", attribute_name="road").outputs["Vector"]  # along, across, half the width
+    along, across, half = p.node("SeparateXYZ", road).outputs
+    drive = p.node("Attribute", attribute_name="drive").outputs["Fac"]  # where across the track they drive
+    stones, patch, slow = p.noise(0.010, detail=3), p.noise(2.4, detail=7), p.noise(26, detail=4)
+    lane = p.node("CombineXYZ", p.math("MULTIPLY", along, 0.05), p.math("MULTIPLY", across, 1.3), 0.0).outputs[0]
+    drawn_ = p.node("TexNoise", lane)
+    drawn_.inputs["Detail"].default_value, drawn_.inputs["Scale"].default_value = 6, 1.0
+    colour = p.mix(p.between(patch, 0.33, 0.67, 0, 1), (0.018, 0.018, 0.0195), (0.034, 0.034, 0.035))
+    colour = p.mix(p.between(stones, 0.4, 0.75, 0, 0.5), colour, (0.075, 0.072, 0.068))
+    off = p.math("ABSOLUTE", p.math("SUBTRACT", across, drive))
+    off = p.math("ADD", off, p.math("MULTIPLY", p.math("SUBTRACT", drawn_.outputs[0], 0.5), 2.4))
+    dry = p.between(off, 1.2, 3.4, 1, 0)
+    colour = p.mix(p.math("MULTIPLY", dry, 0.55), colour, (0.010, 0.010, 0.0105))  # rubber
+    edge = p.math("SUBTRACT", half, p.math("ABSOLUTE", across))
+    white = p.math("MULTIPLY", p.between(p.math("ABSOLUTE", p.math("SUBTRACT", edge, 0.35)), 0.075, 0.10, 1, 0), p.between(patch, 0.30, 0.42, 0.35, 1))
+    colour = p.mix(white, colour, (0.50, 0.49, 0.47))
+    joint = p.between(p.math("ABSOLUTE", p.math("SUBTRACT", across, 0.4)), 0.012, 0.03, 0.8, 0)
+    colour = p.mix(joint, colour, (0.006, 0.006, 0.006))
+    low = p.math("ADD", p.math("MULTIPLY", slow, 0.7), p.math("MULTIPLY", patch, 0.3))
+    pool = p.math("MULTIPLY", p.between(p.math("ADD", low, p.math("MULTIPLY", stones, 0.03)), 0.555, 0.60, 0, 1), p.math("SUBTRACT", 1.0, dry))
+    damp = p.between(slow, 0.35, 0.65, 0.27, 0.13)
+    damp = p.math("ADD", damp, p.between(stones, 0.35, 0.7, 0.0, 0.12))
+    rough = p.mix(dry, damp, 0.34)
+    rough = p.mix(pool, rough, 0.025)
+    normal = p.relief(p.math("MULTIPLY", stones, p.math("SUBTRACT", 1.0, pool)), 0.0022, 0.55)
+    return p.finish(Base_Color=colour, Roughness=rough, Normal=normal)
+
+
+# --- shapes ------------------------------------------------------------------------------------------
+
+
+def solid(name: str, points: np.ndarray, faces, look, spot: Spot, smooth=False, **written):
+    """A mesh in places of the map. `written` are numbers for each point that the material reads."""
+    data = bpy.data.meshes.new(name)
+    here = spot.local(points)
+    faces = np.asarray(faces, np.int32)
+    data.vertices.add(len(here))
+    data.vertices.foreach_set("co", here.astype(np.float32).ravel())
+    data.loops.add(faces.size)
+    data.loops.foreach_set("vertex_index", faces.ravel())
+    data.polygons.add(len(faces))
+    data.polygons.foreach_set("loop_start", np.arange(0, faces.size, faces.shape[1], dtype=np.int32))
+    data.update(calc_edges=True)
+    if smooth:
+        data.shade_smooth()
+    for word, values in written.items():
+        flat = np.asarray(values, np.float32)
+        kind = "FLOAT_VECTOR" if flat.ndim == 2 else "FLOAT"
+        data.attributes.new(word, kind, "POINT").data.foreach_set("vector" if flat.ndim == 2 else "value", flat.ravel())
+    data.materials.append(look)
+    o = bpy.data.objects.new(name, data)
+    bpy.context.scene.collection.objects.link(o)
+    spot.hang(o)
+    return o
+
+
+def grid(rows: int, columns: int) -> np.ndarray:
+    k = np.arange(rows * columns).reshape(rows, columns)
+    return np.stack([k[:-1, :-1], k[:-1, 1:], k[1:, 1:], k[1:, :-1]], -1).reshape(-1, 4)
+
+
+def ground(spot: Spot, fine=8.0, reach=9000.0) -> None:
+    """Fine where the map is, wider and wider to the horizon. One mesh, so there is no seam."""
+
+    def steps(low, high):
+        inner = np.arange(low, high + 1, fine)
+        out = np.cumsum(fine * 1.13 ** np.arange(60))
+        out = out[out < reach]
+        return np.r_[low - out[::-1], inner, high + out]
+
+    xs, ys = steps(WEST, EAST), steps(SOUTH, NORTH)
+    x, y = np.meshgrid(xs, ys)
+    p = np.stack([x, y, height(x, y)], -1).reshape(-1, 3)
+    solid("ground", p, grid(len(ys), len(xs)), earth(), spot, smooth=True, map=p * (1, 1, 0))
+
+
+def road(spot: Spot, first=0.0, last=None, step=2.0) -> None:
+    """The track as a strip of its own, 9 points across, with a crown so that water runs off."""
+    length = len(survey()["line"]) * STEP
+    s = np.arange(first, (last if last is not None else length) + step, step)
+    at, way, wide = track(s)
+    right = np.stack([way[:, 1], -way[:, 0]], -1)
+    share = np.linspace(-1, 1, 9)
+    half = np.where(share[None] > 0, wide[:, :1], wide[:, 1:])
+    d = share[None] * half
+    _, bend = bends()
+    k = (s / STEP).astype(int) % len(bend)
+    line_ = racing_line()[k]
+    p = np.concatenate([at[:, None, :2] + right[:, None] * d[..., None], (at[:, 2:3] + 0.05 + 0.10 * (1 - share[None] ** 2))[..., None]], -1)
+    solid("road", p.reshape(-1, 3), grid(len(s), 9), asphalt(), spot, smooth=True, map=p.reshape(-1, 3),
+          road=np.stack([np.broadcast_to(s[:, None], d.shape), d, half], -1).reshape(-1, 3), drive=np.broadcast_to(line_[:, None], d.shape).ravel())  # fmt: skip
+
+
+@cache
+def racing_line() -> np.ndarray:
+    """How far right of the middle one drives, for every point of the line: the way that bends least within the track.
+
+    Least squares on the second difference of the path, every four metres, with the edges of the track as limits.
+    """
+    line, wide = survey()["line"], survey()["wide"]
+    every = 8
+    n = len(line) // every
+    k = np.arange(n) * every
+    _, way, _ = track(k * STEP)
+    right = np.stack([way[:, 1], -way[:, 0]], -1)
+    one = sparse.diags([np.ones(n - 1), -2 * np.ones(n), np.ones(n - 1)], [-1, 0, 1], format="lil")
+    one[0, n - 1] = one[n - 1, 0] = 1
+    one = one.tocsr()
+    a = sparse.vstack([one @ sparse.diags(right[:, 0]), one @ sparse.diags(right[:, 1]), 2e-4 * sparse.identity(n)]).tocsr()
+    b = -np.r_[one @ line[k, 0], one @ line[k, 1], np.zeros(n)]
+    found = lsq_linear(a, b, (-(wide[k, 1] - 1.15), wide[k, 0] - 1.15), max_iter=60, lsmr_tol="auto").x
+    return np.interp(np.arange(len(line)), np.r_[k, len(line)], np.r_[found, found[:1]])
+
+
+def kerbs(spot: Spot) -> None:
+    """Red and white on the inside of each bend and where one comes out of it."""
+    _, bend = bends()
+    length, rows, faces, kinds = len(bend) * STEP, [], [], []
+    for s in np.arange(0, length, 2.0):
+        c = bend[int(s / STEP)]
+        later = bend[int((s - 70) / STEP) % len(bend)]
+        sides = ([np.sign(c)] if abs(c) > 0.006 else []) + ([-np.sign(later)] if abs(later) > 0.008 and abs(c) < 0.006 else [])
+        for side in sides:
+            for part in (0, 1):
+                a, way, wide = track(np.array([s + part, s + part + 1]))
+                right = np.stack([way[:, 1], -way[:, 0]], -1)
+                edge = wide[:, :1] if side > 0 else wide[:, 1:]
+                first = len(rows)
+                for out, up in ((-0.05, 0.07), (1.25, 0.10)):
+                    q = a[:, :2] + right * side * (edge + out)
+                    rows += [(*q[i], a[i, 2] + up) for i in (0, 1)]
+                faces.append((first, first + 1, first + 3, first + 2))
+                kinds.append(part)
+    o = solid("kerbs", np.array(rows), faces, worn("kerb red", (0.30, 0.020, 0.014)), spot)
+    o.data.materials.append(worn("kerb white", (0.52, 0.50, 0.46)))
+    o.data.polygons.foreach_set("material_index", kinds)
+
+
+def worn(name: str, colour):
+    """Paint outdoors: paler and darker in patches, rubber ground into it."""
+    p = metal.Paint(name)
+    cloud = p.noise(0.9, detail=7)
+    tone = p.mix(p.between(cloud, 0.35, 0.7, 0, 0.75), colour, tuple(0.28 * c + 0.01 for c in colour))
+    return p.finish(Base_Color=tone, Roughness=p.between(cloud, 0.3, 0.7, 0.25, 0.6))
+
+
+def houses(spot: Spot) -> None:
+    """Stands and houses: walls up to their height, a roof a little over them. No writing on any of them."""
+    looks = {"stand": (worn("stand wall", (0.10, 0.105, 0.115)), worn("stand roof", (0.44, 0.45, 0.47))), "house": (worn("house wall", (0.16, 0.15, 0.14)), worn("house roof", (0.21, 0.215, 0.225)))}
+    for kind, (wall, top) in looks.items():
+        for p, tall, shut in things(kind):
+            if not shut or len(p) < 5:
+                continue
+            p = p[:-1]
+            if sum(p[:, 0] * np.roll(p[:, 1], -1) - np.roll(p[:, 0], -1) * p[:, 1]) < 0:
+                p = p[::-1]
+            base, n = float(height(*p.mean(0))), len(p)
+            tall = min(max(tall, 3.0), 24.0)
+            walls = np.vstack([np.c_[p, np.full(n, base - 0.5)], np.c_[p, np.full(n, base + tall)]])
+            solid(kind, walls, [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)], wall, spot)
+            roof = np.c_[p + (p - p.mean(0)) * 0.03, np.full(n, base + tall + 0.05)]
+            lid = solid(f"{kind} roof", roof, [tuple(range(n))], top, spot)
+            thick = lid.modifiers.new("thick", "SOLIDIFY")
+            thick.thickness = 0.45
+
+
+# --- what grows ---------------------------------------------------------------------------------------
+
+
+def leaves():
+    p = metal.Paint("leaves")
+    own = p.node("ObjectInfo").outputs["Random"]
+    cloud = p.noise(0.8, detail=6)
+    colour = p.mix(own, (0.016, 0.025, 0.007), (0.042, 0.050, 0.015))
+    colour = p.mix(p.between(cloud, 0.42, 0.62, 0, 0.8), colour, (0.006, 0.009, 0.003))
+    return p.finish(Base_Color=colour, Roughness=0.7, Specular_IOR_Level=0.2)
+
+
+def crowns(count: int, look) -> list:
+    """Trees as one sees them from a hundred metres and more: heaps of leaves with holes, no two alike."""
+    shapes = []
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=3, radius=1)
+    ball = bpy.context.object
+    base = np.empty(len(ball.data.vertices) * 3)
+    ball.data.vertices.foreach_get("co", base)
+    base, faces = base.reshape(-1, 3), np.array([tuple(f.vertices) for f in ball.data.polygons])
+    bpy.data.objects.remove(ball)
+    for k in range(count):
+        pick = np.random.default_rng((91, k))
+        rows, sides, n = [], [], 0
+        for j in range(int(pick.integers(7, 13))):
+            r = pick.uniform(0.20, 0.36)
+            a, out = pick.uniform(0, math.tau), pick.uniform(0.05, 0.36)
+            middle = np.array((out * math.cos(a), out * math.sin(a), pick.uniform(0.34, 0.84)))
+            rough = 1 + 0.30 * np.sin(base @ pick.normal(0, 5, 3) + pick.uniform(0, 6)) + pick.normal(0, 0.13, len(base))
+            rows.append(middle + base * (r * rough)[:, None] * (1, 1, 0.8))
+            sides.append(faces + n)
+            n += len(base)
+        mesh = bpy.data.meshes.new(f"crown{k}")
+        mesh.from_pydata(np.concatenate(rows).tolist(), [], np.concatenate(sides).tolist())
+        mesh.materials.append(look)
+        shapes.append(mesh)
+    return shapes
+
+
+def inside(p: np.ndarray, shape: np.ndarray) -> np.ndarray:
+    """Which of the points lie within an outline."""
+    hit = np.zeros(len(p), bool)
+    for a, b in zip(shape, np.roll(shape, -1, axis=0), strict=True):
+        over = (a[1] > p[:, 1]) != (b[1] > p[:, 1])
+        with np.errstate(divide="ignore", invalid="ignore"):
+            hit ^= over & (p[:, 0] < (b[0] - a[0]) * (p[:, 1] - a[1]) / (b[1] - a[1]) + a[0])
+    return hit
+
+
+@cache
+def planted() -> np.ndarray:
+    """Every tree and bush: place, height, width. In the woods, along the hedges, alone, and in the country outside."""
+    pick, rows = np.random.default_rng(52), []
+    for shape, _, shut in things("wood"):
+        if not shut:
+            continue
+        low, high = shape.min(0), shape.max(0)
+        count = int(np.prod(high - low) / 34)
+        p = pick.uniform(low, high, (min(count, 9000), 2))
+        p = p[inside(p, shape)]
+        rows.append(np.c_[p, pick.uniform(7, 15, len(p)), pick.uniform(5.5, 9.5, len(p))])
+    for shape, _, _ in things("hedge"):
+        way = np.r_[0, np.cumsum(np.hypot(*np.diff(shape, axis=0).T))]
+        at = np.arange(0, way[-1], 2.3) + pick.uniform(-0.5, 0.5, len(np.arange(0, way[-1], 2.3)))
+        p = np.stack([np.interp(at, way, shape[:, k]) for k in (0, 1)], -1) + pick.normal(0, 0.4, (len(at), 2))
+        tall = np.where(pick.random(len(p)) < 0.07, pick.uniform(7, 13, len(p)), pick.uniform(1.8, 3.4, len(p)))
+        rows.append(np.c_[p, tall, np.maximum(2.6, 0.62 * tall)])
+    # The land around: hedges between fields, small woods. Nobody knows them, everybody would miss them.
+    for _ in range(330):
+        c = pick.uniform((-6500, -6500), (6500, 6500))
+        if WEST < c[0] < EAST and SOUTH < c[1] < NORTH:
+            continue
+        a, long = pick.choice((0.5, 0.5 + math.pi / 2)) + pick.normal(0, 0.25), pick.uniform(150, 620)
+        t = np.arange(-long / 2, long / 2, 6.0)
+        p = c + np.outer(t, (math.cos(a), math.sin(a))) + pick.normal(0, 1.2, (len(t), 2))
+        rows.append(np.c_[p, pick.uniform(3, 11, len(p)), pick.uniform(5, 9, len(p))])
+        if pick.random() < 0.3:
+            m = int(pick.integers(60, 260))
+            rows.append(np.c_[c + pick.normal(0, 1, (m, 2)) * pick.uniform(30, 90, 2), pick.uniform(8, 16, m), pick.uniform(7, 11, m)])
+    all_ = np.concatenate(rows)
+    line = survey()["line"]
+    free = cKDTree(line[::4, :2]).query(all_[:, :2])[0] > 13
+    return all_[free]
+
+
+def woods(spot: Spot, eye: Vector, reach=7000.0) -> int:
+    """Trees as copies of fourteen crowns, set by one node tree: fifty thousand cost no more than fourteen."""
+    p = planted()
+    home = np.array((spot.turn.inverted() @ eye)[:2]) + spot.at[:2]
+    p = p[np.hypot(*(p[:, :2] - home).T) < reach]
+    look, shelf = leaves(), bpy.data.collections.new("crowns")
+    for k, mesh in enumerate(crowns(14, look)):
+        shelf.objects.link(bpy.data.objects.new(f"crown{k:02}", mesh))
+    return scatter("woods", np.c_[p[:, :2], height(p[:, 0], p[:, 1]) - 0.3], np.c_[p[:, 3], p[:, 3], p[:, 2] * 1.05], shelf, spot)
+
+
+def scatter(name: str, points, sizes, shelf, spot: Spot) -> int:
+    """One copy of something from the shelf on each point, turned at random, in its own size."""
+    mesh = bpy.data.meshes.new(name)
+    mesh.from_pydata(spot.local(points).tolist(), [], [])
+    mesh.attributes.new("size", "FLOAT_VECTOR", "POINT").data.foreach_set("vector", np.asarray(sizes, np.float32).ravel())
+    turn = np.random.default_rng(len(points)).uniform(0, math.tau, len(points))
+    mesh.attributes.new("turn", "FLOAT_VECTOR", "POINT").data.foreach_set("vector", np.stack([0 * turn, 0 * turn, turn], -1).astype(np.float32).ravel())
+    o = bpy.data.objects.new(name, mesh)
+    bpy.context.scene.collection.objects.link(o)
+    spot.hang(o)
+    tree = bpy.data.node_groups.new(name, "GeometryNodeTree")
+    for way in ("INPUT", "OUTPUT"):
+        tree.interface.new_socket("Geometry", in_out=way, socket_type="NodeSocketGeometry")
+    come, go = tree.nodes.new("NodeGroupInput"), tree.nodes.new("NodeGroupOutput")
+    put, kinds = tree.nodes.new("GeometryNodeInstanceOnPoints"), tree.nodes.new("GeometryNodeCollectionInfo")
+    kinds.inputs["Collection"].default_value = shelf
+    kinds.inputs["Separate Children"].default_value = kinds.inputs["Reset Children"].default_value = True
+    put.inputs["Pick Instance"].default_value = True
+    for word, socket in (("size", "Scale"), ("turn", "Rotation")):
+        read = tree.nodes.new("GeometryNodeInputNamedAttribute")
+        read.data_type = "FLOAT_VECTOR"
+        read.inputs["Name"].default_value = word
+        tree.links.new(read.outputs["Attribute"], put.inputs[socket])
+    tree.links.new(come.outputs[0], put.inputs["Points"])
+    tree.links.new(kinds.outputs[0], put.inputs["Instance"])
+    tree.links.new(put.outputs[0], go.inputs[0])
+    o.modifiers.new("scatter", "NODES").node_group = tree
+    return len(points)
+
+
+def parked(spot: Spot) -> None:
+    """Lorries, tents, cars on the paved places behind the stands: small, many, in rows that are not straight."""
+    pick, rows = np.random.default_rng(17), {"lorry": [], "car": []}
+    for shape, _, shut in things("paved"):
+        if not shut:
+            continue
+        low, high = shape.min(0), shape.max(0)
+        a = pick.uniform(0, math.pi)
+        for kind, apart, share in (("lorry", (17.0, 4.2), 0.20), ("car", (5.6, 2.9), 0.30)):
+            u, v = np.meshgrid(np.arange(-260, 260, apart[0]), np.arange(-260, 260, apart[1]))
+            p = np.stack([u.ravel(), v.ravel()], -1) @ np.array(((math.cos(a), math.sin(a)), (-math.sin(a), math.cos(a)))) + (low + high) / 2
+            p = p[inside(p, shape) & (pick.random(len(p)) < share) & (gaussian_field(p) > 0.05)]
+            rows[kind] += [(*q + pick.normal(0, 0.3, 2), a + pick.normal(0, 0.03)) for q in p]
+    main = cKDTree(survey()["line"][::4, :2])
+    for kind, (long, wide, tall) in (("lorry", (13.5, 2.55, 3.9)), ("car", (4.4, 1.8, 1.45))):
+        points, faces, kinds = [], [], []
+        for x, y, a in rows[kind]:
+            if main.query((x, y))[0] < 24:
+                continue
+            first, z = len(points), float(height(x, y))
+            c, s = math.cos(a), math.sin(a)
+            points += [(x + c * i * long / 2 - s * j * wide / 2, y + s * i * long / 2 + c * j * wide / 2, z + k * tall) for i in (-1, 1) for j in (-1, 1) for k in (0, 1)]
+            faces += [tuple(first + q for q in f) for f in ((0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (1, 5, 7, 3))]
+            kinds += [int(pick.integers(4))] * 5
+        if points:
+            o = solid(kind, np.array(points), faces, worn(f"{kind}0", (0.42, 0.42, 0.42)), spot)
+            for k, colour in enumerate(((0.04, 0.045, 0.06), (0.22, 0.02, 0.015), (0.10, 0.11, 0.12)), 1):
+                o.data.materials.append(worn(f"{kind}{k}", colour))
+            o.data.polygons.foreach_set("material_index", kinds)
+
+
+def gaussian_field(p: np.ndarray) -> np.ndarray:
+    """Slow waves over the land: where people gather, and where nobody is."""
+    return np.sin(p[:, 0] / 37 + 1.3) * np.cos(p[:, 1] / 29) + 0.5 * np.sin((p[:, 0] - p[:, 1]) / 17)

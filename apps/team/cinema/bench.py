@@ -1,0 +1,234 @@
+"""The desk: all of it was here. Our circuit on paper, the hand, seven black cars on the shelf, two wet lines, one lamp.
+
+python apps/team/cinema/bench.py <car.npz> <art folder> <out folder> <shot> [--at .5 | --run COUNT FIRST LAST EVERY]
+
+The room, the hand and its glove come from `race.py desk`. New here: the circuit, the shelf, the wet tracks, the cameras.
+The circuit lies as the car drives: our car stands on a straight of its own drawing.
+"""
+
+import math
+import sys
+import tempfile
+import time
+from functools import cache
+from pathlib import Path
+
+import bpy
+import kit
+import land
+import lap
+import numpy as np
+import race
+import take
+from kit import SCALE, plain
+from mathutils import Matrix, Vector
+from PIL import Image, ImageDraw, ImageFont
+from scipy.ndimage import gaussian_filter
+
+MM = 0.196  # millimetres of paper for one metre of Silverstone
+SHEET = (-108.0, -179.0, 312.0, 118.0)
+HOME = (54.0, 0.0)  # the middle of the car on the desk
+UNDER = 1200.0  # and the place of the track under it: a straight, so that the whole circuit fits on the sheet
+TOLD = {"paper": 0.0, "hand": 10.0, "alone": 92.0, "click_off": 141.0}  # the second of the story of the hand (in pictures)
+CLICK = 12
+CORNERS = {"Abbey": 433, "Village": 900, "Luffield": 2130, "Copse": 3061, "Maggots": 3615, "Becketts": 3855, "Stowe": 5009, "Club": 5560}
+
+
+@cache
+def circuit() -> np.ndarray:
+    """The line of the track on the paper, in mm of the desk."""
+    line = land.survey()["line"][::4, :2]
+    at, way, _ = land.track(np.array(UNDER))
+    a = math.radians(90) + math.atan2(way[0], way[1])
+    c, s = math.cos(a), math.sin(a)
+    p = (line - at[:2]) @ np.array(((c, s), (-s, c))) * MM
+    return p + HOME
+
+
+def drawn() -> str:
+    """The blueprint, drawn once a machine: a fine grid, the circuit in white, names beside the corners as a hand writes them."""
+    file = Path(tempfile.gettempdir()) / "garuda-blueprint-4.png"
+    if file.exists():
+        return str(file)
+    k = 12
+    x0, y0, x1, y1 = SHEET
+    size = (round((x1 - x0) * k), round((y1 - y0) * k))
+    sheet = Image.new("L", size)
+    pen = ImageDraw.Draw(sheet)
+
+    def put(p):
+        return [((x - x0) * k, (y1 - y) * k) for x, y in np.asarray(p)[:, :2]]
+
+    for step, light in ((5, 9), (25, 20)):
+        for x in np.arange(math.ceil(x0 / step) * step, x1, step):
+            pen.line(put([(x, y0), (x, y1)]), fill=light, width=2)
+        for y in np.arange(math.ceil(y0 / step) * step, y1, step):
+            pen.line(put([(x0, y), (x1, y)]), fill=light, width=2)
+    pen.rectangle([(4 * k, 4 * k), (size[0] - 4 * k, size[1] - 4 * k)], outline=110, width=5)
+    p = circuit()
+    loop = np.vstack([p, p[:2]])
+    way = np.roll(p, -1, axis=0) - np.roll(p, 1, axis=0)
+    right = np.stack([way[:, 1], -way[:, 0]], -1) / np.linalg.norm(way, axis=1, keepdims=True)
+    for off, wide, light in ((0, 15, 235), (1.9, 2, 90), (-1.9, 2, 90)):
+        q = p + right * off
+        pen.line(put(np.vstack([q, q[:2]])), fill=light, width=wide, joint="curve")
+    for shape, _, shut in land.things("stand", "house"):
+        if shut:
+            at, heading, _ = land.track(np.array(UNDER))
+            a = math.radians(90) + math.atan2(heading[0], heading[1])
+            c, s = math.cos(a), math.sin(a)
+            pen.line(put((shape - at[:2]) @ np.array(((c, s), (-s, c))) * MM + HOME), fill=70, width=2)
+    font = ImageFont.truetype(str(next((Path(__file__).parent.parent / "fonts").glob("*.ttf"))), 66)
+    length = len(land.survey()["line"]) * land.STEP
+    for name, s in CORNERS.items():
+        i = int(s / length * len(p)) % len(p)
+        inner = p.mean(0) - p[i]
+        x, y = put([p[i] - inner / np.linalg.norm(inner) * 9])[0]
+        pen.text((x, y), name, font=font, fill=150, anchor="mm")
+    del loop
+    paper = np.asarray(sheet, float)
+    grain = gaussian_filter(np.random.default_rng(5).standard_normal(paper.shape), 1.1)
+    paper = np.clip(paper * (1 + 1.1 * np.clip(grain, -0.35, 0.2)), 0, 255)  # graphite and chalk never cover the whole paper
+    half = file.with_suffix(".part.png")
+    Image.fromarray(np.uint8(gaussian_filter(paper, 0.8))).save(half)
+    half.replace(file)
+    return str(file)
+
+
+# --- where the lens is -----------------------------------------------------------------------------
+
+
+def soft(x: float) -> float:
+    x = min(1.0, max(0.0, x))
+    return x * x * (3 - 2 * x)
+
+
+def eye_paper(f):
+    """Very near to a white line, one takes it for the track. Then back in one pull, and it is a drawing."""
+    p = circuit()
+    i = 24 + 1.1 * f
+    k = int(i)
+    near = Vector((*(p[k] + (p[k + 1] - p[k]) * (i - k)), 0))
+    ahead = Vector((*(p[k + 26] - p[k]), 0)).normalized()
+    u = soft((f - 12) / 50)
+    first = near - ahead * 15 + Vector((0, 0, 4.2))
+    last, look, *_ = race_eye(10)
+    where = first.lerp(Vector(last), u ** 1.5) + Vector((0, 0, 60)) * math.sin(math.pi * u) * (1 - u)
+    return where, (near + ahead * 16).lerp(Vector(look), soft((f - 10) / 42)), 50 - 12 * u, 11 - 5 * u, (near + ahead * 4).lerp(Vector((60, 0, 0)), u)
+
+
+def race_eye(told: float):
+    u = told / 98
+    return Vector((4 + 14 * u, -352 + 26 * u, 158 - 20 * u)), Vector((74, 6, 22 + 30 * (1 - soft(told / 40)))), 38, 4.5, (40, -26, 22)
+
+
+def eye_hand(f):
+    return race_eye(10 + f)
+
+
+def eye_alone(f):
+    """Nothing moves but the steam. The lens goes a hand's breadth to the right, and behind the car they stand."""
+    where, look, lens, stop, _ = race_eye(91)
+    u = soft(f / 60)
+    near = Vector(where) + (Vector(look) - Vector(where)) * (0.30 * u) + Vector((34 * u, 0, -58 * u))
+    sharp = Vector((44, -20, 22)).lerp(Vector((150, 268, 40)), soft((f - 18) / 16) * (1 - soft((f - 40) / 10)))
+    return near, Vector(look) + Vector((16 * u, 0, 6 * u)), lens, stop, sharp
+
+
+def eye_click_off(f):
+    where, look, lens, stop, _ = eye_alone(48 + 0.25 * f)
+    return where, look, lens, stop, (44, -20, 22)
+
+
+# --- what stands there -----------------------------------------------------------------------------
+
+
+def shelf(lit: float) -> None:
+    """A board behind the desk with seven cars of black primer: too long, too broad, one wing broken. Nobody dusted them."""
+    wood = plain("shelf", (0.035, 0.020, 0.012), 0.5)
+    kit.box((-250 - kit.MIDDLE, 236, 2), (470 - kit.MIDDLE, 330, 9), wood)
+    for x in (-236, 110, 456):
+        kit.box((x - 6 - kit.MIDDLE, 244, -2), (x + 6 - kit.MIDDLE, 322, 3), wood)
+    look, size = lap.primer(), 0.42
+    for n, k in enumerate((7, 6, 5, 4, 3, 2, 1)):
+        made = lap.black_car(k, sys.argv[1], look, None)
+        place = Matrix.Translation(Vector((-196 + 88 * n, 272 + 6 * math.sin(2.1 * n), 9)) * SCALE) @ Matrix.Rotation(math.radians(24 + 9 * math.sin(3.7 * n)), 4, "Z") @ Matrix.Scale(size, 4)
+        for name in (*made["body"], *made["wheels"]):
+            o = bpy.data.objects[name]
+            o.matrix_world = place @ o.matrix_world
+    race.lamp((110, 150, 120), (110, 272, 18), (420, 40), 9.0 * lit, (1.0, 0.74, 0.48)).visible_glossy = True
+    race.lamp((110, 420, 110), (110, 272, 18), (460, 30), 4.0, (0.45, 0.62, 1.0))
+
+
+def wet_tracks(shine: float) -> None:
+    """Two lines of water from the edge of the drawing to the rear wheels. They dry from their far end."""
+    p = take.metal.Paint("wet paper")
+    rim = p.node("Attribute", attribute_name="wet").outputs["Fac"]
+    fibre = p.noise(0.02, detail=5)
+    much = p.math("MULTIPLY", p.between(p.math("ADD", rim, p.math("MULTIPLY", p.math("SUBTRACT", fibre, 0.5), 0.9)), 0.30, 0.55, 0, 1), shine)
+    p.finish(Base_Color=(0.0012, 0.005, 0.022), Roughness=0.10, Alpha=p.math("MULTIPLY", much, 0.92))
+    for side in (-24.5, 24.5):
+        n, rows, faces, wet = 130, [], [], []
+        for i in range(n):
+            u = i / (n - 1)
+            x, y = 128 + 176 * u, side + 5.5 * math.sin(2.2 * u) * u
+            hole = 1.0 if math.sin(19 * u + side) + 0.6 * math.sin(41 * u) < 1.15 - 0.5 * u else 0.1
+            for e, v in ((-1.45, 0.0), (-0.9, 1.0), (0.9, 1.0), (1.45, 0.0)):
+                rows.append((x, y + e * 1.5, 0.30 + 0.02 * v))
+                wet.append(v * (1 - 0.72 * u) * hole)
+            if i:
+                b = 4 * i
+                faces += [(b - 4 + e, b - 3 + e, b + 1 + e, b + e) for e in range(3)]
+        o = take.mesh("wet track", rows, faces, p.mat)
+        o.data.attributes.new("wet", "FLOAT", "POINT").data.foreach_set("value", np.array(wet, np.float32))
+
+
+def build(shot: str, f: float) -> None:
+    lit = 0.0 if shot == "click_off" and f >= CLICK else 1.0
+    told = TOLD[shot] + f
+    theirs = {"paper": "card", "hand": "desk", "alone": "desk", "click_off": "desk"}[shot]
+    race.TOLD[theirs] = TOLD[shot]
+    race.EYE[theirs] = globals()[f"eye_{shot}"]
+    race.printed = lambda: None  # the card with the crest stays in December
+    first, race.glow = race.glow, lambda s, g, t, _: glow(first, shot, g, t, lit)
+    laid, race.laid = race.laid, lambda a, b, c, _: laid(a, b, c, lit)
+    try:
+        race.scene_of(theirs, f, sys.argv[1], Path(sys.argv[2]))
+    finally:
+        race.glow, race.laid = first, laid
+    image = next(n for n in bpy.data.materials["blueprint"].node_tree.nodes if n.type == "TEX_IMAGE")
+    image.image = bpy.data.images.load(drawn())
+    image.image.colorspace_settings.name = "Non-Color"
+    for o in list(bpy.data.objects):  # the books make room for the shelf
+        if o.name.startswith("books") or (o.parent and o.parent.name.startswith("books")):
+            o.location.x -= 0.16
+    shelf(lit)
+    wet_tracks(soft((told - 96) / 14))
+    race.shoot.world(0.03)
+
+
+def glow(first, shot: str, f: float, told: float, lit: float) -> None:
+    if lit:
+        first("desk", f, told, 1.0)
+        return
+    for where, to, size, power, colour in (((130, 60, 150), (40, 0, 30), (220, 10), 9, (1.0, 0.66, 0.32)), ((60, -210, 30), (150, 0, 0), (260, 16), 1.3, (0.6, 0.78, 1.0)), ((-20, 90, 60), (-20, 6, 14), (90, 8), 2, (0.7, 0.84, 1.0))):
+        race.lamp(where, to, size, power * (1 - 0.35 * soft((f - CLICK) / 20)), colour, only=size[1] < 15)
+
+
+def main() -> None:
+    a, wanted = take.asked()
+    for name, f in wanted:
+        file = a.out.resolve() / f"{name}.png"
+        if a.run and file.exists():
+            continue
+        begun = time.time()
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+        take.BESIDE.clear()
+        build(a.shot, f)
+        take.picture(file, a.wide, a.samples, f)
+        print(f"{a.shot} at {f:g}: {time.time() - begun:.1f} s in all", flush=True)
+
+
+if __name__ == "__main__":
+    land.FOLDER[0] = Path(sys.argv[1]).resolve().parent
+    main()

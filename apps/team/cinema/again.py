@@ -1,0 +1,214 @@
+"""The scenes of December, told anew for version 3: their programs build them, here they get new time, new light, a new lens.
+
+python apps/team/cinema/again.py <car.npz> <art folder> <out folder> <shot> [--at .5 | --run COUNT FIRST LAST EVERY]
+"""
+
+import math
+import sys
+import time
+
+import bpy
+import kit
+import numpy as np
+import take
+from kit import GLINTS
+from mathutils import Matrix, Vector
+
+WATCH = ("click", "tick", "heart", "names", "teeth", "anchor", "balance", "train", "flight")
+
+
+def along(f: float, *stops: tuple[float, float]) -> float:
+    """From a picture of version 3 to one of December, by straight pieces between `stops`."""
+    new, old = zip(*stops, strict=True)
+    if f > new[-1]:
+        return old[-1] + (f - new[-1]) * (old[-1] - old[-2]) / (new[-1] - new[-2])
+    return float(np.interp(f, new, old))
+
+
+def feather(f: float) -> None:
+    """It falls faster, writes as before, and its last stroke does not end: it runs out to the right as a line of light."""
+    import quill
+
+    old = along(f, (0, 14), (30, quill.FALL), (110, quill.WRITE), (131, quill.WRITE + 13))
+    first = quill.eye
+    try:
+        quill.eye = lambda g: wide(first, g, old)
+        quill.build(old)
+    finally:
+        quill.eye = first
+    for o in bpy.data.objects:  # less metal, more feather
+        for slot in getattr(o, "material_slots", ()):
+            tree = slot.material.node_tree if slot.material else None
+            for n in tree.nodes if tree and o.parent else ():
+                if n.type == "BSDF_PRINCIPLED" and not n.inputs["Metallic"].links:
+                    n.inputs["Metallic"].default_value = min(0.5, n.inputs["Metallic"].default_value)
+    gone = max(0.0, f - 108) / 22
+    if gone:
+        end = quill.pen_at(quill.WRITE)
+        long = 9.0 * (gone * gone * (3 - 2 * gone))
+        rows, faces = [], []
+        for i, u in enumerate(np.linspace(0, 1, 40)):
+            bend = 0.10 * math.sin(3.0 * u) * (1 - gone) * (1 - u)
+            r = 0.014 + 0.016 * gone
+            rows += [(end.x + long * u, end.y + bend - r, 0.003), (end.x + long * u, end.y + bend, 0.003 + r), (end.x + long * u, end.y + bend + r, 0.003)]
+            if i:
+                b = 3 * i
+                faces += [(b - 3 + e, b - 2 + e, b + 1 + e, b + e) for e in (0, 1)]
+        mesh = bpy.data.meshes.new("stroke")
+        mesh.from_pydata(rows, [], faces)
+        mesh.materials.append(kit.plain("stroke", (1.0, 0.64, 0.28), 0.2, metallic=0.6, glow=0.4 + 5.0 * gone))
+        bpy.context.scene.collection.objects.link(bpy.data.objects.new("stroke", mesh))
+
+
+def wide(first, g: float, old: float):
+    """Their lens, but it draws back before the second word, so that no word is ever cut off."""
+    where, look, lens, sharp = first(g)
+    late = first(200)
+    u = min(1.0, max(0.0, (g - 62) / 80))
+    u = u * u * (3 - 2 * u)
+    return where.lerp(late[0], u), look.lerp(late[1], u), lens, sharp
+
+
+def into(f: float) -> None:
+    """The last metre at the wheel. It begins where time stopped, and the evening goes out round it."""
+    import dusk
+    import land
+    import parts
+
+    land.FOLDER[0] = take.Path(sys.argv[1]).resolve().parent
+    old, scale = f * 23 / 39, 23 / 39
+    take.whole_car(sys.argv[1], take.Path(sys.argv[2]))
+    dark = take.smooth(f, 2, 30)
+    dusk.grid_scene(0.0, 1 - 0.97 * dark)
+    way = dusk.lap_stand()
+    before = set(bpy.data.objects)
+    parts.into(old)
+    for o in set(bpy.data.objects) - before:  # its lamps were made for a car that stands in the middle of the world
+        o.matrix_world = way @ Matrix.LocRotScale(o.location, o.rotation_euler, None)
+
+    def eye(now):
+        where, look, lens, stop, focus = parts.eye_into(now * scale)
+        return dusk.on_grid(where), dusk.on_grid(look), lens, stop, dusk.on_grid(focus)
+
+    def moves(now):
+        out = {}
+        for name, (off, spin) in parts.pose("into", now * scale).items():
+            out[name] = way @ Matrix.Translation(off * kit.SCALE) @ spin.to_matrix().to_4x4()
+        return out
+
+    take.expose(eye, moves, f, 0.5, 9, 0.0004)
+
+
+def watch(shot: str, f: float) -> None:
+    """Built by `works.py`. The names get a low light from the side, so that every cut has a dark wall."""
+    import works
+
+    whose, theirs, first, count = works.PLAN[shot]
+    old = f * (count - 1) / (take.LONG[shot] - 1) if shot == "names" else f
+    kept, sys.argv = sys.argv, sys.argv[:1]  # their files read the command line too
+    try:
+        {"leon": works.leon, "nvidia": works.nvidia, "graver": works.graver}[whose](theirs, first + old)
+    finally:
+        sys.argv = kept
+    if shot == "names":
+        strips = [o for o in bpy.data.objects if o.name.startswith("strip")]
+        for o, much in zip(strips, (0.40, 0.30, 0.55, 0.75), strict=False):
+            o.data.energy *= much
+            o.data.size, o.data.size_y = o.data.size * 1.6, o.data.size_y * 1.3
+        bpy.context.scene.world.node_tree.nodes["Background"].inputs[0].default_value = (0.030, 0.028, 0.027, 1)
+
+
+def old_race(shot: str, theirs: str, old: float) -> None:
+    import race
+
+    race.GLINTS.clear()
+    race.scene_of(theirs, old, sys.argv[1], take.Path(sys.argv[2]))
+    race.shoot.world(0.010)
+    world = bpy.context.scene.world.node_tree
+    for n in world.nodes:  # a grey night: blue light in every puddle was the first thing that said "computer"
+        if n.type == "BACKGROUND" and n.inputs[0].default_value[2] > 0.5:
+            n.inputs[0].default_value = (0.42, 0.52, 0.70, 1)
+
+
+def lights(f: float) -> None:
+    """Five lamps, now from left to right, on the beats of the clock, a little farther away, the red light on a wet road."""
+    import race
+
+    race.FIRST, race.OUT, race.FROM_LEFT[0] = 16, 115, True
+    near = race.eye_lamps
+
+    def eye(g):
+        (x, y, z), look, lens, stop, focus = near(g * 0.85)
+        return (race.GANTRY + (x - race.GANTRY) * 1.17, -y * 0.8, z - 5), (look[0], -look[1] * 0.6, look[2] - 4), lens, stop, (focus[0], -focus[1], focus[2])
+
+    race.EYE["lamps"] = eye
+    old_race("lights", "lamps", f)
+    on = sum(f >= 16 + k * race.BEAT for k in range(5)) * (f < 115)
+    if on:  # it lies on the wet road, and on everything else
+        o = race.lamp((race.GANTRY + 40, 0, 92), (race.GANTRY + 150, 0, 0), (170, 30), 7.0 * on, (1.0, 0.045, 0.018))
+        o.visible_glossy = False
+
+
+def wings(f: float) -> None:
+    """Single drops hang in the sun behind the car. Each pulls out into a thread; the threads are the lines of the wind."""
+    import race
+
+    old = along(f, (0, 44), (45, 78), (148, race.TING), (164, race.HOLD))
+    old_race("wings", "wind", old)
+    for o in bpy.data.objects:  # tubes under a roof that is not there
+        if o.type == "MESH" and any(s.material and s.material.name.startswith("shine") for s in o.material_slots):
+            o.hide_render = True
+    left = 1 - min(1.0, f / 46)
+    if left > 0:
+        pick = np.random.default_rng(61)
+        eye = Vector(race.EYE["wind"](old)[0])
+        x0 = race.take(old)["x"]
+        gold = kit.plain("gold drop", (1.0, 0.62, 0.24), 0.05, metallic=0.9, glow=2.2)
+        rows, faces = [], []
+        for _ in range(520):
+            p = Vector((x0 + pick.uniform(60, 420), pick.normal(0, 46), 4 + 46 * pick.random() ** 1.3))
+            if (p - eye).length < 26:
+                continue
+            out = min(1.0, max(0.0, (f - pick.uniform(4, 22)) / 20))
+            long, r = 0.6 + 62 * out * out * pick.random(), pick.uniform(0.10, 0.42) * (1 - 0.75 * out) * (0.3 + 0.7 * left)
+            way = Vector((1, 0.10 * pick.normal(), 0.05 * pick.normal())).normalized()
+            side = way.cross(Vector((0, 0, 1))).normalized()
+            up, first = side.cross(way), len(rows)
+            rows += [p - way * r, *(p + (side * math.cos(a) + up * math.sin(a)) * r for a in np.linspace(0, math.tau, 6, endpoint=False)), p + way * long]
+            faces += [(first, first + 1 + (k + 1) % 6, first + 1 + k) for k in range(6)] + [(first + 7, first + 1 + k, first + 1 + (k + 1) % 6) for k in range(6)]
+        o = take.mesh("threads", [tuple(p) for p in rows], faces, gold)
+        o.data.shade_smooth()
+
+
+def crest(f: float) -> None:
+    """The car has become the crest. Nothing else. The five names come together and stand for two and a half seconds."""
+    import race
+
+    race.WHEN[:] = [24 + 0.8 * k for k in range(5)]
+    old_race("crest", "five", f)
+
+
+SHOTS = {"feather": feather, "into": into, "lights": lights, "wings": wings, "crest": crest}
+
+
+def main() -> None:
+    a, wanted = take.asked()
+    for name, f in wanted:
+        file = a.out.resolve() / f"{name}.png"
+        if a.run and file.exists():
+            continue
+        begun = time.time()
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+        GLINTS.clear()
+        take.BESIDE.clear()
+        take.metal.FAR[0], take.metal.WET[0] = True, 0.0
+        if a.shot in SHOTS:
+            SHOTS[a.shot](f)
+        else:
+            watch(a.shot, f)
+        take.picture(file, a.wide, a.samples, f)
+        print(f"{a.shot} at {f:g}: {time.time() - begun:.1f} s in all", flush=True)
+
+
+if __name__ == "__main__":
+    main()

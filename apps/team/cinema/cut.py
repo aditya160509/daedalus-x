@@ -38,6 +38,22 @@ WHO |= dict.fromkeys(("into", "open", "close", "lock", "roar", "leaf"), "parts.p
 WHO |= dict.fromkeys(RACE, "race.py") | {"wound": "works.py", "lamps": "race.py", "feather": "quill.py"}
 
 
+# Version 3: one film. Shot: beat on which it starts, pictures. This table is the only place for the numbers (F2 of the build book).
+_V3 = [
+    ("feather", 0), ("g_line", 8), ("g_name", 11), ("g_wheel", 15), ("g_number", 18), ("g_crest", 20), ("g_go", 23), ("door", 24), ("out", 27), ("over", 30), ("down", 38), ("grid", 41), ("stop", 43.5),
+    ("into", 46), ("click", 48.4), ("tick", 49.6), ("heart", 50.5), ("names", 52.9), ("teeth", 60), ("anchor", 62), ("balance", 63), ("train", 64), ("flight", 66), ("open_back", 70), ("open_along", 72.5),
+    ("open_still", 77.5), ("open_close", 80.4), ("lights", 84), ("race_a", 92), ("race_b", 95), ("race_c", 98), ("race_d", 100), ("race_e", 105), ("race_f", 108), ("race_g", 112), ("race_h", 115),
+    ("race_i", 118), ("race_j", 120), ("wings", 122), ("crest", 132), ("paper", 138), ("hand", 142), ("alone", 147), ("click_off", 150), ("", 152),
+]  # fmt: skip
+_EXACT = {"click": 798, "tick": 818, "heart": 832, "names": 872, "teeth": 988, "anchor": 1021, "balance": 1038, "train": 1054, "flight": 1087, "open_close": 1324}
+_FIRST = [_EXACT.get(name, round(beat * 60 / BPM * FPS)) for name, beat in _V3]
+V3 = {name: (a, b - a) for (name, _), a, b in zip(_V3[:-1], _FIRST[:-1], _FIRST[1:], strict=True)}
+V3_WHO = dict.fromkeys((s for s in V3 if s.startswith("g_")), "box.py") | {"door": "box.py"} | dict.fromkeys(("out", "over", "down", "grid", "stop"), "dusk.py")
+V3_WHO |= dict.fromkeys((s for s in V3 if s.startswith("open_")), "opened.py") | dict.fromkeys((s for s in V3 if s.startswith("race_")), "lap.py")
+V3_WHO |= dict.fromkeys(("paper", "hand", "alone", "click_off"), "bench.py")
+V3_WHO = {shot: V3_WHO.get(shot, "again.py") for shot in V3}
+
+
 def frame(beat: float) -> int:
     return round(beat * 60 / BPM * FPS)
 
@@ -48,6 +64,8 @@ def spans(film: str | None = None) -> dict[str, tuple[int, int]]:
         if (film or os.environ.get("FILM")) == word:
             firsts = [sum(list(shots.values())[:k]) for k in range(len(shots))]
             return {shot: (a, n) for a, (shot, n) in zip(firsts, shots.items(), strict=True)}
+    if (film or os.environ.get("FILM")) == "v3":
+        return dict(V3)
     marks = [frame(b) for b in (*STARTS.values(), END)]
     return {shot: (a, b - a) for shot, a, b in zip(STARTS, marks[:-1], marks[1:], strict=True)}
 

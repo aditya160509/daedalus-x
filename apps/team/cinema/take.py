@@ -9,13 +9,13 @@ after the render; NAME.png is the same picture developed at once, only to look a
 """
 
 import argparse
-import json
 import math
 import time
 from collections.abc import Callable
 from pathlib import Path
 
 import bpy
+import cut
 import kit
 import lens as glass
 import metal
@@ -26,9 +26,9 @@ from mathutils import Matrix, Vector
 from works import cycles
 
 FPS = 24
-# STAND-IN for the clock of `cut.py` (package E): only the shots of this package, as table F2 of the build book has them.
-LONG = {"g_line": 49, "g_name": 66, "g_wheel": 50, "g_number": 33, "g_crest": 49, "g_go": 16, "door": 50}
-LONG |= {"open_back": 41, "open_along": 82, "open_still": 48, "open_close": 60}
+MORE = {"open_still": 4}  # times as many samples: nothing moves there, and one looks for two seconds
+BESIDE: dict = {}  # what a shot leaves for the work after the render: mist, lamps, the sun
+LONG = {shot: count for shot, (_, count) in cut.V3.items()}
 
 
 def spot(p) -> Vector:
@@ -115,6 +115,7 @@ def expose(eye: Callable, moves: Callable, f: float, shutter: float, seed: int, 
     shift = Vector((-MIDDLE, 0, 0))
     where, look, lens, stop, focus = eye(f)
     camera = kit.camera(Vector(where) + shift, Vector(look) + shift, lens, stop, Vector(focus) + shift)
+    camera.data.clip_end = 30000
     homes = {o.name: o.matrix_world.copy() for o in bpy.data.objects}
     bpy.context.preferences.edit.keyframe_new_interpolation_type = "LINEAR"
     for part in (-0.5, -0.25, 0.0, 0.25, 0.5):
@@ -150,6 +151,13 @@ def keep_raw(file: Path) -> None:
     kind.media_type, kind.file_format = "IMAGE", "PNG"
 
 
+def leave_beside(file: Path) -> None:
+    """Where the lens was and what hangs in the air, for `air3.py`. Everything in metres of the scene."""
+    camera = bpy.context.scene.camera
+    m = np.array(camera.matrix_world)
+    np.savez_compressed(file.with_suffix(".npz"), eye=m[:3, 3], turn=m[:3, :3], lens=camera.data.lens, **BESIDE)
+
+
 def arguments() -> argparse.Namespace:
     p = argparse.ArgumentParser()
     p.add_argument("car")
@@ -165,12 +173,7 @@ def arguments() -> argparse.Namespace:
 
 def run(build: Callable, eye: Callable, moves: Callable, shutter: Callable, loose: Callable) -> None:
     """The command line that every program of the film has. All five are asked with the name of the shot first."""
-    a = arguments()
-    if a.run:
-        _, first, last, every = a.run
-        wanted = [(f"{a.shot}/{i:04}", float(i)) for i in range(first, last + 1, every)]
-    else:
-        wanted = [(f"{a.shot}-{round(t * 1000):04}", t * (LONG[a.shot] - 1)) for t in a.at]
+    a, wanted = asked()
     for name, f in wanted:
         file = a.out.resolve() / f"{name}.png"
         if a.run and file.exists():
@@ -178,25 +181,45 @@ def run(build: Callable, eye: Callable, moves: Callable, shutter: Callable, loos
         begun = time.time()
         bpy.ops.wm.read_factory_settings(use_empty=True)
         GLINTS.clear()
+        BESIDE.clear()
         metal.FAR[0], metal.WET[0] = True, 0.0
         whole_car(a.car, a.art)
         build(a.shot, f)
         # The seed of the drift belongs to the take and not to the shot: it must run on over the joins.
         expose(lambda now: eye(a.shot, now), lambda now: moves(a.shot, now), f, shutter(a.shot), 9, loose(a.shot))
-        mark_gold()
-        cycles(a.wide, a.samples, round(f * 997) % 9973)
-        scene = bpy.context.scene
-        scene.render.resolution_y = round(a.wide * 9 / 32) * 2
-        layer = bpy.context.view_layer
-        layer.use_pass_z = layer.use_pass_vector = True
-        built = time.time()
-        bpy.ops.render.render()
-        file.parent.mkdir(parents=True, exist_ok=True)
-        keep_raw(file.with_suffix(".exr"))
-        file.with_suffix(".json").write_text(json.dumps([*shoot.burned_in(scene), [0, 0, 1, "raw"]]))
-        glass.develop(file)
-        print(f"{a.shot} at {f:g}: built in {built - begun:.1f} s, {time.time() - built:.1f} s", flush=True)
+        picture(file, a.wide, a.samples, f)
+        print(f"{a.shot} at {f:g}: {time.time() - begun:.1f} s in all", flush=True)
 
+
+def picture(file: Path, wide: int, samples: int, f: float) -> None:
+    """Renders the scene that stands, and writes the raw file, what lies beside it, and a first look."""
+    mark_gold()
+    cycles(wide, MORE.get(file.parent.name if file.stem.isdigit() else file.stem.rsplit("-", 1)[0], 1) * samples, round(f * 997) % 9973)
+    scene = bpy.context.scene
+    scene.render.resolution_y = round(wide * 9 / 32) * 2
+    layer = bpy.context.view_layer
+    layer.use_pass_z = True
+    built = time.time()
+    bpy.ops.render.render()
+    file.parent.mkdir(parents=True, exist_ok=True)
+    half = file.with_suffix(".part.exr")
+    keep_raw(half)
+    half.replace(file.with_suffix(".exr"))
+    leave_beside(file)
+    if wide < 1900:
+        glass.develop(file)
+    else:
+        file.write_bytes(b"")  # a mark that this picture is done; `air3.py` makes the real one
+    print(f"rendered in {time.time() - built:.1f} s", flush=True)
+
+
+def asked() -> tuple[argparse.Namespace, list[tuple[str, float]]]:
+    """The command line, and the pictures it wants: names and places in the shot."""
+    a = arguments()
+    if a.run:
+        _, first, last, every = a.run
+        return a, [(f"{a.shot}/{i:04}", float(i)) for i in range(first, last + 1, every)]
+    return a, [(f"{a.shot}-{round(t * 1000):04}", t * (LONG[a.shot] - 1)) for t in a.at]
 
 def turn(x=0.0, y=0.0, z=0.0) -> Matrix:
     """Degrees round the three axes, the upright one last."""

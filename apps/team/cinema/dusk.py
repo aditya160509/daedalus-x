@@ -1,0 +1,417 @@
+"""The evening after the rain at Silverstone, and the shots in it: out, over, down, grid, stop.
+
+The sky follows `evening()` of RallyBench by Matthew Abides (MIT, see licenses/), written anew for our nodes: "Garuda".
+
+python apps/team/cinema/dusk.py <car.npz> <art folder> <out folder> <shot> [--at .5 | --run COUNT FIRST LAST EVERY]
+"""
+
+import math
+import sys
+from functools import cache
+from pathlib import Path
+
+import bpy
+import land
+import metal
+import numpy as np
+import sys
+import take
+from kit import SCALE
+from mathutils import Vector
+from scipy.interpolate import PchipInterpolator
+
+# Height, compass direction, strength, colour: the sun goes down during the film (F3 of the build book).
+SUNS = {
+    "day": (6.0, 301, 3.6, (1.00, 0.64, 0.34)),
+    "race_e": (4.5, 303, 3.2, (1.00, 0.59, 0.28)),
+    "race_f": (3.5, 305, 2.9, (1.00, 0.55, 0.24)),
+    "race_g": (3.5, 305, 2.9, (1.00, 0.55, 0.24)),
+    "race_h": (2.5, 306, 2.4, (1.00, 0.50, 0.19)),
+    "race_i": (1.5, 308, 1.9, (1.00, 0.45, 0.15)),
+    "race_j": (0.8, 309, 1.5, (1.00, 0.40, 0.11)),
+}
+
+
+def sky(shot: str, spot: land.Spot, seconds=0.0, gain=1.6, mirrored=True) -> Vector:
+    """Torn clouds, a low sun in a gap between them, deep blue on the other side. Gives the way to the sun."""
+    up, compass, strong, colour = SUNS.get(shot, SUNS["day"])
+    sun = spot.way(compass, up)
+    world = bpy.context.scene.world = bpy.data.worlds.new("evening")
+    p = metal.Paint.__new__(metal.Paint)
+    p.mat, p.nodes = world, world.node_tree.nodes
+    way = p.nodes.new("ShaderNodeTexCoord").outputs["Generated"]
+    x, y, z = p.node("SeparateXYZ", way).outputs
+    z = p.math("MAXIMUM", z, 0.012)
+    near = p.math("MAXIMUM", p.node("VectorMath", way, tuple(sun), operation="DOT_PRODUCT").outputs["Value"], 0.0)
+    low, far = p.math("EXPONENT", p.math("MULTIPLY", z, -9.0)), p.math("ADD", z, 0.055)
+    flat = Vector((sun.x, sun.y)).normalized()
+    along = p.math("ADD", p.math("MULTIPLY", x, flat.x), p.math("MULTIPLY", y, flat.y))
+    aside = p.math("SUBTRACT", p.math("MULTIPLY", x, flat.y), p.math("MULTIPLY", y, flat.x))
+    seen = p.node("CombineXYZ", p.math("ADD", p.math("DIVIDE", aside, far), 0.01 * seconds), p.math("MULTIPLY", p.math("DIVIDE", along, far), 0.62), 3.0).outputs[0]
+    cloud = p.node("TexNoise", seen)
+    for word, v in (("Scale", 0.45), ("Detail", 7.0), ("Roughness", 0.56), ("Distortion", 0.35)):
+        cloud.inputs[word].default_value = v
+    dense = p.between(cloud.outputs[0], 0.36, 0.56, 0, 1)
+    dense = p.math("MULTIPLY", dense, p.between(p.node("SeparateXYZ", way).outputs[2], 0.015, 0.10, 0.12, 1))  # far away they melt into the haze
+    edge = p.math("MULTIPLY", p.math("MULTIPLY", dense, p.math("SUBTRACT", 1.0, dense)), 4.0)
+    glow = {e: p.math("POWER", near, float(e)) for e in (5, 16, 110, 500)}
+    clear = p.mix(low, (0.055, 0.085, 0.145), p.mix(glow[5], (0.16, 0.19, 0.24), (0.50, 0.27, 0.11)))
+    dark = p.mix(low, (0.040, 0.050, 0.070), p.mix(glow[5], (0.10, 0.11, 0.13), (0.19, 0.115, 0.075)))
+    base = p.mix(p.math("MULTIPLY", dense, 0.9), clear, dark)
+    burn = p.math("ADD", p.math("MULTIPLY", glow[500], 9.0), p.math("ADD", p.math("MULTIPLY", glow[110], 1.5), p.math("MULTIPLY", glow[16], 0.34)))
+    burn = p.math("MULTIPLY", burn, p.between(dense, 0.0, 1.0, 1.0, 0.35))
+    burn = p.math("ADD", burn, p.math("MULTIPLY", edge, p.math("ADD", p.math("MULTIPLY", glow[16], 0.9), 0.03)))
+    disc = p.between(near, math.cos(math.radians(0.62)), math.cos(math.radians(0.50)), 0, 60)
+    light = p.node("VectorMath", tuple(c ** 1.3 for c in colour), operation="SCALE")
+    p.feed(light.inputs["Scale"], p.math("ADD", burn, disc))
+    p.feed(p.nodes["Background"].inputs[0], p.mix(1.0, base, light.outputs[0], "ADD"))
+    p.nodes["Background"].inputs[1].default_value = gain
+    lamp = bpy.data.lights.new("sun", "SUN")
+    lamp.energy, lamp.color, lamp.angle = strong * 2.4, colour, math.radians(1.2)
+    o = bpy.data.objects.new("sun", lamp)
+    o.rotation_euler, o.visible_glossy = sun.to_track_quat("Z", "Y").to_euler(), mirrored  # near gold sees only the disc in the sky
+    bpy.context.scene.collection.objects.link(o)
+    return sun
+
+
+def haze(sun: Vector, thick=0.00011, most=0.93) -> None:
+    """Air between the lens and everything: put into each material, not as a volume. Gold towards the sun, blue away from it."""
+    for look in bpy.data.materials:
+        tree = look.node_tree
+        out = next((n for n in tree.nodes if n.type == "OUTPUT_MATERIAL" and n.is_active_output), None) if tree else None
+        if not out or not out.inputs["Surface"].links or look.name.startswith("steam"):
+            continue
+        p = metal.Paint.__new__(metal.Paint)
+        p.mat, p.nodes = look, tree.nodes
+        body = out.inputs["Surface"].links[0].from_socket
+        far = p.nodes.new("ShaderNodeCameraData").outputs["View Distance"]
+        share = p.math("MINIMUM", p.math("SUBTRACT", 1.0, p.math("EXPONENT", p.math("MULTIPLY", far, -thick))), most)
+        first = p.nodes.new("ShaderNodeLightPath").outputs["Is Camera Ray"]
+        way = p.node("VectorMath", p.nodes.new("ShaderNodeNewGeometry").outputs["Incoming"], operation="SCALE")
+        way.inputs["Scale"].default_value = -1.0
+        near = p.math("MAXIMUM", p.node("VectorMath", way.outputs[0], tuple(sun), operation="DOT_PRODUCT").outputs["Value"], 0.0)
+        air = p.nodes.new("ShaderNodeEmission")
+        p.feed(air.inputs[0], p.mix(p.math("POWER", near, 3.0), (0.10, 0.135, 0.20), (0.72, 0.37, 0.14)))
+        both = p.nodes.new("ShaderNodeMixShader")
+        for socket, value in zip(both.inputs, (p.math("MULTIPLY", share, first), body, air.outputs[0]), strict=True):
+            tree.links.new(value, socket)
+        tree.links.new(both.outputs[0], out.inputs["Surface"])
+        look.cycles.emission_sampling = "NONE"
+
+
+def box_spot() -> land.Spot:
+    """Where our car stands before its garage: beside the start line, on the right, in the pit lane."""
+    at, way, _ = land.track(np.array(12.0))
+    right = np.array((way[1], -way[0]))
+    x, y = at[:2] + right * 17
+    return land.Spot(float(x), float(y), math.degrees(math.atan2(way[0], way[1])))
+
+
+# --- over: one crane, from behind the car until Silverstone lies there as one shape --------------------
+
+
+@cache
+def crane():
+    """Picture, then the lens: east, north, height over the car; then the place it looks at. In metres of the map."""
+    home = box_spot().at
+    back = np.array((-0.60, -0.80))
+    rows = [
+        (-1, *(home[:2] + back * 5), 1.4, *(home[:2] - back * 20), 1.6),
+        (15, *(home[:2] + back * 8), 3.5, *(home[:2] - back * 40), 2.0),
+        (45, *(home[:2] + back * 34 + (-9, 6)), 24, *(home[:2] - back * 110), 0),
+        (90, 690, -110, 200, 190, 300, 0),
+        (132, 1390, -420, 560, 190, 330, 0),  # against the sun: only from here the wet track is a ribbon of light
+    ]
+    rows = np.array(rows, float)
+    rows[:, 3] = np.log(rows[:, 3])  # it climbs by shares of its height, so it never seems to stop
+    return PchipInterpolator(rows[:, 0], rows[:, 1:])
+
+
+def eye(shot: str, f: float):
+    return {"out": eye_out, "over": eye_over, "down": eye_down, "grid": eye_grid, "stop": eye_stop}[shot](f)
+
+
+def eye_over(f: float):
+    spot, v = box_spot(), crane()(f)
+    where = spot.place((v[0], v[1], spot.at[2] + math.exp(v[2])))
+    look = spot.place((v[3], v[4], spot.at[2] + v[5]))
+    return where / SCALE, look / SCALE, 21.0, 5.6, look / SCALE
+
+
+def rolled(f: float) -> float:
+    """How far the car has come out of its garage, in mm: it is pushed at a walk, then it runs."""
+    return 5.2 * (f + 4) + 0.035 * (f + 4) ** 2
+
+
+def eye_out(f: float):
+    """On the ground before the door. The car rolls over us, out of the top of the picture, towards the sun."""
+    rise = take.smooth(f, 30, 49)
+    return (-96, 5 + 4 * rise, 1.35 + 5 * rise), (-300, 2, 78 - 22 * take.smooth(f, 6, 44)), 12, 6.3, (-260, 0, 26)
+
+
+def on_grid(p) -> Vector:
+    """A place in mm of our car as it stands in the last row."""
+    return lap_stand() @ (Vector(p) * SCALE) / SCALE
+
+
+def lap_stand():
+    import lap
+
+    return lap.stand("race_a", 0, 0.0, leaning=False)
+
+
+@cache
+def descent():
+    """Down through the cloud, round behind the last row, past our car to the front wheel: one way for three shots."""
+    rows = [
+        (-1, (2600, -500, 12500), (-900, 0, 0), 24),
+        (14, (1500, -330, 4300), (-900, 0, 0), 24),
+        (34, (760, -150, 420), (-900, 0, 10), 26),
+        (50, (520, -110, 96), (-700, 0, 20), 28),
+        (70, (330, -150, 30), (-420, -10, 20), 32),
+        (91, (150, -292, 19), (-40, -26, 17), 35),
+        (112, (62, -226, 16), (10, -33, 15), 35),
+        (131, (25.9, -183, 15), (25.9, -33, 14.4), 35),
+    ]
+    table = np.array([[*a, *b, c] for _, a, b, c in rows], float)
+    table[:, 2] = np.log(table[:, 2])
+    return PchipInterpolator([r[0] for r in rows], table)
+
+
+def fallen(g: float, stop=5.6):
+    v = descent()(g)
+    return on_grid((v[0], v[1], math.exp(v[2]))), on_grid(v[3:6]), float(v[6]), stop, on_grid(v[3:6])
+
+
+def eye_down(f: float):
+    return fallen(f, 8.0)
+
+
+def eye_grid(f: float):
+    return fallen(50 + f)
+
+
+def eye_stop(f: float):
+    where, look, lens, _, _ = fallen(91 + f)
+    return where, look, lens, 4.0 if f > 30 else 8.0, on_grid((0, -36, 14.15))
+
+
+def lights_come_on(f: float, spot: land.Spot) -> None:
+    """Windows, floodlights and lamps, one after the other, from the start line in the direction of the race."""
+    pick = np.random.default_rng(3)
+    length = len(land.survey()["line"]) * land.STEP
+    points, faces = [], []
+    for k in range(330):
+        s = length * (k + pick.random()) / 330
+        if f < 40 + 62 * s / length + 3 * pick.normal():
+            continue
+        at, way, _ = land.track(np.array(s))
+        side = pick.choice((-1, 1)) * pick.uniform(18, 46)
+        x, y = at[:2] + np.array((way[1], -way[0])) * side
+        z, r, first = float(land.height(x, y)) + pick.choice((3.0, 5.0, 9.0, 16.0)), pick.uniform(0.25, 0.6), len(points)
+        points += [(x + r * a, y + r * b, z + r * c) for a, b, c in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1))]
+        faces += [(first + a, first + b, first + c) for a in (0, 1) for b in (2, 3) for c in (4, 5)]
+    if points:
+        o = land.solid("lamps", np.array(points), faces, take.kit.plain("lamp", (1.0, 0.74, 0.42), 0.5, glow=26), spot)
+        o.data.materials[0].cycles.emission_sampling = "NONE"
+
+
+def over(f: float) -> None:
+    spot = box_spot()
+    where = Vector(eye("over", f)[0]) * SCALE
+    sun = sky("over", spot, f / 24)
+    land.ground(spot)
+    land.road(spot)
+    land.kerbs(spot)
+    land.houses(spot)
+    land.parked(spot)
+    land.woods(spot, where)
+    lights_come_on(f, spot)
+    haze(sun)
+
+
+def apron(spot: land.Spot, low=(-60, -40), high=(40, 40)) -> None:
+    """Wet tarmac right under the lens, finer than the map can show it."""
+    xs, ys = np.arange(low[0], high[0] + 1, 1.0), np.arange(low[1], high[1] + 1, 1.0)
+    x, y = np.meshgrid(xs, ys)
+    flat = np.stack([x.ravel(), y.ravel(), np.zeros(x.size)], -1)
+    back = np.array(spot.turn.inverted().to_3x3())
+    place = flat @ back.T + spot.at
+    place[:, 2] = spot.at[2] - 0.012
+    n = len(flat)
+    land.solid("apron", place, land.grid(len(ys), len(xs)), land.asphalt(), spot, map=place, road=np.c_[flat[:, 0], flat[:, 1], np.full(n, 200.0)], drive=np.full(n, 60.0))
+
+
+def out_spot() -> land.Spot:
+    """Before the garage door, which looks to 307 degrees: the sun stands almost in it."""
+    first = box_spot()
+    return land.Spot(float(first.at[0]), float(first.at[1]), 307)
+
+
+def out(f: float) -> None:
+    spot = out_spot()
+    sun = sky("out", spot, 18 + f / 24)
+    land.ground(spot)
+    land.road(spot, 0, None, 3.0)
+    land.houses(spot)
+    for o in list(bpy.data.objects):  # nothing may stand before the sun
+        if o.name.startswith(("stand", "house")):
+            p = o.matrix_world @ o.data.vertices[0].co
+            if p.x < 0 and abs(math.degrees(math.atan2(p.y, -p.x)) - math.degrees(math.atan2(sun.y, -sun.x))) < 24:
+                bpy.data.objects.remove(o)
+    land.woods(spot, Vector((0, 0, 0)), 2500)
+    apron(spot, (-34, -60), (12, 60))
+    wall, post = land.worn("pit wall top", (0.32, 0.31, 0.30)), take.kit.plain("fence", (0.03, 0.03, 0.03), 0.6)
+    for k in range(30):  # the wall between the pit lane and the straight, block by block
+        y = -1500 + 100 * k
+        take.box((-760, y, -0.4), (-748, y + 97, 42), wall)
+        take.tube((-754, y + 5, 40), (-749, y + 5, 124), 1.0, post)
+    for z in (62, 84, 106, 122):
+        take.tube((-751, -1500, z), (-751, 1500, z), 0.28, post)
+    lights_come_on(20, spot)
+    steam_drain(f)
+    haze(sun, 0.0004)
+    take.BESIDE["sun"] = np.array(sun)
+    take.lamp((-420, -60, 60), (-60, 0, 16), (120, 220), 2.4, (1.0, 0.72, 0.42), only=True)
+
+
+def steam_drain(f: float) -> None:
+    """A drain in the lane that steams: parcels for `air3.py`, no volume."""
+    pick = np.random.default_rng(12)
+    born = pick.uniform(-90, 50, 900)
+    age = (f - born) / 24
+    alive = (age > 0) & (age < 3.4)
+    u = pick.normal(0, 1, (900, 3))[alive]
+    a = age[alive]
+    p = np.stack([-9.5 + 0.35 * a + 0.35 * u[:, 0] * a, 5.0 + 0.7 * a + 0.3 * u[:, 1] * a, 0.05 + 0.75 * a + 0.16 * u[:, 2] * a], -1)
+    take.BESIDE["mist"] = np.c_[p, 0.10 + 0.22 * a, 0.0005 * (1 - a / 3.4)].astype(np.float32)
+
+
+def grid_scene(f: float, full=1.0, eye_=None) -> None:
+    """The last row. Seven black cars stand before us, one sees their red lights and the same lights in the road."""
+    import lap
+
+    here = lap.spot("race_a")
+    lap.PARTS.clear()
+    ours = [o.name for o in take.kit.group("car").objects]
+    lap.PARTS[0] = {"body": [n for n in ours if not n.startswith("wheel")], "wheels": [n for n in ours if n.startswith("wheel")]}
+    sun = sky("grid", here, 30, gain=1.6 * full)
+    for o in bpy.data.objects:
+        if o.name.startswith("sun"):
+            o.data.energy *= full
+    if full > 0.3:
+        look = lap.primer()
+        for k in range(1, 8):
+            lap.PARTS[k] = lap.black_car(k, sys.argv[1], look, None)
+            bpy.data.materials[f"rain light {k}"].node_tree.nodes["Principled BSDF"].inputs["Emission Strength"].default_value = 60 * lap.blinks(k, 0, "race_a")
+            way, flat = lap.stand("race_a", k, 0.0), lap.stand("race_a", k, 0.0, leaning=False)
+            for name in lap.PARTS[k]["body"]:
+                bpy.data.objects[name].matrix_world = way @ bpy.data.objects[name].matrix_world
+            for name in lap.PARTS[k]["wheels"]:
+                bpy.data.objects[name].matrix_world = flat @ bpy.data.objects[name].matrix_world
+        land.houses(here)
+        land.woods(here, Vector((0, 0, 0)), 3500)
+        lights_come_on(200, here)
+        land.kerbs(here)
+        lap.rails(here, -160, 380)
+    land.ground(here)
+    land.road(here, -300, 700, 1.0)
+    haze(sun, 0.0006)
+    pick = np.random.default_rng(3)
+    p = np.stack([pick.uniform(-95, 12, 500), pick.normal(0, 8, 500), 0.25 + 1.1 * pick.random(500) ** 2], -1)
+    size = pick.uniform(0.6, 2.0, 500)
+    take.BESIDE["mist"] = np.c_[p, size, np.full(500, 0.010 * full)].astype(np.float32)
+    take.BESIDE["sun"] = np.array(sun)
+    rows = [[*(lap.stand("race_a", k, 0.0) @ (Vector((158, 0, 33)) * SCALE)), lap.blinks(k, 0, "race_a") * full] for k in range(1, 8)]
+    take.BESIDE["lights"] = np.array(rows)
+    o = take.lamp((120, -260, 120), (30, -20, 20), (240, 120), 1.7 * full, (1.0, 0.80, 0.56), only=True, hard=1)
+    o.matrix_world = lap_stand() @ take.Matrix.LocRotScale(o.location, o.rotation_euler, None)
+
+
+def down(f: float) -> None:
+    grid_scene(f)
+    take.BESIDE["veil"] = np.array(1 - take.smooth(f, 3, 15))
+
+
+def grid(f: float) -> None:
+    grid_scene(f)
+
+
+THROUGH = 26.5  # the picture on which the lens is in the middle of the drop
+
+
+def stop(f: float) -> None:
+    """Every drop hangs. One of them hangs on our way: we go through it, and the whole circuit stands on its head in it."""
+    grid_scene(f)
+    way = lap_stand()
+    lens = Vector(eye_stop(f)[0])
+    hang = [Vector(eye_stop(THROUGH)[0])]
+    pick = np.random.default_rng(21)
+    take.kit.drops((0, 0, 0), 0, (0, 0, 0))
+    for k in range(330):
+        p = Vector((pick.uniform(-170, 190), pick.uniform(-290, 70), 2 + 105 * pick.random() ** 1.5))
+        q = way @ (p * SCALE) / SCALE
+        r = 0.16 * pick.lognormal(0, 0.55) if k > 6 else pick.uniform(0.9, 1.9)
+        if (q - lens).length < 26 + 9 * r or (q - hang[0]).length < 12:
+            continue
+        o = bpy.data.objects.new("drop", take.kit._wobbled(bpy.data.meshes["drop"], k % 7))
+        o.location, o.scale = q * SCALE, (r * SCALE,) * 3
+        take.kit.group("water").objects.link(o)
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=128, ring_count=64, radius=1)
+    big = bpy.context.object
+    p = np.empty(len(big.data.vertices) * 3)
+    big.data.vertices.foreach_get("co", p)
+    p = p.reshape(-1, 3)
+    p *= (1 + 0.030 * np.sin(2.1 * p[:, 2] + 1) + 0.018 * np.sin(3 * p[:, 0] + 2 * p[:, 1]))[:, None]
+    big.data.vertices.foreach_set("co", p.ravel())
+    big.data.shade_smooth()
+    big.location, big.scale = hang[0] * SCALE, (4.6 * SCALE, 4.6 * SCALE, 4.8 * SCALE)
+    big.data.materials.append(bpy.data.materials["drop"])
+    bird(f, way)
+
+
+def bird(f: float, way) -> None:
+    """A crow that hangs over the track with its wings up, upper right."""
+    body = [(-4, 0, 0), (0, 0.5, 0.4), (0, -0.5, 0.4), (4.4, 0, 0.1), (0, 0, -0.5)]
+    wing = [(1.2, 0.3, 0.3), (-1.4, 0.3, 0.3), (-1.8, 4.6, 3.0), (-0.2, 8.6, 3.6), (2.6, 7.2, 3.0), (2.0, 3.0, 2.0)]
+    rows = body + wing + [(x, -y, z + 0.5) for x, y, z in wing]
+    faces = [(0, 1, 4), (0, 2, 4), (3, 1, 4), (3, 2, 4), (0, 1, 2), (3, 1, 2), tuple(range(5, 11)), tuple(range(11, 17))]
+    o = take.mesh("crow", [(x * 1.5, y * 1.5, z * 1.5) for x, y, z in rows], faces, take.kit.plain("crow", (0.006, 0.006, 0.007), 0.5))
+    o.matrix_world = way @ take.Matrix.Translation(Vector((-250, 90, 105)) * SCALE) @ take.Matrix.Rotation(0.5, 4, "Z")
+
+
+def moves(shot: str, f: float) -> dict:
+    """What moves: the car that rolls out, the one wheel that still turns when time stands."""
+    import lap
+
+    ours = [o.name for o in take.kit.group("car").objects]
+    if shot == "out":
+        way = take.Matrix.Translation(Vector((-rolled(f) * SCALE, 0, 0)))
+        turn_ = -rolled(f) / 14.15
+        out_ = {}
+        for name in ours:
+            out_[name] = way @ lap.wheel(name, {"steer": 0, "spin": turn_ * -1, "spin_rear": turn_ * -1}, take.Matrix.Identity(4)) if name.startswith("wheel") else way
+        return out_
+    if shot == "over":
+        place = take.Matrix.Translation(Vector((-1.3475, 0, 0.02)))
+        return dict.fromkeys(ours, place)
+    way, flat = lap.stand("race_a", 0, 0.0), lap_stand()
+    left = 41 - f if shot == "stop" else 41.0
+    spin = math.radians(1.0 * left + 5.0 * left * left / 82) + (math.radians(6 * (41 - f)) if shot != "stop" else 0)
+    import shoot
+
+    state = {"steer": 0.0, "spin": -(shoot.held(37) - spin), "spin_rear": 0.0}
+    return {name: lap.wheel(name, state, flat) if name.startswith("wheel") else way for name in ours}
+
+
+SHOTS = {"out": out, "over": over, "down": down, "grid": grid, "stop": stop}
+
+
+def build(shot: str, f: float) -> None:
+    land.FOLDER[0] = Path(sys.argv[1]).resolve().parent
+    SHOTS[shot](f)
+
+
+if __name__ == "__main__":
+    land.FOLDER[0] = Path(sys.argv[1]).resolve().parent
+    take.run(build, eye, moves, lambda shot: 0.5, lambda shot: 0.0004)
