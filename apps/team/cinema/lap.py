@@ -25,7 +25,7 @@ from kit import SCALE, plain
 from mathutils import Matrix, Vector
 from take import lamp
 
-SHOTS = ("race_a", "race_b", "race_c", "race_d", "race_e", "race_f", "race_g", "race_h", "race_i", "race_j")
+SHOTS = ("race_0", "race_a", "race_b", "race_c", "race_d", "race_e", "race_f", "race_g", "race_h", "race_i", "race_j")
 SHUTTER = {"race_e": 0.75, "race_c": 0.6, "race_b": 0.6, "race_f": 0.6, "race_g": 0.6, "race_i": 0.6, "race_j": 0.4, "race_d": 0.22}
 MIDDLE = Matrix.Translation((-1.3475, 0, 0))
 
@@ -169,6 +169,12 @@ def eye(shot: str, f: float):
         where, look = way @ (Vector(at) * SCALE), way @ ((Vector(aim) + tremble(second, len(shot), loose * strong)) * SCALE)
         sharp = way @ (Vector((-40, -45, 14) if shot == "race_e" else aim) * SCALE)
         return where / SCALE, look / SCALE, lens, stop, sharp / SCALE
+    if shot == "race_0":  # where the lens of `tunnel.py` stands, to the millimetre: the same car in the same place of the picture
+        import tunnel
+
+        where, look, lens, stop, sharp = tunnel.eye("rage", f + 40)
+        way = stand(shot, 0, f, leaning=False)
+        return *(way @ (Vector(p) * SCALE) / SCALE for p in (where, look)), lens, stop, way @ (Vector(sharp) * SCALE) / SCALE
     if shot == "race_a":  # on the ground behind it, and it goes
         way = stand(shot, 0, 0, leaning=False)
         where = way @ (Vector((196, -25, 7)) * SCALE)

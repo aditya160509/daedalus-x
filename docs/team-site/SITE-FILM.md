@@ -1131,6 +1131,16 @@ Not used, and why: Fish market, Last bowl and Pear tree as whole scenes (food, k
 ### The air of the wind tunnel is there
 Not calculated again: the accepted run `garuda_10mm_settled` lies open on our engineering site (`/api/v1/cfd/runs/garuda_10mm_settled/`, files `vtk/velocity.bin`, `viz.bin`). 20 m/s, drag checked to 0.3 %. It holds: pressure on the skin (264,772 points), flow paint, vortices, and speed and pressure in a box of 956 x 248 x 168 mm on a 4 mm grid. In the film the car is life-size, so the numbers are never shown there.
 
+## F25. From the tunnel straight into the race (Aditya, 1 January, late evening: agreed, go)
+**The start lights are not shown any more, and the start of the race is left out.** `lights`, `race_a`, `race_b` go. We hear the start and are already racing.
+1. Tunnel with all modes (F23, F24). The camera never stops on its way round the car.
+2. It comes from behind over the wing **to the halo** and looks out through it, as the driver does. The air streams towards us. **Five hits, only as sound.** One breath of nothing. Then the shout: lights out, here we go.
+3. On the shout: **from the side.** The car rages on the spot, wheels and belt at full speed, the air tears at it.
+4. **The great transition:** the same side, the same lens, the same car in the same place of the picture. A wave of white air runs over it from nose to tail; where it has passed, there is no hall any more but Silverstone, rain, 300 km/h. Smoke has become spray, the lamps of the wall have become lamps at the track. Never a cut.
+5. The race is already on, from `race_c` on, to the last acceleration.
+
+**Sound (agreed):** the song once. Everything else is real and exact: engine, splashing water, tyres, fan, metal, cloth. Every small thing that moves is heard.
+
 ## F18. Done means
 1. All 2504 pictures, none missing, none twice.
 2. Every number in F12 holds, or its exception is written down with a reason.

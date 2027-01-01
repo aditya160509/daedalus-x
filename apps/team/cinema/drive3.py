@@ -17,7 +17,7 @@ HZ = 240.0
 G = 9.81
 RADIUS = 0.354  # of a wheel in the film
 # Shot: where our car is (metres after the start line) in its first picture.
-AT = {"race_a": 0.0, "race_b": 16.0, "race_c": 3000.0, "race_d": 3600.0, "race_e": 4075.0, "race_f": 4330.0, "race_g": 4640.0, "race_h": 4905.0, "race_i": 5085.0, "race_j": 5190.0}
+AT = {"race_a": 0.0, "race_b": 16.0, "race_0": 2800.0, "race_c": 3000.0, "race_d": 3600.0, "race_e": 4075.0, "race_f": 4330.0, "race_g": 4640.0, "race_h": 4905.0, "race_i": 5085.0, "race_j": 5190.0}
 SHIFT = 48.0  # our line begins at the same flag, but the book counted 86 m too few up to here; only used for the corners
 
 
@@ -79,6 +79,8 @@ def others(shot: str, f) -> dict[int, tuple]:
     if shot in ("race_a", "race_b"):
         g = f if shot == "race_a" else f + 49
         return {k: (8.0 * (8 - k) + 0.0022 * (8 - k) * g**2 * 0.5, zero + (3.1 if k % 2 else -3.1) + 0.5 * np.sin(g / 30 + k)) for k in range(1, 8)}
+    if shot == "race_0":  # out of the tunnel: two of them are just before us, on the far side
+        return {7: (17 - 0.07 * f, zero + 2.7), 6: (27 - 0.09 * f, 0.4 * np.sin(f / 15) + 3.4)}
     if shot == "race_c":  # 7 runs wide, its nose is too long; 6 is too broad and falls back beside us
         return {7: (13 - 0.95 * f, -2.6 - 3.4 * blend(f, 2, 20)), 6: (22 - 1.02 * f, -3.4 - 1.5 * blend(f, 8, 30))}
     if shot == "race_d":  # 5 has half a wing: its tail steps out, it lifts, we are through

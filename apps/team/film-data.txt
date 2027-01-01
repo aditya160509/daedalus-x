@@ -2,3 +2,4 @@
 2027-01-01T13:19:49Z Film v3, test 2: after the first criticism | c84a7cb
 2027-01-01T13:24:41Z Film v3, rough film 1: every picture, half size | 94085e5
 2027-01-01T14:13:24Z Film v3: real road and real skies; time test, one full picture of every shot | 2170749
+2027-01-01T14:59:34Z Film v3: the wind tunnel with our own solved air, the great transition; forty test pictures | ff071df

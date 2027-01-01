@@ -52,6 +52,9 @@ V3_WHO = dict.fromkeys((s for s in V3 if s.startswith("g_")), "box.py") | {"door
 V3_WHO |= dict.fromkeys((s for s in V3 if s.startswith("open_")), "opened.py") | dict.fromkeys((s for s in V3 if s.startswith("race_")), "lap.py")
 V3_WHO |= dict.fromkeys(("paper", "hand", "alone", "click_off"), "bench.py")
 V3_WHO = {shot: V3_WHO.get(shot, "again.py") for shot in V3}
+# What F25 puts in the place of the start: the tunnel in one take, the car held back, and the race that comes through it.
+V3 |= {"tunnel": (9000, 372), "rage": (9372, 78), "race_0": (9450, 60)}
+V3_WHO |= {"tunnel": "tunnel.py", "rage": "tunnel.py", "race_0": "lap.py"}
 
 
 # Rough film 2 (F23 of the plan): (what, pictures, where they come from). "old" are pictures of the film of December: its entrance and the
