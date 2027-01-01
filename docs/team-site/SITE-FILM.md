@@ -21,7 +21,8 @@ That is the film we have, with one difference: today the dream looks like a drea
 
 **Length 104.4 s** (now 94.4). 152 beats of our song, 2505 pictures. Every cut lies on a beat.
 
-### The five big ideas
+### The six big ideas
+0. **The whole film follows one golden line.** The first stroke of the feather never ends. It becomes the first lamp of the garage, runs as a light along the car, becomes the line in the pit lane, and from above it *is* Silverstone, shining wet. It winds up into the spring of the watch. It is the rail on which the 23 parts hang. It is the racing line, then the spray, then the edge of the wings, then the crest. At the very end it is a line on paper, and the page goes on drawing with it. One line, 104 seconds. It tells the eye where to look and it hides every join, because one never loses it. (The makers of *1917* say the same: never hide a join behind a tree, always keep the hero in the picture.)
 1. **It races against itself.** Today our car drives alone, so nothing is at stake. New: seven black cars without a name stand before it, and it starts last. It overtakes one after the other. In the last scene they stand on the shelf behind the desk: dark, dusty, unpainted, a wing broken. **They are its own earlier versions.** It had to beat everything it once was. That is engineering, told without a word, and it is the reason why anybody should care who wins.
 2. **Everything in the dream lies on the desk.** The evening sun is the desk lamp. The torn clouds are the steam from the cup. The grandstands are the stacked books. The woods are pencil shavings. The thunder is a pencil that rolls over the wood. The circuit is a line on paper. Nobody notices while it runs. In the last ten seconds one recognises it, piece by piece, and wants to see the film again. Lamp and sun stand at the same place in the picture, so one turns into the other.
 3. **The dream has no cuts** (Aditya agreed to the mix, 1 January). From the feather to the opened car it is one flight, all joins hidden. Then the race: hard, fast cuts. Then flowing again to the end. The first real cut of the film comes after 58 seconds and hits like a punch.
@@ -135,6 +136,29 @@ Glove, desk and car are ours, calculated. Not filmed.
 **Goes out:** the stadium, the tunnel, the view from above on the grey floor, the three race pictures and flashes at 8 s, the gold wall with its leaves, the light bars round the parts, the glow over the crest.
 **Kept from behind the scenes:** the model of our car from its CAD, gold, engravings, watch, glove with its 45 bones, desk, sounds, the way pictures go to the twenty machines and come back as a film.
 
+### Scene by scene: kept, upgraded, new
+| | State | What stays | What gets better |
+|---|---|---|---|
+| Feather, "Some wings are built." | **upgraded** | feather, handwriting, wet gold | softer feather, wider, no white flash, the line goes on |
+| GARUDA, 26, crest in the garage | **upgraded** | engravings, gold, lamp after lamp | readable, a real pit garage, traces of people |
+| Front wheel | **upgraded** | our wheel, writing on the tyre | used rubber, balls of wear, water, it turns with weight |
+| Door | new | the door | sky instead of a crowd |
+| Silverstone from above | new | | |
+| Grid, time stops | new | drops in the air, heart | real place, seven black cars |
+| **Wheel becomes watch** | **kept** | all of it, the best moment of the film | only the way in flows now |
+| Red stone, spring, tick | **kept** | all | |
+| Five names in brass | **upgraded** | brass, cutting, screws | low light, no white bars |
+| Anchor, balance, teeth, flight | **kept** | all | blue a little weaker |
+| Gear becomes wheel | **kept** | all | |
+| The car, opened | new | the 23 parts, the five hits | one line, still for two seconds |
+| **Five lights** | **upgraded** | glass, rain, one on each beat | left to right, red light on everything |
+| **"Lights out, and here we go!"** | **upgraded** | call, stadium echo | said again with more voice; Aditya judges |
+| Gas at the start | **upgraded** | needle, ice, white burst | one sees the car through it |
+| The race | new | | |
+| Wind into wings | **kept,** new beginning | growing of the wings, last feather, *ting* | comes out of real spray |
+| Crest and names | **upgraded** | crest | alone, 2.5 s, engraved |
+| Hand, car, blueprint, lamp | **upgraded** | hand, desk, the click | Silverstone on the paper, black cars on the shelf, used things |
+
 ## 4. The song
 Today our song sits in the first film only, as an 11 second piece that repeats. Then it is gone. That is too little for a film of 104 seconds. New: **the song tells the story too.** Same song, same speed (87.4 beats a minute).
 
@@ -152,6 +176,13 @@ Today our song sits in the first film only, as an 11 second piece that repeats. 
 | 82.4 to 83.8 | nothing | one breath |
 | **83.8 to 94.8** | **the song, whole, as large as it can be** | the last *ting* |
 | 94.8 to 104.4 | its melody once more, quite small, like a music box | pencil, lamp, paper |
+
+**All sounds**
+| Kept | Upgraded | New |
+|---|---|---|
+| heart, tick, latch, hits, pen on stone, gas, *ting*, lamp click | engine (seven rough ones against one clear one), door, rain on glass, the call, metal of each part with its own tone | wind and a flag rope, steam, far thunder that is a pencil, spray, kerbs, tyres on wet road, rubber on rubber, birds after the race for one second, music box |
+
+Every sound follows the calculated drive: when a wheel hits the kerb in the picture, it is heard on that frame.
 
 - Engine: it rages, as Aditya wants. The page says honestly: the real car runs on gas, the engine is its dream.
 - Loudness -14, peaks never over -1. Now it is -12.7 with peaks at +1.4, which can crackle.
@@ -173,7 +204,7 @@ Today our song sits in the first film only, as an 11 second piece that repeats. 
 | **The picture itself** | Inside narrow with black bars, outside full screen | Nolan, IMAX |
 | **The judge** | Each shot is laid beside **three real photographs** and searched for at most five faults that one can *see*. Never "looks artificial", always "the tyre does not darken the floor" | NVIDIA's `TELLS.md` |
 
-**Honest limit.** NVIDIA tested 126 pictures of their early films on reviewers: **not one passed for a photograph.** So nobody can promise "like a real camera" in every shot. Our way to it: shots of 2 seconds, dusk, spray, long lenses, and no faces. Near shots: yes. The helicopter shot: 85 %. The fastest ones: 80 %. The hidden joins: 85 %, and if one of them does not work, a cut on the beat stands in its place. The seven black cars: 90 %, because spray and dusk hide them and their bodies come from our own older designs.
+**Honest limit.** NVIDIA tested 126 pictures of their early films on reviewers: **not one passed for a photograph.** So nobody can promise "like a real camera" in every shot. But newer work is better: the stills of [RallyBench](https://github.com/matthewthedude/rallybench-film), written by Claude, free code, come very close to photographs (wet road, splash at the wheel, drone, golden evening sun). Our way to it: shots of 2 seconds, dusk, spray, long lenses, and no faces. Near shots: yes. The helicopter shot: 85 %. The fastest ones: 85 %, up from 80 since we have seen RallyBench. The hidden joins: 85 %, and if one of them does not work, a cut on the beat stands in its place. The seven black cars: 90 %, because spray and dusk hide them and their bodies come from our own older designs.
 
 ### What the three reviews said, and what happens with it
 Flashes, sound peak, cropped line, lights from the wrong side, names too short, stadium, tunnel, exploded car, glow on the crest, too clean desk: **all right, all in the table above.**
@@ -193,13 +224,37 @@ They also built [a page where one can play with it](https://nanolize.github.io/n
 
 **What they cost:** the rally took 731 hours of large graphics cards and 4,518 dollars for the AI. 342 seconds a picture *on such a card.* We have twenty free machines without one. So we win with choice, not with force.
 
-## 7. The rendering cycle
-1. **Grey film.** All 104.4 s with simple shapes, real movement and the song. Rhythm is decided here, where it costs nothing.
+## 7. How we build it, and faster than last time
+**All code is written in one go,** not shot after shot. Then it is checked scene by scene, and each scene is rendered as soon as it is good.
+
+| | Last time | Now | Saves |
+|---|---|---|---|
+| Code | shot by shot, repaired in between | **one go,** all scenes, on the plan that is fixed before | most of the back and forth |
+| Mist, spray, glow, colour | inside the render: each change means rendering again | **put on afterwards,** from the depth of each picture (way of First Tracks). Changing the mist takes seconds | the largest saving of all |
+| Finished scenes | rendered again with everything | watch and gears: **the 420 pictures we have are kept,** only coloured anew | a sixth of the film |
+| Machines | wait for our yes, then all at once | work all the time: scene 3 renders while scene 4 is checked | the night |
+| Checking | whole rough films | **one sheet for each scene:** our picture, three real photographs, five faults at most | |
+| Tests | on one machine here | small pictures on all twenty | |
+
+**Steps**
+1. Read what we take over (First Tracks for spray, NVIDIA for driving, shaking and judging, Leon for land and sky).
 2. **Three pictures that decide:** gold under the real sky. The car opened. Silverstone from above. If they are not clearly better than today, we stop.
-3. **One finished picture for each shot,** about 40. Each goes beside three photographs. All faults go on *one* list, repaired once.
-4. **Movement test:** every sixth picture of each new shot, small.
-5. **Flicker test:** eight pictures in a row at full size.
-6. **One full render,** sound, done. No rough films again and again in between.
+3. **Grey film,** 104.4 s, simple shapes, real movement, song. Rhythm is decided here.
+4. All code, in one go.
+5. Scene by scene: sheet, Aditya's word, one repair, render.
+6. Movement and flicker test on each new scene, before it goes to the machines.
+7. Colour, grain and sound over the whole film at the end, so that it looks like one piece.
+
+**How much code** (estimates, except what exists)
+| | Lines |
+|---|---|
+| Our film code today | 7,700 |
+| Stays as it is | about 4,600: car, gold, tools, watch, wings, feather, hand, desk |
+| Is changed | about 1,400: garage, lamps, names, desk, cameras |
+| Goes out | about 1,700: stadium, fans, tunnel, five separate sound files |
+| **New, ours** | **about 4,500:** circuit and land 1,000, driving 500, race and black cars 900, spray 400, car opened 400, the golden line and the joins 400, garage things 300, putting on the air 350, sound 250 |
+| Taken over, free licence | about 4,000, mostly the spray |
+| The page | today 1,900, new about 2,500 |
 
 **Size:** 1920 wide is sure. 2560 would be nicer on large screens and costs nearly twice the time; decided after step 2. 4K is not possible with our machines in sensible time.
 **Time:** measured on version 2: 95 seconds a picture on average, 58 machine hours in all, about three hours on twenty machines. If wide shots with grass, trees and water take three times as long, the new film needs about eight hours, one night. **That "three times" is a guess** until step 2.
@@ -209,7 +264,8 @@ They also built [a page where one can play with it](https://nanolize.github.io/n
 - Which older designs in the repo are good enough to become the black cars. At least one (`orbit_v2`) is there; the others are made from it and from our car.
 - The terrain server refused the test download on 1 January (too many requests). Plan B: the heights in our repo plus open world terrain, coarser, good enough for dusk.
 - Calculated driving has to be fitted from a rally car to ours.
-- Water spray at 300 km/h: no tool found yet that is ready. We shape it like our gas, which works.
+- Water spray: **found.** The [ski film First Tracks](https://github.com/RWitzner/first-tracks-ski-film) (MIT, 22,000 lines) calculates flying snow together with the air that carries it, 350,000 parcels in a picture, Blender 5.3 like ours. Read, not yet run. Its snow has to become water.
+- The code of RallyBench could not be fetched on 1 January; only its description and stills are known. It would help, the plan works without.
 - Claude has read about the commercials and films named here and seen single pictures, never watched them move.
 
 ---
@@ -339,6 +395,21 @@ Read on 31 December. "Runs" means tried in our Blender 5.3.1, everything else is
 - Under 2 cm nothing gives the size away: a place without screws, joints and scraps looks like a toy. Our stadium has none.
 - The lowest part of everything that stands on the ground is darker and duller.
 - Black under a tenth of the picture, their rule for a street at night. We break it on purpose in the dark shots, but not where the car is the subject.
+
+### What we study for each new scene
+Looked at on 1 January as single pictures (three from each clip). **Videos themselves cannot be played here**, so Aditya's eye is needed for movement. If he sends a clip as a file, Claude can take it apart picture by picture.
+
+| Scene | Study | What the pictures already teach |
+|---|---|---|
+| From above | [Silverstone: The View From The Sky](https://www.youtube.com/watch?v=z42sOhqzmFc) | Mown stripes in the grass, grey gravel fields, old tracks beside the new one, lorries, tents. The land is *flat and full of things*. That is what an invented place lacks |
+| Becketts | [Becketts from the Chapel stand](https://www.youtube.com/watch?v=G3eLX-j7bkE) | The horizon is low, two thirds are sky. The car is tiny, kerbs are the only strong colour |
+| Rain, red light | [F1 wet weather under the lights](https://www.youtube.com/shorts/hGL2Xnpinf4), [On board at Silverstone in the rain](https://formula1.com/en/video/on-board-with-four-drivers-in-the-silverstone-rain.6060984846001) | One red point, and its long mirror on the wet road is brighter than the car. Spray rises twice as high as the car |
+| Racing cameras | [*F1*, opening titles](https://www.youtube.com/watch?v=M4E_uvV5SsM), [behind the effects](https://www.youtube.com/watch?v=I_XJSaWMMo0) | Long lens, grass smeared to one green, car sharp. Hardly any glow |
+| Wheel in water, low sun | [RallyBench](https://github.com/matthewthedude/rallybench-film) | Water leaves the tyre as a flat fan, grey and streaky, not as a cloud. Backlight makes mist gold |
+| The car, opened | [Bugatti Bolide](https://www.youtube.com/watch?v=Qf9HXDV2B1o), [Honda Cog](https://www.youtube.com/watch?v=_ve4M4UsJQo) | Bugatti: parts are everywhere, one does not know where to look. Cog: one thing, empty room, one reads everything. **We go with Cog** |
+| No cuts | [*1917*, how the joins were made](https://beforesandafters.com/2020/01/17/the-big-effects-moments-in-the-one-shot-1917) | Joins lie in movement and light change, in steps, and the hero never leaves the picture |
+| Wind | [McLaren P1](https://vimeo.com/49665148) | few lines, with gaps, black where the car is |
+| Watch | NVIDIA's Watchmaker | we have it, it is our best |
 
 ### Commercials we learn from
 Ideas and craft only, never pictures. Links checked on 31 December 2026; of the films I saw single pictures and the makers' own words, not the movement.
