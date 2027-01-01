@@ -151,11 +151,11 @@ def tremble(seconds: float, seed: int, much: float) -> Vector:
 
 
 BOLTED = {  # eye and aim in mm of the car, lens, opening, how much the bracket shakes (mm at the aim, 400 mm away)
-    "race_b": ((-22, -5, 33), (-420, -2, 24), 12, 5.6, 7.0),
-    "race_c": ((-30, 41, 15), (-420, 16, 18), 12, 5.6, 9.0),
+    "race_b": ((16, 0, 47), (-420, 0, 15), 13, 5.6, 7.0),
+    "race_c": ((52, 47, 19), (-120, 24, 9), 15, 5.6, 3.0),
     "race_e": ((66, -41.5, 16), (-60, -40, 11), 21, 5.6, 2.6),
-    "race_f": ((66, 0, 60), (-400, 0, 41), 24, 5.6, 6.0),
-    "race_i": ((128, 0, 62), (620, 0, 22), 16, 5.6, 7.0),
+    "race_f": ((6, 0, 48), (-400, 0, 36), 24, 5.6, 6.0),
+    "race_i": ((158, 0, 58), (620, 0, 26), 18, 5.6, 7.0),
 }
 
 
@@ -191,7 +191,7 @@ def eye(shot: str, f: float):
         return where / SCALE, look / SCALE, 24, 5.6, (calm @ (Vector((20, 0, 20)) * SCALE)) / SCALE
     if shot == "race_h":  # somebody with a long lens behind the fence, who is late
         post, way, _ = land.track(np.array(4905.0))
-        home = here.place((post[0] + way[0] * 172 + way[1] * -9, post[1] + way[1] * 172 + way[0] * 9, post[2] + 6.5))
+        home = here.place((post[0] + way[0] * 176 + way[1] * -16, post[1] + way[1] * 176 + way[0] * 16, post[2] + 6.5))
         late = f - 5 * (1 - 0.6 * min(1.0, f / 25))
         car_ = stand(shot, 0, late) @ Vector((0.6, 0.3, 0.55))
         look = car_ + 0.16 * Vector([float(drive3.hum(second, 460 + k, 1.9)) for k in range(3)])
@@ -311,7 +311,7 @@ def drop_look(white: float, boost: float):
     return p.mat
 
 
-NEAR = {"race_e": 1.2, "race_c": 0.5, "race_f": 0.5, "race_b": 0.4}  # no drop nearer to the lens than this, in metres: it would be a grey stripe
+NEAR = {"race_e": 1.2, "race_c": 1.0, "race_f": 0.5, "race_b": 0.4}  # no drop nearer to the lens than this, in metres: it would be a grey stripe
 
 
 def water(shot: str, f: float) -> None:
@@ -383,6 +383,7 @@ def build(shot: str, f: float) -> None:
     s0, s1 = (c["s"] - 260, c["s"] + 420) if shot != "race_i" else (c["s"] - 420, c["s"] + 120)
     land.road(here, s0, s1, 1.0)
     land.kerbs(here)
+    land.CLOSE[:] = [here.back(Vector(eye(shot, f)[0]) * SCALE)[:2], 60.0]  # all of it is streaks
     land.houses(here)
     land.woods(here, Vector(eye(shot, f)[0]) * SCALE, 2600)
     rails(here, s0, s1)
@@ -390,7 +391,7 @@ def build(shot: str, f: float) -> None:
     if shot == "race_d":
         winged(f)
     gold_light(shot, f, sun)
-    dusk.haze(sun, thick=0.0009, most=0.9)
+    dusk.haze(sun, thick=0.00025 if shot == "race_d" else 0.0009, most=0.9)
     take.BESIDE |= {"sun": np.array(sun), "lights": np.array([[*(stand(shot, k, f) @ (Vector((158, 0, 33)) * SCALE)), blinks(k, f, shot)] for k in drive3.cars(shot)[1:]] or np.zeros((0, 4)))}
 
 

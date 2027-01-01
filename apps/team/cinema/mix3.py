@@ -241,7 +241,7 @@ def main(sounds: Path, data: Path, out: Path) -> None:
         m.put("latch1", a["lights"] + f / FPS, 0.5, None, 0.3 + 0.1 * k, None, 0.8, True)
     idle = (0.25, 1), (115 / FPS - 0.01, 1.3), (115 / FPS, 0)
     m.put("engine-start", a["lights"], 0.16, 420, 0.5, ((0, 0), *idle, (99, 0)))
-    say = level_to(load(HERE / "call.mp3"), 0.16)
+    say = level_to(load(HERE.parent / "call.mp3"), 0.16)
     wide = say.copy()
     for late, much in ((0.083, 0.45), (0.121, 0.34), (0.31, 0.16)):
         n = int(late * RATE)

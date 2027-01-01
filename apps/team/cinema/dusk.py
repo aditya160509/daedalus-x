@@ -216,6 +216,37 @@ def lights_come_on(f: float, spot: land.Spot) -> None:
         o.data.materials[0].cycles.emission_sampling = "NONE"
 
 
+def hand_shadow(f: float, spot: land.Spot, sun: Vector) -> None:
+    """For a second something passes before the sun that is no cloud: four fingers and a thumb, 350 metres wide."""
+    u = (f - 90) / 30
+    if not 0 <= u <= 1:
+        return
+    up, compass, *_ = SUNS["day"]
+    high = 900.0
+    middle = np.array((-420 + 1500 * u, -520 + 1500 * u))
+    a = math.radians(45)
+    ahead, right = np.array((math.cos(a), math.sin(a))), np.array((math.sin(a), -math.cos(a)))
+    rows, faces = [], []
+    c = math.radians(compass)
+    back = np.array((math.sin(c), math.cos(c))) / math.tan(math.radians(up))
+    for off, begin, long, wide in ((0, -150, 190, 92), (-66, 30, 150, 17), (-23, 40, 185, 18), (21, 38, 175, 18), (62, 25, 135, 16), (112, -95, 120, 19)):
+        first, n = len(rows), 20
+        for i in range(n):
+            t = math.tau * i / n
+            p = middle + ahead * (begin + long / 2 + long / 2 * math.cos(t)) + right * (off + wide * math.sin(t))
+            z = high + 0.4 * off
+            rows.append((*(p + back * z), z))
+        faces.append(tuple(range(first, first + n)))
+    for face in faces:
+        mesh = bpy.data.meshes.new("hand")
+        mesh.from_pydata([tuple(spot.place(rows[i])) for i in face], [], [tuple(range(len(face)))])
+        look = take.kit.plain("hand", (0, 0, 0), 1.0)
+        mesh.materials.append(look)
+        o = bpy.data.objects.new("hand", mesh)
+        bpy.context.scene.collection.objects.link(o)
+        o.visible_camera = o.visible_glossy = o.visible_diffuse = False
+
+
 def over(f: float) -> None:
     spot = box_spot()
     where = Vector(eye("over", f)[0]) * SCALE
@@ -223,10 +254,13 @@ def over(f: float) -> None:
     land.ground(spot)
     land.road(spot)
     land.kerbs(spot)
-    land.houses(spot)
+    land.houses(spot, people=f < 60)
     land.parked(spot)
     land.woods(spot, where)
     lights_come_on(f, spot)
+    if f < 70:
+        apron(spot, (-70, -9), (60, 16))
+    hand_shadow(f, spot, sun)
     haze(sun)
 
 
@@ -250,7 +284,7 @@ def out_spot() -> land.Spot:
 
 def out(f: float) -> None:
     spot = out_spot()
-    sun = sky("out", spot, 18 + f / 24)
+    sun = sky("out", spot, 66 + f / 24)
     land.ground(spot)
     land.road(spot, 0, None, 3.0)
     land.houses(spot)
@@ -351,7 +385,7 @@ def stop(f: float) -> None:
     for k in range(330):
         p = Vector((pick.uniform(-170, 190), pick.uniform(-290, 70), 2 + 105 * pick.random() ** 1.5))
         q = way @ (p * SCALE) / SCALE
-        r = 0.16 * pick.lognormal(0, 0.55) if k > 6 else pick.uniform(0.9, 1.9)
+        r = 0.30 * pick.lognormal(0, 0.60) if k > 14 else pick.uniform(0.9, 2.2)
         if (q - lens).length < 26 + 9 * r or (q - hang[0]).length < 12:
             continue
         o = bpy.data.objects.new("drop", take.kit._wobbled(bpy.data.meshes["drop"], k % 7))
@@ -409,6 +443,10 @@ SHOTS = {"out": out, "over": over, "down": down, "grid": grid, "stop": stop}
 
 def build(shot: str, f: float) -> None:
     land.FOLDER[0] = Path(sys.argv[1]).resolve().parent
+    import lap
+
+    here = {"out": out_spot, "over": box_spot}.get(shot, lambda: lap.spot("race_a"))()
+    land.CLOSE[0] = here.back(Vector(eye(shot, f)[0]) * SCALE)[:2]
     SHOTS[shot](f)
 
 

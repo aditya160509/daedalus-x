@@ -94,6 +94,10 @@ class Spot:
         a, b = math.radians(compass), math.radians(up)
         return self.turn.to_3x3() @ Vector((math.sin(a) * math.cos(b), math.cos(a) * math.cos(b), math.sin(b)))
 
+    def back(self, p) -> np.ndarray:
+        """A place of the scene, in metres, as a place of the map."""
+        return np.array(self.turn.inverted() @ Vector(p)) + self.at
+
     def hang(self, o) -> None:
         o.matrix_world = self.turn @ o.matrix_world
 
@@ -372,24 +376,176 @@ def worn(name: str, colour):
     return p.finish(Base_Color=tone, Roughness=p.between(cloud, 0.3, 0.7, 0.25, 0.6))
 
 
-def houses(spot: Spot) -> None:
-    """Stands and houses: walls up to their height, a roof a little over them. No writing on any of them."""
-    looks = {"stand": (worn("stand wall", (0.10, 0.105, 0.115)), worn("stand roof", (0.44, 0.45, 0.47))), "house": (worn("house wall", (0.16, 0.15, 0.14)), worn("house roof", (0.21, 0.215, 0.225)))}
-    for kind, (wall, top) in looks.items():
+def facade():
+    """A front of glass between grey ribs, storey over storey. In one window of six there is still light."""
+    p = metal.Paint("facade")
+    along, up, _ = p.node("SeparateXYZ", p.node("Attribute", attribute_name="front").outputs["Vector"]).outputs
+    u, v = p.math("DIVIDE", along, 2.9), p.math("DIVIDE", up, 3.3)
+    rib = p.math("GREATER_THAN", p.math("ABSOLUTE", p.math("SUBTRACT", p.math("FRACT", u), 0.5)), 0.455)
+    floor_ = p.math("GREATER_THAN", p.math("ABSOLUTE", p.math("SUBTRACT", p.math("FRACT", v), 0.5)), 0.36)
+    solid_ = p.math("MAXIMUM", rib, floor_)
+    cell = p.node("TexWhiteNoise", p.node("CombineXYZ", p.math("FLOOR", u), p.math("FLOOR", v), 0.0).outputs[0]).outputs["Value"]
+    lit = p.math("MULTIPLY", p.math("GREATER_THAN", cell, 0.84), p.math("SUBTRACT", 1.0, solid_))
+    stain = p.noise(3.0, (1, 1, 0.15), detail=6)
+    colour = p.mix(solid_, (0.012, 0.016, 0.020), p.mix(p.between(stain, 0.35, 0.7, 0, 1), (0.20, 0.20, 0.205), (0.11, 0.108, 0.105)))
+    return p.finish(Base_Color=colour, Roughness=p.mix(solid_, 0.06, 0.55), Emission_Color=(1.0, 0.58, 0.24), Emission_Strength=p.math("MULTIPLY", lit, p.between(cell, 0.84, 1.0, 0.12, 1.0)))
+
+
+def front(spot: Spot, p: np.ndarray, base: float, tall: float, look) -> None:
+    """Walls whose material knows how far along and how high it is."""
+    rows, faces, uv, way = [], [], [], 0.0
+    for a, b in zip(p, np.roll(p, -1, axis=0), strict=True):
+        long, first = float(np.hypot(*(b - a))), len(rows)
+        rows += [(*a, base - 0.5), (*b, base - 0.5), (*b, base + tall), (*a, base + tall)]
+        uv += [(way, -0.5, 0), (way + long, -0.5, 0), (way + long, tall, 0), (way, tall, 0)]
+        faces.append((first, first + 1, first + 2, first + 3))
+        way += long
+    solid("house", np.array(rows), faces, look, spot, front=np.array(uv))
+
+
+def houses(spot: Spot, people=True) -> None:
+    """Houses: walls and a roof a little over them. Stands: steps, posts, a thin roof, and who sits there. No writing anywhere."""
+    wall, top = facade(), worn("house roof", (0.21, 0.215, 0.225))
+    free = cKDTree(survey()["line"][::4, :2])
+    seats = []
+    for kind in ("house", "stand"):
         for p, tall, shut in things(kind):
             if not shut or len(p) < 5:
                 continue
             p = p[:-1]
+            edge = np.concatenate([np.linspace(a, b, 12) for a, b in zip(p, np.roll(p, -1, axis=0), strict=True)])
+            if free.query(edge)[0].min() < 13:  # bridges and what the map draws over the track
+                continue
+            if kind == "stand":
+                found = stand(spot, p, free, seats)
+                if found:
+                    continue
             if sum(p[:, 0] * np.roll(p[:, 1], -1) - np.roll(p[:, 0], -1) * p[:, 1]) < 0:
                 p = p[::-1]
             base, n = float(height(*p.mean(0))), len(p)
             tall = min(max(tall, 3.0), 24.0)
-            walls = np.vstack([np.c_[p, np.full(n, base - 0.5)], np.c_[p, np.full(n, base + tall)]])
-            solid(kind, walls, [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)], wall, spot)
+            front(spot, p, base, tall, wall)
             roof = np.c_[p + (p - p.mean(0)) * 0.03, np.full(n, base + tall + 0.05)]
             lid = solid(f"{kind} roof", roof, [tuple(range(n))], top, spot)
             thick = lid.modifiers.new("thick", "SOLIDIFY")
             thick.thickness = 0.45
+    if people and seats:
+        crowd(spot, np.concatenate(seats))
+
+
+def stand(spot: Spot, p: np.ndarray, free: cKDTree, seats: list) -> bool:
+    """One grandstand as the longest box in its outline: steps up and away from the track, posts behind, a thin roof."""
+    d = np.roll(p, -1, axis=0) - p
+    long = int(np.hypot(*d.T).argmax())
+    along = d[long] / np.hypot(*d[long])
+    out = np.array((along[1], -along[0]))
+    middle = p.mean(0)
+    near = survey()["line"][::4, :2][free.query(middle)[1]]
+    if (near - middle) @ out < 0:  # `out` looks to the track
+        out = -out
+    u, v = (p - middle) @ along, (p - middle) @ out
+    wide, deep = np.ptp(u), np.ptp(v)
+    middle = middle + along * (u.min() + u.max()) / 2 + out * (v.min() + v.max()) / 2
+    if wide < 14 or deep < 5 or deep > 46:
+        return False
+    base, steps = float(height(*middle)), int(min(24, deep / 0.85))
+    rise = 0.42
+    rows, faces, kinds = [], [], []
+
+    def block(a0, a1, b0, b1, z0, z1, kind):
+        first = len(rows)
+        rows.extend((*(middle + along * a + out * b), base + z) for a in (a0, a1) for b in (b0, b1) for z in (z0, z1))
+        faces.extend(tuple(first + q for q in f) for f in ((0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)))
+        kinds.extend([kind] * 6)
+
+    half, front = wide / 2, deep / 2
+    for k in range(steps):
+        b = front - 0.85 * k
+        block(-half, half, b - 0.85, b, -0.3 if k < 1 else 1.0 + rise * k - 0.5, 1.2 + rise * k, 0)
+        block(-half, half, b - 0.80, b - 0.45, 1.2 + rise * k, 1.2 + rise * k + 0.40, 1)
+    high = 1.2 + rise * steps
+    back = front - 0.85 * steps
+    block(-half, half, back - 0.25, back, -0.3, high + 3.4, 0)
+    count = max(2, int(wide / 9))
+    for k in range(count + 1):
+        a = -half + wide * k / count
+        block(a - 0.14, a + 0.14, back - 0.5, back - 0.2, -0.3, high + 4.2, 2)
+        block(a - 0.10, a + 0.10, back, front - 1.5, high + 3.9, high + 4.15, 2)
+    block(-half - 0.6, half + 0.6, back - 1.2, front + 0.8, high + 4.15, high + 4.4, 3)
+    o = solid("stand", np.array(rows), faces, worn("stand step", (0.15, 0.15, 0.155)), spot)
+    for look in (worn("stand seat", (0.030, 0.045, 0.085)), metal_post(), worn("stand roof", (0.34, 0.35, 0.37))):
+        o.data.materials.append(look)
+    o.data.polygons.foreach_set("material_index", kinds)
+    pick = np.random.default_rng((8, int(abs(middle[0])), int(abs(middle[1]))))
+    a, k = np.meshgrid(np.arange(-half + 0.6, half - 0.5, 0.56), np.arange(steps))
+    a, k = a.ravel(), k.ravel()
+    full = 0.5 + 0.5 * np.sin(a / 9.0 + pick.uniform(0, 6)) * np.cos(k / 3.1)
+    here = (pick.random(len(a)) < 0.55 + 0.38 * full) & (np.abs((a + half) % 18 - 9) > 0.7)
+    a, k = a[here] + pick.normal(0, 0.06, here.sum()), k[here]
+    q = middle + along * a[:, None] + out * (front - 0.85 * k - 0.35 + pick.normal(0, 0.05, len(k)))[:, None]
+    face = math.atan2(out[1], out[0])
+    seats.append(np.c_[q, base + 1.2 + rise * k, np.full(len(k), face) + pick.normal(0, 0.25, len(k))])
+    return True
+
+
+def metal_post():
+    return worn("stand post", (0.20, 0.205, 0.215))
+
+
+CLOSE = [None, 170.0]  # the lens on the map, and how far from it people are worth their triangles
+
+
+def crowd(spot: Spot, seats: np.ndarray) -> None:
+    """Leon Lin's people (city-after-dark, MIT) in our poses, one in six under an umbrella. Far away they are only colours."""
+    eye = CLOSE[0] if CLOSE[0] is not None else spot.at[:2]
+    far = np.hypot(*(seats[:, :2] - eye).T)
+    seats, far = seats[far < 900], far[far < 900]
+    file = FOLDER[0] / "people.npz"
+    if not len(seats) or not file.exists():
+        return
+    data = np.load(file)
+    looks = []
+    for name, (r, g, b, rough) in zip(data["names"], data["paint"], strict=True):
+        p = metal.Paint(f"person {name}")
+        own = p.node("ObjectInfo").outputs["Random"]
+        shift = p.node("HueSaturation")
+        for word, low, high in (("Hue", 0.42, 0.58), ("Saturation", 0.3, 1.0), ("Value", 0.7, 2.0)):
+            p.feed(shift.inputs[word], p.between(own, 0, 1, low, high))
+        shift.inputs["Color"].default_value = (float(r), float(g), float(b), 1)
+        looks.append(p.finish(Base_Color=shift.outputs[0], Roughness=max(0.45, float(rough))))
+    for level, count, which in (("near", 24, far < CLOSE[1]), ("far", 36, far >= CLOSE[1])):
+        some = seats[which]
+        if not len(some):
+            continue
+        shelf = bpy.data.collections.new(f"people {level}")
+        for i in range(count):
+            v, t, k = (data[f"{level}{i}/{c}"] for c in "vtk")
+            mesh = bpy.data.meshes.new(f"{level}{i}")
+            mesh.from_pydata(v.tolist(), [], t.tolist())
+            for look in looks:
+                mesh.materials.append(look)
+            mesh.polygons.foreach_set("material_index", k.astype(np.int32))
+            mesh.shade_smooth()
+            shelf.objects.link(bpy.data.objects.new(f"{level}{i:02}", mesh))
+        scatter(f"crowd {level}", some[:, :3], np.ones((len(some), 3)), shelf, spot, some[:, 3] - math.pi / 2)
+    pick = np.random.default_rng(4)
+    under = seats[(pick.random(len(seats)) < 0.10) & (far < 420)]
+    if len(under):
+        umbrellas(spot, under)
+
+
+def umbrellas(spot: Spot, seats: np.ndarray) -> None:
+    n, shelf = 10, bpy.data.collections.new("umbrellas")
+    for k, colour in enumerate(((0.02, 0.02, 0.025), (0.30, 0.03, 0.02), (0.03, 0.07, 0.22), (0.36, 0.34, 0.30), (0.02, 0.10, 0.06), (0.34, 0.22, 0.03))):
+        rows = [(0, 0, 1.95)] + [(0.28 * math.cos(a), 0.28 * math.sin(a), 1.88) for a in np.linspace(0, math.tau, n, endpoint=False)]
+        rows += [(0.56 * math.cos(a), 0.56 * math.sin(a), 1.66 + 0.03 * (i % 2)) for i, a in enumerate(np.linspace(0, math.tau, n, endpoint=False))]
+        faces = [(0, 1 + i, 1 + (i + 1) % n) for i in range(n)] + [(1 + i, 1 + n + i, 1 + n + (i + 1) % n, 1 + (i + 1) % n) for i in range(n)]
+        mesh = bpy.data.meshes.new(f"umbrella{k}")
+        mesh.from_pydata(rows, [], faces)
+        p = metal.Paint(f"umbrella{k}")
+        mesh.materials.append(p.finish(Base_Color=colour, Roughness=0.35))
+        shelf.objects.link(bpy.data.objects.new(f"umbrella{k}", mesh))
+    scatter("umbrellas", seats[:, :3], np.ones((len(seats), 3)), shelf, spot)
 
 
 # --- what grows ---------------------------------------------------------------------------------------
@@ -488,12 +644,12 @@ def woods(spot: Spot, eye: Vector, reach=7000.0) -> int:
     return scatter("woods", np.c_[p[:, :2], height(p[:, 0], p[:, 1]) - 0.3], np.c_[p[:, 3], p[:, 3], p[:, 2] * 1.05], shelf, spot)
 
 
-def scatter(name: str, points, sizes, shelf, spot: Spot) -> int:
+def scatter(name: str, points, sizes, shelf, spot: Spot, turned=None) -> int:
     """One copy of something from the shelf on each point, turned at random, in its own size."""
     mesh = bpy.data.meshes.new(name)
     mesh.from_pydata(spot.local(points).tolist(), [], [])
     mesh.attributes.new("size", "FLOAT_VECTOR", "POINT").data.foreach_set("vector", np.asarray(sizes, np.float32).ravel())
-    turn = np.random.default_rng(len(points)).uniform(0, math.tau, len(points))
+    turn = turned if turned is not None else np.random.default_rng(len(points)).uniform(0, math.tau, len(points))
     mesh.attributes.new("turn", "FLOAT_VECTOR", "POINT").data.foreach_set("vector", np.stack([0 * turn, 0 * turn, turn], -1).astype(np.float32).ravel())
     o = bpy.data.objects.new(name, mesh)
     bpy.context.scene.collection.objects.link(o)

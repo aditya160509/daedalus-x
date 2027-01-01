@@ -19,7 +19,7 @@ from scipy.ndimage import gaussian_filter, grey_closing, map_coordinates, zoom
 SLICES = 26
 WET_LENS = {"race_a": 26, "race_b": 60, "race_f": 46}  # drops on the glass
 OPEN = ("out", "over", "down", "grid", "stop", "into", "race", "lights", "wings", "crest")  # full screen; the others have bars
-MIST = {"race_a": 0.8, "race_b": 1.3, "race_c": 0.6, "race_d": 0.20, "race_e": 0.5, "race_f": 1.3, "race_g": 1.5, "race_h": 0.8, "race_i": 1.2, "race_j": 0.30, "out": 1.0, "down": 0.8, "grid": 1.0, "stop": 0.9, "into": 0.6}
+MIST = {"race_a": 0.8, "race_b": 1.3, "race_c": 0.5, "race_d": 0.045, "race_e": 0.5, "race_f": 1.3, "race_g": 1.5, "race_h": 0.5, "race_i": 0.55, "race_j": 0.30, "out": 1.0, "down": 0.8, "grid": 1.0, "stop": 0.9, "into": 0.6}
 COLOUR = {  # mist in the light, mist in the shade
     "race": ((1.55, 0.88, 0.40), (0.105, 0.125, 0.165)),
 }
@@ -87,7 +87,7 @@ def misted(light: np.ndarray, deep: np.ndarray, side: dict, shot: str) -> np.nda
             if q[2] > -0.2:
                 continue
             d2 = (u[None] * middle - q[0]) ** 2 + (v[:, None] * middle - q[1]) ** 2 + (middle + q[2]) ** 2
-            colour = colour + np.array((3.4, 0.10, 0.045)) * (on * 0.55 / (0.10 + d2))[..., None]
+            colour = colour + np.array((2.6, 0.06, 0.025)) * (on * 0.10 / (0.05 + d2))[..., None]
         glow += (clear * cover)[..., None] * colour
         clear = clear * (1 - cover)
         above += sheet
@@ -227,7 +227,8 @@ def ease(x: float) -> float:
     return x * x * (3 - 2 * x)
 
 
-GAIN = {"race_d": -0.75, "race_f": -0.3}  # exposure of a shot in stops, where the eye has to get used to something
+GAIN = {"race_d": -0.55, "race_f": -0.2, "race_e": 0.5, "race_c": 0.2, "grid": 0.35, "down": 0.3, "g_line": 0.4, "click_off": 0.5}
+BLUE = dict.fromkeys(("teeth", "anchor", "balance", "train", "flight"), 0.45)  # how much of the blue behind the gears is taken away  # exposure of a shot in stops, where the eye has to get used to something
 
 
 def exposure(shot: str, f: int) -> float:
@@ -253,6 +254,9 @@ def finish(file: Path, shot: str, f: int, first: int) -> np.ndarray:
         light = light * (1 - v) + v * np.array((1.05, 0.90, 0.76))
     light = rays(light, side, 0.16 if shot.startswith(("race_g", "race_j", "race_h", "out", "over")) else 0.0)
     light = wet_lens(light, shot, f)
+    if shot in BLUE:
+        over = np.maximum(0, light[..., 2] - 0.9 * light[..., 0])
+        light = light - over[..., None] * np.array((0.0, 0.35, 1.0)) * BLUE[shot]
     light = glass(light) * 2 ** exposure(shot, f)
     return bars(grain(look(light), first + f), shot, f)
 

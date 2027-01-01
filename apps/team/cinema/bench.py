@@ -127,17 +127,16 @@ def eye_hand(f):
 
 
 def eye_alone(f):
-    """Nothing moves but the steam. The lens goes a hand's breadth to the right, and behind the car they stand."""
-    where, look, lens, stop, _ = race_eye(91)
-    u = soft(f / 60)
-    near = Vector(where) + (Vector(look) - Vector(where)) * (0.30 * u) + Vector((34 * u, 0, -58 * u))
-    sharp = Vector((44, -20, 22)).lerp(Vector((150, 268, 40)), soft((f - 18) / 16) * (1 - soft((f - 40) / 10)))
-    return near, Vector(look) + Vector((16 * u, 0, 6 * u)), lens, stop, sharp
+    """Nobody is there any more. Nothing moves but the steam. Behind the car, on a shelf, in half the light, they stand."""
+    u = f / 60
+    where = Vector((-128 + 46 * u, -262, 74 - 3 * u))
+    sharp = Vector((30, -24, 22)).lerp(Vector((100, 262, 84)), soft((f - 16) / 12) * (1 - soft((f - 38) / 9)))
+    return where, Vector((74 + 10 * u, 20, 43)), 40, 3.2, sharp
 
 
 def eye_click_off(f):
     where, look, lens, stop, _ = eye_alone(48 + 0.25 * f)
-    return where, look, lens, stop, (44, -20, 22)
+    return where, look, lens, stop, (40, -20, 24)
 
 
 # --- what stands there -----------------------------------------------------------------------------
@@ -146,18 +145,18 @@ def eye_click_off(f):
 def shelf(lit: float) -> None:
     """A board behind the desk with seven cars of black primer: too long, too broad, one wing broken. Nobody dusted them."""
     wood = plain("shelf", (0.035, 0.020, 0.012), 0.5)
-    kit.box((-250 - kit.MIDDLE, 236, 2), (470 - kit.MIDDLE, 330, 9), wood)
-    for x in (-236, 110, 456):
-        kit.box((x - 6 - kit.MIDDLE, 244, -2), (x + 6 - kit.MIDDLE, 322, 3), wood)
+    kit.box((-330 - kit.MIDDLE, 236, 62), (560 - kit.MIDDLE, 330, 69), wood)
+    for x in (-300, -60, 250, 500):
+        kit.box((x - 4 - kit.MIDDLE, 244, 0), (x + 4 - kit.MIDDLE, 322, 62), wood)
     look, size = lap.primer(), 0.42
     for n, k in enumerate((7, 6, 5, 4, 3, 2, 1)):
         made = lap.black_car(k, sys.argv[1], look, None)
-        place = Matrix.Translation(Vector((-196 + 88 * n, 272 + 6 * math.sin(2.1 * n), 9)) * SCALE) @ Matrix.Rotation(math.radians(24 + 9 * math.sin(3.7 * n)), 4, "Z") @ Matrix.Scale(size, 4)
+        place = Matrix.Translation(Vector((-196 + 98 * n, 274 + 6 * math.sin(2.1 * n), 69)) * SCALE) @ Matrix.Rotation(math.radians(22 + 9 * math.sin(3.7 * n)), 4, "Z") @ Matrix.Scale(size, 4)
         for name in (*made["body"], *made["wheels"]):
             o = bpy.data.objects[name]
             o.matrix_world = place @ o.matrix_world
-    race.lamp((110, 150, 120), (110, 272, 18), (420, 40), 9.0 * lit, (1.0, 0.74, 0.48)).visible_glossy = True
-    race.lamp((110, 420, 110), (110, 272, 18), (460, 30), 4.0, (0.45, 0.62, 1.0))
+    race.lamp((110, 130, 210), (110, 272, 80), (460, 50), 30.0 * lit, (1.0, 0.74, 0.48)).visible_glossy = True
+    race.lamp((110, 400, 190), (110, 272, 80), (500, 30), 9.0, (0.45, 0.62, 1.0))
 
 
 def wet_tracks(shine: float) -> None:
@@ -186,7 +185,7 @@ def wet_tracks(shine: float) -> None:
 def build(shot: str, f: float) -> None:
     lit = 0.0 if shot == "click_off" and f >= CLICK else 1.0
     told = TOLD[shot] + f
-    theirs = {"paper": "card", "hand": "desk", "alone": "desk", "click_off": "desk"}[shot]
+    theirs = {"paper": "card", "hand": "desk", "alone": "card", "click_off": "card"}[shot]
     race.TOLD[theirs] = TOLD[shot]
     race.EYE[theirs] = globals()[f"eye_{shot}"]
     race.printed = lambda: None  # the card with the crest stays in December
@@ -202,6 +201,9 @@ def build(shot: str, f: float) -> None:
     for o in list(bpy.data.objects):  # the books make room for the shelf
         if o.name.startswith("books") or (o.parent and o.parent.name.startswith("books")):
             o.location.x -= 0.16
+    if shot in ("alone", "click_off"):  # December hid the car in the scene we borrow here
+        for o in kit.group("car").objects:
+            o.hide_render = False
     shelf(lit)
     wet_tracks(soft((told - 96) / 14))
     race.shoot.world(0.03)

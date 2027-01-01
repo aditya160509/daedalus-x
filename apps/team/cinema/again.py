@@ -115,6 +115,16 @@ def watch(shot: str, f: float) -> None:
         for o, much in zip(strips, (0.40, 0.30, 0.55, 0.75), strict=False):
             o.data.energy *= much
             o.data.size, o.data.size_y = o.data.size * 1.6, o.data.size_y * 1.3
+        for m in bpy.data.materials:  # the wall of a cut is in its own shade
+            if "edge" in m.name.lower() or "honey" in m.name.lower() or "filet" in m.name.lower():
+                for n in m.node_tree.nodes:
+                    if n.type == "BSDF_PRINCIPLED":
+                        for link in list(n.inputs["Base Color"].links):
+                            m.node_tree.links.remove(link)
+                        n.inputs["Base Color"].default_value = (0.20, 0.105, 0.030, 1)
+                        for link in list(n.inputs["Roughness"].links):
+                            m.node_tree.links.remove(link)
+                        n.inputs["Roughness"].default_value = 0.42
         bpy.context.scene.world.node_tree.nodes["Background"].inputs[0].default_value = (0.030, 0.028, 0.027, 1)
 
 
@@ -130,6 +140,20 @@ def old_race(shot: str, theirs: str, old: float) -> None:
             n.inputs[0].default_value = (0.42, 0.52, 0.70, 1)
 
 
+def evening(shot: str, place: float, gain: float, sun: float, seconds=52.0) -> None:
+    """The real sky of the race behind a scene that December built in the dark."""
+    import dusk
+    import land
+
+    land.FOLDER[0] = take.Path(sys.argv[1]).resolve().parent
+    at, way, _ = land.track(np.array(place))
+    spot = land.Spot(float(at[0]), float(at[1]), math.degrees(math.atan2(way[0], way[1])))
+    dusk.sky(shot, spot, seconds, gain=1.6 * gain)
+    for o in bpy.data.objects:
+        if o.name.startswith("sun") and o.type == "LIGHT":
+            o.data.energy *= sun
+
+
 def lights(f: float) -> None:
     """Five lamps, now from left to right, on the beats of the clock, a little farther away, the red light on a wet road."""
     import race
@@ -143,6 +167,7 @@ def lights(f: float) -> None:
 
     race.EYE["lamps"] = eye
     old_race("lights", "lamps", f)
+    evening("day", 1516, 0.34, 0.0)
     on = sum(f >= 16 + k * race.BEAT for k in range(5)) * (f < 115)
     if on:  # it lies on the wet road, and on everything else
         o = race.lamp((race.GANTRY + 40, 0, 92), (race.GANTRY + 150, 0, 0), (170, 30), 7.0 * on, (1.0, 0.045, 0.018))
@@ -158,6 +183,9 @@ def wings(f: float) -> None:
     for o in bpy.data.objects:  # tubes under a roof that is not there
         if o.type == "MESH" and any(s.material and s.material.name.startswith("shine") for s in o.material_slots):
             o.hide_render = True
+    day = 1 - take.smooth(f, 4, 52)
+    if day > 0.004:  # the sun of the race goes out while the wind begins
+        evening("race_j", 5230.0, day, 0.5 * day, 60.0)
     left = 1 - min(1.0, f / 46)
     if left > 0:
         pick = np.random.default_rng(61)
