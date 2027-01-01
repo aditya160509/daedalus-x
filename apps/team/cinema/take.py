@@ -116,6 +116,7 @@ def expose(eye: Callable, moves: Callable, f: float, shutter: float, seed: int, 
     where, look, lens, stop, focus = eye(f)
     camera = kit.camera(Vector(where) + shift, Vector(look) + shift, lens, stop, Vector(focus) + shift)
     camera.data.clip_end = 30000
+    camera.cycles.use_motion_blur, camera.cycles.motion_steps = True, 3  # as many steps as the things have: else what rides with the lens is smeared
     homes = {o.name: o.matrix_world.copy() for o in bpy.data.objects}
     bpy.context.preferences.edit.keyframe_new_interpolation_type = "LINEAR"
     for part in (-0.5, -0.25, 0.0, 0.25, 0.5):

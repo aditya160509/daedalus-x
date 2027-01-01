@@ -64,6 +64,7 @@ def misted(light: np.ndarray, deep: np.ndarray, side: dict, shot: str) -> np.nda
     wall = median_filter(np.minimum(deep, 1e4), size=5 if wide < 1200 else 9).astype(np.float32)  # single drops are no wall for the mist
     wall = np.exp(gaussian_filter(np.log(np.maximum(wall, 0.05)), wide / 960 * 1.3))  # nor is the edge of a moving thing sharp
     grow = lambda a: zoom(a.astype(np.float32), (high / h, wide / w) + (1,) * (a.ndim - 2), order=1)  # noqa: E731
+    close = gaussian_filter(median_filter((deep < 1.7).astype(np.float32), size=max(9, wide // 74)), wide / 480)  # what is at the lens stands before all mist
     clear, glow = np.ones((high, wide), np.float32), np.zeros((high, wide, 3), np.float32)
     lamps = side.get("lights", np.zeros((0, 4)))
     places = [((q[:3] - eye) @ turn, q[3]) for q in lamps]
@@ -91,6 +92,7 @@ def misted(light: np.ndarray, deep: np.ndarray, side: dict, shot: str) -> np.nda
                 continue
             d2 = (u[None] * middle - q[0]) ** 2 + (v[:, None] * middle - q[1]) ** 2 + (middle + q[2]) ** 2
             colour = colour + np.array((2.6, 0.06, 0.025)) * (on * (0.035 if shot == "race_f" else 0.10) / (0.05 + d2))[..., None]
+        cover *= 1 - close
         glow += (clear * cover)[..., None] * grow(colour)
         clear = clear * (1 - cover)
         above += sheet

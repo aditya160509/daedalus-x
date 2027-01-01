@@ -148,6 +148,8 @@ def moves(shot: str, f: float) -> dict:
         if o.name.startswith(("wheel", "axle")):
             part = take.about((o["middle"][0], 0, 14.15), Matrix.Rotation(-spin, 3, "Y"))
         out[o.name] = part
+    for name in RIDES:
+        out[name] = Matrix.Translation(Vector((0, 0, jolt.z * 2)))
     out["fan"] = take.about(FAN[:3], Matrix.Rotation(turned(shot, f), 3, "X"))
     return out
 
@@ -605,7 +607,15 @@ def fire(f: float) -> None:
     lamp((176, 0, 32), (220, 0, 0), (14, 14), 26 * hot, (1.0, 0.52, 0.20))
 
 
+RIDES: list = []
+
+
 def build(shot: str, f: float) -> None:
+    RIDES.clear()
+    if shot == "rage":  # we have just looked through his eyes: so there he sits
+        import lap
+
+        RIDES.extend(lap.seated("helmet", lap.HEAD))
     bpy.context.scene.cycles.transparent_max_bounces = 48
     if shot == "tunnel":
         write_pressure()

@@ -155,7 +155,7 @@ BOLTED = {  # eye and aim in mm of the car, lens, opening, how much the bracket 
     "race_b": ((16, 0, 47), (-420, 0, 15), 13, 5.6, 7.0),
     "race_c": ((52, 47, 19), (-120, 24, 9), 15, 5.6, 3.0),
     "race_e": ((66, -41.5, 16), (-60, -40, 11), 21, 5.6, 2.6),
-    "race_f": ((6, 0, 48), (-400, 0, 36), 24, 5.6, 6.0),
+    "race_f": ((37.5, 0, 54.0), (-190, 0, 14), 19, 16.0, 5.0),
     "race_i": ((158, 0, 58), (620, 0, 26), 18, 5.6, 7.0),
 }
 
@@ -376,6 +376,43 @@ def winged(f: float) -> None:
     PARTS[0]["body"].append(o.name)
 
 
+HEAD = (41.0, 0.0, 38.5)  # seen from outside he sits lower, or the helmet would float
+EYES = (40.0, 0.0, 53.0)  # of the one who drives, in mm of the car
+
+
+def seated(what: str, at=EYES) -> list[str]:
+    """NVIDIA's driver (`driver_bake.py`) in our car: `pilot` is what he sees of himself, `helmet` what others see of him.
+
+    His gloves are black with gold seams, as the hand at the desk has them. Gives the names of the things.
+    """
+    file = Path(sys.argv[1]).resolve().parent / "driver.blend"
+    if not file.exists():
+        return []
+    with bpy.data.libraries.load(str(file)) as (_, here):
+        here.collections = [what]
+    place, names, done = Matrix.Translation(Vector(at) * SCALE) @ Matrix.Rotation(math.pi, 4, "Z"), [], set()
+    for o in list(here.collections[0].objects):
+        bpy.context.scene.collection.objects.link(o)
+        o.matrix_world = place
+        names.append(o.name)
+        for look in {s.material for s in o.material_slots if s.material} - done:
+            done.add(look)
+            p = look.node_tree.nodes.get("Principled BSDF") if look.node_tree else None
+            if not p or what != "pilot" or not any(w in (o.name + look.name).lower() for w in ("glove", "suit", "cuff", "strap")):
+                continue
+            thread = any(w in look.name.lower() for w in ("thread", "stitch", "seam"))
+            tint = (2.6, 1.35, 0.28, 1) if thread else (0.16, 0.16, 0.17, 1)
+            base = p.inputs["Base Color"]
+            if base.links:
+                m = look.node_tree.nodes.new("ShaderNodeMix")
+                m.data_type, m.blend_type, m.inputs[0].default_value, m.inputs[7].default_value = "RGBA", "MULTIPLY", 1.0, tint
+                look.node_tree.links.new(base.links[0].from_socket, m.inputs[6])
+                look.node_tree.links.new(m.outputs[2], base)
+            else:
+                base.default_value = tuple(min(1, a * b) for a, b in zip(base.default_value, tint, strict=True))
+    return names
+
+
 def build(shot: str, f: float) -> None:
     here = spot(shot)
     PARTS.clear()
@@ -405,6 +442,10 @@ def build(shot: str, f: float) -> None:
     water(shot, f)
     if shot == "race_d":
         winged(f)
+    if shot == "race_f":
+        PARTS[0]["body"] += seated("pilot")
+    elif shot in ("race_0", "race_d", "race_g", "race_h"):
+        PARTS[0]["body"] += seated("helmet", HEAD)
     gold_light(shot, f, sun)
     dusk.haze(sun, thick=0.00010 if shot == "race_d" else 0.0009, most=0.9)
     take.BESIDE |= {"sun": np.array(sun), "lights": np.array([[*(stand(shot, k, f) @ (Vector((158, 0, 33)) * SCALE)), blinks(k, f, shot)] for k in drive3.cars(shot)[1:]] or np.zeros((0, 4)))}
@@ -423,8 +464,18 @@ def gold_light(shot: str, f: float, sun: Vector) -> None:
     if shot in ("race_e", "race_c"):  # the sky from before, the last sun from behind: so a tyre is round and its tread is seen
         fill(way, (-150, -20, 150), (0, -44, 20), (160, 150), 16, (0.62, 0.78, 1.0))
         fill(way, (190, 110 if shot == "race_c" else -40, 80), (0, 30 if shot == "race_c" else -44, 16), (120, 60), 15, (1.0, 0.72, 0.48))
+    if shot == "race_f":  # the sky through the halo on his hands, and a little of the red before him
+        fill(way, (-60, -46, 120), (22, 0, 40), (70, 60), 95.0, (0.70, 0.84, 1.0))
+        fill(way, (60, 70, 92), (22, 0, 40), (30, 50), 70.0, (1.0, 0.74, 0.46))
+        red = blinks(1, f, shot)
+        fill(way, (-70, 0, 44), (20, 0, 42), (10, 8), 14.0 * red, (1.0, 0.08, 0.04))
     for where, size, glow, colour in {
         "race_a": (((240, -120, 90), (160, 110), 1.6, (0.62, 0.78, 1.0)),),
+        # under a blue sky gold turns green: each of these mirrors a warm sheet over it in place of the zenith
+        "race_0": (((40, -150, 150), (320, 110), 1.5, (1.0, 0.76, 0.48)),),
+        "race_c": (((40, 90, 150), (300, 150), 1.7, (1.0, 0.70, 0.40)),),
+        "race_e": (((40, -20, 170), (300, 160), 1.4, (1.0, 0.72, 0.42)),),
+        "race_i": (((120, 0, 170), (300, 160), 1.2, (1.0, 0.72, 0.42)),),
         "race_g": (((-120, 190, 70), (220, 120), 2.2, (1.0, 0.72, 0.42)),),
         "race_h": (((-260, 40, 80), (240, 120), 1.2, (1.0, 0.80, 0.58)),),
         "race_j": (((330, -60, 110), (200, 120), 1.5, (0.55, 0.72, 1.0)),),
