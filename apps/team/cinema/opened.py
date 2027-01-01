@@ -275,8 +275,8 @@ def light(now: float) -> None:
     awake = smooth(now, 8, 34)  # before that only the wheel has light: it was a gear a picture ago
     first_wheel(1 - smooth(now, 6, 30))
     power *= awake
-    answer("body", (64, -12.6, 35), (0, -0.95, 0.31), (230, 150), 1.5 * power, warm, now)  # GARUDA lies in this sheet, dark on bright
-    answer("body", (33, -13, 29), (-0.18, -0.93, 0.32), (110, 90), 1.3 * power, warm, now)  # and the crest in this one
+    answer("body", (118, -12.6, 35), (0, -0.95, 0.31), (230, 150), 1.5 * power, warm, now)  # GARUDA lies in this sheet, dark on bright
+    answer("body", (87, -13, 29), (-0.18, -0.93, 0.32), (110, 90), 1.3 * power, warm, now)  # and the crest in this one
     for part, size, glow, colour in (("rearwing", (190, 120), 2.0, warm), ("ballast", (120, 70), 3.2, cold), ("nose", (120, 60), 1.0, cold)):
         answer(part, sizes()[part][0], broad(part, now), size, glow * power, colour, now)
     behind(power)
@@ -314,11 +314,9 @@ def broad(part: str, now: float) -> Vector:
 
 
 def answer(part: str, seen_, normal, size, glow: float, colour, now: float) -> None:
-    """A sheet that stands just where the lens finds it in the metal at `seen_`, a place on the closed car."""
+    """`take.answer` for a place on the closed car, wherever its part hangs now."""
     way = pose(part, now)
-    at, out = way @ take.spot(seen_) / SCALE, (way.to_3x3() @ Vector(normal)).normalized()
-    ray = (at - lens_at(now)).normalized()
-    lamp(at + ray.reflect(out) * 260, at, size, glow, colour, only=True, hard=1)
+    take.answer(lens_at(now), way @ take.spot(seen_) / SCALE, way.to_3x3() @ Vector(normal), size, glow, colour)
 
 
 def behind(power: float) -> None:

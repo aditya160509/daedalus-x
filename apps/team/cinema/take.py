@@ -1,6 +1,7 @@
 """Takes one shot of version 3: the clock, the keys between two pictures, the raw file. Used by `box.py` and `opened.py`.
 
 Places are millimetres of the real car, counted from the FRONT AXLE: x to the tail, +y to the driver's right, z up.
+The height maps of `cuts.npz` count from the MIDDLE. On the car GARUDA stands at x = 118, the 26 at 110, the crest at 87.
 A picture depends on nothing but its own number, so any of the twenty machines can make any of them.
 
 Every picture is written twice: NAME.exr is the raw light with depth, movement and a mask of the gold, for the work
@@ -38,6 +39,16 @@ def spot(p) -> Vector:
 def lamp(where, to, *rest, **more):
     """`kit.lamp`, which counts from the middle of the car, for places that count from the front axle."""
     return kit.lamp((where[0] - MIDDLE, *where[1:]), (to[0] - MIDDLE, *to[1:]), *rest, **more)
+
+
+def answer(eye, at, out, size, glow: float, colour, far=260.0):
+    """A sheet that stands just where the lens at `eye` finds it in the metal at `at`, whose surface faces `out`.
+
+    Cuts in a bright face are dark and can be read. To light the face itself would make both of them bright.
+    """
+    at = Vector(at)
+    ray = (at - Vector(eye)).normalized()
+    return lamp(at + ray.reflect(Vector(out).normalized()) * far, at, size, glow, colour, only=True, hard=1)
 
 
 def box(low, high, look):
