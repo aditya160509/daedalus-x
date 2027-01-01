@@ -18,8 +18,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          sparse-checkout: apps/team/film-data.txt
+          sparse-checkout-cone-mode: false
+          path: order
+      - id: order  # the order that started this run, not the newest one: a machine that waits must not take another's work
+        run: echo "sha=$(tail -n 1 order/apps/team/film-data.txt | sed 's/.*| //')" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
           repository: krishna31102004/blender-render-repo
-          ref: film
+          ref: ${{ steps.order.outputs.sha }}
+          clean: false
       - uses: astral-sh/setup-uv@v6
         with:
           enable-cache: false
