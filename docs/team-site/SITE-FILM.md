@@ -1747,7 +1747,7 @@ All in `film-work/` (git ignores it; `setup.sh` fills it, also with the scripts 
 |---|---|
 | 1. Aditya's criticism with times | asked, open |
 | 2. Trees appear at 27.0 s | **repaired**: `lap.py` builds them for the whole flight, they never move. Seen in picture 84 |
-| 3. Sound peak | open: waits for the mp3 of the engine, which did not arrive in the new session |
+| 3. Sound peak | the mp3 is there, the sound can be built again. Limiter 0.70: peak **-2.1 dB**, loudness -10.1 (0.80 gave +0.6). Careful: 0.65 gave +0.9, the packing into AAC is moody, so always measure the finished file |
 | 4. Watch in new quality | three Full HD pictures of each of its shots ordered |
 | 5. Pink kerb in `race_c` | white of the kerb dirtier and warmer there (`land.kerbs(soiled)`). **Repaired**, seen in picture 14 |
 | 7. Time of the final film | being **measured**: three pictures of every shot, Full HD, 26 samples. Runs: Krishna `53310086397`, Aditya `53310090441` |
@@ -1755,6 +1755,37 @@ All in `film-work/` (git ignores it; `setup.sh` fills it, also with the scripts 
 **Found by the new pair of eyes, Aditya decides:** the brake glow (71 to 86 s) is a neon ring on the wheel and a neon square on the gold; it reads as an LED, and only black tyres were wanted. A dim version (`lap.brakes`, 0.28 in place of 4.6) is in the code and was seen in `race_c` picture 14; it stays only if he says yes. `race_h` (83 to 85 s) is the weakest shot: road purple, trees grey and flat. His own name stands complete on the plate for only about a third of a second before the cut (45.6 to 46.0 s).
 
 **Two traps, both closed:** `setup.sh` kept an old copy of the render repository and then stopped; it now brings it up to date. `one.sh` showed the old picture after a change of the code, because `take.py` skips what exists; it now deletes the old one first.
+
+## F45. Claude's own criticism of rough film 5 (2 January, evening). A list only: Aditya says what is done
+**How it was looked at:** the silent film as rows of pictures, 43 of the 114 new Full HD pictures, both Formula 1 clips as rows of pictures, the sound only measured. Nobody here has *heard* it, and motion was not judged.
+
+**Verdict:** story, order and length are right. Do not touch them. What is left is surface, and **Full HD shows faults that half size hides.**
+
+### A. Must be repaired: everybody sees it
+| No. | When | Fault | Repair |
+|---|---|---|---|
+| 1 | 38.9 to 39.5 s, `tick` | **The worst picture in Full HD.** The steel wheel has corners like cut paper, scratches as thick as ropes, the ruby is a plastic brick | round and bevel the edges, scratches a fifth as deep, ruby clear with light inside |
+| 2 | 82.9 to 85 s, `race_h` | The weakest shot of the race. Purple road, grey flat trees, road in stripes like planks | grade to the red evening, real puddles, darker road, crowd as in the Silverstone clip |
+| 3 | 71 to 86 s | Brakes as neon rings | dim version is ready, waits for his yes |
+| 4 | 28 to 31 s, flight | Near trees: white leaves like shards of glass, pale trunks cut off at the grass | leaves dull, trunks dark, roots and long grass at the foot |
+| 5 | 15.2 to 17.3 s, the 26 | The floor of the number looks like **wood**, not like milled gold | grain finer and weaker, in the direction of the cutter |
+
+### B. Makes it better: one feels it
+| No. | When | Fault | Repair |
+|---|---|---|---|
+| 6 | 74 to 86 s | **The weather jumps.** Warm haze, black storm, purple, red sunset, all in twelve seconds | the slit of light in the storm grows from shot to shot, so the sunset is *earned* |
+| 7 | 78.7 to 80.8 s, cockpit | For two seconds nothing happens: same distance, same gear 7, same picture | the red light comes nearer, one gear change with a jerk, hands work, water runs |
+| 8 | 45.6 to 46 s | ADITYA stands complete for a third of a second, then cut | hold it about half a second longer. The beat of the song decides |
+| 9 | 0 to 8 s and 99 s to the end | On a phone hardly to be heard: feather -35, desk -34, race -10 | quiet parts 5 to 6 dB up, the race stays as it is |
+| 10 | 41 to 50 s | New watch beside the new race must have the same grain | solved by the final render, since all is made new |
+
+### C. What the two clips still do better
+1. **Something near at the edge of the picture** (marshal's shoulder, rail, flag). We have it at the fence, hardly anywhere else. One for `race_n` and one for `race_g`.
+2. **People.** In both clips the stands are full and alive. Ours are a brown texture in `race_c`.
+3. **The car is never calm.** It dips when braking, jumps on kerbs. Ours glides in `race_g`.
+
+### What Claude would do
+**A1 to A5, then B6 to B9, then C1 and C3.** No new shot, no new idea, no new order of shots. Each on single pictures, before and after, **one round**. C2 only if it costs little. Then the final film. What must not be touched: feather, garage, wind tunnel, red sunset, wings, crest with names, desk and last feather.
 
 ## F18. Done means
 1. All 2504 pictures, none missing, none twice.
