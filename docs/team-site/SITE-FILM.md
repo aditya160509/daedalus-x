@@ -1492,6 +1492,20 @@ Joins are liked and stay. The final render still needs his yes.
 
 **The ending, my judgement.** After the desk the sunset is a second ending: the film is over when the lamp goes out (1:49) and then begins once more. It is pretty, but it weakens the strongest picture, the small real car in the dark. So: **one ending.** Lamp off, heartbeat, dark. Into the last rim of light a single feather falls, slowly, with the fall of the first film (`quill.pose`, before the pen touches), and lies down beside the car. Hold one second. Black. No ting, no sunset. The film began with a feather that writes "Some wings are built", and it ends with the feather beside what was built. The evening sky stays behind wings and logo. Shot `last` is out, `click_off` becomes longer by about 4 s.
 
+## F40. Round 2 of the climb (2 January): "go all out, only pictures"
+He said yes to all of F39 with the **desk ending**, and gave a recording of a **Ferrari F2002** (V10) as the measure for the engine.
+| Point | Built | Seen |
+|---|---|---|
+| Engine | `v10.py`: each half order of the crank followed through the recording at eleven speeds (`v10.npz`, numbers only, the recording itself is nowhere in our sound or in git); its voice is a ladder on 2.5 turns with a growl at 1 and 3.5; up to 18,400 turns; for the near ear ten cylinders on RallyBench's pipes | spectrum beside the real one; not heard |
+| Writing | fall 1.9 s, sentence 4.8 s (was 3.1), pen by the length of each stroke; no line after "built" | stills |
+| Flight | roof 234 m long, 1.5 s under the lens, heights solved from the clip | stills |
+| Out of the tunnel | `tear.py`: the opening rushes at us, blind for a moment, the eye gets used to the evening | 36 pictures |
+| POV | `pov.py`: padded edge, gold nose, halo, mirrors with real glass, NVIDIA's bolts, a display with real numbers | stills |
+| Kerbs | three waves, rubber in long streaks, chips, water | stills |
+| Spray shot | the grey is taken out as one develops a flat photograph | stills |
+| Ending | lamp off, one feather comes down and lies behind the car, one second, black; the sunset shot is out | stills |
+| Not built | hands that turn the wheel; water on the visor still runs as the solver gave it | |
+
 ## F18. Done means
 1. All 2504 pictures, none missing, none twice.
 2. Every number in F12 holds, or its exception is written down with a reason.

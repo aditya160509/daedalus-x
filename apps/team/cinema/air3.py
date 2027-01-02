@@ -320,7 +320,7 @@ def finish(file: Path, shot: str, f: int, first: int) -> np.ndarray:
         over = np.maximum(0, light[..., 2] - 0.9 * light[..., 0])
         light = light - over[..., None] * np.array((0.0, 0.35, 1.0)) * BLUE[shot]
     if shot == "race_m":  # a long lens through rain is flat; whoever develops it takes the grey out again, most where it is thickest
-        floor = np.percentile(light[:: 8, :: 8], 4, axis=(0, 1)) * 0.72 * (1 - 0.55 * ease((f - 30) / 20))
+        floor = np.percentile(light[:: 8, :: 8], 4, axis=(0, 1)) * 0.58 * (1 - 0.55 * ease((f - 30) / 20))
         light = np.maximum(0, light - floor.astype(light.dtype)) * (1.0 + 0.45 * (1 - ease((f - 30) / 20)))
     light = glass(light) * 2 ** exposure(shot, f)
     for u, v, power in side.get("burns", ()):  # the star of December, now in the light itself and not on the picture

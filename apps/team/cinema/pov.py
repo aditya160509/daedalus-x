@@ -85,9 +85,10 @@ def built(eyes, c: dict, f: float) -> list[str]:
         out = Vector((way.y, -way.x, 0))
         if out.dot(Vector((x + 0.36, y, 0))) < 0:
             out = -out
-        rings.append([at(x + out.x * u, y + out.y * u, z + w) for u, w in cross])
+        beside = float(np.interp(abs(np.linspace(-1, 1, 61)[i]), (0.0, 0.42, 0.72, 1.0), (0.16, 0.22, 0.85, 1.25)))  # padding beside his head; before him only a lip of rubber
+        rings.append([at(x + out.x * u * beside, y + out.y * u * beside, z + w * beside) for u, w in cross])
         drop = 0.5 + 0.5 * abs(math.sin(min(1.571, abs(np.linspace(-1, 1, 61)[i] * 2.05))))
-        shoulder.append([at(x + out.x * u * (1.5 - 0.6 * (1 - drop)), y + out.y * u, z - 0.012 - w * drop) for u, w in ((0.050, 0.0), (0.075, 0.004), (0.11, 0.016), (0.16, 0.052), (0.20, 0.115), (0.225, 0.20), (0.235, 0.34))])
+        shoulder.append([at(x + out.x * (u * (1.5 - 0.6 * (1 - drop)) - 0.046 * (1 - beside / 1.25)), y + out.y * (u - 0.046 * (1 - beside / 1.25)), z - 0.006 - w * drop) for u, w in ((0.050, 0.0), (0.075, 0.004), (0.11, 0.016), (0.16, 0.052), (0.20, 0.115), (0.225, 0.20), (0.235, 0.34))])
     names += [strip("cockpit edge", rings, soft), strip("cockpit shoulder", shoulder, gold)]
     # The nose, seen along its back: a ridge, two falling sides, narrower to the front.
     rings = []
