@@ -1835,6 +1835,21 @@ He wants more than that: **whole scenes of the size of McQueen, Apple, Silversto
 
 `paper` (2.75 s) goes out for it. The film becomes about five seconds longer. Hand, glove, desk and drawing exist; new are clouds round the fingers, the curling land, and the scale. **Risk:** if the glove looks like a toy in the sky, it is ridiculous. One test picture of step 3 and one of step 5 decide.
 
+### Scene C: through goes Garuda (Aditya's idea, 2 January) [in]
+**Measure:** his clip of 12 s, Silverstone 2022, the last corners: two cars fight side by side, the third comes from behind and takes both. Only movement, lens and timing are taken from it. No boards, no logos, no colours, no picture of it. The three files stay out of git.
+
+| Clip | Camera | Ours |
+|---|---|---|
+| 0.7 to 3.5 s | Very long lens, straight from the front. Two cars side by side grow until they fill the picture; the third is hidden behind them, one sees only bits of it. They turn in, the lens swings with them | `race_m` has this lens already. New: two black cars in front, **gold flashes between them** |
+| 3.5 to 7.8 s | Inside of the corner, same height as the cars, turns with them through the whole bend, kerb in front. The third comes closer and closer | new shot; takes the place of `race_n` and `race_c` |
+| 7.8 to 12 s | From high behind the fence, fast pan, a mast sweeps through the near picture, crowd as a dark wall. **The third shoots out of the corner in front** | replaces `race_h`, our weakest shot |
+
+Words of the clip, second in the clip: "wheel to wheel" 2.1, "who's going to be last on the brakes?" 4.1, "through goes ..." **7.5**, name 8.3, "unbelievable stuff" 9.4. So the shout lies just before the cut to the third shot.
+
+Then the race goes on: wheel beside wheel, cockpit, and the **last** black car in the storm (Scene A). So two passes that differ: two at once with a shout, then one in total silence.
+
+**Commentary.** His wish: the real commentator, for the five lights ("lights out and away we go", "go" on the picture where the race begins) and for this scene. **Open, and Claude advises against it for the published film:** the recording belongs to Formula 1, the voice to a real person. The timing is taken from it exactly; the words are spoken by a voice of our own, not an imitation of him: **"Through goes GARUDA! Unbelievable!"**
+
 ## F18. Done means
 1. All 2504 pictures, none missing, none twice.
 2. Every number in F12 holds, or its exception is written down with a reason.
