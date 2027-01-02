@@ -1398,6 +1398,41 @@ Read: their rule cards (`real`, `light`, `lens`, `motion`), their judge (`TELLS.
 
 **Honest:** numbers 1, 2, 4, 10 and 15 bring most. No list makes ten into a thousand; but these five are the difference between "good render" and "was that filmed?".
 
+## F34. The quality round: what we take as base, and how we go beyond (2 January; **agreed: a list only. It is built after Aditya likes the whole film, and before the final render**)
+Render power is left out on purpose. All names were looked up in the files on the disk; "run" says whether that part has already run here. Order = how much it should bring.
+
+| # | Why their film is good | Their code, our base | Why we lack it | How we use it | Beyond |
+|---|---|---|---|---|---|
+| 1 | **They let a stranger judge.** Crop 1:1 beside three photographs, five tells at most, repair, again | `harness/judge/TELLS.md`, `SURFJ.md`, `photostats.py` | I read the card and judged sheets | every shot, three rounds, against real pictures of rain at Silverstone, real gold, real tyres | compare moving pictures too, with the two clips of Aditya as measure |
+| 2 | **Water belongs to everything**, not only to the road | `water/wet.py` (`wetten`, `glass`, `veil`, `puddles`), RallyBench `car_mats.py` (`drops`, `splat`, `muddy`) | only the road got it; our car is dry in the rain | film and drops on gold, halo, helmet, black cars | drops on the gold run where *our own* calculated air pushes them (`flow.npz`) |
+| 3 | **Use is visible** | `fitout/wear.py`: `edges`, `touch`, `runs`, `swing`, `heat`, `dust` (run: fan, race car) | taken on the last day, on few things | rails, kerbs, stands, hall floor, tools, desk, model in the hand | wear tells our story: bright places where hands pushed this car |
+| 4 | **Things touch.** Dirt line, wet edge, sunk 1 to 3 mm | `craft.grime`, `wet.basins`, `puddles`; rule 5 of `real.md` | never asked for | dark and wet under each tyre, foot of each post, pillar, cup | the tyre pushes water aside: a bow wave from the speed of the drive |
+| 5 | **Nobody planned it.** Things fell where gravity put them | `kit/sim.py`: `settle`, `fill`, `drape`, `hang`, `bundle` | all our things stand where a line of code put them | tools, shavings and paper on the desk, cables in garage and hall, tyre covers | |
+| 6 | **Made details**: 16 and more fixings on a square metre of a working place | `fitout/parts.py` (`bolt`, `cable`, `hose`, `strap`, `stock`), `panels.py`, RallyBench `rk.fastener`, `weld`, `stitches` | we have boxes | rail posts, lamp posts, belt, fan, shutter, black cars | the gold car stays true: only what the real one has |
+| 7 | **No two alike**: 8 to 12 variants, each copy shifted once more | `craft.vary`, `craft.jitter`, `density.md` | two or three variants | posts, seats, lamps, trees, louvres, black cars | |
+| 8 | **Gloss wanders.** One value is plastic | `craft.vary(rough=.10)`, `fitout/wear.material` | 85 calls of `plain()` with one value | every `plain` that comes near a lens | |
+| 9 | **Edges catch light** | `craft.bevel`, `rk.bevel` | rails, stands, hall lamps razor sharp | all built boxes near the lens | |
+| 10 | **A world beside the road**: bands of mown, rank, ditch; posts, tapes, tyres, signs without words | `region_vergel/verger`, `region_furni` (`fence`, `tape_span`, `tyres`, `posts`), `flora/scatter.py` | only plants so far (run) | marshal posts, tyre walls, tape in the wind, service road | real places of Silverstone from the map we have |
+| 11 | **Everything lives in the same wind** | `flora/wind.sway`, `sim.flutter`, `region_furni.flutter` | grass, trees, flags stand still | trees, grass, umbrellas, tape | gusts when cars pass, from the drive |
+| 12 | **A camera that somebody holds** | `tremble.bake` (`mount`, `chase`, `ground`, `handheld`), `camlike.apply` (bent lens, metering, sensor) | our shaking is home-made | on-board shots as a small camera, others as a long lens on a tripod | exposure that reacts late when it comes out of the spray |
+| 13 | **A lens that is a thing**: flare, ghosts, dirt, drops on the front glass | RallyBench `post.py` (`glare`, `ghosts`, `grain_plate`, `dodge_mask`), `post/optics.py`, `filmlook.lens` | ours is simple | compare both with `air3.py`, take the better one | spray on the front glass in the pass of `race_n` and `race_m` |
+| 14 | **Light in one sentence**, measured in stops | `light.md`, `camlike.expose`, `photostats.py` | lamps set by eye | one sentence for each shot; a program measures key, fill, subject | |
+| 15 | **Old lamps**: colour, strength, one dead, one dying | `craft.flicker`, `light.md` 5 | all alike | garage, hall, pits, stands | the dying one sits on a beat of the sound |
+| 16 | **Air one can touch**: beams, steam, dust | `sim.plume`, `sim.beam`, `region_rain`, `spray.py` of RallyBench | our mist is added afterwards, flat in places | light through the broken roof of the hall, steam on brakes and warm tyres | real paths of our calculated air for the steam |
+| 17 | **One subject, quiet round it**, something near the lens | `frame.md`, `compose.md` | good in garage and build, weak in race | each race shot: one near dark thing, one subject, one calm third | |
+| 18 | **The road has a history** | `paving.py` (`cracks`, `patches`, `seams`, `deposits`, `marks`) (run), `hooks` | only the stretch before the lens, no deposits | brake marks into Stowe, oil line on the grid, leaves at the edge | marks where *our* drive brakes |
+| 19 | **Motion comes out of physics** | `simulate.py`, `channels.py`, RallyBench `rig.py` | our drive is calculated too, but the body hardly moves | more dive, roll, tyre squash, wheels that steer | |
+| 20 | **Cloth and hands** | `driver_cloth.py`, `driver_gear.py`, `region_driver_fine.py` | our glove is good, sleeve and jacket simple | desk, garage | |
+| 21 | **Metal is machined, not painted** | Leon `act1_kit.mat_brass_x` (`edge_mask`, rings, scratches), `desk.mat_steel_brushed` | in the watch; the car's gold is our own | compare on the car, dial, axles | |
+| 22 | **Beat** | Leon `common.fc_key`, `shake`, `bind_cameras`: movement falls on the beat | dive and race only roughly | all cuts and hits on the grid of 87.4 | |
+| 23 | **Sound of each thing** | `foley.py`, `soundgrain.py`, `soundcheck.py`, RallyBench `sound_space.py` | engine and road in (run); echo of the place our own | echo of stands, hall, helmet; a check that nothing masks the drop | |
+| 24 | **The numbers of a photograph** | `photostats.py`, `texels.py`, `setstats.py` | never used | histogram, noise, sharpness beside photographs | |
+| 25 | **Checks before machines** | `shotcheck.py`, `motionview.py`, `timeaudit.py` | faults were found after the render (order, star, back tyre) | run before each order | saves whole rounds |
+
+**First five of that round:** 1 judge, 2 wet car, 4 contact, 3 with 8 and 9 on the track side, 13 lens. Each is tested on one still before it goes into all shots, and the time of a picture is measured with it.
+
+**What we have and they do not:** our own solved air, a real drive on the real Silverstone, one story from feather to desk. Going beyond means that water, steam, dirt and light follow *these*, and not a chance number.
+
 ## F18. Done means
 1. All 2504 pictures, none missing, none twice.
 2. Every number in F12 holds, or its exception is written down with a reason.
