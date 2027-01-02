@@ -1239,28 +1239,51 @@ The film now **starts in the middle of the race**: the car stands in the dark an
 | 0 to 15 | Feather, GARUDA, wheel, 26 | tyres one black rubber; no glove |
 | 15 to 20 | Shutter, from behind | **while it opens one hears racing**, far away, nearer with every slat. The room is silent, its head is not |
 | 20 to 23 | Crest | new model and lens, **timing, light and star of old 24.5 to 27**: half shade, full, star, ting, boom. Song |
-| 23 to 35 | **Opening laps** (new, replaces `n_half`, `out`, `over`, `down`, `grid`) | hard cut on the boom: full speed, Silverstone, stands, floodlights. See below |
-| 35 to 38 | Time stops, straight into the tyre | car at full speed, water hangs in the air; camera never stops and goes between the drops **into the hub**. Same light, same wet car from first to last picture. No white, no large drop, no cut. In the dark of the hub stands the watch |
+| 23 to 37 | **The dive** (replaces `n_half`, `out`, `over`, `down`, `grid`, `stop`, `into`) | one camera without a cut: sky over Silverstone, roof of the stand, the field at full speed, beside our car, its front wheel, **time stops**, into the hub, the watch. See below |
 | 38 to 53 | Watch | stays |
 | 53 to 55 | Gear becomes wheel | old 53 to 55, one movement: gear turns, tyre grows round it, pull out |
 | 55 to 61 | Build | **the old scene**: black, blue glow, lamp columns, wet floor, parts hang and fly home, dial, chick. New: our better car, rubber, NVIDIA floor and wear, full quality |
 | 61 to 72 | Tunnel | the floor is a belt and runs at 300 km/h from the first thread of air, wheels turn, car trembles and sinks, camera shakes more with each sweep, wind climbs. Colours stay |
 | 72 to 75 | Over the halo | five hits, the shout, one look into the fire, lamps become lines, the grille tears open: **track, same eye, same height** |
-| 75 to 91 | Race goes on | first picture is the instant of second 35: the drops still hang, then everything falls and runs |
+| 75 to 91 | Race goes on | first picture is the instant in which time stopped: the drops still hang, then everything falls and runs |
 | 91 to 115 | Last straight, gold, wings, **crest with star and ting**, names, desk, heart | star new, the rest stays |
 
 About 115 seconds, shorter than now.
 
-### Opening laps: what the title of *F1 The Movie* does
-His link is the opening title: a driver's first laps, alone, quickly cut, about 24 seconds of it meant. **Honest: Claude cannot play the video here. He has seen its cover and three stills, and read how it was made.** We take the way of telling, no picture, no logo, no music of theirs.
-- Seen in the stills: helmet from the front inside the halo; long lens beside the car, body sharp, world smeared; small cut-ins with people beside it.
-- Read: 16 places for a camera on the car; their Silverstone has **no music**, only cars and crowd; kerbs are a sound of their own; the crowd comes and goes as the car passes the stands.
-- **Ours, 10 to 12 shots of 0.5 to 1.5 s:** long lens from the side; bolted to the front wheel; helmet from the front, halo as frame; kerb hits, whole picture jumps; eyes of the driver, hands; over the stand, heads near, car as a streak; rear wing from behind with red lamp; low, car flies over the lens; floodlights in the wet road; braking disc glows; car against the sun; the wheel that stops time.
-- Each cut on the beat, direction never turns round, every shot a different size from the one before. Song loud, engine *under* it. This is the only place for the song.
+### The dive: seconds 0 to 24 of the title of *F1 The Movie*
+Aditya sent the clip itself on 2 January; Claude has looked at it picture by picture and measured its sound. What stood here before (ten quick cuts) was a guess from three stills and is **wrong**. It is **one shot without a cut, 24.4 seconds long.**
+
+| Theirs | Picture | Sound |
+|---|---|---|
+| 0 to 8 | High over Silverstone, horizon in the upper third, very slow forward. Nothing seems to happen | -20 falling to -26 dB, nearly all below 120 Hz |
+| 8 to 15 | Lower and faster, a long stand with a white roof comes nearer | stays low |
+| 15 to 16 | **The roof passes close below the lens** and covers the lower picture. Behind it, a tiny dark car on the track | engine begins, high |
+| 16 to 18 | Falls towards the car and turns with it. Ground begins to smear | -25 to -20 |
+| 18 to 21 | Exactly beside it, same speed. **Car sharp, world streaks.** It runs over the kerb | -20 |
+| 21 to 24 | Closer and closer: wheels leave the picture, then wings, then only halo and helmet | **jump of 5 dB at 21**, stays at -13 |
+| 24.4 | first cut | |
+
+Why it works: the eye gets a *place* first, then a dot, then a machine, then a man. It is one decision, never a stop. Speed is not shown by a fast camera but by a sharp car before a smeared world.
+
+**Ours: the same idea, and it ends in the wheel.** About 11 seconds, no cut, replaces `out`, `over`, `down`, `grid`, `stop`, `into`:
+1. Boom, star. Cut: high over Silverstone in the last sun, track as a line of gold. The song is at its top, so we do not wait 15 seconds: 3 seconds of height.
+2. Low over the roof of the stand, people under it, phones and flags. The roof hides the lower picture, and that is where we change from the large model to the near one.
+3. Behind the edge: the field at full speed, spray, red lamps, and one golden dot.
+4. Down and beside it. Car sharp, track, rail and stand streak. Wet kerb, whole car jumps.
+5. Closer and closer. Theirs goes to the eye of the driver, **ours to the front wheel.** It fills the picture.
+6. **Time stops.** Sound gone in one frame. Spokes stand still, drops hang round the tyre, the camera does *not* stop: between the drops, through the spokes, into the hub, into the dark, and there ticks the watch.
+
+One camera from the sky into the watch. No white cloud, no white light, no large drop, no change of light, no dry car: all of it is one scene with one sun. Issues 4, 5, 6, 7 are solved by this one shot, and no head needs to be seen.
+
+**And back again:** the race goes on at the frame in which the drops hung (second 15 of this table, in our order about 75).
+
+**From the rest of the clip,** for the race after the tunnel, as kinds of shots only: long lens from the front, car comes out of shimmering air; swish along with the car until it drives away from us; camera on the nose looking back; camera beside the rear wheel looking ahead; through the bars of a fence; hand on the wheel. Colours there are few: one green, one grey, skin of the car. No logos, no screens with words, none of their pictures.
+
+**Risk, honest:** our Silverstone is good from high up and good from the road, weak between 20 and 80 metres. So: fast through that height, roof in front, haze, and NVIDIA's trees, verge and people where the lens comes close. The join between far and near model must not show; it is tested first, as small moving pictures, before anything is made beautiful.
 
 ### Decisions by Claude
 - **"Ting" solved.** He hates random little bells, he loves *this* one. So exactly two in the film: star at the boom, star at the end. This replaces "one bell on the last feather".
-- **The driver:** the head stuck out because the seat in our model is no cockpit: the car is solid gold up to the halo. So outside shots are seen only with helmet *sunk to the eyes* in a real opening with a rim and a headrest, or without a driver in view. Front shot first tested as one picture; if it looks like a doll, it goes.
+- **The driver:** the head stuck out because the seat in our model is no cockpit: the car is solid gold up to the halo. So outside shots are seen only with helmet *sunk to the eyes* in a real opening with a rim and a headrest, or without a driver in view. If it looks like a doll, it goes.
 - **Tyres:** one material in all shots: dark rubber, worn crown, fine grain, wet shine, raised letters, 0.03 to 0.05 bright. Checked side by side in every light before any film is ordered. Pale came from strong lamps close by, beige from the low sun on a rough crown.
 - **Old build, not old pictures:** his "I want this scene" counts, his "always upgrade" as well. So same staging, same camera, same seconds; model, rubber, floor, light and lens new. The concrete hall of Robot badminton is **not** used here any more; only the tunnel gets it.
 - **22 seconds, old or new crest:** he was between both (read as: both good). New picture, old light and star.
@@ -1278,7 +1301,7 @@ So the bases are complete. **What is missing now is use, not material.** From F2
 ### Order of work
 1. Tyre and cockpit opening: one sheet with all lights.
 2. Crest with star, gear to wheel, old build: the three things he loves, first.
-3. Opening laps and `stop` into the hub.
+3. The dive: first as small moving pictures for path and joins, then its surfaces.
 4. Tunnel with speed, halo into the race.
 5. Race, shot by shot, each beside a photograph.
 6. Sound of all of it.
