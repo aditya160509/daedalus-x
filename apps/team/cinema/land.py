@@ -638,6 +638,7 @@ def verge(spot: Spot, s0: float, s1: float, eye, reach=75.0) -> None:
         return
     with bpy.data.libraries.load(str(file)) as (there, here):
         here.collections = [c for c in there.collections if c.startswith("verge ")]
+    bpy.context.scene["verge"] = True
     shelves = {c.name.split(" ")[1].split(".")[0]: c for c in here.collections}
     pick = np.random.default_rng(31)
     s = np.arange(s0, s1, 0.25)
@@ -662,6 +663,63 @@ def verge(spot: Spot, s0: float, s1: float, eye, reach=75.0) -> None:
                 continue
             big = pick.uniform(*size, len(p))
             scatter(f"verge {kind}", np.c_[p, height(p[:, 0], p[:, 1]) + 0.09], np.stack([big, big, big * pick.uniform(0.8, 1.2, len(p))], -1), shelves[kind], spot, pick.uniform(0, 6.28, len(p)))
+
+
+def treeline(spot: Spot, s0: float, s1: float, eye, free=()) -> None:
+    """NVIDIA's birches, alders, oaks and pines in loose groups behind the fence, with bushes at their feet, as round Silverstone."""
+    shelves = {c.name.split(" ")[1].split(".")[0]: c for c in bpy.data.collections if c.name.startswith("verge ")}
+    if "tree_birch" not in shelves:
+        return
+    pick = np.random.default_rng(57)
+    stands = [p for p, _, shut in things("stand", "house") if shut]
+    for kind, apart in (("tree_birch", 11.0), ("tree_alder", 15.0), ("tree_oak", 27.0), ("tree_pine", 34.0), ("bush", 5.0)):
+        n = int(2 * (s1 - s0) / apart)
+        s = pick.uniform(s0, s1, n)
+        at, way, wide = track(s)
+        side = pick.choice((-1, 1), n)
+        out = np.where(side > 0, wide[:, 0], wide[:, 1]) + pick.uniform(21, 46, n) + (8 if kind != "bush" else -3)
+        p = at[:, :2] + np.stack([way[:, 1], -way[:, 0]], -1) * (side * out)[:, None]
+        group = np.sin(s / 31.0 + 2 * side) + 0.6 * np.sin(s / 13.0)
+        keep = group > -0.1
+        for q in stands:
+            keep &= np.hypot(*(p - q.mean(0)).T) > 0.6 * np.ptp(q, axis=0).max() + 9
+        line = survey()["line"][::8, :2]
+        keep &= cKDTree(line).query(p)[0] > 24
+        keep &= np.hypot(*(p - np.asarray(eye, float)[:2]).T) > 9
+        p = p[keep]
+        if len(p):
+            big = pick.uniform(0.7, 1.15, len(p))
+            scatter(f"trees {kind}", np.c_[p, height(p[:, 0], p[:, 1]) - 0.05], np.stack([big] * 3, -1), shelves[kind], spot, pick.uniform(0, 6.28, len(p)))
+
+
+def crumbs(spot: Spot, s0: float, s1: float, eye) -> None:
+    """What lies on a track after half a race: crumbs of rubber beside the line, small stones that somebody brought from the grass."""
+    shelves = {c.name.split(" ")[1].split(".")[0]: c for c in bpy.data.collections if c.name.startswith("verge ")}
+    pick = np.random.default_rng(83)
+    n = int(26 * (s1 - s0))
+    s = pick.uniform(s0, s1, n)
+    at, way, wide = track(s)
+    right = np.stack([way[:, 1], -way[:, 0]], -1)
+    off = racing_line()[(s / STEP).astype(int) % len(racing_line())]
+    d = np.clip(off + pick.choice((-1, 1), n) * (1.9 + np.abs(pick.normal(0, 1.5, n))), -wide[:, 1], wide[:, 0])
+    p = np.c_[at[:, :2] + right * d[:, None], at[:, 2] + 0.055 + 0.10 * (1 - (d / wide.mean(1)) ** 2)]
+    p = p[np.hypot(*(p[:, :2] - np.asarray(eye, float)[:2]).T) < 32]
+    if not len(p):
+        return
+    shelf = bpy.data.collections.new("crumbs")
+    rows = [(0.5 * math.cos(a) * w, 0.22 * math.sin(a) * w, h) for h, w in ((0, 0.8), (0.16, 1.0), (0.30, 0.55)) for a in np.linspace(0, math.tau, 6, endpoint=False)]
+    faces = [(6 * j + i, 6 * j + (i + 1) % 6, 6 * j + 6 + (i + 1) % 6, 6 * j + 6 + i) for j in (0, 1) for i in range(6)] + [tuple(range(12, 18))]
+    for k in range(3):
+        mesh = bpy.data.meshes.new(f"crumb{k}")
+        mesh.from_pydata([(x * (1 + 0.3 * math.sin(5 * x + k)), y + 0.1 * math.sin(4 * x + 2 * k), z) for x, y, z in rows], [], faces)
+        mesh.materials.append(kit.plain("crumb", (0.012, 0.012, 0.012), 0.6))
+        shelf.objects.link(bpy.data.objects.new(f"crumb{k}", mesh))
+    stones = pick.random(len(p)) < 0.10
+    size = pick.lognormal(-3.9, 0.45, len(p))
+    scatter("crumbs", p[~stones], np.stack([size[~stones]] * 3, -1), shelf, spot)
+    if "pebble" in shelves and stones.any():
+        big = pick.uniform(0.25, 0.7, stones.sum())
+        scatter("stones", p[stones], np.stack([big] * 3, -1), shelves["pebble"], spot)
 
 
 # --- what grows ---------------------------------------------------------------------------------------

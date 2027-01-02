@@ -62,6 +62,33 @@ def sound(shot: str, k: int, rate: int):
     return np.interp(at, np.arange(len(out)), out), begin
 
 
+@cache
+def road(shot: str, rate: int):
+    """Four wide tyres on a wet road (RallyBench `sound_road.film`): hiss of the water film, roar and hum of the tread, front and rear."""
+    import drive3
+
+    e, r = theirs(), drive3.run(shot, 0)
+    flat = types.ModuleType("route")
+    sys.modules["route"] = flat
+    sys.modules["hardpoints"] = types.SimpleNamespace(TYRE_R=0.317, TRACK_HALF=0.655, Y_FRONT_AXLE=1.35, Y_REAR_AXLE=-1.68, WIPER_PARK=0.0, WIPER_END=1.0)
+    import sound_road
+
+    begin, end = -0.9, min(r["t"][-1] - 0.05, 10.6 if shot == "dive" else 4.6)
+    t = np.arange(0, end - begin, 1 / 240)
+    get = lambda name: np.interp(begin + t, r["t"], r[name])  # noqa: E731
+    v = np.minimum(get("v"), 84) * 0.55
+    n = int(t[-1] * e.SR)
+    s = {"n": n, "t": np.arange(n) / e.SR, "tr": t, "T": float(t[-1])}
+    s["v"] = np.interp(s["t"], t, v)
+    bump = np.abs(np.gradient(get("z"), 1 / 240))
+    one = {"touch": np.ones(len(t)), "water": get("water"), "load": 1 + np.clip(bump * 2.0, 0, 1.2), "dirt": 0.08 * np.ones(len(t))}
+    out = 0
+    for hiss, roar, hum in sound_road.film(s, [one] * 4):
+        out = out + 0.9 * hiss + 0.55 * roar + 0.16 * hum
+    at = np.arange(0, len(out) - 1, e.SR / rate)
+    return np.interp(at, np.arange(len(out)), out) / (np.percentile(np.abs(out), 99.5) + 1e-9), begin
+
+
 if __name__ == "__main__":
     import land
 

@@ -30,6 +30,6 @@ def raced(objects, hard: float, floor=0.0) -> None:
     """A racing car after some laps in the rain: grey water up to its belly, traces that the wind drew, stones on its nose."""
     objects = [o for o in objects if o and o.type == "MESH" and len(o.data.materials)]
     w = theirs()
-    w.grime(objects, 0.55 * hard, seed=3, color=(0.050, 0.045, 0.038), floor=floor, height=0.42, reach=0.05)
-    w.runs(objects, 0.35 * hard, seed=5, color=(0.055, 0.050, 0.042), length=0.22, width=0.008)
-    w.scratches(objects, 0.25 * hard, seed=7, direction_deg=0.0, spread=0.35)
+    w.grime(objects, 0.30 * hard, seed=3, color=(0.050, 0.045, 0.038), floor=floor, height=0.24, reach=0.05)
+    w.runs(objects, 0.22 * hard, seed=5, color=(0.055, 0.050, 0.042), length=0.22, width=0.008)
+    w.scratches(objects, 0.06 * hard, seed=7, direction_deg=0.0, spread=0.35)

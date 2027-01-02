@@ -253,30 +253,14 @@ def skin_of(p: metal.Paint, kind: int):
 
 
 def heart(shot: str, f: float) -> None:
-    """The dream of our car: where the real one has a bottle of gas, behind the glass runs the turbo engine of RallyBench (Matthew
-    Abides, MIT; `film-work/engine.py`). Its exhaust side grows hot, it trembles with its own revs."""
+    """Behind the glass stands what really drives our car: the bottle of gas. It stays steel, light collects round it, and when it
+    fires, it is white with frost at its neck and hot where it pushes."""
     if GLASS not in laser(shot, f)[1:]:
         return
-    file = Path(sys.argv[1]).resolve().parent / "engine.blend"
-    if not file.exists():
-        return
-    with bpy.data.libraries.load(str(file)) as (there, here):
-        here.collections = ["engine"]
-    hot = smooth(f, 214, 262)
-    glow = metal.Paint("hot pipe")
-    cloud = glow.noise(0.05, detail=5)
-    iron = glow.finish(Base_Color=(0.05, 0.035, 0.03), Metallic=0.9, Roughness=0.42, Emission_Color=(1.0, 0.20 + 0.10 * hot, 0.03), Emission_Strength=glow.math("MULTIPLY", glow.between(cloud, 0.3, 0.7, 0.45, 1.0), 9.0 * hot**1.6))
-    shiver = 0.0035 * shaking(f * 3.1, 91)
-    way = Matrix.Translation(Vector(((99 - kit.MIDDLE) * SCALE, 0, 24.5 * SCALE)) + shiver) @ Matrix.Rotation(math.pi / 2, 4, "Z") @ Matrix.Scale(0.98, 4) @ Matrix.Translation((0, -1.44, -0.49))
-    for o in list(here.collections[0].objects):
-        bpy.context.scene.collection.objects.link(o)
-        o.matrix_world = way @ o.matrix_world
-        if o.name.startswith(("HEADER", "COLLECTOR", "TURBINE", "DOWNPIPE", "WASTEGATE")):
-            o.data = o.data.copy()
-            for i in range(len(o.data.materials)):
-                o.data.materials[i] = iron
-    for where, size, much, colour in (((92, 0, 30), (16, 16), 70.0 * hot, (1.0, 0.36, 0.10)), ((84, -6, 60), (40, 20), 46.0, (1.0, 0.86, 0.66)), ((120, 8, 62), (40, 20), 40.0, (0.66, 0.82, 1.0))):
-        lamp(where, (98, 0, 22), size, much, colour).visible_camera = False
+    fires = smooth(f, FIRES, FIRES + 14)
+    lamp((112, -60, 80), (128, 0, 31), (60, 20), 30.0, (0.80, 0.90, 1.0), only=True)
+    lamp((140, 50, 60), (128, 0, 31), (70, 12), 26.0, (1.0, 0.86, 0.66), only=True)
+    lamp((92, 0, 31), (130, 0, 31), (14, 14), 18.0 + 60.0 * fires, (1.0, 0.52, 0.18)).visible_camera = False
 
 
 def wear(shot: str, f: float) -> None:
@@ -288,7 +272,7 @@ def wear(shot: str, f: float) -> None:
             if look.name in done:
                 continue
             done.add(look.name)
-            tyre = o.name.startswith(("wheel", "bearing", "axle"))
+            tyre = o.name.startswith(("wheel", "bearing", "axle", "cartridge"))
             tree = look.node_tree
             out = next(n for n in tree.nodes if n.type == "OUTPUT_MATERIAL" and n.is_active_output)
             gold = out.inputs["Surface"].links[0].from_socket
@@ -451,7 +435,7 @@ def painted(name: str, colour, rough=(0.30, 0.52), photo="brushed_concrete"):
 def hall(shot: str, f: float) -> None:
     """A tunnel of steel: sheets with screws, ribs, lamps in the ribs, a belt under the car, honeycomb before and a fan behind."""
     at, *_ = laser(shot, f)
-    wall, floor, dark = painted("tunnel wall", (0.30, 0.36, 0.43)), painted("tunnel floor", (0.20, 0.215, 0.235), (0.10, 0.34), "concrete_floor_worn_001"), plain("rib", (0.018, 0.020, 0.024), 0.42, 0.6)
+    wall, floor, dark = painted("tunnel wall", (0.30, 0.36, 0.43)), painted("tunnel floor", (0.095, 0.100, 0.108), (0.10, 0.34), "concrete_floor_worn_001"), plain("rib", (0.018, 0.020, 0.024), 0.42, 0.6)
     rubber, steel, screw = plain("belt", (0.010, 0.010, 0.011), 0.34), plain("edge", (0.34, 0.35, 0.37), 0.28, 1.0), plain("screw", (0.16, 0.165, 0.17), 0.35, 1.0)
     pick = np.random.default_rng(12)
     s = pits.Shape()
@@ -661,7 +645,7 @@ def light(shot: str, f: float) -> None:
             o.visible_camera = o.visible_glossy = False
         for k in range(8):
             for side in (-1, 1):  # a small lamp at the foot of each pillar
-                lamp((FIRST + 110 + 180 * k, side * (WIDE - 24), 6), (FIRST + 120 + 180 * k, side * (WIDE + 20), 210), (30, 10), 44.0 * on, (1.0, 0.62, 0.34)).visible_camera = False
+                lamp((FIRST + 110 + 180 * k, side * (WIDE - 24), 6), (FIRST + 120 + 180 * k, side * (WIDE + 20), 210), (30, 10), 15.0 * on, (1.0, 0.62, 0.34)).visible_camera = False
     if shot == "tunnel" and f > FIRES:  # the engine bites: fire on the steel, on the floor, in its own gold
         fire(f - FIRES)
         hot = smooth(f, FIRES + 4, FIRES + 22) * (0.75 + 0.25 * float(wave(np.array([f * 0.55]), 9)[0]))
@@ -682,31 +666,32 @@ def chase(f: float) -> float:
 
 
 def fire(f: float) -> None:
-    """What comes out of its back when it is held and wants to go."""
-    hot = smooth(f, 4, 22) * (0.8 + 0.2 * math.sin(f * 2.1) * math.cos(f * 0.9))
-    rows = []
-    pick = np.random.default_rng(int(f * 4) + 5)
-    for _ in range(90):
-        a, q = pick.uniform(0, math.tau), pick.uniform(0, 5.2)
-        long = pick.uniform(14, 62) * hot * (1 - 0.1 * q)
-        x = 153 + np.linspace(0, 1, 24) * long
-        u = np.linspace(0, 1, 24)
-        spread = q * (1 + 0.6 * u)
-        wob = pick.normal(0, 0.7, 2)
-        rows.append(np.stack([x, spread * math.cos(a) + wob[0] * u * u * 4, 31.2 + spread * math.sin(a) + (wob[1] * 4 + 2.5) * u * u], -1))
-    u = np.linspace(0, 1, 24)
+    """Gas under pressure that burns: a jet and no camp fire. Blue and hard where it leaves, in knots that stand in it, then torn
+    into orange threads. Hundreds of thin ones, none of them seen alone."""
+    hot = smooth(f, 4, 22) * (0.86 + 0.14 * math.sin(f * 2.1) * math.cos(f * 0.9))
+    pick, n, k = np.random.default_rng(int(f * 4) + 5), 420, 34
+    u = np.linspace(0, 1, k)
+    a, q = pick.uniform(0, math.tau, n)[:, None], (4.6 * np.sqrt(pick.random(n)))[:, None]
+    long = (pick.uniform(34, 128, n)[:, None] * (1.15 - 0.11 * q)) * hot
+    x = 151 + u * long
+    knots = 1 - 0.34 * np.exp(-u * 3.2) * (0.5 + 0.5 * np.cos(x / 5.2))  # where the jet draws itself together
+    wide = q * knots * (1 + 0.35 * u**1.5)
+    run = f * 2.3
+    torn = lambda seed, rate: np.stack([wave(x[i] / rate - run + 17.0 * i, seed) for i in range(n)])  # noqa: E731
+    y = wide * np.cos(a) + 5.0 * u**1.8 * torn(3, 17.0)
+    z = 31.2 + wide * np.sin(a) + 5.0 * u**1.8 * torn(4, 15.0) + 3.5 * u**2.2
 
     def colour(p):
         ramp = p.nodes.new("ShaderNodeValToRGB")
-        ramp.color_ramp.elements.new(0.35)
-        for e, (v, c) in zip(ramp.color_ramp.elements, ((0, (0.35, 0.55, 1.0)), (0.3, (1.0, 0.62, 0.24)), (1, (1.0, 0.18, 0.03))), strict=True):
+        ramp.color_ramp.elements.new(0.16)
+        ramp.color_ramp.elements.new(0.42)
+        for e, (v, c) in zip(ramp.color_ramp.elements, ((0, (0.30, 0.50, 1.0)), (0.16, (0.95, 0.80, 0.72)), (0.42, (1.0, 0.46, 0.12)), (1, (0.9, 0.10, 0.02))), strict=True):
             e.position, e.color = v, (*c, 1)
         p.feed(ramp.inputs[0], p.node("Attribute", attribute_name="fast").outputs["Fac"])
         return ramp.outputs[0]
 
-    strands("fire", np.array(rows), 0.75 * np.sin(np.pi * np.clip(u * 0.9 + 0.1, 0, 1)), thread("fire", colour, 16.0), much=0.34 * (1 - u) ** 1.2, fast=u)
+    strands("fire", np.stack([np.broadcast_to(x, y.shape), y, z], -1), 0.20 + 0.34 * u, thread("fire", colour, 7.5), much=np.clip(0.20 * (1 - u) ** 1.1 * (1.25 - 0.13 * q), 0, 1), fast=u)
     lamp((176, 0, 32), (220, 0, 0), (14, 14), 26 * hot, (1.0, 0.52, 0.20))
-
 
 RIDES: list = []
 

@@ -1344,6 +1344,23 @@ Still open after that: engine as a picture, litter on the road, wear on car and 
 6. Nose down when braking, a shake over the kerb, a small slide: the car is never calm, the camera is.
 No logos, no boards, none of their pictures.
 
+## F32. "Take as much code as possible" (Aditya, 2 January, 07:15 to 07:40 UTC)
+He said: take everything worth it, also rethink each no; the back tyre is bad, the front one good; everything that exists to photoreal quality. And later: **X-ray good, engine out** ("doesn't make sense").
+| Taken now | From | Where | State |
+|---|---|---|---|
+| Hall of old concrete forks, gallery, trusses, wired glass roof (139,000 faces) | NVIDIA Robot Badminton; its licensed photographs are *not* used, only its calculated concrete | `hall_bake.py`, `tunnel.nvidia_hall` | in |
+| Wear: scratches, dirt, runs, dust | NVIDIA Rally `wear.py` | `worn.py`: fan and ring nine years old; race car a little road dirt | in |
+| Birch, alder, oak, pine, bushes, bramble behind the fence | NVIDIA Rally `trees.py`, `under.py` | `verge_bake.py`, `land.treeline` | in, being judged |
+| Tyres on a wet road, as sound | RallyBench `sound_road.py` | `motor.road` | in |
+| Crumbs of rubber beside the line | ours after RallyBench's litter | `land.crumbs` | in, being judged |
+| Live display: gear, lamps of the revs, from the drive | ours after NVIDIA's dash | `lap.display` | in, being judged |
+| **X-ray**: fourth sweep of the laser turns the gold to glass, inside stands the bottle of gas, which fires | ours | `tunnel.skin_of(GLASS)`, `heart` | in |
+| Turbo engine | RallyBench | tried inside the glass, looked right, **taken out again on his word** | out |
+
+**The back tyre:** the tyre was right, the picture was not. Drops of the front wheel hang before it, the mist program took each for a surface and cut holes; and it stood in the shade. Now: a mask of our car that is rendered with it (`take.mark_gold`, `air3.clean`), no water between lens and back wheel, its own light, a weak glow of its brake.
+
+**Not taken, and why:** people with motion capture: NVIDIA gives the code but not the recordings. Black hole: its light is a program that bends space round a lens, not threads; our gold air is already made of calculated air. Stones on the road: need photographs of a library that we do not have. Steel arms: he wants the old build as it was.
+
 ## F18. Done means
 1. All 2504 pictures, none missing, none twice.
 2. Every number in F12 holds, or its exception is written down with a reason.

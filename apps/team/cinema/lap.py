@@ -383,6 +383,11 @@ def water(shot: str, f: float) -> None:
             p, u, r = p[stays], u[stays], r[stays]
         drops.append((p @ turn.T, u @ turn.T, r))
         size = 0.16 + 0.42 * np.sqrt(age)
+        if k == 0 and len(q):  # its own mist stays behind it: nothing hangs before the flank that the lens looks at
+            c = drive3.state(shot, 0, f)
+            ahead = np.array((math.sin(c["yaw"]), math.cos(c["yaw"])))
+            back = 1.3475 - (q[:, :2] - (np.array((c["x"], c["y"])) - np.asarray(home)[:2])) @ ahead
+            w = w * np.clip((back - 3.9) / 2.5, 0.06, 1)
         if shot == "race_i" and k == 0:  # we look through our own spray: whom we left behind must be seen in it
             w, r = w * 0.10, r * 0.6
         mist.append(np.c_[q @ turn.T, size, w])
@@ -503,6 +508,41 @@ def cockpit() -> list[str]:
     return [tub.name, head.name]
 
 
+def display(f: float) -> str:
+    """Before his hands: the gear as a figure of seven strokes, over it the lamps of the revs, green, red, blue. Read from the drive."""
+    c = drive3.state("race_f", 0, f)
+    x0, z0, wide, high = 25.2, 43.1, 4.6, 2.5
+    rows, faces, looks, kinds = [], [], [plain("display", (0.004, 0.004, 0.005), 0.18)], []
+
+    def pane(y, z, w, h, kind, before=0.0):
+        first = len(rows)
+        for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+            zz = z + b * h / 2
+            rows.append((x0 + before + 0.35 * (zz - z0), y + a * w / 2, zz))
+        faces.append((first, first + 1, first + 2, first + 3))
+        kinds.append(kind)
+
+    pane(0, z0, wide, high, 0)
+    for name, colour, glow in (("figure", (1.0, 0.86, 0.55), 5.0), ("green", (0.05, 1.0, 0.12), 9.0), ("red", (1.0, 0.03, 0.02), 9.0), ("blue", (0.08, 0.25, 1.0), 12.0), ("off", (0.02, 0.02, 0.02), 0.0)):
+        looks.append(plain(f"display {name}", colour, 0.3, glow=glow))
+    lit = np.clip((c["rpm"] - 9000) / 3600, 0, 1) * 15
+    for k in range(15):
+        on = k < lit and (lit < 14.2 or int(f * 1.5) % 2)
+        pane(-2.0 + 4.0 * k / 14, z0 + 0.95, 0.17, 0.17, (2 + k // 5) if on else 5, 0.04)
+    strokes = {"1": "bc", "2": "abged", "3": "abgcd", "4": "fgbc", "5": "afgcd", "6": "afgedc", "7": "abc", "8": "abcdefg"}[str(int(c["gear"]))]
+    for name, (y, z, w, h) in {"a": (0, 0.62, 0.5, 0.13), "g": (0, 0, 0.5, 0.13), "d": (0, -0.62, 0.5, 0.13), "f": (0.31, 0.31, 0.13, 0.5), "b": (-0.31, 0.31, 0.13, 0.5), "e": (0.31, -0.31, 0.13, 0.5), "c": (-0.31, -0.31, 0.13, 0.5)}.items():
+        if name in strokes:
+            pane(-y, z0 - 0.25 + z, w, h, 1, 0.04)
+    for k in range(5):  # small bars to the left and right: how warm each tyre is, and what the battery holds
+        pane(-1.6, z0 - 0.75 + 0.28 * k, 0.55 + 0.25 * math.sin(k + f / 30), 0.10, 2, 0.04)
+        pane(1.6, z0 - 0.75 + 0.28 * k, 0.45 + 0.30 * math.cos(1.7 * k + f / 40), 0.10, 4, 0.04)
+    o = take.mesh("display", rows, faces, looks[0])
+    for look in looks[1:]:
+        o.data.materials.append(look)
+    o.data.polygons.foreach_set("material_index", kinds)
+    return o.name
+
+
 def brakes(shot: str, f: float) -> None:
     """When they brake, the gap between cover and rubber glows, and the road under it. How hot comes from the drive itself: what
     was braked away in the last second, and it cools slowly."""
@@ -512,18 +552,20 @@ def brakes(shot: str, f: float) -> None:
     hot = float(np.clip((np.clip(-r["ax"][past], 0, None) * np.exp((r["t"][past] - now) / 0.9)).sum() / 240 / 14, 0, 1))
     if hot < 0.03:
         return
-    for side, word in ((-1, "left"), (1, "right")):
-        n, rows, faces = 72, [], []
-        for face in (33.10, 18.5):
-            first = len(rows)
-            for rad in ((9.32, 9.62) if face > 30 else (5.0, 9.0)):
-                rows += [(rad * math.cos(t), side * face, 14.15 + rad * math.sin(t)) for t in np.linspace(0, math.tau, n, endpoint=False)]
-            faces += [(first + i, first + (i + 1) % n, first + n + (i + 1) % n, first + n + i) for i in range(n)]
-        p = metal.Paint(f"brake {word}")
-        cloud = p.between(p.noise(0.055, detail=6), 0.38, 0.66, 0.06, 1.0)
-        look = p.finish(Base_Color=(0.02, 0.01, 0.01), Emission_Color=(1.0, 0.11 + 0.13 * hot, 0.010 + 0.02 * hot), Emission_Strength=p.math("MULTIPLY", cloud, 6.5 * hot**1.5))
-        o = take.mesh(f"wheel_front_{word} brake", rows, faces, look)
-        PARTS[0]["wheels"].append(o.name)
+    for where, axle, share in (("front", 0.0, 1.0), ("rear", 121.0, 0.55)):  # the front does most of the work
+        for side, word in ((-1, "left"), (1, "right")):
+            n, rows, faces = 72, [], []
+            for face in (33.10, 18.5 if where == "front" else 14.6):
+                first = len(rows)
+                for rad in ((9.32, 9.62) if face > 30 else (5.0, 9.0)):
+                    rows += [(axle + rad * math.cos(t), side * face, 14.15 + rad * math.sin(t)) for t in np.linspace(0, math.tau, n, endpoint=False)]
+                faces += [(first + i, first + (i + 1) % n, first + n + (i + 1) % n, first + n + i) for i in range(n)]
+            p = metal.Paint(f"brake {where} {word}")
+            cloud = p.between(p.noise(0.055, detail=6), 0.38, 0.66, 0.06, 1.0)
+            warm = hot * share
+            look = p.finish(Base_Color=(0.02, 0.01, 0.01), Emission_Color=(1.0, 0.11 + 0.13 * warm, 0.010 + 0.02 * warm), Emission_Strength=p.math("MULTIPLY", cloud, 6.5 * warm**1.5))
+            o = take.mesh(f"wheel_{where}_{word} brake", rows, faces, look)
+            PARTS[0]["wheels"].append(o.name)
 
 
 def build(shot: str, f: float) -> None:
@@ -568,13 +610,15 @@ def build(shot: str, f: float) -> None:
     lens_ = here.back(Vector(eye(shot, f)[0]) * SCALE)
     if shot != "dive" or f > 88:
         land.verge(here, s0 if shot != "dive" else 4000, s1, lens_)
+        land.treeline(here, s0 - 120, s1 + 200, lens_)
+        land.crumbs(here, *near, lens_)
     land.woods(here, Vector(eye(shot, f)[0]) * SCALE, 2600 if shot != "dive" or f > 150 else 5200)
     rails(here, s0 if shot != "race_m" else 3912, s1)
     water(shot, f)
     if shot == "race_d":
         winged(f)
     if shot == "race_f":
-        PARTS[0]["body"] += seated("pilot")
+        PARTS[0]["body"] += seated("pilot") + [display(f)]
     elif shot in COCKPIT:
         PARTS[0]["body"] += seated("helmet", HEAD)
     if shot in COCKPIT:
@@ -582,7 +626,7 @@ def build(shot: str, f: float) -> None:
     if shot in ("dive", "race_m", "race_n", "race_g", "race_h", "race_c", "race_e"):
         import worn
 
-        worn.raced([bpy.data.objects.get(n) for n in PARTS[0]["body"] if n in ("body", "nose", "rearwing", "halo")], 1.0 if shot != "dive" else 0.6)
+        worn.raced([bpy.data.objects.get(n) for n in PARTS[0]["body"] if n in ("body", "nose", "rearwing", "halo")], 0.55)
     gold_light(shot, f, sun)
     if shot == "race_m":  # rain in the air has no colour of its own; only towards the sun a little warmth
         dusk.AIR["near"], dusk.AIR["far"] = (0.46, 0.38, 0.31), (0.170, 0.190, 0.215)
@@ -606,9 +650,9 @@ def gold_light(shot: str, f: float, sun: Vector) -> None:
         fill(way, (190, 110 if shot == "race_c" else -40, 80), (0, 30 if shot == "race_c" else -44, 16), (120, 60), 4.5, (1.0, 0.84, 0.68))
     side = {"dive": -1, "race_m": -1, "race_g": 1, "race_n": 1, "race_h": -1}.get(shot)
     if side:  # the rear wheel stands in the shade of the body: a soft sheet on its face, an edge from behind on its tread
-        fill(way, (150, side * 190, 70), (121, side * 33, 14), (110, 60), 6.5, (1.0, 0.86, 0.70))
-        fill(way, (230, side * 90, 70), (124, side * 26, 20), (30, 70), 16.0, (0.72, 0.84, 1.0))
-        fill(way, (121, side * 110, 3), (121, side * 33, 10), (80, 10), 7.0, (1.0, 0.74, 0.46))
+        fill(way, (150, side * 190, 70), (121, side * 33, 14), (110, 60), 24.0, (1.0, 0.86, 0.70))
+        fill(way, (230, side * 90, 70), (124, side * 26, 20), (30, 70), 60.0, (0.72, 0.84, 1.0))
+        fill(way, (121, side * 110, 3), (121, side * 33, 10), (80, 10), 24.0, (1.0, 0.74, 0.46))
     if shot == "dive":  # the side of the wheel that we go for must be read, though the sun stands behind it
         near = float(drive3.blend(f, 150, 226))
         fill(way, (-50, -170, 110), (0, -33, 14), (90, 60), 2.0 + 8.0 * near, (1.0, 0.86, 0.70))

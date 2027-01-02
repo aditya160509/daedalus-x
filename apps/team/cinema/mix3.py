@@ -126,7 +126,12 @@ def engine(m: Mix) -> None:
             m.lay(np.tanh(x * {"dive": 1.1, "race_f": 4.2, "race_h": 3.0, "race_m": 3.2}.get(shot, 2.0)) * 0.80, AT[shot])
         water = np.interp(f, *{"dive": ((0, 100, 150, 222, 226, 276), (0.0, 0.02, 0.5, 1.0, 0.0, 0.0)), "race_k": ((0, 3, 9, 40), (0.0, 0.0, 1.3, 1.1)), "race_m": ((0, 30, 50, 64), (0.05, 0.3, 1.1, 1.0)), "race_n": ((0, 12, 18, 30), (0.3, 0.9, 1.2, 0.5)), "race_a": ((0, 49), (0.1, 0.5)), "race_b": ((0, 50), (0.5, 1.1)), "race_c": ((0, 33), (0.5, 0.6)), "race_d": ((0, 82), (0.05, 0.05)), "race_e": ((0, 49), (0.8, 0.8)), "race_f": ((0, 66), (1.3, 1.4)),
                               "race_g": ((0, 12, 14, 50), (1.4, 1.3, 0.5, 0.6)), "race_h": ((0, 25, 49), (0.05, 0.3, 0.8)), "race_i": ((0, 33), (0.9, 0.5)), "race_j": ((0, 10, 22, 33), (0.5, 0.4, 0, 0))}[shot])  # fmt: skip
-        spray = band(m.pick.normal(0, 1, (n, 2)), 500, 900 if shot == "race_f" else 7500) * 0.075 + low(m.pick.normal(0, 1, (n, 2)), 180) * 0.10
+        made, begin = motor.road(shot, RATE)  # tyres on a wet road, calculated from the same drive
+        x = np.interp((when - begin) * RATE, np.arange(len(made)), made) * np.clip(np.gradient(when) * RATE * 3, 0, 1)
+        late = round(0.011 * RATE)
+        spray = np.stack([x, np.r_[np.zeros(late), x[:-late]]], 1) * 0.34
+        if shot == "race_f":
+            spray = low(spray, 1100) * 1.3
         m.lay(spray * (water * fade)[:, None], AT[shot])
 
 

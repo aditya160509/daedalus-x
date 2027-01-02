@@ -30,3 +30,7 @@
 | Makers of the recordings | See `../recordings/CREDITS.md` | CC0 1.0 |
 
 - `cinema/rallybench/sound_engine.py` and `sound_dsp.py`: the engine of RallyBench by Matthew Abides (MIT), unchanged; `motor.py` drives it with our own race.
+- `cinema/hall_bake.py`: pillars, gallery and roof of NVIDIA's Robot Badminton (`nanolize`, Apache 2.0), taken from its own build; changed: mirrored, doubled, pictures made smaller.
+- `cinema/verge_bake.py`: plants and trees grown with `kit/flora` of NVIDIA's Rally (Apache 2.0).
+- `cinema/nvidia/rally/scene/kit/fitout/wear.py`, `craft.py`: unchanged (Apache 2.0); asked by `worn.py`.
+- `cinema/rallybench/sound_road.py`: unchanged (MIT); asked by `motor.py`. Water on the visor: RallyBench's `rain_sim.c`, run once, only its result is used.
