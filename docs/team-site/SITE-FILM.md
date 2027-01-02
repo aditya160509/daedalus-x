@@ -1764,7 +1764,7 @@ All in `film-work/` (git ignores it; `setup.sh` fills it, also with the scripts 
 ### A. Must be repaired: everybody sees it
 | No. | When | Fault | Repair |
 |---|---|---|---|
-| 1 | 38.9 to 39.5 s, `tick` | **The worst picture in Full HD.** The steel wheel has corners like cut paper, scratches as thick as ropes, the ruby is a plastic brick | round and bevel the edges, scratches a fifth as deep, ruby clear with light inside |
+| 1 | 38.9 to 39.5 s, `tick` | **Stays as it is: Aditya wants watch and names untouched (2 January, night).** What Claude sees there: The steel wheel has corners like cut paper, scratches as thick as ropes, the ruby is a plastic brick | round and bevel the edges, scratches a fifth as deep, ruby clear with light inside |
 | 2 | 82.9 to 85 s, `race_h` | The weakest shot of the race. Purple road, grey flat trees, road in stripes like planks | grade to the red evening, real puddles, darker road, crowd as in the Silverstone clip |
 | 3 | 71 to 86 s | Brakes as neon rings | dim version is ready, waits for his yes |
 | 4 | 28 to 31 s, flight | Near trees: white leaves like shards of glass, pale trunks cut off at the grass | leaves dull, trunks dark, roots and long grass at the foot |
@@ -1919,7 +1919,7 @@ In our film: 24 of their tools (`craft`, `wet`, `paving`, `wear`, `parts`, `pane
 
 **Scene C, through goes Garuda.** The lens of the clip is measured with `flow.py` picture by picture, and ours is solved to it, as in the flight. Crowd: moving people near, painted ones far.
 
-**Voice.** Aditya wants the clip itself, a little changed. Changing pitch or speed does not change who owns it: it stays a recording of Formula 1 with the voice of a real person. So: **in our test version his clip lies as a guide, the published film has our own voice** in the same rhythm, loud, from the loudspeakers of the stand. Open until he has heard both.
+**Voice.** Aditya wants the clip itself, a little changed. Changing pitch or speed does not change who owns it: it stays a recording of Formula 1 with the voice of a real person. So: **in our test version his clip lies as a guide, the published film has our own voice** in the same rhythm, loud, from the loudspeakers of the stand. **Aditya, later that night: agreed, we make the voice ourselves.**
 
 **Stadium as real as it gets.** What is wrong today: crowd is a brown texture, kerbs and road have no history, trees near the lens are weak. Take: Poly Haven `asphalt_track` and `asphalt_pit_lane` (scans of just these surfaces), `modular_chainlink_fence`, `concrete_road_barrier`, `flood_lights`, `security_camera`, `fir_tree_01`, `pine_tree_01`, `island_tree_01` to `03`, `grass_medium_01`; people of NVIDIA; real lamp beams from IES Library on the floodlights.
 
@@ -1961,8 +1961,104 @@ In our film: 24 of their tools (`craft`, `wet`, `paving`, `wear`, `parts`, `pane
 ### 7. In which order it would be built, each with one picture first
 1. The flight: new way of the lens (no render needed to prove it, only numbers and grey pictures).
 2. Bird: one sky. 3. Hand: step 3 and step 5. 4. Scene C: grey boxes against his clip.
-5. Faults of F45 (`tick`, the 26, trees). 6. Track scans, people, lamps. 7. `lensfilm` against ours on three pictures.
+5. Faults of F45 (the 26, trees). 6. Track scans, people, lamps. 7. `lensfilm` against ours on three pictures.
 Liquid gold: a test at the very end, if time is left.
+
+### 8. Last round: every scene, and how far it can still go (Aditya: everything may be upgraded, **except the watch and the names on it, they stay**)
+Looked at in Full HD, one to four pictures of each shot. Scans: PH = Poly Haven, CC0. Nothing of it is built.
+
+| Scene | What one sees today | Upgrade | From |
+|---|---|---|---|
+| **Feather** | strong. Feather a little like metal, writing like a wire | barbs part and close in the air; ink wet and thick at the turns, thin in the strokes, dries behind the pen; stone under it with fine grain in the raking light | `quill.py`, our own |
+| **Garage, lines** | beautiful, but the walls are empty black in places | two lamps of different age, one dying on the beat; tools that catch one line of light: `metal_tool_chest`, `drill_press_01`, `modular_electric_cables`, `hand_truck`; breath of dust in the lamp | PH, IES lamps |
+| **Garage, GARUDA and crest** | the best gold of the film | **one huge soft sheet, not many lamps.** Its edge travels slowly over the letters. Do not touch the gold itself | rule of Bill Bennett, ASC |
+| **Garage, the 26** | floor of the number like wood | milling marks: arcs 0.3 to 0.5 mm apart, in the way of the cutter, a tenth as strong | F45 no. 5 |
+| **Garage, wheel** | tyre very good | mould lines, tiny hairs of rubber, dust in the lettering | ours |
+| **Garage, door** | strong picture, air a little like milk | light falls in *shafts* through the slats, dust moves in them, one insect | `sim.beam` |
+| **Flight** | land good, lens junky | new way (part 1); real track surface, moving people on the stands, flags and trees in one wind, smoke of a grill, a helicopter shadow on the grass | `asphalt_track`, `people`, `flora/wind` |
+| **Time stands still** | drops are white balls | each drop a small lens with the track upside down in it, sizes 0.3 to 4 mm, many flat and long, few round; a fan frozen in a jump behind it | physics of drops |
+| **Gears into car** | good | stays, only the lens of part 11 | |
+| **Car opened** | floor wonderful, the room is three tubes and a blue glow: **simplest place of the film** | the big sheet of light again, which slides along the hovering parts; a dark hall one only guesses; parts have weight: start late, overshoot, settle; a little oil and dust on the steel | `hall`, `anticipation`, `overshoot` |
+| **Wind tunnel** | fan, hall and threads strong; the coloured part looks like software | colours weaker, threads get thickness and light from *behind*; colour only where the air really is fast; two seconds shorter if he agrees | own `flow.npz` |
+| **Out of the tunnel** | white picture, then rain: good | the eye needs half a second: first too bright, then the sky gets its clouds | `camlike.expose` |
+| **Race, all** | gold turns to khaki under the grey sky (71 to 76 s) | **gold is a mirror: give it something to mirror.** A long warm slit low in the west in every race shot. Body never fully lit by grey | part 9 |
+| **Race, road** | near the lens like grey glass | scan under the water, film only 0.5 to 1 mm, dry racing line, stones poke through; less water than now | Hamilton's word, part 11 |
+| **Race, wheel shots** | hub a flat white disc; gold crumbs fly that nobody can explain (75 s) | dark hub as in the garage, crumbs out, rubber squashes 6 mm at the road, side wall trembles | |
+| **Race, cockpit** | very good. Nothing happens | red light comes nearer, gear change with a jerk, drops on the visor *tremble* before they run, water off the mirrors in whirls | Framestore |
+| **Race, overtake** | pink fog; car glides | fog grey, red only round the lamp; nose dives, rear steps out 2 degrees, catches itself | |
+| **Scene C, A** | new | parts 4 and F46 | |
+| **Red evening** | great | raindrops back-lit, road with patches, trees not orange card | |
+| **Wings** | great | feathers with own thickness and light through them; last feather slower | `quill.py` |
+| **Crest and names** | crest a little like a flat sign; thin letters get lost (SIDDHANT); the land behind looks like a stiff sea | crest gets 3 mm thickness and a bevel, one light sweep; letters a third heavier; land becomes real wet track with fading lights | |
+| **Hand from the sky** | new | F46 | glove of Apollo |
+| **Desk** | good. Cup, tools, glove clean | leather with folds and grease, pencil line of real graphite, fingerprints on the gold, PH lamp `desk_lamp_arm_01`, books `book_encyclopedia_set_01`, shavings that fell, steam lit from behind | PH, `sim.settle` |
+| **Last picture** | great | the red blink, feather breathes once in the last air | F46 |
+
+### 9. Materials: the true numbers
+From the free database [physicallybased.info](https://physicallybased.info) (CC0), linear light:
+
+| | True | Ours | Verdict |
+|---|---|---|---|
+| Gold | 1.06, 0.77, 0.31, metal 1 | 0.94 to 1.0, 0.61 to 0.68, 0.22 to 0.26 | ours is redder, a rose tint. Everybody loves it: **keep.** The khaki comes from the sky, not from the gold |
+| Brass | 0.91, 0.78, 0.42 | watch | stays |
+| Stainless steel | 0.67, 0.64, 0.60 | axles, tools | compare |
+| Tyre | 0.023, roughness 0.7 | 0.022, 0.62 | right |
+| Fresh asphalt | 0.043, 0.041, 0.040, roughness 0.5 | 0.045 | right |
+| Grass | 0.105, 0.133, 0.041 | to be compared | real grass is far less green than one thinks |
+| Water | refraction 1.333 | right | |
+| Ruby, glass | 1.77 and 1.52 | desk, lamps | check |
+
+**Wet** (method of Sébastien Lagarde, *Water drop 3*): only what has pores gets darker. Asphalt times 0.4, brick times 0.24, **metal and smooth paint not at all.** The pores fill, so roughness falls by about a third to a half; a puddle is flat; rings only where drops fall. So: wet kerb paint stays bright, wet road goes dark, gold only gets drops.
+
+**Surface scans worth taking:** `asphalt_track`, `asphalt_pit_lane`, `tarred_gravel`, `gravel_floor_02`, `grass_path_2`, `brown_mud_leaves_01`, `concrete_floor_worn_001`, `concrete_floor_painted`, `brown_leather`, `fabric_leather_01`, `denim_fabric`, `dark_wooden_planks`, `green_metal_rust`. **Things:** `modular_chainlink_fence`, `concrete_road_barrier`, `flood_lights`, `portable_generator`, `portable_searchlight`, `old_tyre`, `cardboard_box_01`, `plastic_crate_01` to `03`, `power_box_01`, `security_camera_01`, `shrub_01`, `shrub_02`, `nettle_plant`, `dandelion_01`, `dry_decay_leaves`.
+**Rule for all:** a scan gives the colour, our own program gives wear, wet and dirt on top. A bare scan repeats, and one sees it.
+
+### 10. All 20 groups: how to make the best of it, where to learn it, how we prove it
+| Group | The one thing that counts most | Learn from | Proof |
+|---|---|---|---|
+| 1, 2 Composition | say in five words what the picture is about; the subject wins two of three: brightest, sharpest, most colourful; a third of the picture stays quiet | NVIDIA `frame.md`; StudioBinder *rules of shot composition*; his two clips | 240 pixels wide: subject found at once |
+| 3 Shots | big, then close, then big: size must jump from cut to cut | the 51 cuts of the F1 titles, our list of cut times | row of first pictures |
+| 4 Movement | a lens has mass: one pull, no pump | `farm/way.py`, `farm/flow.py`; interviews with Miranda and Arntz | one hill in the curve |
+| 5 Editing | Walter Murch's order: **emotion, story, rhythm, where the eye looks**, then space | *In the Blink of an Eye*; StudioBinder *Rule of Six* | the eye's place at the end of a shot is the place where the next one begins |
+| 6 Light | one sentence for each shot: where from, and why | NVIDIA `light.md`; Bennett in *American Cinematographer* | key to fill 2 to 3 stops, measured |
+| 7 Environment | a mirror needs a beautiful sky more than a lamp | Poly Haven skies; sky just after the sun has gone | mirror ball beside the car |
+| 8, 9 Shaders | roughness wanders, colour hardly | physicallybased.info; Lagarde; Blender manual, *Principled BSDF* | ball and plate under the real sky |
+| 10 Textures | three sizes at once: metre, centimetre, tenth of a millimetre | `real.md`, `fitout/wear.py` | crop 1:1 |
+| 11 Modelling | every edge is round | `craft.bevel`; table of sizes in `real.md` | each edge shows a line of light |
+| 12 Geometry nodes | many kinds, each copy once more changed; never a copy of a copy | `density.md`; Blender demo files (CC0) | no twins within the picture |
+| 13 Rendering | enough bounces, few samples, good denoiser | measured tests of `Wauplin/hf-scene`; Blender manual | flicker, part 12 |
+| 14 Optics | real stops (wide f/4 to f/11); too much blur makes toys | `lens.md`, `lensfilm.md` | |
+| 15 Colour | world quiet, **two colours speak**: gold and red | analysis of F1: muted by about 30 %, strong contrast, hues still apart | strip of one picture each second |
+| 16 Effects | water moves with the lens, never a layer | Framestore on Monza | |
+| 17 Compositing | haze by distance, then water, then lens, then colour, then grain. Never another order | `lensfilm.md` | |
+| 18 Sound | each scene has its own signature; silence is a sound | Nelson, Rizzo, Peralta on F1 | part 11 |
+| 19 Story | one picture four times: shadow, bird, wings, crest | our F46 | told by somebody who saw it once |
+| 20 Quality | a stranger judges against three photographs | `TELLS.md` | five faults at most |
+
+### 11. What the makers of *F1* say, and what it means for us
+- **Less water.** Lewis Hamilton saw the first rain shots: far too wet, nobody could drive in that. They took it back. *Ours: a third less spray, more single drops.*
+- **Blur is speed.** Television has a thin shutter, film an open one (180 degrees); "it feels quicker because of the way it blurs". *Ours: never under 180.*
+- **Drops on the body** were calculated for themselves: they shake, then run with the speed. The air behind the car and the whirls off the mirrors too. *We have the calculated air of our own car; use it.*
+- **After sunset.** Monza was filmed when the sun had gone: blue dome, no hard light, and the water came later. Bennett does the same for car commercials: the car mirrors the smooth evening sky. *That is the light for Scene B.*
+- **Vibration** of car and lens tells of power. No stabiliser.
+- **Sound.** Each race has its own character. **Silverstone is without any music.** More gear changes. **The crowd swells when the car passes a stand and dies behind it.** The announcer comes from loudspeakers all round the track, each a little later. *So: our commentator from six loudspeakers with delays; crowd that swells at each stand; drums of the song only until Scene A, and then nothing.*
+- **Giant things:** slow to start, slow to stop; haze between its near and far end; something of known size beside it; air, rain and ground react. *The glove needs four seconds, not one.*
+
+### 12. The render itself: free gains
+Measured by others on graphics cards (`Wauplin/hf-scene`); must be tried here:
+1. **Same random seed in every picture** when a denoiser runs: 11 to 19 % less flicker with a moving lens. Free.
+2. **Keep the bounces, save samples:** two bounces less are seen at once, half the samples hardly.
+3. Denoiser with colour and normal, "accurate": we have it. Light tree: we have it.
+4. **A filter over five neighbouring pictures afterwards**, along the movement: 9 to 46 % less flicker for about two seconds of work a picture.
+5. Under 32 samples the denoiser invents textures that move. We planned 26: **test 32 to 48 on dark and wet shots.**
+6. Full size at once, never small and blown up.
+
+Time: today's film is 5.2 hours. Crowd, scans, new scenes and more samples may make it 8 to 10 *(a guess)*. That works in three orders instead of two.
+
+### 13. If only ten things are done: in the order of what one sees
+1. The flight, new way of the lens. 2. The storm is Garuda. 3. The hand from the sky. 4. Through goes Garuda. 5. Gold in the race gets something to mirror. 6. Real road with less water. 7. Each shot beside three photographs, one round. 8. Crowd that lives, in picture and sound. 9. The opened car in better light. 10. Lens, colour and flicker over the whole film.
+
+**What stays out of reach:** NVIDIA's hours on graphics cards, real faces, real crowds near the lens, water that one could drink. We hide that with night, rain, speed and closeness; that is not cheating, it is how films are made.
 
 ## F18. Done means
 1. All 2504 pictures, none missing, none twice.
