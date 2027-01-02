@@ -17,7 +17,7 @@ HZ = 240.0
 G = 9.81
 RADIUS = 0.354  # of a wheel in the film
 # Shot: where our car is (metres after the start line) in its first picture.
-AT = {"race_a": 0.0, "race_b": 16.0, "race_0": 2800.0, "race_c": 3000.0, "race_d": 3600.0, "race_e": 4075.0, "race_f": 4330.0, "race_g": 4640.0, "race_h": 4905.0, "race_i": 5085.0, "race_j": 5190.0, "dive": 3790.0, "race_k": 3790.0, "race_m": 3235.0, "race_n": 2665.0}
+AT = {"race_a": 0.0, "race_b": 16.0, "race_0": 2800.0, "race_c": 3000.0, "race_d": 3600.0, "race_e": 4075.0, "race_f": 4330.0, "race_g": 4640.0, "race_h": 4905.0, "race_i": 5085.0, "race_j": 5190.0, "dive": 3790.0, "race_k": 3790.0, "race_m": 3836.0, "race_n": 2665.0}
 SHIFT = 48.0  # our line begins at the same flag, but the book counted 86 m too few up to here; only used for the corners
 
 
@@ -82,8 +82,8 @@ def others(shot: str, f) -> dict[int, tuple]:
     if shot in ("dive", "race_k"):  # the field, seen from the left: nobody may stand between the lens and us
         g = f if shot == "dive" else f + 226
         return {7: (11.5 - 0.012 * (g - 226), 3.1 + 0.3 * np.sin(g / 21)), 6: (24 + 0.02 * (g - 226), zero + 0.6), 5: (35 + 0.03 * (g - 226), 2.4 + 0.4 * np.sin(g / 17)), 4: (-12.5 + 0.01 * (226 - g), zero + 2.9), 3: (-25 + 0.02 * (226 - g), 0.4 * np.sin(g / 23))}
-    if shot == "race_m":  # a long lens looks at them: one is before us and we come out of its water
-        return {5: (21 - 0.10 * f, 4.4 + 0.3 * np.sin(f / 9)), 4: (-13 + 0.05 * f, 2.4), 6: (-24 + 0.03 * f, -0.8 + 0.4 * np.sin(f / 11))}
+    if shot == "race_m":  # alone out of the grey, as at Silverstone in 2008; the others are only red and grey behind it
+        return {4: (-17 + 0.03 * f, 1.6 + 0.3 * np.sin(f / 9)), 6: (-31 + 0.02 * f, -1.2)}
     if shot == "race_n":  # past the stand: one just before, two behind
         return {7: (10.5 - 0.05 * f, -2.4), 6: (-11 + 0.04 * f, 1.5), 5: (-21 + 0.02 * f, -1.6)}
     if shot == "race_0":  # out of the tunnel: two of them are just before us, on the far side

@@ -58,7 +58,7 @@ _first = 9600
 for _name, _n in {"n_line": 48, "n_name": 49, "n_wheel": 82, "n_number": 50, "n_seat": 49, "n_door": 82, "n_crest": 66, "n_half": 34}.items():
     V3[_name], V3_WHO[_name], _first = (_first, _n), "entry.py", _first + _n
 V3 |= {"dive": (10200, 290), "race_k": (10500, 40)}
-V3 |= {"race_m": (10800, 34), "race_n": (10840, 30)}
+V3 |= {"race_m": (10800, 64), "race_n": (10870, 30)}
 V3_WHO |= dict.fromkeys(("race_m", "race_n"), "lap.py")
 V3 |= {"p_open": (10600, 33), "p_close": (10640, 88), "p_lock": (10730, 26)}
 V3_WHO |= dict.fromkeys(("p_open", "p_close", "p_lock"), "again.py")

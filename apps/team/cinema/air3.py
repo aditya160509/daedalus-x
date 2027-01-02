@@ -18,9 +18,9 @@ from finish import star
 from scipy.ndimage import gaussian_filter, map_coordinates, median_filter, zoom
 
 SLICES = 26
-WET_LENS = {"race_a": 26, "race_b": 60, "race_f": 46}  # drops on the glass
+WET_LENS = {"race_a": 26, "race_b": 60, }  # the visor in `race_f` has real water: `visor()`  # drops on the glass
 OPEN = ("dive", "rage", "out", "over", "down", "grid", "stop", "into", "race", "lights", "wings", "crest")  # full screen; the others have bars
-MIST = {"dive": 0.045, "race_k": 0.11, "race_m": 0.07, "race_n": 0.14, "race_a": 0.8, "race_b": 1.3, "race_c": 0.36, "race_0": 0.16, "tunnel": 1.0, "rage": 1.0, "n_door": 0.13, "race_d": 0.045, "race_e": 0.55, "race_f": 0.48, "race_g": 0.75, "race_h": 0.2, "race_i": 0.45, "race_j": 0.30, "out": 1.0, "down": 0.8, "grid": 1.0, "stop": 0.9, "into": 0.6}
+MIST = {"dive": 0.045, "race_k": 0.11, "race_m": 0.20, "race_n": 0.14, "race_a": 0.8, "race_b": 1.3, "race_c": 0.36, "race_0": 0.16, "tunnel": 1.0, "rage": 1.0, "n_door": 0.13, "race_d": 0.045, "race_e": 0.55, "race_f": 0.48, "race_g": 0.75, "race_h": 0.2, "race_i": 0.45, "race_j": 0.30, "out": 1.0, "down": 0.8, "grid": 1.0, "stop": 0.9, "into": 0.6}
 COLOUR = {  # mist in the light, mist in the shade
     "race": ((1.55, 0.88, 0.40), (0.150, 0.168, 0.200)),
 }
@@ -161,6 +161,31 @@ def wet_lens(light: np.ndarray, shot: str, frame: int) -> np.ndarray:
     return light * (1 - share) + bent * edge[..., None] * share
 
 
+def visor(light: np.ndarray, frame: int) -> np.ndarray:
+    """Water on his visor: RallyBench's rain solver (drops that hold, gather, run and are torn off by the wind), calculated for
+    our speed by `film-work/visor.py`. Each drop is a lens: its slope says from where its light comes. It sits far too near to be sharp."""
+    file = next((p for p in (Path(__file__).parents[3] / "film-work" / "data" / "visor.npz", Path(__file__).parents[3] / "film-data" / "visor.npz") if p.exists()), None)
+    if not file:
+        return light
+    water = np.load(file)["rain"]
+    water = water[min(frame, len(water) - 1)].astype(np.float32) / 127
+    high, wide, _ = light.shape
+    h, w, _ = water.shape
+    part = water[int(h * 0.20) : int(h * 0.20) + int(w * 0.62 * high / wide), int(w * 0.19) : int(w * 0.81)]
+    grow = np.stack([zoom(part[..., c], (high / part.shape[0], wide / part.shape[1]), order=1)[:high, :wide] for c in range(3)], -1)
+    grow = gaussian_filter(grow, (wide / 900, wide / 900, 0))
+    gx, gy, deep = grow[..., 0], grow[..., 1], np.clip(grow[..., 2], 0, 1)
+    there = np.clip(deep / 0.10, 0, 1)
+    y, x = np.mgrid[0:high, 0:wide].astype(np.float32)
+    at = [np.clip(y - gy * wide * 0.16, 0, high - 1), np.clip(x - gx * wide * 0.16, 0, wide - 1)]
+    soft = gaussian_filter(light, (wide * 0.003, wide * 0.003, 0))
+    bent = np.stack([map_coordinates(soft[..., c], at, order=1, mode="reflect") for c in range(3)], -1)
+    steep = np.clip(np.hypot(gx, gy) * 1.2, 0, 1)
+    shine = np.clip(-gy * 1.4 - 0.25, 0, 1) ** 2  # the sky, caught in the upper edge
+    bent = bent * (1 - 0.55 * steep**2)[..., None] + shine[..., None] * np.percentile(light, 90) * 0.7
+    return light * (1 - there[..., None]) + bent * there[..., None]
+
+
 def glass(light: np.ndarray) -> np.ndarray:
     """What strays in the lens, a fringe of a hair at the corners, and corners a third of a stop darker."""
     high, wide, _ = light.shape
@@ -265,6 +290,8 @@ def finish(file: Path, shot: str, f: int, first: int) -> np.ndarray:
         light = light * (1 - v) + v * np.array((1.05, 0.90, 0.76))
     light = rays(light, side, 0.16 if shot.startswith(("race_g", "race_j", "race_h", "out", "over")) else 0.0)
     light = wet_lens(light, shot, f)
+    if shot == "race_f":
+        light = visor(light, f)
     if shot in BLUE:
         over = np.maximum(0, light[..., 2] - 0.9 * light[..., 0])
         light = light - over[..., None] * np.array((0.0, 0.35, 1.0)) * BLUE[shot]

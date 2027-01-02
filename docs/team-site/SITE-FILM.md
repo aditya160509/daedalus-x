@@ -1324,7 +1324,25 @@ Order and lengths stand in `cut.THIRD`: 106 seconds. Built, each judged by singl
 | 15 same instant | `race_k` begins in the state in which the dive stopped, the drops still hang | `drive3.py` |
 | Sound | RallyBench's engine (pipes, turbo, straight gears) on our own drive; racing heard through the shutter; crowd under the roof; song once, from star to the stop | `motor.py`, `mix3.py`, `mix4.py` |
 
-**Not built yet from F27 and F28:** water that refracts on the visor, brake disc, NVIDIA's verge and trees beside the track, litter, moving people, the turbo engine as a picture, wear on everything near, a real cockpit opening.
+**Aditya, 07:10 UTC:** "why do you run the rough when you didn't code anything". Right: five things of F28 were still words. No rough film goes to him before they are code:
+| What | From | Where |
+|---|---|---|
+| Real water on the visor | RallyBench's rain solver (C), run for our speed, without wiper; each drop bends the light | `air3.visor`, data `visor.npz` |
+| Grass, weeds beside the track | NVIDIA Rally `kit/flora/under.py` | `verge_bake.py`, `land.verge` |
+| Crowd that jumps and sways | our people, each with its own time, a wave runs through the rows | `land.moving` |
+| Cockpit: opening, tub, padded rim, headrest, driver sunk to the eyes | ours, NVIDIA's helmet | `lap.cockpit` |
+| Brakes glow when the drive brakes, and cool slowly | ours, heat from `drive3.py` | `lap.brakes` |
+Still open after that: engine as a picture, litter on the road, wear on car and hall, NVIDIA's trees near the track.
+
+## F31. Real camera places of Formula 1 (Aditya's second clip, 2 January; seen picture by picture)
+"F1's most iconic camera angles", two minutes. What it teaches, above all Silverstone at 85 to 101 s:
+1. **The ghost.** Wet Silverstone: a very long lens looks straight at the car. First only the rear wing in grey, then wheels, and for four seconds it only grows, calmly. The lower half stays in the mist, the background has no form, a strip of grass lies before the lens. Then it turns in, and the same lens swings with it: suddenly rail, people, side of the car. **One take: ours is `race_m`** at Stowe, where the lens stands on the line that the road leaves.
+2. **Speed is not the camera.** In nearly all shots the camera stands. It only turns. The car changes its size, from a dot to the whole picture, in one or two seconds.
+3. **Row of cars.** A standing lens, car after car comes from behind the other and leaves sideways; the crowd is a wall of colour behind them. Possible for `race_h`.
+4. **The place before the car.** Spa: two seconds of empty bend, pit building, a marshal at the edge of the picture; then a car cuts through the near foreground, smeared. Near things at the edge make it real.
+5. Kerbs, rails and white lines lead the eye; the car always comes from the far end of such a line.
+6. Nose down when braking, a shake over the kerb, a small slide: the car is never calm, the camera is.
+No logos, no boards, none of their pictures.
 
 ## F18. Done means
 1. All 2504 pictures, none missing, none twice.

@@ -183,14 +183,18 @@ def eye(shot: str, f: float):
         way = stand(shot, 0, f)
         aim = Vector(aim) + tremble(second, 8, 5.0) * min(1.0, second * 3)
         return way @ (Vector(at) * SCALE) / SCALE, way @ (aim * SCALE) / SCALE, lens, 11.0, way @ (Vector((-300, 0, 30)) * SCALE) / SCALE
-    if shot == "race_m":  # far down the straight, close over the ground: they come towards us and hardly grow, then all at once
-        s = drive3.state(shot, 0, 0)["s"] + 158
-        at, way, wide = land.track(np.array(s))
-        right = np.array((way[1], -way[0]))
-        home = here.place((*(at[:2] - right * (wide[1] - 2.2)), at[2] + 1.15))
-        car_ = stand(shot, 0, f) @ Vector((0.4, 0.0, 0.45))
-        sway = 0.10 * Vector([float(drive3.hum(second, 490 + k, 1.4)) for k in range(3)])
-        return home / SCALE, (car_ + sway + Vector((0, 0, 0.10))) / SCALE, 275 - 1.2 * f, 4.0, car_ / SCALE
+    if shot == "race_m":  # the long lens at Stowe stands where the road would go on if it did not turn
+        s = 3925.0
+        at, way, _ = land.track(np.array(s))
+        home = here.place((*(at[:2] + way * 80 + np.array((-way[1], way[0])) * 1.5), at[2] + 1.25))
+        late = f - 0.7
+        car_ = stand(shot, 0, late) @ Vector((0.2, 0.0, 0.40))
+        far = (car_ - home).length
+        # Its width in the picture is what the hand on the zoom keeps in mind: a ghost, then nearly half of it, and let go in the bend
+        share = 0.085 + 0.36 * float(drive3.blend(f, 0, 44)) - 0.16 * float(drive3.blend(f, 44, 62))
+        lens = min(900.0, share * 36 * far / 1.9)
+        sway = far * 0.0011 * Vector([float(drive3.hum(second, 490 + k, 1.3)) for k in range(3)])
+        return home / SCALE, (car_ + sway + Vector((0, 0, 0.12 * far / 60))) / SCALE, lens, 5.6, car_ / SCALE
     if shot == "race_n":  # somebody stands at the edge and swings round with us: first the nose, then the flank, then the red lamp
         s = drive3.state(shot, 0, 13.5)["s"]
         at, way, wide = land.track(np.array(s))
@@ -410,7 +414,9 @@ def winged(f: float) -> None:
     PARTS[0]["body"].append(o.name)
 
 
-HEAD = (41.0, 0.0, 38.5)  # seen from outside he sits lower, or the helmet would float
+HEAD = (43.0, 0.0, 30.5)  # seen from outside: sunk into the seat, so that eyes and crown look over the rim and nothing floats
+COCKPIT = ("race_g", "race_h", "race_m", "race_n", "dive")
+HOLE = (39.0, 15.5, 6.6, 15.0)  # of the seat in our gold: middle, half length, half width, how deep its floor lies
 EYES = (40.0, 0.0, 53.0)  # of the one who drives, in mm of the car
 
 
@@ -430,6 +436,77 @@ def seated(what: str, at=EYES) -> list[str]:
         o.matrix_world = place
         names.append(o.name)
     return names
+
+
+def cockpit() -> list[str]:
+    """A seat where the model of the car is solid: the gold is opened along a rim, in it a dark tub, a padded edge, a headrest."""
+    middle, long, wide, floor = HOLE
+    for name in ("body",):
+        look = bpy.data.objects[name].data.materials[0].copy()
+        bpy.data.objects[name].data.materials[0] = look
+        tree = look.node_tree
+        out = next(n for n in tree.nodes if n.type == "OUTPUT_MATERIAL" and n.is_active_output)
+        p = metal.Paint.__new__(metal.Paint)
+        p.mat, p.nodes = look, tree.nodes
+        x, y, z = p.node("SeparateXYZ", p.nodes.new("ShaderNodeTexCoord").outputs["Object"]).outputs
+        a = p.math("POWER", p.math("ABSOLUTE", p.math("DIVIDE", p.math("SUBTRACT", x, (middle - kit.MIDDLE) * SCALE if bpy.data.objects[name].get("home_shifted") else middle * SCALE), long * SCALE)), 2.6)
+        b = p.math("POWER", p.math("ABSOLUTE", p.math("DIVIDE", y, wide * SCALE)), 2.6)
+        open_ = p.math("MULTIPLY", p.math("LESS_THAN", p.math("ADD", a, b), 1.0), p.math("GREATER_THAN", z, 17 * SCALE))
+        both, clear = tree.nodes.new("ShaderNodeMixShader"), tree.nodes.new("ShaderNodeBsdfTransparent")
+        old = out.inputs["Surface"].links[0].from_socket
+        p.feed(both.inputs[0], open_)
+        tree.links.new(old, both.inputs[1])
+        tree.links.new(clear.outputs[0], both.inputs[2])
+        tree.links.new(both.outputs[0], out.inputs["Surface"])
+    n, rows, faces, kinds = 64, [], [], []
+    ring = lambda grow, z: [(middle + (long + grow) * math.copysign(abs(math.cos(t)) ** (2 / 2.6), math.cos(t)), (wide + grow) * math.copysign(abs(math.sin(t)) ** (2 / 2.6), math.sin(t)), z + 1.6 * ((long * math.cos(t)) / long) ** 2) for t in np.linspace(0, math.tau, n, endpoint=False)]  # noqa: E731
+    top = 24.2
+    for grow, z, kind in ((0.9, top - 0.9, 0), (1.1, top + 0.3, 0), (0.7, top + 1.0, 0), (0.0, top + 1.05, 0), (-0.6, top + 0.5, 0), (-0.8, top - 0.6, 0), (-0.9, top - 3, 1), (-1.6, floor + 1, 1), (-4.5, floor, 1)):
+        rows += ring(grow, z)
+        kinds.append(kind)
+    rings = len(kinds)
+    for j in range(rings - 1):
+        faces += [(j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i) for i in range(n)]
+    faces.append(tuple((rings - 1) * n + i for i in range(n)))
+    leather = metal.Paint("cockpit edge")
+    grain = leather.noise(0.006, detail=4)
+    edge = leather.finish(Base_Color=(0.012, 0.012, 0.013), Roughness=leather.between(grain, 0.3, 0.7, 0.34, 0.55), Normal=leather.relief(grain, 0.0015, 0.5))
+    tub = take.mesh("cockpit", rows, faces, edge)
+    tub.data.materials.append(plain("tub", (0.010, 0.010, 0.011), 0.7))
+    tub.data.polygons.foreach_set("material_index", [0 if k < n * 5 else 1 for k in range(len(faces))])
+    tub.data.shade_smooth()
+    rest, lid = [], []
+    for j, (x, w, h) in enumerate(((52.5, 4.6, 25.0), (52.9, 5.0, 30.0), (54.0, 4.6, 33.2), (56.5, 3.6, 33.8), (60.5, 2.4, 31.0))):
+        rest += [(x, w * math.copysign(abs(math.sin(t)) ** 0.7, math.sin(t)), 22 + (h - 22) * (0.5 + 0.5 * math.cos(t)) ** 0.5) for t in np.linspace(0, math.tau, 24, endpoint=False)]
+        if j:
+            lid += [((j - 1) * 24 + i, (j - 1) * 24 + (i + 1) % 24, j * 24 + (i + 1) % 24, j * 24 + i) for i in range(24)]
+    lid += [tuple(range(24)), tuple(range(96, 120))]
+    head = take.mesh("headrest", rest, lid, edge)
+    head.data.shade_smooth()
+    return [tub.name, head.name]
+
+
+def brakes(shot: str, f: float) -> None:
+    """When they brake, the gap between cover and rubber glows, and the road under it. How hot comes from the drive itself: what
+    was braked away in the last second, and it cools slowly."""
+    r = drive3.run(shot, 0)
+    now = float(drive3.when(shot, f))
+    past = (r["t"] < now) & (r["t"] > now - 2.0)
+    hot = float(np.clip((np.clip(-r["ax"][past], 0, None) * np.exp((r["t"][past] - now) / 0.9)).sum() / 240 / 14, 0, 1))
+    if hot < 0.03:
+        return
+    for side, word in ((-1, "left"), (1, "right")):
+        n, rows, faces = 72, [], []
+        for face in (33.10, 18.5):
+            first = len(rows)
+            for rad in ((9.1, 9.75) if face > 30 else (4.2, 9.2)):
+                rows += [(rad * math.cos(t), side * face, 14.15 + rad * math.sin(t)) for t in np.linspace(0, math.tau, n, endpoint=False)]
+            faces += [(first + i, first + (i + 1) % n, first + n + (i + 1) % n, first + n + i) for i in range(n)]
+        p = metal.Paint(f"brake {word}")
+        cloud = p.between(p.noise(0.03, detail=4), 0.3, 0.7, 0.35, 1.0)
+        look = p.finish(Base_Color=(0.02, 0.01, 0.01), Emission_Color=(1.0, 0.16 + 0.16 * hot, 0.02 + 0.03 * hot), Emission_Strength=p.math("MULTIPLY", cloud, 26.0 * hot**1.5))
+        o = take.mesh(f"wheel_front_{word} brake", rows, faces, look)
+        PARTS[0]["wheels"].append(o.name)
 
 
 def build(shot: str, f: float) -> None:
@@ -469,7 +546,11 @@ def build(shot: str, f: float) -> None:
     if shot == "race_h":
         a, b = (here.back(Vector(v) * SCALE)[:2] for v in eye(shot, f)[:2])
         land.EMPTY[:] = [(*(a + (b - a) * u), 34) for u in np.linspace(0, 1, 8)]
+    land.NOW[0] = 40 + f / 24
     land.houses(here)
+    lens_ = here.back(Vector(eye(shot, f)[0]) * SCALE)
+    if shot != "dive" or f > 88:
+        land.verge(here, s0 if shot != "dive" else 4000, s1, lens_)
     land.woods(here, Vector(eye(shot, f)[0]) * SCALE, 2600 if shot != "dive" or f > 150 else 5200)
     rails(here, s0, s1)
     water(shot, f)
@@ -477,10 +558,13 @@ def build(shot: str, f: float) -> None:
         winged(f)
     if shot == "race_f":
         PARTS[0]["body"] += seated("pilot")
-    elif shot in ("race_0", "race_d", "race_g", "race_h"):
+    elif shot in COCKPIT:
         PARTS[0]["body"] += seated("helmet", HEAD)
+    if shot in COCKPIT:
+        PARTS[0]["body"] += cockpit()
     gold_light(shot, f, sun)
-    dusk.haze(sun, thick=0.00010 if shot == "race_d" else 0.0009 if shot != "dive" else 0.00011 + 0.0006 * float(drive3.blend(f, 96, 180)), most=0.9)
+    dusk.haze(sun, thick=0.00010 if shot == "race_d" else {"race_m": 0.0062}.get(shot, 0.0009) if shot != "dive" else 0.00011 + 0.0006 * float(drive3.blend(f, 96, 180)), most={"race_m": 0.97}.get(shot, 0.9))
+    brakes(shot, f)
     take.BESIDE |= {"sun": np.array(sun), "lights": np.array([[*(stand(shot, k, f) @ (Vector((158, 0, 33)) * SCALE)), blinks(k, f, shot)] for k in drive3.cars(shot)[1:]] or np.zeros((0, 4)))}
 
 

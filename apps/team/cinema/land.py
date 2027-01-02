@@ -538,7 +538,28 @@ def metal_post():
     return worn("stand post", (0.20, 0.205, 0.215))
 
 
+NOW = [None]  # seconds: with a clock the people on the stands jump, sway and wave; None: they sit
 CLOSE = [None, 170.0]  # the lens on the map, and how far from it people are worth their triangles
+
+
+def moving(seats: np.ndarray, seconds: float) -> np.ndarray:
+    """A crowd is no clockwork: two in five are on their feet and jump, each in its own time, in waves that run along the stand.
+
+    Each jump is a throw: up fast, a moment of hanging, down. The others only shift their weight and turn their heads after the cars.
+    """
+    pick = np.random.default_rng(77)
+    n = len(seats)
+    mood, rate, late = pick.random(n), pick.uniform(1.7, 2.6, n), pick.random(n)
+    run = np.sin(seats[:, 0] / 7.0 + seats[:, 1] / 9.0 - 2.1 * seconds)  # the wave of joy that goes through the rows
+    glad = np.clip((mood - 0.60 + 0.28 * run) / 0.14, 0, 1)
+    u = (seconds * rate + late) % 1.0
+    out = seats.copy()
+    out[:, 2] += glad * 0.34 * np.clip(4 * u * (1 - u) - 0.25, 0, 1)
+    sway = np.sin(seconds * 2.2 * rate + 6.28 * late)
+    out[:, 0] += 0.045 * sway * np.cos(seats[:, 3] + 1.57)
+    out[:, 1] += 0.045 * sway * np.sin(seats[:, 3] + 1.57)
+    out[:, 3] += 0.22 * sway * glad + 0.16 * np.sin(seconds * 0.9 + 6.28 * late)
+    return out
 
 
 def crowd(spot: Spot, seats: np.ndarray) -> None:
@@ -546,6 +567,8 @@ def crowd(spot: Spot, seats: np.ndarray) -> None:
     eye = CLOSE[0] if CLOSE[0] is not None else spot.at[:2]
     far = np.hypot(*(seats[:, :2] - eye).T)
     seats, far = seats[far < 900], far[far < 900]
+    if NOW[0] is not None and len(seats):
+        seats = moving(seats, NOW[0])
     file = FOLDER[0] / "people.npz"
     if not len(seats) or not file.exists():
         return
@@ -602,6 +625,43 @@ def umbrellas(spot: Spot, seats: np.ndarray) -> None:
         mesh.materials.append(p.finish(Base_Color=colour, Roughness=0.35))
         shelf.objects.link(bpy.data.objects.new(f"umbrella{k}", mesh))
     scatter("umbrellas", seats[:, :3], np.ones((len(seats), 3)), shelf, spot)
+
+
+# --- what grows beside the track ------------------------------------------------------------------------
+
+
+def verge(spot: Spot, s0: float, s1: float, eye, reach=75.0) -> None:
+    """The plants of NVIDIA's Rally (`verge_bake.py`) on the strip between track, rail and field: turf where the mower goes,
+    long grass at the foot of the rail and behind it, weeds in groups. Only near the lens; farther off the painted ground is enough."""
+    file = FOLDER[0] / "verge.blend"
+    if not file.exists():
+        return
+    with bpy.data.libraries.load(str(file)) as (there, here):
+        here.collections = [c for c in there.collections if c.startswith("verge ")]
+    shelves = {c.name.split(" ")[1].split(".")[0]: c for c in here.collections}
+    pick = np.random.default_rng(31)
+    s = np.arange(s0, s1, 0.25)
+    at, way, wide = track(s)
+    right = np.stack([way[:, 1], -way[:, 0]], -1)
+    eye = np.asarray(eye, float)[:2]
+    # kind: plants on a square metre, from and to (metres outside the white line), size, how much in groups, how far from the lens
+    plan = {"turf": (13.0, 0.25, 7.2, (0.8, 1.25), 0.25, 26.0), "sward": (0.55, 5.6, 14.0, (0.6, 1.1), 0.5, reach), "seedgrass": (1.6, 6.4, 9.6, (0.6, 1.05), 0.6, 45.0),
+            "tussock": (0.5, 6.9, 13.0, (0.6, 1.1), 0.8, 50.0), "dock": (0.30, 7.0, 10.0, (0.7, 1.1), 1.0, 40.0), "umbel": (0.16, 7.2, 12.0, (0.6, 0.95), 1.0, 45.0), "nettle": (0.22, 7.6, 11.0, (0.7, 1.1), 1.0, 40.0)}
+    for kind, (many, low, high, size, bunch, far) in plan.items():
+        if kind not in shelves:
+            continue
+        for side in (-1, 1):
+            n = int(many * (high - low) * (s1 - s0))
+            k, out = pick.integers(0, len(s), n), pick.uniform(low, high, n)
+            p = at[k, :2] + right[k] * (side * ((wide[k, 0] if side > 0 else wide[k, 1]) + out))[:, None] + way[k] * pick.uniform(0, 0.25, n)[:, None]
+            near = np.hypot(*(p - eye).T)
+            clump = 0.5 + 0.5 * np.sin(p[:, 0] / 2.3 + 1.7 * np.sin(p[:, 1] / 3.1)) * np.cos(p[:, 1] / 1.9 + np.sin(p[:, 0] / 4.7))
+            keep = (near < far) & (near > 0.5) & (pick.random(n) < np.clip(1.6 * (1 - near / far) + 0.25, 0, 1)) & (pick.random(n) < 1 - bunch + bunch * np.clip(clump * 1.7 - 0.3, 0, 1))
+            p = p[keep]
+            if not len(p):
+                continue
+            big = pick.uniform(*size, len(p))
+            scatter(f"verge {kind}", np.c_[p, height(p[:, 0], p[:, 1]) + 0.09], np.stack([big, big, big * pick.uniform(0.8, 1.2, len(p))], -1), shelves[kind], spot, pick.uniform(0, 6.28, len(p)))
 
 
 # --- what grows ---------------------------------------------------------------------------------------
