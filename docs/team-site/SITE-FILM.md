@@ -2197,7 +2197,7 @@ Sources: StudioBinder's lighting lesson, and real lightning in slow motion (Peco
 | A car of this class is **fastest after about 6.6 of 20 metres** (22.7 m/s) and then only loses speed: 15.4 m/s at the finish. The liquid in the cartridge is used up near 2.7 m | PiSim, E. Tatsis, IJIRE 7(6), Dec 2026, CC BY 4.0. Calculated for its car A; finish times of 7 cars compared with 55 real runs, 2.9 % off on average | hardly anybody would guess it. It is the surprise and the backbone of the page |
 | For that car: 10 % less drag 28 ms, 1 degree warmer gas 11 ms, 1 gram less 9 ms, 10 % less mass that turns 5 ms, 10 % less rolling resistance 0.7 ms | same paper, table 5 | true weights of what matters. The steps are not equally hard, so no ranking without saying so |
 | Singapore 2026: fastest run 1.025 s (Quasar), Fastest Car award 1.068 s (Novaris), 91 teams, best Indian team 18th (Nightmare) | stemracing.com, team-novaris.com, offthetrack.net | the true measure |
-| **Our own 0.995 s would beat the fastest run of the World Finals.** Its thrust is estimated | PLAN.md | it must not stand on the page as it is. Calculate again with a measured cartridge, or leave it out until it was raced |
+| **0.995 s is dead** (Aditya, 3 January: "our number is anyways changed"). It would have beaten the fastest run of the World Finals, with an estimated thrust | Aditya | the new number comes from him. Until then an empty mould. Never write 0.995 again |
 | **N!TRO (New Delhi) has**: race model with sliders, slow motion with forces, wheels to flick, cartridge to warm, reaction lights, exploded car, race against a bicycle | teamnitro.org, looked at | these ideas are taken. Ours must be another kind of thing, not a prettier copy |
 | Axiom: clean white pages with cards. Novaris: dark, photos, trophies | looked at | nobody has a world of their own, nobody has film quality |
 | Guess first, then see: people remember better. Making an answer oneself: about 0.4 standard deviations. Animation alone helps little (0.23), steering it oneself is the point | Kim 2017, Bertsch 2007, Berney 2016, by way of elabora.studio (not read in the original) | the visitor guesses and steers, he does not only watch |
@@ -2268,6 +2268,145 @@ What is missing does not look missing: it lies there as an **empty mould**, a fi
 2. Proof 2: **miss it, guess it, gold bends down.** On his phone.
 3. Only if both are "again!": gas, air, block. Then the rest, then phone as ladle.
 
+## 9c. HOW THE PAGE IS MADE: the detailed plan (3 January; Aditya: "yes good idea", "the whole site, not just the idea, see how Lando Norris was, the animation, the 3D, learn and make the best"). The build book of the page
+
+**State:** idea 9b and the two proofs agreed. The rest is a plan. Nothing touches the live site or `main` without his yes.
+
+### C1. How the best are really made (opened and measured on 2 January, 62 s each; only what was loaded by then)
+| Site | What it loads | What its secret is | What we take | What we do not |
+|---|---|---|---|---|
+| **landonorris.com** (site of the year 2025) | 13 3D textures 2.9 MB, 3 models 1 MB, 2 light pictures, **8 small Rive drawings 0.3 MB**, about 20 small canvases, ordinary text | the head is **two flat photos with a depth picture**; the helmet tears open with a real liquid at the pointer. Every small thing moves (button, signature, circuits). Full 3D only for the helmets. Two writings mixed in one sentence. Ground changes colour while scrolling | small living drawings everywhere; cheap trick before expensive 3D; real text | the reveal at the pointer: everybody knows it, copies are public |
+| **oryzo.ai** (site of the month, April 2026) | 25 own geometry files 3.6 MB, pictures 6.6 MB, 2 films 6.5 MB; 68 shaders, all written by themselves | **one thing, lit like a film, with weight.** Camera and movement come out of the 3D program as tiny files (3 to 8 kB). Light through a patterned plate. Blue noise against stripes in dark colours. Loading picture is a construction drawing of the thing | nearly all of it: this is our nearest relative | point clouds (splats) for the whole scene: they tried 900,000, it looked worse. Used only for small props |
+| **igloo.inc** (site of the year 2024) | 45 textures 11 MB, 20 models, **18 sounds 2.9 MB** | everything live, one material, one colour; each object has its own sound; finished light baked into the textures; edge of the change between scenes is a crack picture, pushed by the scroll | baked light; a data picture that says *when* each point changes: **this is just our gold** | text drawn in 3D: it cost them marks and no reader can read it |
+| **GQ x Audemars Piguet** (site of the month, March 2026) | not opened, maker's report read | one single time line: scroll moves camera, sound, light and words together. 60 pictures a second down to iPhone 11. Reflections are cheap cards, not calculated. About ten people, three and a half months | one time line; cards as reflections; phone from the first day | |
+| **Messenger** (developer site of the year 2025) | 15 models 0.5 MB, 11 textures 0.65 MB, **53 sounds** | tiny files, very much sound | sound is as important as the picture | |
+
+**Three lessons above all:** (1) nobody calculates everything live: light is baked, only touch is live. (2) Movement comes from the 3D program, not from a list of effects. (3) The small things move too.
+
+### C2. The page as a shot list
+One camera, one world, no cut. Scroll is time. Words are final drafts, twelve at most. Each scene has a **beat**: arrive, hold, touch, leave.
+
+| # | Scene | Camera and light | What moves | Gold | Sound | Words |
+|---|---|---|---|---|---|---|
+| 0 | **Arrive** | from straight above on the blueprint, one lamp from the left through a window pattern, edges black | the feather draws the car in 1.6 s; this *is* the loading | only the tip of the feather | pen on paper | *Garuda. Twenty metres. One second.* |
+| 1 | **You miss it** | low at the track, lens 85 mm, car a hand long | five lights, then the car is gone; paper lifts in its wind and settles; a thread swings | none | silence, needle, crack, gone. Real time | *That was it.* then *Again. Slower.* |
+| 2 | **Guess** | straight down on the empty track, drawn as a diagram | the finger leaves a pencil line; then the gold runs, meets it, leaves it, bends down | **first great pour**, 20 metres long | the liquid, and one note that climbs and falls with the speed | *Where is it fastest? Draw it.* then *Here. After a third. Then it only loses.* |
+| 3 | **The block** | camera at the height of the cutter, hard light from the side | cutter in lines, chips fly and stay lying, scroll back and it heals | fills the cutter's groove at the last line | foam under steel | *It starts as foam.* |
+| 4 | **The needle** | macro, the cartridge cut open, dark, light from behind | needle bends the steel, breaks it; liquid boils from the opening inwards; frost grows in stars; the jet trembles | the needle and the steel wall are poured first | steel, hiss, crackle of frost | *Eight grams. That is all the fuel there is.* |
+| 5 | **The last drop** | same place, one glide along the cartridge | level sinks, last drop jumps, hiss turns to breath; the clock stands | the level is a golden line | the sound changes its key | *Here the liquid is gone. The car has hardly begun.* |
+| 6 | **The wheel** | from below past the tyre into the bearing, lens 100 mm | each ball rolls in its cage, the axle bends (drawn 200 times larger, said so), light runs over the tread | rim or hub: **you choose where it goes** | the bearing sings higher with speed | *Same weight. Which one wins?* |
+| 7 | **The turning point** | everything stands, slow half circle round the car | two arrows, push and air, grow until they are equal; one long breath | the arrows are liquid, they shake and come to rest | all sound out for one second | *Now the air is as strong as the gas.* |
+| 8 | **The air** | side on, black, light from behind, then through the grains | our own calculated flow; the finger parts it; wake opens and closes | a hundred thousand grains of it | wind, lower where it is torn | *From here on, shape is everything.* |
+| 9 | **The gap** | at the finish, flat on the ground | two cars frozen; the gap is pulled like a ribbon with the finger | the ribbon | one drop | *Forty-three thousandths. As long as this.* (fastest and prize-winning car of Singapore, with source, until our own time is there) |
+| 10 | **Your car** | workbench, calm | one gram, one degree, one shape: the car changes, two runs side by side | yours is poured, ours is hard | a click for each | *Your turn.* |
+| 11 | **Your name** | along the flank | name is carved, then poured | yes | pen, then liquid | *Write on it.* |
+| 12 | **The five** | the brass plate, lamp | the lamp turns to the one you choose, the thing that person made lies next to it | name only | one short sound for each | the moulds of the team |
+| 13 | **Garuda** | the lens rises, and rises | the track was the spine, all places feathers; one beat of the wings, paper flies | **everything glows once more, then sets** | the song, whole, once | *He brought the nectar.* then *We brought a car.* |
+| 14 | **The film** | his eye becomes the picture | starts only when one wants it, 2:02 | | the film | *Watch the film* |
+
+**If it has to be fewer:** 1, 2, 4, 6, 8, 13. These six are the page.
+**Words on Garuda** are read by Aditya and family first.
+
+### C3. Rules of movement: one body, not fifty effects
+| Thing | Rule |
+|---|---|
+| **The clock** | one single number, 0 to 1, from the scroll with a little mass (about 0.12 s behind). Camera, gold, light, sound, words all read it. Backwards works everywhere |
+| **Camera** | path made in Blender, saved as a small file. No cut, no shake except at start and needle. Arrives soft, leaves slow. Never two movements at once |
+| **Line** | quick and light: 0.3 to 0.6 s, starts at once, slows down. As if a hand drew it |
+| **Gold** | heavy: starts late, runs fast down, slow up, stops in a bulge. Front in fingers. Hot rim 0.4 s white, 1.5 s orange, 4 s gold. Setting: one short wave of light, one sound |
+| **Steel** | no soft start or stop, it clicks |
+| **Gas and air** | never repeat, never stand |
+| **Paper** | bends, is late, falls back |
+| **Words** | always there as text. They come as if the pen wrote them (0.5 s), and do not fly |
+| **Small things** | each button, number, place on the map is a tiny drawing that is poured when chosen. The loading, the sound switch and the missing page (404: a car without its thread) too |
+| **Touch** | each touch answers within 0.1 s, with picture and sound. Nothing is only to be found by hovering |
+| **Never** | bouncing, rising from below, letters rolling, glass panels, colour gradients, a false pointer |
+| **Calm mode** | camera stands, scenes change softly, gold is there already. A finished design, not a switched-off one |
+
+### C4. The gold: one technique for everything
+1. In Blender, for each part: where the gold enters, and how long it needs along the surface to each point (shortest way over the mesh, slower uphill, narrow places later, noise for fingers). Result: **one grey picture per part, "when does it arrive"**, 256 to 512 pixels, about 30 to 120 kB.
+2. In the browser each point only asks: *clock minus arrival.* Below zero: drawing. Around zero: white-hot rim and a bulge. Then orange with moving waves, then gold, then hard.
+3. Thickness comes from the same number, so the edge really stands up and catches light.
+4. What one sees in the gold: baked surroundings of that place, plus two light cards that move with the camera. A skin of 36 % rough gold over the mirror, else it is black (learnt in the film, `molten.py`).
+5. Free liquid (the falling thread, drops, the ladle) is a handful of soft balls melted into one, only where it falls.
+6. Stop, back, faster: all free, because nothing is simulated.
+Second colour of the drawing: line strength from the same mesh edges as `draw/ink.ts` has today.
+
+### C5. The 3D work
+| Step | How | Check |
+|---|---|---|
+| **Shape** | from our own car (23 parts) and the objects of the film: bearing, cartridge, cutter, needle, brass plate. Each edge rounded, as in the film. Made lighter to 5,000 to 40,000 triangles each, fine form as a normal picture | laid over the film picture |
+| **Light** | each place gets its own light in Blender, as a shot of the film. Baked: shadow and bounced light on all that is not metal; one picture of the surroundings per place for metal | picture from the browser next to the picture from Blender. **A stranger may see a difference only when told** |
+| **Movement** | made in Blender, saved as small number files. Balls, axle, needle, chips as copies of one shape | |
+| **Files** | models packed with meshopt, textures as KTX2, numbers half precision | weight list in each build |
+| **Background** | paper, desk, dark: one picture, no geometry | |
+| **When live is not good enough** | the picture of the film, in layers with depth, as Lando's head. Honest trick, looks better on a phone than poor 3D | |
+
+### C6. The physics, so that it is true
+Own small calculation in the browser after the published method of PiSim (the paper is CC BY 4.0; its code is not needed): thrust from a table for carbon dioxide made with CoolProp (MIT), drag from our own flow, mass that gets less, wheels that turn, rolling.
+**Test before anything is shown:** with the paper's car A it must give 1.194 s, 22.7 m/s at 6.6 m, and its table of changes, each within two per cent of the finish time and the right sign. Our own car only with our own measured values. Until then the page says which car it is showing.
+
+### C7. Sound
+Each thing its own recording, short, dry, near. Gold is a low, thick sound whose pitch follows the front. One base note of the song per place, so that the places together are its chord; the whole song only at Garuda. Off until the first touch (browsers ask for it), switch always seen, and the page is complete without it. Rights of the song: to be cleared before the page is public.
+
+### C8. The code
+Our page already runs on Vite, TypeScript, three.js 0.188 with WebGPU and its own fall-back, GSAP and Lenis: **we stay with it.** No framework: one page, little state.
+
+| Part | Does | From |
+|---|---|---|
+| `clock.ts` | scroll to one number, mass, calm mode, jump to a place | new, small |
+| `world.ts` | one renderer, one camera on its path, loads the next place before it is needed and throws the old one away | new, learns from `film/film.ts` |
+| `gold.ts` | the material of C4, one for all | new |
+| `ink.ts` | the drawing | `draw/ink.ts` |
+| `places/*.ts` | one file per scene: build, move, touch, leave | new; air from `film/air.ts` and `air.bin` |
+| `race.ts` | the physics of C6, with its test | new |
+| `sound.ts` | C7 | there, grows |
+| `words.html` | all text as real headings and paragraphs, readable without any code | new |
+| `content/site.json` | the moulds of the team; empty ones hide | there |
+| `tools/bake.py`, `tools/arrive.py` | Blender: light, arrival pictures, paths, files | new, parts from `cinema/` |
+
+Every place also has its own address (`/wheel`, `/air`), title and picture, for sharing and for searching.
+
+### C9. Budgets, or it does not go in
+| | Phone | Computer |
+|---|---|---|
+| First picture | under 2 s on 4G | under 1 s |
+| Before the first touch | 1.5 MB | 2.5 MB |
+| Whole page without film | 8 MB | 14 MB |
+| One place | 0.8 MB | 1.5 MB |
+| Pictures a second | 60, never under 40; then it lowers its own sharpness | 60 |
+| Draw calls in a picture | 40 | 60 |
+| Standing still | nothing is drawn | same |
+| Steps | A: WebGPU, B: WebGL 2, C: finished pictures in layers | |
+
+**Cannot be measured here:** this machine has no graphics card. Speed is judged on Aditya's phone and computer: the page gets a small hidden meter that he can switch on and photograph.
+
+### C10. Order, with gates
+| | Step | He gets | It goes on only if |
+|---|---|---|---|
+| 1 | **Proof "guess"**: miss it, draw, gold bends down. With `clock`, `gold`, `race` | a link for his phone | he wants to do it again |
+| 2 | **Proof "wheel"**: one machine in film quality, poured, set, racing | same link | it looks like our film |
+| 3 | **Grey page**: all scenes as plain bodies, camera path, all words, sound sketch | scroll the whole second | rhythm is right, nothing is boring |
+| 4 | Needle and last drop, then air, then Garuda | each alone, three pictures before, live after | each one superb, else back or out |
+| 5 | Block, turning point, gap, your car, name, five | same | |
+| 6 | Small things, sound, calm mode, plain text, addresses | | keyboard and screen reader get through |
+| 7 | Phone: three strangers, three phones, no explaining | their words | they understand it alone |
+| 8 | Phone as ladle, car on the table | try at home first | works without our network |
+| 9 | Everything together on a preview address | the page | **his yes, then live** |
+
+### C11. What can go wrong
+| Danger | What we do |
+|---|---|
+| Gold looks like orange plastic | the wheel proof decides; baked surroundings; picture next to picture |
+| Too much, half good | six scenes are the page, the rest is earned |
+| Beautiful, but nobody learns anything | strangers' test: ask afterwards "where is it fastest, and why?" |
+| Phone gets hot | it stands still when nobody moves; step C |
+| A wrong number | every number carries its source; race test in each build |
+| Film and page fight for time | film first, always |
+| Ten people needed three and a half months for the GQ page | we have the models, the light and the film already, and we do few things. Still: it is a big piece, step by step |
+
+Sources: own recordings of the sites; awwwards.com (Igloo, GQ); blog.lusion.co parts 2 and 3; enrichr.dev (Oryzo's shaders); dev.to (Lando's liquid); three.js source through Context7 (fall-back to WebGL 2).
+
 ## 9a. THE PAGE, PUSHED FURTHER (draft of 3 January, asked by Aditya: "beyond the anatomy skill, Awwwards level"). Not agreed yet, nothing is built
 
 **What the scores say** (28 top pages and 332 winners, measured by others in September and October 2026):
@@ -2329,7 +2468,7 @@ Photos or not, what each of the five did, one true story of something that faile
 
 Sources: marbellawebs.es (332 winners), github.com/owenisas/awwwards-web-design (scores), coroboros/research (mechanics 2026), dev.to and discourse.threejs.org on landonorris.com.
 
-## 9. What the page is
+## 9. What the page is (old; where it differs, 9b and 9c count)
 The film ends on a blueprint. **The page is that blueprint.** One huge drawing on one desk, and we glide over it from place to place. No separate sections, no clock, no game rules to learn.
 
 **One idea: a drawing becomes real.**
@@ -2342,7 +2481,7 @@ Each place: **one sentence, one machine that really works, one thing to do.**
 
 | | Place | What one sees | What one does |
 |---|---|---|---|
-| 0 | **The film** | 104.4 s. Skip always there | watch |
+| 0 | **The film** | (old plan; 9b and 9c count) | watch |
 | 1 | **What is this sport?** | The track, 20 metres, drawn along the edge of the paper. Three sentences. A tiny car shoots through once, and it is over | Five lights: tap when they go out, see how fast you are. It takes five seconds and everybody does it twice |
 | 2 | **Eight grams of gas** | The cartridge, cut open, as large as the screen. The needle goes in, liquid boils, ice grows on the steel | Warm it with the lamp: pressure and thrust climb |
 | 3 | **The air** | Our car in a stream of a hundred thousand golden grains, from our own calculated air flow | Hold a finger in. Cut through the car and see the pressure |
