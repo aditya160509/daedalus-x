@@ -50,7 +50,7 @@ def seat():
 
 # Measured in the first shot of the film, by the second of that film. Before the roof: how far behind the stand, how far over its
 # roof (m), how much of the picture's height lies over the horizon, and how far the lens looks aside (degrees).
-GLIDE = ((4, 815, 112, 0.37, -3), (7.5, 650, 90, 0.37, -2), (10, 520, 70, 0.37, -1), (12, 405, 55, 0.35, 0), (13, 285, 43, 0.31, 1), (14, 158, 28, 0.24, 2), (14.5, 104, 21, 0.18, 2.5), (15, 62, 15.6, 0.12, 3), (15.5, 27, 10.4, 0.04, 4), (16, 3, 5.6, -0.04, 5), (16.3, -12, 3.9, -0.12, 5.5), (16.7, -42, 2.4, -0.24, 6), (17.8, -84, 1, -0.5, 6))
+GLIDE = ((4, 815, 112, 0.37, -3), (7.5, 650, 90, 0.37, -2), (10, 520, 70, 0.37, -1), (12, 405, 55, 0.35, 0), (13, 285, 43, 0.31, 1), (14, 152, 29, 0.24, 2), (14.5, 97, 23, 0.18, 2.5), (15, 56, 17.8, 0.12, 3), (15.5, 21, 12.6, 0.04, 4), (16, -2, 7.9, -0.04, 5), (16.3, -11, 6.0, -0.12, 5.5), (16.7, -36, 4.2, -0.24, 6), (17.8, -84, 1, -0.5, 6))
 # Beside the car: how much of the picture's width it fills, where its middle stands (from the left, from the top), how far the
 # lens is before it, and how far over it (degrees).
 CHASE = ((15, 0.030, 0.84, 0.66, 62, 11), (16.17, 0.05, 0.78, 0.68, 56, 12), (16.5, 0.08, 0.736, 0.68, 50, 14), (16.83, 0.10, 0.72, 0.69, 44, 16), (17.17, 0.13, 0.705, 0.71, 38, 17), (17.5, 0.19, 0.665, 0.73, 33, 17), (17.83, 0.25, 0.62, 0.71, 28, 16), (18.17, 0.34, 0.60, 0.67, 24, 15), (18.5, 0.46, 0.60, 0.60, 20, 14), (18.83, 0.50, 0.56, 0.50, 17, 13), (19.17, 0.56, 0.54, 0.47, 14, 12), (19.5, 0.60, 0.54, 0.48, 12, 11), (20, 0.73, 0.535, 0.48, 9, 9), (20.5, 0.78, 0.53, 0.50, 7, 7.5), (21, 0.92, 0.51, 0.50, 5, 6), (21.5, 1.08, 0.50, 0.50, 3, 5), (22, 1.3, 0.48, 0.50, 2, 4.5))
@@ -117,7 +117,7 @@ def raw(f: float) -> np.ndarray:
     eye_ = np.array((*(middle - out * behind + side * 14 * float(drive3.blend(t, 11, 15.5))), roof + over))
     aim = eye_ + np.array((*(look * math.cos(down)), -math.sin(down))) * 260
     far = np.array([*here.place(eye_), *here.place(aim)])
-    go, turn = float(drive3.blend(t, OVER - 0.35, OVER + 1.9)), float(drive3.blend(t, OVER - 0.45, OVER + 1.3))
+    go, turn = float(drive3.blend(t, OVER + 0.10, OVER + 1.9)), float(drive3.blend(t, OVER - 0.10, OVER + 1.4))
     one, two = far[3:] - far[:3], near[3:] - near[:3]  # directions are blended, not places: no swing of the head on the way
     eye_ = far[:3] * (1 - go) + near[:3] * go
     way_ = one / np.linalg.norm(one) * (1 - turn) + two / np.linalg.norm(two) * turn
