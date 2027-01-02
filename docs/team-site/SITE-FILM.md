@@ -1440,6 +1440,16 @@ Render power is left out on purpose. All names were looked up in the files on th
 - `tunnel`, end: floor still pale.
 - The gold car is dry in the rain (F34, 2).
 
+## F36. Aditya on rough film 3 (2 January): "everything is great", and these changes. Newest word, counts first
+1. **0:19: no ting.** Song, boom, and the light with the boom. Nothing else. No ting at the last logo either. (Replaces F29 and F31 on the ting.)
+2. **Flight:** camera movement copied exactly from the F1 title film he gave, 0 to 24 s.
+3. **The car rages:** V8, vroom, vroom, vroom. The whole film is too quiet.
+4. **0:52 to 0:55, tunnel:** the air must rush, one must feel it, and the car rages there.
+5. **Race:** everything at very high volume.
+6. **End:** the evening sky of 1:20 is beautiful and turns black too soon. He asks: same sky with the feather, or black? Our choice, to be tested on stills: the sky stays behind wings and logo, deep enough that the gold reads; at the very end a feather falls slowly. Colourful, poetic, elegant, no ting.
+7. **The quality round (F34) may start**, tools chosen by me, real F1 clips as measure, round after round.
+Joins are liked and stay. The final render still needs his yes.
+
 ## F18. Done means
 1. All 2504 pictures, none missing, none twice.
 2. Every number in F12 holds, or its exception is written down with a reason.
