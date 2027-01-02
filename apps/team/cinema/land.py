@@ -430,7 +430,7 @@ def kerbs(spot: Spot, soiled: float = 1.0) -> None:
                     faces.append((k, k + 1, k + 3, k + 2))
                     kinds.append(part)
     o = solid("kerbs", np.array(rows), faces, driven_over("kerb red", tuple(c * soiled for c in (0.27, 0.018, 0.013))), spot, lane=np.array(lanes))
-    o.data.materials.append(driven_over("kerb white", tuple(c * soiled**2 for c in (0.47, 0.455, 0.42))))
+    o.data.materials.append(driven_over("kerb white", tuple(c * soiled**k for c, k in zip((0.47, 0.455, 0.42), (2.6, 2.2, 3.6), strict=True))))
     o.data.polygons.foreach_set("material_index", kinds)
 
 

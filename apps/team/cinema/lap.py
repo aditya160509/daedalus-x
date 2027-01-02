@@ -529,7 +529,7 @@ def brakes(shot: str, f: float) -> None:
             p = metal.Paint(f"brake {where} {word}")
             cloud = p.between(p.noise(0.055, detail=6), 0.38, 0.66, 0.06, 1.0)
             warm = hot * share
-            look = p.finish(Base_Color=(0.02, 0.01, 0.01), Emission_Color=(1.0, 0.11 + 0.13 * warm, 0.010 + 0.02 * warm), Emission_Strength=p.math("MULTIPLY", cloud, 1.1 * warm**1.5))
+            look = p.finish(Base_Color=(0.02, 0.01, 0.01), Emission_Color=(1.0, 0.11 + 0.13 * warm, 0.010 + 0.02 * warm), Emission_Strength=p.math("MULTIPLY", cloud, 0.28 * warm**1.5))
             o = take.mesh(f"wheel_{where}_{word} brake", rows, faces, look)
             PARTS[0]["wheels"].append(o.name)
 
