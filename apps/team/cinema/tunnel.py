@@ -92,7 +92,7 @@ def eye(shot: str, f: float):
     v = path()[1](f - LONG_BUILT if shot == "built" else f)
     where, look = Vector(v[:3]), Vector(v[3:6])
     if shot == "tunnel":  # the floor of the hall shakes, more with every sweep, and at the end the car itself
-        hard = 0.16 * wind(shot, f) ** 2 * (1 + 0.8 * smooth(f, FIRES, FIRES + 30))
+        hard = 0.20 * wind(shot, f) ** 2 * (1 + 0.8 * smooth(f, FIRES, FIRES + 30))
         where, look = where + 0.35 * hard * shaking(f, 71), look + hard * shaking(f, 81)
     near = Vector((min(150, max(-44, where.x * 0.55 + look.x * 0.45)), 0, 26))
     sharp = near.lerp(Vector((-30, 0, 30)), smooth(f, 285, 306))
@@ -110,12 +110,14 @@ def shaking(f: float, seed: int) -> Vector:
 
 
 def wind(shot: str, f: float) -> float:
-    """Speed of the air, 1 as solved. The fan needs two seconds; at the end it runs out while five hits fall."""
+    """Speed of the air, 1 as solved. The fan is there within a second; at the end it runs out while five hits fall."""
     if shot == "built":
         return 0.0
     if shot == "rage":
         return 1.0 + 1.5 * smooth(f, 0, 30)
-    return 0.9 * smooth(f, 4, 70) + 0.7 * smooth(f, 90, 250) + 0.9 * smooth(f, 262, SHOUT)
+    # It rushes at once (Aditya): a push in the first second, then gusts that come with his foot on the pedal
+    gust = 0.16 * math.sin(f * 0.265) ** 3 * smooth(f, 20, 50) * (1 - smooth(f, 240, 262))
+    return 0.35 + 0.95 * smooth(f, -6, 26) + gust + 0.45 * smooth(f, 90, 250) + 0.9 * smooth(f, 262, SHOUT)
 
 
 @cache
