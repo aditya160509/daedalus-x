@@ -2176,6 +2176,12 @@ Sources: StudioBinder's lighting lesson, and real lightning in slow motion (Peco
 | Flight | has the evening light too (`EVENING["dive"]`) |
 | Machines | measured with the same six pictures: one program 569 s (processor 80 % busy), **two 499 s (93 %)**, three 544 s. So two |
 
+## F53. Rough film 6, and the car cast out of nothing (2 January, night; Aditya)
+- **Rough film 6** (half size): 2,065 new pictures with the 27, 393 of the liquid gold entrance, 541 kept (watch, feather). None missing.
+- At 0:17 the door came in one picture although the number faded. Now one wakes while the other dies (`farm/join3.py`).
+- **His new idea: no car at the start. The gold makes it out of nothing**, everything else the same. In `molten.py` (`CAST`, now on; `CAST=0` is the black car with the gold coat). What is not gold in the end (rubber, steel) is cast too and turns into itself when it cools. Test pictures: far better than the coat, above all GARUDA and the wheel with its bearings. All four scenes as movement: on the machines. He decides which goes into the film.
+- **The page waits** (Aditya: "site later"), and then **as proper code with packages like the site of now**, not as one HTML file. Proof 1 stays in `apps/team/proof/`.
+
 ## F18. Done means
 1. All 2504 pictures, none missing, none twice.
 2. Every number in F12 holds, or its exception is written down with a reason.
@@ -2270,7 +2276,7 @@ What is missing does not look missing: it lies there as an **empty mould**, a fi
 
 ## 9c. HOW THE PAGE IS MADE: the detailed plan (3 January; Aditya: "yes good idea", "the whole site, not just the idea, see how Lando Norris was, the animation, the 3D, learn and make the best"). The build book of the page
 
-**State:** idea 9b and the two proofs agreed. The rest is a plan. Nothing touches the live site or `main` without his yes.
+**State: waits until the film is done (Aditya, 2 January, night). Then built as proper code with packages inside `apps/team`, as the site of now, never as a single HTML file.** Idea 9b agreed. The rest is a plan. Nothing touches the live site or `main` without his yes.
 
 ### C1. How the best are really made (opened and measured on 2 January, 62 s each; only what was loaded by then)
 | Site | What it loads | What its secret is | What we take | What we do not |
