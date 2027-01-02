@@ -1749,10 +1749,10 @@ All in `film-work/` (git ignores it; `setup.sh` fills it, also with the scripts 
 | 2. Trees appear at 27.0 s | **repaired**: `lap.py` builds them for the whole flight, they never move. Seen in picture 84 |
 | 3. Sound peak | open: waits for the mp3 of the engine, which did not arrive in the new session |
 | 4. Watch in new quality | three Full HD pictures of each of its shots ordered |
-| 5. Pink kerb in `race_c` | white of the kerb dirtier and warmer there (`land.kerbs(soiled)`), being tested |
+| 5. Pink kerb in `race_c` | white of the kerb dirtier and warmer there (`land.kerbs(soiled)`). **Repaired**, seen in picture 14 |
 | 7. Time of the final film | being **measured**: three pictures of every shot, Full HD, 26 samples. Runs: Krishna `53310086397`, Aditya `53310090441` |
 
-**Found by the new pair of eyes, Aditya decides:** the brake glow (71 to 86 s) is a neon ring on the wheel and a neon square on the gold; it reads as an LED, and only black tyres were wanted. A dim version is being tested. `race_h` (83 to 85 s) is the weakest shot: road purple, trees grey and flat. His own name stands complete on the plate for only about a third of a second before the cut (45.6 to 46.0 s).
+**Found by the new pair of eyes, Aditya decides:** the brake glow (71 to 86 s) is a neon ring on the wheel and a neon square on the gold; it reads as an LED, and only black tyres were wanted. A dim version (`lap.brakes`, 0.28 in place of 4.6) is in the code and was seen in `race_c` picture 14; it stays only if he says yes. `race_h` (83 to 85 s) is the weakest shot: road purple, trees grey and flat. His own name stands complete on the plate for only about a third of a second before the cut (45.6 to 46.0 s).
 
 **Two traps, both closed:** `setup.sh` kept an old copy of the render repository and then stopped; it now brings it up to date. `one.sh` showed the old picture after a change of the code, because `take.py` skips what exists; it now deletes the old one first.
 
