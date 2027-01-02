@@ -1465,6 +1465,9 @@ Joins are liked and stay. The final render still needs his yes.
 
 **The bad back tyre, real cause at last:** the zero of the rear wheels lay 121 mm before their axle. Between two moments the renderer goes straight from place to place, so at 280 km/h the rubber was thrown about and gone, on all cars. What F32 says (spray, shade) was only half of it. Cure: `take.on_its_axle`.
 
+## F38. Rough film 4 is joined (2 January)
+2800 pictures, 116.7 s, half size, 12 samples, -10 LUFS (film 3: -14), no bell tone left at 19.8 s. Jumps found by the program are all wanted. **Weak, for round 2 of the climb:** pink run-off beside the kerb in `race_c` is one flat colour; `race_m` still pale in its first second; back of the stand in the flight is dark and plain; streaks on our gold to be judged at full size; the feather at the very end is lost in the dark of its ring.
+
 ## F18. Done means
 1. All 2504 pictures, none missing, none twice.
 2. Every number in F12 holds, or its exception is written down with a reason.
