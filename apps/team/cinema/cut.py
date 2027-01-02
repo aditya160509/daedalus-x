@@ -65,6 +65,8 @@ V3_WHO |= dict.fromkeys(("p_open", "p_close", "p_lock"), "again.py")
 V3_WHO |= {"dive": "lap.py", "race_k": "lap.py"}
 V3 |= {"last": (11000, 156)}
 V3_WHO["last"] = "again.py"
+V3["feather"] = (11200, 186)  # he takes his time again, as in the first film
+V3["click_off"] = (11400, 168)  # and at the desk the feather comes back
 V3_WHO |= {"built": "tunnel.py", "tunnel": "tunnel.py", "rage": "tunnel.py", "race_0": "lap.py"}
 
 
@@ -79,7 +81,7 @@ SECOND = [(s, 40 if s == "rage" else V3[s][1]) for s in SECOND]
 # `MELT` pictures, `tunnel` and `race_k` lie over each other for `tear.LAP`; both are counted here as the picture that stays.
 MELT, TEAR, HUB = 7, 12, 6
 THIRD = ["feather", "n_line", "n_name", "n_wheel", "n_number", "n_door", "n_crest", "dive", "click", "tick", "heart", "names", "teeth", "anchor", "balance", "train", "flight"]
-THIRD += ["p_open", "p_close", "p_lock", "tunnel", "race_k", "race_m", "race_n", "race_c", "race_e", "race_f", "race_g", "race_h", "race_j", "wings", "crest", "paper", "hand", "alone", "click_off", "last"]
+THIRD += ["p_open", "p_close", "p_lock", "tunnel", "race_k", "race_m", "race_n", "race_c", "race_e", "race_f", "race_g", "race_h", "race_j", "wings", "crest", "paper", "hand", "alone", "click_off"]
 LESS = {"dive": HUB, "flight": MELT, "tunnel": TEAR, "race_f": 14}  # so many pictures at the end of a shot are not shown as its own
 THIRD = [(s, V3[s][1] - LESS.get(s, 0)) for s in THIRD]
 

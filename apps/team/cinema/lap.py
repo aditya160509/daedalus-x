@@ -167,7 +167,7 @@ BOLTED = {  # eye and aim in mm of the car, lens, opening, how much the bracket 
     "race_b": ((16, 0, 47), (-420, 0, 15), 13, 5.6, 7.0),
     "race_c": ((62, 50, 11.5), (-110, 20, 13), 17, 8.0, 3.0),
     "race_e": ((66, -41.5, 16), (-60, -40, 11), 21, 5.6, 2.6),
-    "race_f": ((37.5, 0, 54.0), (-190, 0, 14), 19, 16.0, 5.0),
+    "race_f": ((38.6, 0.5, 53.6), (-190, 0, 16), 19, 22.0, 5.0),
     "race_i": ((158, 0, 58), (620, 0, 26), 18, 5.6, 7.0),
 }
 
@@ -508,41 +508,6 @@ def cockpit() -> list[str]:
     return [tub.name, head.name]
 
 
-def display(f: float) -> str:
-    """Before his hands: the gear as a figure of seven strokes, over it the lamps of the revs, green, red, blue. Read from the drive."""
-    c = drive3.state("race_f", 0, f)
-    x0, z0, wide, high = 26.0, 47.1, 3.9, 2.2
-    rows, faces, looks, kinds = [], [], [plain("display", (0.004, 0.004, 0.005), 0.18)], []
-
-    def pane(y, z, w, h, kind, before=0.0):
-        first = len(rows)
-        for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
-            zz = z + b * h / 2
-            rows.append((x0 + before + 0.35 * (zz - z0), y + a * w / 2, zz))
-        faces.append((first, first + 1, first + 2, first + 3))
-        kinds.append(kind)
-
-    pane(0, z0, wide, high, 0)
-    for name, colour, glow in (("figure", (1.0, 0.86, 0.55), 2.2), ("green", (0.05, 1.0, 0.12), 1.6), ("red", (1.0, 0.03, 0.02), 3.0), ("blue", (0.08, 0.25, 1.0), 2.6), ("off", (0.02, 0.02, 0.02), 0.0)):
-        looks.append(plain(f"display {name}", colour, 0.3, glow=glow))
-    lit = np.clip((c["rpm"] - 9000) / 3600, 0, 1) * 15
-    for k in range(15):
-        on = k < lit and (lit < 14.2 or int(f * 1.5) % 2)
-        pane(-1.75 + 3.5 * k / 14, z0 + 0.85, 0.15, 0.15, (2 + k // 5) if on else 5, 0.04)
-    strokes = {"1": "bc", "2": "abged", "3": "abgcd", "4": "fgbc", "5": "afgcd", "6": "afgedc", "7": "abc", "8": "abcdefg"}[str(int(c["gear"]))]
-    for name, (y, z, w, h) in {"a": (0, 0.62, 0.5, 0.13), "g": (0, 0, 0.5, 0.13), "d": (0, -0.62, 0.5, 0.13), "f": (0.31, 0.31, 0.13, 0.5), "b": (-0.31, 0.31, 0.13, 0.5), "e": (0.31, -0.31, 0.13, 0.5), "c": (-0.31, -0.31, 0.13, 0.5)}.items():
-        if name in strokes:
-            pane(-y, z0 - 0.25 + z, w, h, 1, 0.04)
-    for k in range(5):  # small bars to the left and right: how warm each tyre is, and what the battery holds
-        pane(-1.35, z0 - 0.75 + 0.28 * k, 0.55 + 0.25 * math.sin(k + f / 30), 0.10, 2, 0.04)
-        pane(1.35, z0 - 0.75 + 0.28 * k, 0.45 + 0.30 * math.cos(1.7 * k + f / 40), 0.10, 4, 0.04)
-    o = take.mesh("display", rows, faces, looks[0])
-    for look in looks[1:]:
-        o.data.materials.append(look)
-    o.data.polygons.foreach_set("material_index", kinds)
-    return o.name
-
-
 def brakes(shot: str, f: float) -> None:
     """When they brake, the gap between cover and rubber glows, and the road under it. How hot comes from the drive itself: what
     was braked away in the last second, and it cools slowly."""
@@ -597,6 +562,7 @@ def build(shot: str, f: float) -> None:
         import dive
 
         land.CLOSE[1] = 90.0
+        land.ROOF[:] = [dive.long_roof()]
         land.EMPTY[:] = dive.low_way(here)
         dusk.lights_come_on(200, here, 3.2, here.back(Vector(eye(shot, f)[0]) * SCALE), 420.0)
         dive.hang(f)
@@ -625,7 +591,9 @@ def build(shot: str, f: float) -> None:
     if shot == "race_d":
         winged(f)
     if shot == "race_f":
-        PARTS[0]["body"] += seated("pilot") + [display(f)]
+        import pov
+
+        PARTS[0]["body"] += seated("pilot") + pov.built(EYES, c, f)
     elif shot in COCKPIT:
         PARTS[0]["body"] += seated("helmet", HEAD)
     if shot in COCKPIT:
@@ -637,7 +605,7 @@ def build(shot: str, f: float) -> None:
     gold_light(shot, f, sun)
     if shot == "race_m":  # rain in the air has no colour of its own; only towards the sun a little warmth
         dusk.AIR["near"], dusk.AIR["far"] = (0.50, 0.37, 0.26), (0.120, 0.145, 0.180)
-    dusk.haze(sun, thick=0.00010 if shot == "race_d" else {"race_m": 0.0017}.get(shot, 0.0009) if shot != "dive" else 0.00011 + 0.0006 * float(drive3.blend(f, 136, 246)), most={"race_m": 0.97}.get(shot, 0.9))
+    dusk.haze(sun, thick=0.00010 if shot == "race_d" else {"race_m": 0.0010}.get(shot, 0.0009) if shot != "dive" else 0.00011 + 0.0006 * float(drive3.blend(f, 136, 246)), most={"race_m": 0.97}.get(shot, 0.9))
     brakes(shot, f)
     take.BESIDE |= {"sun": np.array(sun), "lights": np.array([[*(stand(shot, k, f) @ (Vector((158, 0, 33)) * SCALE)), blinks(k, f, shot)] for k in drive3.cars(shot)[1:]] or np.zeros((0, 4)))}
 
@@ -665,8 +633,8 @@ def gold_light(shot: str, f: float, sun: Vector) -> None:
         fill(way, (-50, -170, 110), (0, -33, 14), (90, 60), 2.0 + 8.0 * near, (1.0, 0.86, 0.70))
         fill(way, (70, -120, 50), (0, -33, 14), (20, 70), 9.0 * near, (0.62, 0.78, 1.0))
     if shot == "race_f":  # the sky through the halo on his hands, and a little of the red before him
-        fill(way, (-60, -46, 120), (22, 0, 40), (70, 60), 95.0, (0.70, 0.84, 1.0))
-        fill(way, (60, 70, 92), (22, 0, 40), (30, 50), 70.0, (1.0, 0.74, 0.46))
+        fill(way, (-60, -46, 120), (22, 0, 40), (70, 60), 26.0, (0.70, 0.84, 1.0))
+        fill(way, (60, 70, 92), (22, 0, 40), (30, 50), 24.0, (1.0, 0.70, 0.40))
         red = blinks(1, f, shot)
         fill(way, (-70, 0, 44), (20, 0, 42), (10, 8), 14.0 * red, (1.0, 0.08, 0.04))
     for where, size, glow, colour in {
@@ -682,6 +650,7 @@ def gold_light(shot: str, f: float, sun: Vector) -> None:
         "race_i": (((120, 0, 170), (300, 160), 1.2, (1.0, 0.72, 0.42)),),
         "race_g": (((-120, 190, 70), (220, 120), 4.6, (1.0, 0.72, 0.42)), ((250, 270, 80), (420, 240), 4.5, (1.0, 0.74, 0.44))),
         "race_h": (((-260, 40, 80), (240, 120), 4.0, (1.0, 0.76, 0.48)), ((30, 0, 200), (300, 140), 2.5, (1.0, 0.70, 0.40))),
+        "race_f": (((-330, 0, 210), (460, 210), 6.5, (1.0, 0.66, 0.30)), ((-120, -260, 130), (300, 120), 5.0, (1.0, 0.60, 0.25)), ((-120, 260, 130), (300, 120), 3.2, (1.0, 0.70, 0.38))),
         "race_j": (((330, -60, 110), (200, 120), 1.5, (0.55, 0.72, 1.0)),),
     }.get(shot, ()):  # fmt: skip
         o = lamp(where, (50, 0, 22), size, glow, colour, only=True, hard=1)

@@ -25,11 +25,29 @@ def along(f: float, *stops: tuple[float, float]) -> float:
     return float(np.interp(f, new, old))
 
 
-def feather(f: float) -> None:
-    """It falls faster, writes as before, and its last stroke does not end: it runs out to the right as a line of light."""
+FALLS, WRITES = 46, 162  # the point is down; the last letter stands
+
+
+def pace(u: float) -> float:
+    """How far the sentence is after the share `u` of the time. A hand is slow in the bends and quick in the strokes, and between
+    two words it travels; the old clock gave each dot of the line the same time, and that was what felt rough."""
     import quill
 
-    old = along(f, (0, 14), (30, quill.FALL), (110, quill.WRITE), (131, quill.WRITE + 13))
+    d = np.hypot(*np.diff(quill.PEN, axis=0).T)
+    w = (d / np.median(d)) ** 0.62 + 0.25
+    hand = np.hanning(31)
+    w = np.convolve(np.pad(w, 15, "edge"), hand / hand.sum(), "valid")
+    t = np.r_[0, np.cumsum(w)]
+    u = min(1.0, max(0.0, u))
+    u = u + 0.035 * math.sin(2 * math.pi * u) * -1  # it begins and ends without haste
+    return float(np.interp(u, t / t[-1], np.linspace(0, 1, len(t))))
+
+
+def feather(f: float) -> None:
+    """It falls slowly, writes in one calm breath, lifts off, and it is dark. No line runs away from the last word."""
+    import quill
+
+    old = along(f, (0, 10), (FALLS, quill.FALL)) if f < FALLS else quill.FALL + (quill.WRITE - quill.FALL) * pace((f - FALLS) / (WRITES - FALLS)) if f < WRITES else quill.WRITE + 13 * take.smooth(f, WRITES, WRITES + 22)
     first = quill.eye
     try:
         quill.eye = lambda g: wide(first, g, old)
@@ -42,22 +60,6 @@ def feather(f: float) -> None:
             for n in tree.nodes if tree and o.parent else ():
                 if n.type == "BSDF_PRINCIPLED" and not n.inputs["Metallic"].links:
                     n.inputs["Metallic"].default_value = min(0.5, n.inputs["Metallic"].default_value)
-    gone = max(0.0, f - 108) / 22
-    if gone:
-        end = quill.pen_at(quill.WRITE)
-        long = 9.0 * (gone * gone * (3 - 2 * gone))
-        rows, faces = [], []
-        for i, u in enumerate(np.linspace(0, 1, 40)):
-            bend = 0.10 * math.sin(3.0 * u) * (1 - gone) * (1 - u)
-            r = 0.014 + 0.016 * gone
-            rows += [(end.x + long * u, end.y + bend - r, 0.003), (end.x + long * u, end.y + bend, 0.003 + r), (end.x + long * u, end.y + bend + r, 0.003)]
-            if i:
-                b = 3 * i
-                faces += [(b - 3 + e, b - 2 + e, b + 1 + e, b + e) for e in (0, 1)]
-        mesh = bpy.data.meshes.new("stroke")
-        mesh.from_pydata(rows, [], faces)
-        mesh.materials.append(kit.plain("stroke", (1.0, 0.64, 0.28), 0.2, metallic=0.6, glow=0.4 + 5.0 * gone))
-        bpy.context.scene.collection.objects.link(bpy.data.objects.new("stroke", mesh))
 
 
 def wide(first, g: float, old: float):

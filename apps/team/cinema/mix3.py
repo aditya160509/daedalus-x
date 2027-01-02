@@ -266,15 +266,14 @@ def main(sounds: Path, data: Path, out: Path) -> None:
     a = AT
     song(m)
     # The feather: an empty room, the air it moves, the point on stone.
-    m.noise(60, 400, (0.2, 0.010), (5.2, 0.010), (5.6, 0))
-    for k, (at, ear) in enumerate(((0.15, 0.2), (0.55, 0.8), (0.95, 0.4))):
+    m.noise(60, 400, (0.2, 0.010), (7.0, 0.010), (7.6, 0))
+    for k, (at, ear) in enumerate(((0.15, 0.2), (0.75, 0.8), (1.35, 0.4))):
         n = int(0.5 * RATE)
         m.lay(band(m.pick.normal(0, 1, (n, 2)), 300, 2600) * np.sin(np.pi * np.arange(n) / n)[:, None] ** 2 * (1 - ear, ear) * 0.05, at)
-    n = round(3.4 * RATE)
+    n = round(4.85 * RATE)
     t = np.arange(n) / RATE
     pen = np.abs(drive3.hum(t, 90, 7)) ** 0.7 * (drive3.hum(t, 91, 2.3) > -0.55)
-    m.lay(band(m.pick.normal(0, 1, (n, 2)), 1800, 6500) * (pen * 0.055)[:, None], 1.28)
-    m.put("rush", 5.5, 0.35, 5000, shape=((0, 0), (0.1, 1), (0.9, 0), (9, 0)), peak=True)
+    m.lay(band(m.pick.normal(0, 1, (n, 2)), 1800, 6500) * (pen * 0.055)[:, None], 1.92)
     tunnel(m)
     behind_the_door(m)
     dive_(m)
@@ -325,16 +324,16 @@ def main(sounds: Path, data: Path, out: Path) -> None:
     m.put("click", a["click_off"] + 12 / FPS, 0.5, 5200, 0.66, None, 1.15, True, 0.4)
     for k, loud in ((1, 0.62), (2, 0.50)):  # a heart, slower, and it is off
         m.put("heart", a["click_off"] + 12 / FPS + (1.05 * k + 0.12 * k * k) * BEAT, loud, 240)
-    # The feather at the end: our own wings once more, from far away and slow, the air of the evening, one deep soft touch.
-    at, long = a["last"], LONG - a["last"]
-    far = m.sound("wings", 0.80)
-    t = np.arange(len(far)) / RATE
-    m.lay(low(room(far * curve(t, (0, 0), (1.6, 0.50), (4.6, 0.85), (long - 0.9, 0.35), (long - 0.05, 0), (99, 0))[:, None] * 0.5, 2.2, 0.5, 3200), 3600), at)
-    m.noise(90, 900, (at - 0.3, 0), (at + 1.2, 0.030), (long + at - 1.0, 0.022), (LONG - 0.03, 0))
-    for k, when in enumerate((0.8, 1.9, 3.1, 4.3)):  # it turns in the air
-        n = int(0.9 * RATE)
-        m.lay(band(m.pick.normal(0, 1, (n, 2)), 250, 1500) * np.sin(np.pi * np.arange(n) / n)[:, None] ** 2 * ((0.7, 0.3) if k % 2 else (0.3, 0.7)) * 0.07, at + when)
-    m.put("heart", at + 128 / FPS, 0.55, 130, peak=True, echo=1.8)
+    # The last feather: an almost empty room. Each time it turns it moves a little air; it lies down, and one hears paper.
+    import bench
+
+    off = a["click_off"]
+    for k, when in enumerate((0.2, 1.05, 1.9, 2.75)):
+        n = int(0.85 * RATE)
+        m.lay(band(m.pick.normal(0, 1, (n, 2)), 240, 1700) * np.sin(np.pi * np.arange(n) / n)[:, None] ** 2 * ((0.35, 0.65) if k % 2 else (0.25, 0.75)) * (0.060 - 0.008 * k), off + bench.FALLS / FPS + when)
+    n = int(0.22 * RATE)
+    m.lay(band(m.pick.normal(0, 1, (n, 2)), 700, 3800) * (np.hanning(n) ** 1.6)[:, None] * (0.4, 0.6) * 0.030, off + bench.LIES / FPS - 0.12)
+    m.put("heart", off + (bench.LIES + 10) / FPS, 0.55, 200)
     x = m.out - m.out.mean(0)
     x = high(x, 26)
     peak = np.abs(x).max(1)

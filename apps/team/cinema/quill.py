@@ -232,7 +232,7 @@ def pose(f: float) -> tuple[Vector, Matrix]:
         face = EYE_SIDE + Vector((0.5 * swing, 0, 0.9 * left))
         return p, held(way, face)
     p = pen_at(f)
-    ahead = pen_at(f + 1.5) - pen_at(f - 1.5)
+    ahead = sum((pen_at(f + k + 1.5) - pen_at(f + k - 1.5) for k in (-6, -4, -2, 0, 2, 4, 6)), Vector()) / 7
     way = writing + Vector((0.9 * ahead.x, 0.7 * ahead.y, 0)) + Vector((0.02 * math.sin(f / 3.1), 0.02 * math.sin(f / 4.3), 0))
     face = EYE_SIDE + Vector((0.10 * math.sin(f / 9), 0, 0))
     if f <= LET:

@@ -29,6 +29,7 @@ WEST, SOUTH, EAST, NORTH = -1150, -1100, 1350, 1750  # what the map shows, in me
 CELL = 10.0  # metres between two heights
 FOLDER = [Path()]
 EMPTY: list = []  # places (x, y, radius) where no house may stand: there is the lens, or what it looks at
+ROOF = [None]  # the stand that the dive flies over, longer than on the map
 LINE = [0.0]  # how strongly the golden line of the film glows on the track
 SHINE = [1.0]  # from high above the whole track is one wet ribbon
 
@@ -371,7 +372,7 @@ def racing_line() -> np.ndarray:
 def kerbs(spot: Spot) -> None:
     """Red and white on the inside of each bend and where one comes out of it."""
     _, bend = bends()
-    length, rows, faces, kinds = len(bend) * STEP, [], [], []
+    length, rows, faces, kinds, lanes = len(bend) * STEP, [], [], [], []
     for s in np.arange(0, length, 2.0):
         c = bend[int(s / STEP)]
         later = bend[int((s - 70) / STEP) % len(bend)]
@@ -382,14 +383,38 @@ def kerbs(spot: Spot) -> None:
                 right = np.stack([way[:, 1], -way[:, 0]], -1)
                 edge = wide[:, :1] if side > 0 else wide[:, 1:]
                 first = len(rows)
-                for out, up in ((-0.05, 0.07), (1.25, 0.10)):
+                # a real one: a ramp, three waves that one feels in the teeth, an edge that falls to the grass
+                for out, up in ((-0.06, 0.005), (0.10, 0.045), (0.36, 0.055), (0.42, 0.085), (0.70, 0.070), (0.76, 0.102), (1.05, 0.088), (1.11, 0.115), (1.34, 0.095), (1.46, -0.04)):
                     q = a[:, :2] + right * side * (edge + out)
                     rows += [(*q[i], a[i, 2] + up) for i in (0, 1)]
-                faces.append((first, first + 1, first + 3, first + 2))
-                kinds.append(part)
-    o = solid("kerbs", np.array(rows), faces, worn("kerb red", (0.30, 0.020, 0.014)), spot)
-    o.data.materials.append(worn("kerb white", (0.52, 0.50, 0.46)))
+                    lanes += [(out, s + part + i, 0) for i in (0, 1)]
+                for j in range(9):
+                    k = first + 2 * j
+                    faces.append((k, k + 1, k + 3, k + 2))
+                    kinds.append(part)
+    o = solid("kerbs", np.array(rows), faces, driven_over("kerb red", (0.27, 0.018, 0.013)), spot, lane=np.array(lanes))
+    o.data.materials.append(driven_over("kerb white", (0.47, 0.455, 0.42)))
     o.data.polygons.foreach_set("material_index", kinds)
+
+
+def driven_over(name: str, colour):
+    """Paint of a kerb: rubber in long black streaks along the way, grey water dirt on its low side, chips, wet on top of it all."""
+    p = metal.Paint(name)
+    across, along, _ = p.node("SeparateXYZ", p.node("Attribute", attribute_name="lane").outputs["Vector"]).outputs
+
+    def streak(wide, long, seed):
+        n = p.node("TexNoise", p.node("CombineXYZ", p.math("ADD", p.math("MULTIPLY", across, wide), seed), p.math("MULTIPLY", along, long), 0.0).outputs[0])
+        n.inputs["Detail"].default_value = 6
+        return n.outputs[0]
+
+    rubber = p.math("MULTIPLY", p.between(streak(7.0, 0.035, 3.0), 0.46, 0.62, 0, 0.92), p.between(across, 0.0, 1.15, 1.0, 0.25))
+    fine = p.between(streak(34.0, 0.12, 9.0), 0.50, 0.66, 0, 0.65)
+    cloud, chip = p.noise(0.55, detail=8), p.noise(0.05, detail=5)
+    tone = p.mix(p.between(cloud, 0.36, 0.68, 0, 0.55), colour, tuple(0.42 * c + 0.012 for c in colour))
+    tone = p.mix(p.math("GREATER_THAN", chip, 0.69), tone, (0.10, 0.098, 0.094))
+    tone = p.mix(p.math("MAXIMUM", rubber, fine), tone, (0.014, 0.014, 0.015))
+    film = p.between(p.math("ADD", p.noise(0.8, detail=3), p.math("MULTIPLY", chip, 0.1)), 0.50, 0.62, 0, 1)
+    return p.finish(Base_Color=tone, Roughness=p.mix(film, 0.42, 0.09), Normal=p.relief(chip, 0.003, 0.4))
 
 
 def worn(name: str, colour):
@@ -436,6 +461,12 @@ def houses(spot: Spot, people=True) -> None:
         for p, tall, shut in things(kind):
             if not shut or len(p) < 5:
                 continue
+            if ROOF[0] is not None and inside(np.r_[p, [p.mean(0)]], ROOF[0][:-1]).any():
+                if kind == "house" or ROOF[1:]:
+                    continue
+                ROOF.append(True)
+                if stand(spot, ROOF[0][:-1], free, seats):  # the lens goes over this one, so nothing may clear it away
+                    continue
             p = p[:-1]
             edge = np.concatenate([np.linspace(a, b, 12) for a, b in zip(p, np.roll(p, -1, axis=0), strict=True)])
             if any(np.hypot(*(edge - (x, y)).T).min() < r for x, y, r in EMPTY):
@@ -525,7 +556,7 @@ def stand(spot: Spot, p: np.ndarray, free: cKDTree, seats: list) -> bool:
             q = -half + wide * (k + 0.5) / count
             lit = (k * 7 + int(z0)) % 5
             block(q - 3.4, q + 3.4, back - 0.40, back - 0.37, z0 + 0.25, z0 + 2.65, 5)  # dark opening
-            if lit < 2 or k % 9 == 4:
+            if lit < 3 or k % 9 == 4:
                 block(q - 2.2 + lit, q - 1.0 + lit + 0.3 * ((k * 5) % 3), back - 0.44, back - 0.41, z0 + 1.05, z0 + 1.95, 6)  # a hatch with warm light
                 block(q - 2.9 + lit, q + lit, back - 1.25, back - 0.44, z0 + 2.45, z0 + 2.53, 3)
             block(q - 3.4, q + 3.4, back - 0.60, back - 0.56, z0 + 1.02, z0 + 1.08, 2)
@@ -540,7 +571,7 @@ def stand(spot: Spot, p: np.ndarray, free: cKDTree, seats: list) -> bool:
         q = -half + 2.4 * k
         block(q, q + 0.07, back - 1.2, front + 0.8, high + 4.4, high + 4.47, 2)
     o = solid("stand", np.array(rows), faces, worn("stand step", (0.15, 0.15, 0.155)), spot)
-    for look in (worn("stand seat", (0.030, 0.045, 0.085)), metal_post(), worn("stand roof", (0.34, 0.35, 0.37)), kit.plain("stand lamp", (1.0, 0.72, 0.42), 0.5, glow=14), kit.plain("stand opening", (0.012, 0.012, 0.014), 0.8), kit.plain("stand hatch", (1.0, 0.62, 0.30), 0.5, glow=0.55)):
+    for look in (worn("stand seat", (0.030, 0.045, 0.085)), metal_post(), worn("stand roof", (0.34, 0.35, 0.37)), kit.plain("stand lamp", (1.0, 0.72, 0.42), 0.5, glow=14), kit.plain("stand opening", (0.012, 0.012, 0.014), 0.8), kit.plain("stand hatch", (1.0, 0.62, 0.30), 0.5, glow=1.0)):
         o.data.materials.append(look)
     o.data.polygons.foreach_set("material_index", kinds)
     pick = np.random.default_rng((8, int(abs(middle[0])), int(abs(middle[1]))))

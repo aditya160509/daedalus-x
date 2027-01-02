@@ -135,8 +135,58 @@ def eye_alone(f):
 
 
 def eye_click_off(f):
-    where, look, lens, stop, _ = eye_alone(48 + 0.25 * f)
-    return where, look, lens, stop, (40, -20, 24)
+    where, look, lens, stop, _ = eye_alone(48 + 0.25 * min(f, 24) + 0.10 * max(0, f - 24))
+    u = soft((f - 20) / 90)  # a little to the side and down, to make room for it
+    return where + Vector((14 * u, 0, 6 * u)), look + Vector((26 * u, 0, -9 * u)), lens - 2 * u, stop + 2.0 * u, (40 + 90 * u, -38, 18)
+
+
+FALLS, LIES = 36, 124  # pictures: it comes into the light, it lies beside the car
+BED = Vector((206, -52, 0.9))  # where, in mm
+
+
+def last_feather(f: float) -> None:
+    """The feather that wrote the first sentence. It comes down out of the dark as it did then, from side to side, turning
+    against the way it swings, and lies down beside what was built."""
+    import quill
+
+    if f < FALLS - 2:
+        return
+    size = 1.32  # a feather as long as the hand that wrote with it, beside a car of twenty centimetres
+    home = bpy.data.objects.new("last feather", None)
+    bpy.context.scene.collection.objects.link(home)
+    home.scale = (size,) * 3
+    home.rotation_mode = "QUATERNION"
+
+    def pose(g):
+        u = min(1.0, max(0.0, (g - FALLS) / (LIES - FALLS)))
+        left = (1 - u) ** 1.12
+        ease = left * min(1.0, 5 * left)
+        turn = 2 * math.pi * 1.9 * u + 0.5
+        swing, fast = math.sin(turn) * ease, math.cos(turn) * ease
+        middle = BED + Vector((30 * swing, 10 * left, 104 * left**1.15 + 7 * swing * swing + 0.2))
+        lie = Vector((0.90, 0.34 - 0.20 * left, 0.02 + 0.52 * swing))
+        face = Vector((0.45 * fast, -0.55 * min(1.0, 3 * left), 1.0))
+        spin = quill.held(lie, face)
+        return middle * SCALE - Vector((kit.MIDDLE * SCALE, 0, 0)) - spin @ Vector((quill.LONG * 0.5 * size, 0, 0)), spin.to_quaternion()
+
+    lying = soft((f - LIES + 26) / 26)
+    quill.feather(home, 0.50 * (1 - lying) + 0.06)
+    for part in (-0.25, 0.0, 0.25):
+        where, way = pose(f + part)
+        way.make_compatible(home.rotation_quaternion)
+        home.location, home.rotation_quaternion = where, way
+        home.keyframe_insert("location", frame=1 + part)
+        home.keyframe_insert("rotation_quaternion", frame=1 + part)
+    here = pose(f)[0] / SCALE + Vector((kit.MIDDLE, 0, 0))
+    come = soft((f - FALLS) / 22)  # the thread of light that was left on the car finds it too
+    for where, size_, power, colour in (((250, 70, 120), (60, 40), 95.0 * come, (1.0, 0.78, 0.48)), ((60, -210, 90), (70, 60), 26.0 * come, (1.0, 0.78, 0.52))):
+        o = race.lamp(where, (BED.x, BED.y, 0.4 * here.z), size_, power, colour)
+        o.visible_glossy = False
+        wing = kit.group("last feather light")
+        for thing in (c for c in bpy.data.objects if c.parent == home):
+            if thing.name not in wing.objects:
+                wing.objects.link(thing)
+        o.light_linking.receiver_collection = wing
 
 
 # --- what stands there -----------------------------------------------------------------------------
@@ -215,6 +265,8 @@ def build(shot: str, f: float) -> None:
     wet_tracks(soft((told - 96) / 14))
     wet_light(soft((told - 96) / 14), lit)
     race.shoot.world(0.03)
+    if shot == "click_off":
+        last_feather(f)
 
 
 def glow(first, shot: str, f: float, told: float, lit: float) -> None:

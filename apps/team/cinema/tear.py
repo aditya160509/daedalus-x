@@ -1,10 +1,10 @@
-"""Out of the tunnel into the race: the light at its end bursts, cell by cell, and behind it is the road.
+"""Out of the tunnel into the race, as it is when one drives out of a tunnel: the opening rushes at us, for a moment one is
+blind, and then the eye closes and there is the evening, the rain and the car before us.
 
 python apps/team/cinema/tear.py <folder with tunnel/ and race_k/> <folder for the joined pictures>
 
-The lens of both shots stands at the same place over the halo. `LAP` pictures of both lie over each other. What opens is the
-honeycomb: its cells break from the middle outwards, each with a bright edge; the halo and the car stay where they are. Before
-it everything is drawn towards the light, after it everything streams away from it: one push, no pause.
+The lens of both shots stands at the same place over the halo. `LAP` pictures of both lie over each other, and the change from one
+to the other happens where nothing can be seen. What was drawn towards the light streams away from it: one push, no pause.
 """
 
 import sys
@@ -13,7 +13,7 @@ from pathlib import Path
 import cut
 import numpy as np
 from PIL import Image
-from scipy.ndimage import gaussian_filter, map_coordinates
+from scipy.ndimage import map_coordinates
 
 LAP = 12  # pictures in which both are there
 PULL = 16  # so many pictures before it begins, the hall is drawn in
@@ -38,37 +38,37 @@ def drawn(p: np.ndarray, middle, much: float, steps=14) -> np.ndarray:
     return out / steps
 
 
-def cells(high: int, wide: int, middle, size: float):
-    """For each pixel: how far the middle of its cell is from the middle of the light, and how near the pixel is to its edge."""
+def blinded(k: float) -> float:
+    """How far the eye is over its measure, in stops, `k` pictures after the lens came out: wide open from the hall, then it closes."""
+    return 3.7 * np.exp(-max(0.0, k) / 4.2)
+
+
+def glare(high: int, wide: int, middle, size: float) -> np.ndarray:
+    """The opening as the eye sees it: a core, and light that runs over its edge into the whole eye."""
     y, x = np.mgrid[0:high, 0:wide].astype(float)
-    x, y = (x - middle[0]) / size, (y - middle[1]) / size
-    best, second, where = np.full(x.shape, 9.0), np.full(x.shape, 9.0), np.zeros((*x.shape, 2))
-    h = np.sqrt(3) / 2
-    for off in (0, 1):
-        row = 2 * np.round((y / h - off) / 2) + off
-        col = np.round(x - 0.5 * off) + 0.5 * off
-        for d in (-1, 0, 1):
-            cx, cy = col + d, row * h
-            far = np.hypot(x - cx, y - cy)
-            new = far < best
-            second = np.where(new, best, np.minimum(second, far))
-            best = np.where(new, far, best)
-            where[new] = np.stack([cx, cy], -1)[new]
-    return np.hypot(where[..., 0], where[..., 1]) * size / wide, second - best, where
+    far = np.hypot((x - middle[0]) / wide, (y - middle[1]) / wide * 1.35)
+    return np.clip((size - far) / (0.10 + 0.25 * size), 0, 1) ** 1.5 + 0.55 * size * np.exp(-far / (0.10 + 0.55 * size))
 
 
 def joined(a: np.ndarray, b: np.ndarray, u: float, middle) -> np.ndarray:
-    """Both as light. `u` runs from 0 to 1."""
+    """Both as light. `u` runs from 0 to 1. The opening comes at us and is larger than the eye; what is behind it is there before one sees it."""
     high, wide, _ = a.shape
-    far, rim, where = cells(high, wide, middle, wide / 46)
-    own = np.random.default_rng(3).random(4096)[(np.int64(where[..., 0] * 2 + 500) * 73 + np.int64(where[..., 1] * 3 + 500) * 151) % 4096]
-    front = -0.05 + 0.80 * u**1.7
-    opened = np.clip((front - far - 0.05 * own) / 0.035, 0, 1)
-    opened = gaussian_filter(opened, wide / 1400)[..., None]
-    edge = np.exp(-(((front - far - 0.05 * own - 0.01) / 0.030) ** 2)) * (0.35 + 0.65 * np.exp(-rim / 0.16))
-    edge = gaussian_filter(edge, wide / 900) + 0.5 * gaussian_filter(edge, wide / 90)
-    both = a * (1 - opened) + b * opened
-    return both + edge[..., None] * np.array((1.9, 1.75, 1.55)) * (1 - 0.6 * u)
+    grow = 0.06 * np.exp(3.1 * min(1.0, u / 0.52))
+    out = glare(high, wide, middle, grow)[..., None]
+    warm = np.array((1.00, 0.95, 0.88))
+    here = a * (1 + 3.0 * u) * (1 - np.clip(out, 0, 1)) + out * warm * (1.3 + 3.2 * min(1.0, u / 0.5))
+    there = seen(b, (u - 0.5) * LAP)
+    w = np.clip((u - 0.40) / 0.16, 0, 1)
+    return here * (1 - w) + there * w
+
+
+def seen(b: np.ndarray, k: float) -> np.ndarray:
+    """The race through an eye that is still used to the hall: too bright, without colour, with a veil that falls off."""
+    over = blinded(k)
+    veil = 0.55 * (2 ** (0.55 * over) - 1)
+    grey = b.mean(-1, keepdims=True)
+    pale = np.clip(over / 3.7, 0, 1) * 0.5
+    return (b * (1 - pale) + grey * pale) * 2**over + veil * np.array((0.95, 0.96, 1.0))
 
 
 def main(folder: Path, out: Path) -> None:
@@ -88,8 +88,8 @@ def main(folder: Path, out: Path) -> None:
             pull = np.clip((n - (first - LAP - PULL)) / (PULL + LAP), 0, 1)
             a = drawn(a, middle, 0.16 * pull**2.2) * (1 + 1.6 * pull**3)
         if b is not None:
-            b = drawn(b, middle, 0.15 * max(0.0, 1 - j / (LAP + 6)) ** 1.5)
-        p = a if b is None else b if a is None else joined(a, b, (j + 0.5) / LAP, middle)
+            b = drawn(b, middle, 0.17 * max(0.0, 1 - j / (LAP + 10)) ** 1.5)  # the threads of air are the threads of rain now
+        p = a if b is None else seen(b, j + 0.5 - 0.5 * LAP) if a is None else joined(a, b, (j + 0.5) / LAP, middle)
         p = np.where(p > 0.8, 0.8 + 0.2 * np.tanh((p - 0.8) / 0.2), p) ** (1 / 2.2)
         Image.fromarray(np.uint8(np.clip(p, 0, 1) * 255 + 0.5)).save(out / f"{n:04}.png")
 

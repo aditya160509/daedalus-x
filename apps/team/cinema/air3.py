@@ -281,7 +281,7 @@ def ease(x: float) -> float:
     return x * x * (3 - 2 * x)
 
 
-GAIN = {"n_wheel": 0.35, "n_seat": 1.5, "n_half": 0.7, "n_door": 0.6, "built": 0.8, "n_line": 0.5, "race_d": -0.45, "race_f": -0.2, "race_e": 0.55, "race_c": 0.10, "grid": 0.35, "down": 0.3, "g_line": 0.4, "click_off": 0.5, "race_h": 0.75, "race_i": 0.0, "race_j": -1.1}
+GAIN = {"n_wheel": 0.35, "n_seat": 1.5, "n_half": 0.7, "n_door": 0.6, "built": 0.8, "n_line": 0.5, "race_d": -0.45, "race_f": -0.2, "race_e": 0.55, "race_c": 0.10, "grid": 0.35, "down": 0.3, "g_line": 0.4, "click_off": 1.05, "race_h": 0.75, "race_i": 0.0, "race_j": -1.1}
 BLUE = dict.fromkeys(("teeth", "anchor", "balance", "train", "flight"), 0.45)  # how much of the blue behind the gears is taken away  # exposure of a shot in stops, where the eye has to get used to something
 
 
@@ -296,6 +296,10 @@ def exposure(shot: str, f: int) -> float:
         return (1.5, 0.7)[f - 2]
     if shot == "crest":  # it goes out, and only the desk is left
         return -9.0 * ease((f - 131) / 16) ** 2
+    if shot == "feather":
+        return -9.0 * ease((f - 170) / 15) ** 2
+    if shot == "click_off" and f > 130:  # the feather lies there for a second, then it is over
+        return GAIN["click_off"] - 9.0 * ease((f - 140) / 26) ** 2
     if shot == "last":  # it comes out of the dark of the desk, and goes as slowly
         return -7.0 * (1 - ease(f / 30)) ** 2 - 9.0 * ease((f - 130) / 25) ** 2
     return GAIN.get(shot, 0.0)
@@ -315,6 +319,9 @@ def finish(file: Path, shot: str, f: int, first: int) -> np.ndarray:
     if shot in BLUE:
         over = np.maximum(0, light[..., 2] - 0.9 * light[..., 0])
         light = light - over[..., None] * np.array((0.0, 0.35, 1.0)) * BLUE[shot]
+    if shot == "race_m":  # a long lens through rain is flat; whoever develops it takes the grey out again, most where it is thickest
+        floor = np.percentile(light[:: 8, :: 8], 4, axis=(0, 1)) * 0.72 * (1 - 0.55 * ease((f - 30) / 20))
+        light = np.maximum(0, light - floor.astype(light.dtype)) * (1.0 + 0.45 * (1 - ease((f - 30) / 20)))
     light = glass(light) * 2 ** exposure(shot, f)
     for u, v, power in side.get("burns", ()):  # the star of December, now in the light itself and not on the picture
         answered = np.zeros_like(light, dtype=np.float64)
