@@ -2164,6 +2164,18 @@ Sources: StudioBinder's lighting lesson, and real lightning in slow motion (Peco
 
 **Found:** `taken.sh` never matched, because GitHub cuts long titles with "…". It compares the whole commit text now.
 
+## F52. Liquid gold, 27, the storm of Spider-Man, and the stop at 0:17 (3 January, past midnight; Aditya)
+
+| Thing | State |
+|---|---|
+| **Entrance in liquid gold** (`molten.py`, shots `m_line` ... `m_crest`) | built as a second version: same six shots, lenses, lengths and light as `entry.py`, so one can take the place of the other (`join3.py --gold`, sound with `GOLD=1`). The car stands matte black, a thread of molten gold falls where the feather wrote, runs over it in fingers with a hot rim, a lake round the tyre, a river at the shutter, and on the beat a ring of fire runs out of the star and all is hard gold. No fluid is calculated: each point knows how long ago the front came by. **Aditya decides which one is in the film** |
+| Number | **27** in place of 26 (`cuts.py`), the floor of the cut keeps a little glow (`ember`) |
+| Lightning | after *The Amazing Spider-Man 2*: blue night, knots, strokes sideways over the sky that change in each picture, and in the silence arcs from wing to wing (`arcs.exr`) |
+| Garuda's scream | measured at the clip of *Ramayana*: it jumps up, holds one note at 2,500 Hz for 0.7 s, is torn by breath, and all else goes down 10 dB. `mix3.bent` makes our own hawk sing that line |
+| The stop at 0:17 | the song had a seam there with 8 dB between both sides. Now at 18.25 s, half a second soft, over the only hole of the song. The light of the number dies over the slits of the shutter for 16 pictures (`cut.FADE`) |
+| Flight | has the evening light too (`EVENING["dive"]`) |
+| Machines | measured with the same six pictures: one program 569 s (processor 80 % busy), **two 499 s (93 %)**, three 544 s. So two |
+
 ## F18. Done means
 1. All 2504 pictures, none missing, none twice.
 2. Every number in F12 holds, or its exception is written down with a reason.
