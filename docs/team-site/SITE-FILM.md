@@ -2407,6 +2407,9 @@ Every place also has its own address (`/wheel`, `/air`), title and picture, for 
 
 Sources: own recordings of the sites; awwwards.com (Igloo, GQ); blog.lusion.co parts 2 and 3; enrichr.dev (Oryzo's shaders); dev.to (Lando's liquid); three.js source through Context7 (fall-back to WebGL 2).
 
+### C12. Proof 1 is built (2 January, `apps/team/proof/`): "You miss it, you guess, the gold bends down"
+One file of 150 kB for the phone: `node proof/build.mjs <out.html>`. Physics in `race.ts`, thrust table from `gas.py`; **ten numbers of the paper are met** (`node --experimental-strip-types proof/race.test.ts`): finish 1.193 s (1.1936), 22.67 m/s at 6.57 m, drag, turning mass, gram, rolling. Shown for the paper's example car and said so. The gold is one picture on the graphics card, every point knows when it is reached. To be judged by Aditya on his phone: fun, sound, speed (button "speed").
+
 ## 9a. THE PAGE, PUSHED FURTHER (draft of 3 January, asked by Aditya: "beyond the anatomy skill, Awwwards level"). Not agreed yet, nothing is built
 
 **What the scores say** (28 top pages and 332 winners, measured by others in September and October 2026):
