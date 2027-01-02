@@ -1433,6 +1433,13 @@ Render power is left out on purpose. All names were looked up in the files on th
 
 **What we have and they do not:** our own solved air, a real drive on the real Silverstone, one story from feather to desk. Going beyond means that water, steam, dirt and light follow *these*, and not a chance number.
 
+## F35. Rough film 3 is joined (2 January)
+2578 of 2578 pictures, 107.4 s, half size, 12 samples. A program looked for jumps: all it found are wanted (lamp, star, tick, light off). Looked at in rows of pictures, not heard. **Weak, seen by me, waiting for Aditya's word:**
+- `race_m`, first second: grey and brown haze, little contrast, the gold is dull until the car is near.
+- `race_e`: the tyre of the black car is beige at the start; `race_c`: our tyre turns brown in the spray.
+- `tunnel`, end: floor still pale.
+- The gold car is dry in the rain (F34, 2).
+
 ## F18. Done means
 1. All 2504 pictures, none missing, none twice.
 2. Every number in F12 holds, or its exception is written down with a reason.
