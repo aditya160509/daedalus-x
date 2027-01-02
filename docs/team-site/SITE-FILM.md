@@ -2091,6 +2091,8 @@ Order agreed with Aditya: pictures to him, he approves, **then** rough film 6 (h
 | missing | temporal filter with disocclusion masks (each picture is cleaned alone), filtering of scratch normals, contact deformation (the glove grips, leather does not give way), spectral gold (not worth it, RGB gold is right) |
 | to finish | flash test `farm/flash.py`: first look at `race_s`, every second picture, old version: 3 flashes in a second, exactly the limit. It counts fast movement too, so it must be made finer and run on all pictures |
 
+**Work sharing (Aditya, 2 January):** the list is cut into 160 small parts, 80 for each farm of 20 machines. Whoever is done takes the next part, so a slow machine no longer holds up the others.
+
 The temporal filter can only be judged on pictures in a row: with rough film 6.
 
 New helpers: `quick.sh` (small looks here), `sheet.sh` (a shot on one sheet). Sound: `mix4.py` then the limiter of F43, always measure the finished file.

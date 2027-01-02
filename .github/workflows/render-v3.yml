@@ -1,4 +1,4 @@
-# The second twenty machines for the film: shares 20 to 39 of the list in the render repository. Started by a change of film-data.txt.
+# The second twenty machines for the film: shares 80 to 159 of the list in the render repository. Started by a change of film-data.txt.
 name: render-v3
 on:
   push:
@@ -8,13 +8,15 @@ permissions:
   contents: read
 jobs:
   share:
-    name: machine ${{ matrix.n }}
+    name: part ${{ matrix.n }}
     runs-on: ubuntu-latest
     timeout-minutes: 350
     strategy:
+      max-parallel: 20
       fail-fast: false
       matrix:
-        n: [20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39]
+        # 160 small parts for 40 machines: whoever is done takes the next one, so nobody stands still while a slow picture is being made
+        n: [80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 158, 159]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -35,7 +37,7 @@ jobs:
           sudo apt-get update -qq && sudo apt-get install -qq -y libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libxkbcommon0 libsm6 libice6 ffmpeg > /dev/null
           uv venv -q --python 3.13 blender
           uv pip install -q --python blender/bin/python bpy==5.3.1 scipy pillow OpenEXR
-      - run: blender/bin/python film-data/share.py ${{ matrix.n }} 40 out
+      - run: blender/bin/python film-data/share.py ${{ matrix.n }} 160 out
       - if: always()
         uses: actions/upload-artifact@v4
         with:

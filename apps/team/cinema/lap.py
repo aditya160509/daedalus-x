@@ -697,7 +697,7 @@ def build(shot: str, f: float) -> None:
     gold_light(shot, f, sun)
     if shot == "race_m":  # rain in the air has no colour of its own; only towards the sun a little warmth
         dusk.AIR["near"], dusk.AIR["far"] = (0.43, 0.38, 0.33), (0.120, 0.140, 0.165)
-    dusk.haze(sun, thick=0.00010 if shot == "race_d" else {"race_m": 0.0010}.get(shot, 0.0009) if shot != "dive" else 0.00011 + 0.0006 * float(drive3.blend(f, 136, 246)), most={"race_m": 0.97}.get(shot, 0.9))
+    dusk.haze(sun, thick=0.00010 if shot == "race_d" else {"race_m": 0.0005}.get(shot, 0.0009) if shot != "dive" else 0.00011 + 0.0006 * float(drive3.blend(f, 136, 246)), most={"race_m": 0.97}.get(shot, 0.9))
     brakes(shot, f)
     a, b = (np.array(Vector(eye(shot, f + k)[0]) * SCALE) for k in (-0.5, 0.5))
     pace = float(drive3.when(shot, f + 0.5) - drive3.when(shot, f - 0.5)) * 24  # when time stands, rain stands
@@ -735,7 +735,7 @@ def gold_light(shot: str, f: float, sun: Vector) -> None:
     for where, size, glow, colour in {
         "race_a": (((240, -120, 90), (160, 110), 1.6, (0.62, 0.78, 1.0)),),
         # under a blue sky gold turns green: each of these mirrors a warm sheet over it in place of the zenith
-        "race_m": (((-360, 30, 150), (460, 240), 9.0, (1.0, 0.76, 0.46)), ((-420, 0, 36), (420, 50), 7.0, (1.0, 0.84, 0.60)), ((-90, -300, 90), (520, 280), 4.5, (1.0, 0.74, 0.44))),
+        "race_m": (((-360, 30, 150), (460, 240), 20.0, (1.0, 0.76, 0.46)), ((-420, 0, 36), (420, 50), 16.0, (1.0, 0.84, 0.60)), ((-90, -300, 90), (520, 280), 4.5, (1.0, 0.74, 0.44))),
         "race_n": (((-60, 190, 120), (300, 130), 4.2, (1.0, 0.76, 0.48)),),
         "dive": (((20, -190, 130), (340, 120), 4.2, (1.0, 0.76, 0.46)), ((-30, -260, 50), (190, 70), 2.6, (1.0, 0.84, 0.62)), ((90, -230, 24), (200, 26), 3.0, (1.0, 0.90, 0.74))),
         "race_k": (((60, 0, 190), (320, 200), 3.6, (1.0, 0.72, 0.42)),),
