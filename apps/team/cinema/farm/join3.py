@@ -20,7 +20,7 @@ E=cut.V3['n_number'][1]-cut.FADE
 for j in range(cut.FADE):  # the light of the number dies over the slits of the shutter
     a,b=find('n_number',E+j),find('n_door',j)
     if a and b:
-        u=(j+1)/(cut.FADE+1); m=1-u*u*(3-2*u); Image.fromarray(np.uint8(np.clip(light(a)*m+light(b),0,1)**(1/2.2)*255+.5)).save(f'wv3/melt/n{j:04}.png')
+        u=(j+1)/(cut.FADE+1); m=1-u*u*(3-2*u); Image.fromarray(np.uint8(np.clip(light(a)*m+light(b)*(1-m),0,1)**(1/2.2)*255+.5)).save(f'wv3/melt/n{j:04}.png')
 import tear
 for s in('tunnel','race_k'):
     for k in range(cut.V3[s][1]):
