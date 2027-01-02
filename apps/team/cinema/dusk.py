@@ -116,8 +116,8 @@ def lightning(p, light, spot: land.Spot, heading: float, much: tuple):
     side = p.math("ARCTAN2", along(spot.way(heading + 90, 0)), along(spot.way(heading, 0)))
     up = p.math("ARCSINE", along((0, 0, 1)))
     deg = 180 / math.pi
-    u = p.math("ADD", p.math("MULTIPLY", side, deg / storm.WIDE), 0.5)
-    v = p.math("DIVIDE", p.math("SUBTRACT", p.math("MULTIPLY", up, deg), storm.LOW - 6.5), storm.HIGH - storm.LOW)
+    u = p.math("ADD", p.math("MULTIPLY", side, 1.15 * deg / storm.WIDE), 0.5)
+    v = p.math("DIVIDE", p.math("SUBTRACT", p.math("MULTIPLY", up, 1.15 * deg), storm.LOW - 6.5), storm.HIGH - storm.LOW)
     seen = p.nodes.new("ShaderNodeTexImage")
     seen.image = bpy.data.images.load(str(land.FOLDER[0] / "skies" / "storm.exr"), check_existing=True)
     seen.image.colorspace_settings.name, seen.extension = "Non-Color", "CLIP"

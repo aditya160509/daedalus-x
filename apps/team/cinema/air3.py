@@ -420,6 +420,11 @@ def finish(file: Path, shot: str, f: int, first: int) -> np.ndarray:
     if "veil" in side:  # inside a cloud
         v = float(side["veil"])
         light = light * (1 - v) + v * np.array((1.05, 0.90, 0.76))
+    if shot == "race_m":  # a long lens through rain: what is farther than some hundred metres has no edge against the sky
+        far = np.clip((raw["deep"] - 220) / 260, 0, 1).astype(np.float32)[..., None]
+        big = light.shape[1] / 26
+        soft = gaussian_filter(light * far, (big, big * 1.5, 0)) / np.maximum(gaussian_filter(far, (big, big * 1.5, 0)), 1e-3)
+        light = light * (1 - far) + soft * far
     if shot == "race_m" and "car" in raw:  # a window of the colourist: our gold stays gold behind the spray of the other two
         here = gaussian_filter(raw["car"], light.shape[1] / 700) * 0.55 * (1 - 0.9 * ease((f - 40) / 8))
         here = here * np.clip((light.mean(-1) / max(1e-4, float(np.percentile(light.mean(-1), 50))) - 0.35) / 0.4, 0, 1)  # rubber stays black

@@ -696,7 +696,7 @@ def build(shot: str, f: float) -> None:
         worn.raced([bpy.data.objects.get(n) for n in PARTS[0]["body"] if n in ("body", "nose", "rearwing", "halo")], 0.55)
     gold_light(shot, f, sun)
     if shot == "race_m":  # rain in the air has no colour of its own; only towards the sun a little warmth
-        dusk.AIR["near"], dusk.AIR["far"] = (0.43, 0.38, 0.33), (0.120, 0.140, 0.165)
+        dusk.AIR["near"], dusk.AIR["far"] = (0.62, 0.40, 0.22), (0.44, 0.27, 0.15)  # the haze at the horizon has the colour of the sky over it, or one sees a stripe
     dusk.haze(sun, thick=0.00010 if shot == "race_d" else {"race_m": 0.0005}.get(shot, 0.0009) if shot != "dive" else 0.00011 + 0.0006 * float(drive3.blend(f, 136, 246)), most={"race_m": 0.97}.get(shot, 0.9))
     brakes(shot, f)
     a, b = (np.array(Vector(eye(shot, f + k)[0]) * SCALE) for k in (-0.5, 0.5))
@@ -741,7 +741,7 @@ def gold_light(shot: str, f: float, sun: Vector) -> None:
         "race_k": (((60, 0, 190), (320, 200), 3.6, (1.0, 0.72, 0.42)), ((-150, -240, 45), (260, 60), 14.0, (1.0, 0.64, 0.30)), ((-60, 240, 70), (200, 60), 5.0, (0.52, 0.70, 1.0))),  # the slit of sun on one side, the sky on the other
         "race_q": (((-60, 210, 110), (360, 150), 4.6, (1.0, 0.76, 0.46)), ((120, 260, 40), (300, 70), 4.0, (1.0, 0.84, 0.62))),
         "race_r": (((40, 120, 260), (360, 220), 4.2, (1.0, 0.76, 0.46)), ((-200, 240, 90), (300, 110), 3.6, (1.0, 0.82, 0.58))),
-        "race_s": (((470, 90, 230), (300, 200), 6.5, (1.0, 0.74, 0.44)), ((60, 40, 260), (300, 160), 5.0, (1.0, 0.76, 0.48)), ((-300, 0, 160), (500, 160), 9.0 * max(dusk.bolt(f / 24)) + 1.0, (0.86, 0.90, 1.0))),
+        "race_s": (((470, 90, 230), (300, 200), 6.5, (1.0, 0.74, 0.44)), ((60, 40, 260), (300, 160), 5.0, (1.0, 0.76, 0.48)), ((-300, 0, 160), (500, 160), 16.0 * max(dusk.bolt(f / 24)[:2]) + 1.0, (0.86, 0.90, 1.0))),
         "race_0": (((40, -150, 150), (320, 110), 1.5, (1.0, 0.76, 0.48)),),
         "race_c": (((40, 90, 150), (300, 150), 4.6, (1.0, 0.70, 0.38)), ((-270, 210, 60), (420, 240), 5.0, (1.0, 0.74, 0.44))),
         "race_e": (((40, -20, 170), (300, 160), 4.2, (1.0, 0.70, 0.38)), ((-270, -210, 60), (420, 240), 5.0, (1.0, 0.74, 0.44))),

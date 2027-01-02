@@ -38,8 +38,8 @@ cost = [COST.get(s, 42) for s, _, _ in frames]
 
 def cuts() -> list[int]:
     """Where each part begins: equal work times a size that falls from the two ends to the middle."""
-    used = min(parts, len(frames))
-    size = [0.22 + abs(2 * k - used + 1) / used for k in range(used)]
+    used = min(parts, len(frames), job.get("parts", parts))
+    size = [1.0 if job.get("even") else 0.22 + abs(2 * k - used + 1) / used for k in range(used)]
     edges, done, k, goal = [0], 0.0, 0, size[0] * sum(cost) / sum(size)
     for i, c in enumerate(cost):
         left = len(frames) - i
@@ -67,11 +67,27 @@ def room() -> int:
     return int(re.search(r"MemAvailable:\s+(\d+)", Path("/proc/meminfo").read_text())[1]) // 1024
 
 
-def work(second: bool) -> None:
+def ticks() -> tuple[int, int]:
+    """What the processor did since the start: busy and all, in hundredths of a second of one core."""
+    v = [int(x) for x in Path("/proc/stat").read_text().split("\n")[0].split()[1:9]]
+    return sum(v) - v[3] - v[4], sum(v)
+
+
+least = [room()]
+
+
+def watch() -> None:
     while True:
-        if second:
-            time.sleep(6)
-            if room() < 7500 and todo:  # no place for two scenes: then one after the other
+        least[0] = min(least[0], room())
+        time.sleep(2)
+
+
+def work(number: int) -> None:
+    time.sleep(9 * number)  # not all at the same moment in the same stage
+    while True:
+        if number:
+            time.sleep(2)
+            if room() < 7000 and todo:  # no place for one more scene: wait until there is
                 continue
         with hand:
             if not todo:
@@ -98,10 +114,13 @@ def work(second: bool) -> None:
 
 
 begun = time.time()
-both = [threading.Thread(target=work, args=(k == 1,)) for k in range(2 if len(mine) > 1 else 1)]
+busy, whole = ticks()
+threading.Thread(target=watch, daemon=True).start()
+many = job.get("try", [job.get("workers", 2)])
+both = [threading.Thread(target=work, args=(k,)) for k in range(min(len(mine), many[part % len(many)]))]
 [t.start() for t in both]
 [t.join() for t in both]
 (out / "done").mkdir(parents=True, exist_ok=True)
-(out / "done" / f"times-{part}.json").write_text(json.dumps(times | {"all of it": [round(time.time() - begun, 1), len(mine)]}))
-print(f"part {part}: {len(mine)} pictures in {time.time() - begun:.0f} s, missing: {failed}")
+(out / "done" / f"times-{part}.json").write_text(json.dumps(times | {"all of it": [round(time.time() - begun, 1), len(mine)], "machine": [len(both), round(100 * (ticks()[0] - busy) / max(1, ticks()[1] - whole)), least[0]]}))
+print(f"part {part}: {len(mine)} pictures in {time.time() - begun:.0f} s with {len(both)} at once, processor {100 * (ticks()[0] - busy) / max(1, ticks()[1] - whole):.0f} %, least free memory {least[0]} MB, missing: {failed}")
 sys.exit(1 if failed else 0)
