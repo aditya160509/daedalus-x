@@ -20,7 +20,7 @@ from scipy.ndimage import gaussian_filter, map_coordinates, median_filter, zoom
 SLICES = 26
 WET_LENS = {"race_a": 26, "race_b": 60, }  # the visor in `race_f` has real water: `visor()`  # drops on the glass
 OPEN = ("dive", "rage", "out", "over", "down", "grid", "stop", "into", "race", "lights", "wings", "crest", "last")  # full screen; the others have bars
-MIST = {"dive": 0.045, "race_k": 0.11, "race_m": 0.20, "race_n": 0.14, "race_a": 0.8, "race_b": 1.3, "race_c": 0.36, "race_0": 0.16, "tunnel": 1.0, "rage": 1.0, "n_door": 0.13, "race_d": 0.045, "race_e": 0.55, "race_f": 0.48, "race_g": 0.75, "race_h": 0.2, "race_i": 0.45, "race_j": 0.30, "out": 1.0, "down": 0.8, "grid": 1.0, "stop": 0.9, "into": 0.6}
+MIST = {"dive": 0.045, "race_k": 0.11, "race_m": 0.085, "race_n": 0.14, "race_a": 0.8, "race_b": 1.3, "race_c": 0.13, "race_0": 0.16, "tunnel": 1.0, "rage": 1.0, "n_door": 0.13, "race_d": 0.045, "race_e": 0.09, "race_f": 0.48, "race_g": 0.75, "race_h": 0.070, "race_i": 0.45, "race_j": 0.30, "out": 1.0, "down": 0.8, "grid": 1.0, "stop": 0.9, "into": 0.6}
 COLOUR = {  # mist in the light, mist in the shade
     "race": ((1.55, 0.88, 0.40), (0.150, 0.168, 0.200)),
 }
