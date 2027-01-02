@@ -310,7 +310,13 @@ def graded(shown: np.ndarray, shot: str) -> np.ndarray:
     grey = (shown @ np.array((0.2126, 0.7152, 0.0722)))[..., None]
     out = grey + (shown - grey) * much
     tone = grey[..., 0:1]
-    toe = 0.020 * (1 - keep)  # black of a print
+    out = (out - 0.030 * (1 - keep)) / (1 - 0.030 * (1 - keep))
+    toe = 0.010 * (1 - keep)  # black of a print
+    # Contrast of a print, measured at the same films: half tones apart, and the brightest hundredth at 0.87
+    bite = 0.34 * (1 - 0.7 * keep)
+    lum = np.clip(grey, 1e-4, 1)
+    bent = lum + bite * lum * (1 - lum) * (2 * lum - 0.62) * 1.55
+    out = out * (np.clip(bent, 0, 1) / lum)
     out = toe + out * (1 - toe)
     split = np.array((-0.006, 0.0005, 0.005)) * np.clip(1 - 2.2 * tone, 0, 1) + np.array((0.008, 0.004, -0.008)) * np.clip(2 * tone - 1, 0, 1)
     return np.clip(out + split * (1 - 0.5 * keep), 0, 1)
@@ -353,7 +359,7 @@ def ease(x: float) -> float:
     return x * x * (3 - 2 * x)
 
 
-GAIN = {"n_wheel": 0.35, "n_seat": 1.5, "n_half": 0.7, "n_door": 0.6, "built": 0.8, "n_line": 0.5, "race_d": -0.45, "race_f": -0.2, "race_e": 0.55, "race_c": 0.10, "grid": 0.35, "down": 0.3, "g_line": 0.4, "click_off": 1.05, "race_h": 0.75, "race_i": 0.0, "race_j": -1.1}
+GAIN = {"n_wheel": 0.35, "n_seat": 1.5, "n_half": 0.7, "n_door": 0.6, "built": 0.8, "n_line": 0.5, "race_d": -0.45, "race_f": 0.05, "race_e": 1.0, "race_c": 0.25, "grid": 0.35, "down": 0.3, "g_line": 0.4, "click_off": 1.05, "race_h": 1.15, "race_i": 0.0, "race_j": -1.1, "race_k": 0.75, "race_m": 0.25, "race_n": 0.25}
 BLUE = dict.fromkeys(("teeth", "anchor", "balance", "train", "flight"), 0.45)  # how much of the blue behind the gears is taken away  # exposure of a shot in stops, where the eye has to get used to something
 
 
@@ -363,11 +369,13 @@ def exposure(shot: str, f: int) -> float:
     if shot == "out":
         return -0.6
     if shot == "race_g":
-        return 0.45 * ease((f - 12) / 5) * (1 - 0.6 * ease((f - 20) / 16))
+        return 0.20 + 0.45 * ease((f - 12) / 5) * (1 - 0.6 * ease((f - 20) / 16))
     if shot == "stop" and f in (2, 3):
         return (1.5, 0.7)[f - 2]
     if shot == "crest":  # it goes out, and only the desk is left
         return -9.0 * ease((f - 131) / 16) ** 2
+    if shot == "dive":
+        return 0.35 + 0.45 * (1 - ease((f - 190) / 50))
     if shot == "feather":
         return -9.0 * ease((f - 170) / 15) ** 2
     if shot == "click_off" and f > 130:  # the feather lies there for a second, then it is over
@@ -393,8 +401,11 @@ def finish(file: Path, shot: str, f: int, first: int) -> np.ndarray:
         over = np.maximum(0, light[..., 2] - 0.9 * light[..., 0])
         light = light - over[..., None] * np.array((0.0, 0.35, 1.0)) * BLUE[shot]
     if shot == "race_m":  # a long lens through rain is flat; whoever develops it takes the grey out again, most where it is thickest
-        floor = np.percentile(light[:: 8, :: 8], 4, axis=(0, 1)) * 0.58 * (1 - 0.55 * ease((f - 30) / 20))
-        light = np.maximum(0, light - floor.astype(light.dtype)) * (1.0 + 0.45 * (1 - ease((f - 30) / 20)))
+        lum = np.maximum(light @ np.array((0.2126, 0.7152, 0.0722)), 1e-5)
+        floor = float(np.percentile(lum[::8, ::8], 4)) * 0.62 * (1 - 0.55 * ease((f - 30) / 20))
+        light = light * (np.maximum(0, lum - floor) / lum)[..., None] * (1.0 + 0.45 * (1 - ease((f - 30) / 20)))  # by brightness alone: no hue moves
+        grey = light.mean(-1, keepdims=True)
+        light = grey + (light - grey) * (1 - 0.16 * (1 - ease((f - 30) / 20)))
     light = glass(light) * 2 ** exposure(shot, f)
     for u, v, power in side.get("burns", ()):  # the star of December, now in the light itself and not on the picture
         answered = np.zeros_like(light, dtype=np.float64)

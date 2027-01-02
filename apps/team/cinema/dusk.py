@@ -49,7 +49,7 @@ def sky(shot: str, spot: land.Spot, seconds=0.0, gain=1.7, mirrored=True) -> Vec
     for side, much in (("near", 0.9), ("far", 1.2)):
         air = np.array(seen[side])
         grey = air.mean()  # a photograph of the horizon is more colourful than the air before it
-        tone = np.array((1.75, 1.06, 0.56) if side == "near" else (0.90, 1.0, 1.16))
+        tone = np.array(((1.28, 1.04, 0.80) if name == "overcast_soil" else (1.75, 1.06, 0.56)) if side == "near" else (0.90, 1.0, 1.16))
         air = (grey + (air - grey) * 0.7) ** 1.45 * gain * much * tone
         AIR[side] = tuple(float(v) for v in air * min(1.0, 0.85 / air.max()))
     world = bpy.context.scene.world = bpy.data.worlds.new("evening")
@@ -65,7 +65,8 @@ def sky(shot: str, spot: land.Spot, seconds=0.0, gain=1.7, mirrored=True) -> Vec
     p.feed(photo.inputs["Vector"], turned.outputs[0])
     dense = p.node("Gamma", photo.outputs[0], 1.45).outputs[0]  # a print of it: deeper, and gold where the sun is
     near = p.math("MAXIMUM", p.node("VectorMath", p.nodes.new("ShaderNodeTexCoord").outputs["Generated"], tuple(sun), operation="DOT_PRODUCT").outputs["Value"], 0.0)
-    toned = p.mix(p.math("POWER", near, 5.0), (0.90, 1.0, 1.16), (1.75, 1.06, 0.56))
+    grey = name == "overcast_soil"  # under a storm the gold stays in the slit where the sun is, and does not colour half the sky brown
+    toned = p.mix(p.math("POWER", near, 11.0 if grey else 5.0), (0.93, 1.0, 1.10) if grey else (0.90, 1.0, 1.16), ((1.14, 1.03, 0.90) if shot == "race_m" else (1.50, 1.06, 0.66)) if grey else (1.75, 1.06, 0.56))
     p.feed(p.nodes["Background"].inputs[0], p.mix(1.0, dense, toned, "MULTIPLY"))
     p.nodes["Background"].inputs[1].default_value = gain
     lamp = bpy.data.lights.new("sun", "SUN")

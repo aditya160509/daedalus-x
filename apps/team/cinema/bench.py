@@ -134,6 +134,29 @@ def eye_alone(f):
     return where, Vector((74 + 10 * u, 20, 43)), 40, 3.2, sharp
 
 
+def tools() -> None:
+    """Scanned tools of Poly Haven (CC0), as whoever built this car left them: nothing in line, each with its own years of use."""
+    file = Path(sys.argv[1]).resolve().parent / "tools.blend"
+    if not file.exists():
+        return
+    lay = (("flathead_screwdriver", (408, 168), 158, True), ("pliers", (372, 96), 20, True), ("adjustable_wrench", (-205, 96), 24, True))
+    with bpy.data.libraries.load(str(file)) as (_, here):
+        here.collections = [name for name, *_ in lay]
+    for shelf, (_, (x, y), yaw, flat) in zip(here.collections, lay, strict=True):
+        things = list(shelf.objects)
+        for o in things:
+            bpy.context.scene.collection.objects.link(o)
+        bpy.context.view_layer.update()
+        way = Matrix.Rotation(math.radians(yaw), 4, "Z") @ (Matrix.Rotation(math.radians(90), 4, "X") if flat else Matrix.Identity(4)) @ Matrix.Scale(1000 * SCALE, 4)
+        corners = [way @ o.matrix_world @ Vector(c) for o in things for c in o.bound_box]
+        low_ = min(c.z for c in corners)
+        middle = sum(corners, Vector()) / len(corners)
+        put = Matrix.Translation(Vector(((x - kit.MIDDLE) * SCALE - middle.x, y * SCALE - middle.y, 0.35 * SCALE - low_))) @ way
+        for o in things:
+            if o.parent not in things:
+                o.matrix_world = put @ o.matrix_world
+
+
 def eye_click_off(f):
     where, look, lens, stop, _ = eye_alone(48 + 0.25 * min(f, 24) + 0.10 * max(0, f - 24))
     u = soft((f - 20) / 90)  # a little to the side and down, to make room for it
@@ -262,6 +285,7 @@ def build(shot: str, f: float) -> None:
         for o in kit.group("car").objects:
             o.hide_render = False
     shelf(lit)
+    tools()
     wet_tracks(soft((told - 96) / 14))
     wet_light(soft((told - 96) / 14), lit)
     race.shoot.world(0.03)

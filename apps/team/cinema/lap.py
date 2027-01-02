@@ -596,7 +596,7 @@ def build(shot: str, f: float) -> None:
 
         hands, cabin = seated("pilot"), pov.built(EYES, c, f)
         # the road is wet and the car dances: small corrections, never still, never a wave
-        angle = 3.2 * c["steer"] + math.radians(5.5) * float(drive3.hum(f / 24, 311, 1.5)) + math.radians(2.2) * float(drive3.hum(f / 24, 317, 4.2))
+        angle = 3.2 * c["steer"] + math.radians(3.2) * float(drive3.hum(f / 24, 311, 1.5)) + math.radians(1.6) * float(drive3.hum(f / 24, 317, 4.2))
         hub, axis = Vector((26.0, 0, 46.0)) * SCALE, Vector((0.94, 0, 0.34)).normalized()
         held = Matrix.Translation(hub) @ Matrix.Rotation(angle, 4, axis) @ Matrix.Translation(-hub)
         bpy.context.view_layer.update()
@@ -613,7 +613,7 @@ def build(shot: str, f: float) -> None:
         worn.raced([bpy.data.objects.get(n) for n in PARTS[0]["body"] if n in ("body", "nose", "rearwing", "halo")], 0.55)
     gold_light(shot, f, sun)
     if shot == "race_m":  # rain in the air has no colour of its own; only towards the sun a little warmth
-        dusk.AIR["near"], dusk.AIR["far"] = (0.50, 0.37, 0.26), (0.120, 0.145, 0.180)
+        dusk.AIR["near"], dusk.AIR["far"] = (0.43, 0.38, 0.33), (0.120, 0.140, 0.165)
     dusk.haze(sun, thick=0.00010 if shot == "race_d" else {"race_m": 0.0010}.get(shot, 0.0009) if shot != "dive" else 0.00011 + 0.0006 * float(drive3.blend(f, 136, 246)), most={"race_m": 0.97}.get(shot, 0.9))
     brakes(shot, f)
     a, b = (np.array(Vector(eye(shot, f + k)[0]) * SCALE) for k in (-0.5, 0.5))
