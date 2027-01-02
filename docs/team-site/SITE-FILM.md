@@ -2187,6 +2187,87 @@ Sources: StudioBinder's lighting lesson, and real lightning in slow motion (Peco
 
 # PART 2: THE PAGE
 
+## 9b. ONE SECOND, CAST IN GOLD (3 January; Aditya: "sensational", "I don't care about awards, I need quality", "push like hell"). Plan only, nothing is built. Goes before 9a where they differ
+
+**Agreed:** cast in gold. Team facts come later, places are kept for them. **Not agreed yet:** everything new below.
+
+### What the search found
+| Find | Where from | What it means |
+|---|---|---|
+| A car of this class is **fastest after about 6.6 of 20 metres** (22.7 m/s) and then only loses speed: 15.4 m/s at the finish. The liquid in the cartridge is used up near 2.7 m | PiSim, E. Tatsis, IJIRE 7(6), Dec 2026, CC BY 4.0. Calculated for its car A; finish times of 7 cars compared with 55 real runs, 2.9 % off on average | hardly anybody would guess it. It is the surprise and the backbone of the page |
+| For that car: 10 % less drag 28 ms, 1 degree warmer gas 11 ms, 1 gram less 9 ms, 10 % less mass that turns 5 ms, 10 % less rolling resistance 0.7 ms | same paper, table 5 | true weights of what matters. The steps are not equally hard, so no ranking without saying so |
+| Singapore 2026: fastest run 1.025 s (Quasar), Fastest Car award 1.068 s (Novaris), 91 teams, best Indian team 18th (Nightmare) | stemracing.com, team-novaris.com, offthetrack.net | the true measure |
+| **Our own 0.995 s would beat the fastest run of the World Finals.** Its thrust is estimated | PLAN.md | it must not stand on the page as it is. Calculate again with a measured cartridge, or leave it out until it was raced |
+| **N!TRO (New Delhi) has**: race model with sliders, slow motion with forces, wheels to flick, cartridge to warm, reaction lights, exploded car, race against a bicycle | teamnitro.org, looked at | these ideas are taken. Ours must be another kind of thing, not a prettier copy |
+| Axiom: clean white pages with cards. Novaris: dark, photos, trophies | looked at | nobody has a world of their own, nobody has film quality |
+| Guess first, then see: people remember better. Making an answer oneself: about 0.4 standard deviations. Animation alone helps little (0.23), steering it oneself is the point | Kim 2017, Bertsch 2007, Berney 2016, by way of elabora.studio (not read in the original) | the visitor guesses and steers, he does not only watch |
+| Garuda brought the **amrita**, the nectar of immortality, to free his mother | Mahabharata, Adi Parva | **the gold we pour is his nectar.** The gold has a reason |
+| WebGPU runs in Chrome, Edge, Firefox and Safari 26; three.js falls back to WebGL by itself | letket.com, web.dev | live gold is possible, older phones get a simpler one |
+
+### The idea in one sentence
+**The race lasts one second. You miss it. Then we open that second for you, and you pour it in gold.**
+
+### How it goes
+1. **You miss it.** Blueprint, a tiny car, five lights. The visitor lets it go. One second, real time, real sound: gone. Three words: *"That was it."* Then: *"Again. Slower."*
+2. **The guess.** *"Where is it fastest?"* One finger draws the speed along the 20 metres. Then the gold pours the true curve over it. Nearly all draw upwards to the end; the gold bends down after a third. This is the moment people tell others about.
+3. **The second, opened.** The page is now the track: 20 metres of blueprint, scrolling is time, a small clock runs in thousandths. **Each machine lies where it decides the race:**
+
+| On the track | Machine | How it moves (own animation for each part) | What one does, and what nobody else has |
+|---|---|---|---|
+| before 0 m | **Out of a block** | the cutter goes line by line, chips fly, a car is left | scroll is the cutter, backwards it heals |
+| 0 m | **The needle and the gas** | needle breaks the steel, liquid boils from the opening inwards, frost grows over the steel, the jet shakes | pour the needle, then *be* the valve: hold, and see thrust and cold together |
+| 0 to 2.7 m | **The liquid runs out** | the level falls, the last drop is gone, the sound changes | stop time at just this moment |
+| start to 6.6 m | **The wheel** | each ball rolls in its cage, light runs over the tread, the axle bends by a hair, made 200 times larger | two wheels of the same weight, gold in the rim or gold in the hub: you pour, they race down a slope, one wins. One understands turning mass without a formula |
+| 6.6 m | **The turning point** | the two arrows, push and air, meet and are equal. All stands still | silence for a moment. From here on it only loses |
+| 6.6 to 20 m | **The air** | a hundred thousand grains of gold round nose, halo, wheels, wing | put the finger in, pull the nose longer, see the wake grow or close. Our own calculated flow, and a live tunnel next to it that says it is a simplification |
+| on the way | **The line** | the car hangs on a thread by two eyes, it swings | pluck it like a string |
+| 20 m | **The gap** | our car and the fastest of Singapore, frozen at the finish | the gap as a length one can touch: 0.043 s is about 70 cm at that speed |
+
+4. **Your car.** One gram, one degree, one shape: three taps. Your golden car against ours, and the sentence what it cost. The link keeps it, a friend can beat it.
+5. **The five, the story, the failures, the partners.**
+6. **Garuda.** The lens goes up. The track was his spine, the places his feathers, all that was poured is his gold. One sentence on the nectar. One picture with your name in it.
+
+### More ideas, by how much they bring
+| | Idea | Why | Price |
+|---|---|---|---|
+| **A** | **Your phone is the ladle.** On the stand at the finals our big screen shows a code. The judge scans it, tilts the phone, and gold pours out of it onto the big screen | nobody forgets that. Works peer to peer, no app | middle. iPhone asks for leave to read the tilt; needs a fallback by finger. Network at the event must be tested |
+| **A** | **The car on your table**, true size, through the camera, no app | 20 cm long: people do not know how small it is | small, files for iPhone and Android |
+| **A** | **Three depths for everything:** ten seconds, one minute, all of it with formulas | child, sponsor and judge read the same page | writing, not code |
+| **A** | **Tap any number:** measured, calculated, or from a paper, with link | nobody in this sport is that honest. Judges love it | small |
+| **B** | **You play the song by pouring.** Each part that sets adds its own voice, the whole Garuda is the whole piece | pouring feels like music | middle. The rights of our song must be cleared, else our own sounds |
+| **B** | **Hidden feather** on each place, found by the curious | makes one look again | small |
+| **B** | Voice of our own commentator for those who like to listen, with captions | we have it | small |
+| **C** | Several people pour at once, all see each other's gold | beautiful, but needs a server | large |
+| out | Reaction lights, bicycle race, temperature slider, exploded car with dots | N!TRO has them | |
+
+### The places kept for the team
+What is missing does not look missing: it lies there as an **empty mould**, a fine drawing with a label ("waiting for its gold"). When the facts come, it is poured. On the public page empty moulds are only shown where that is true and nice (a coming race); the others stay hidden until filled.
+
+| Mould | What goes in | Until then |
+|---|---|---|
+| Five names | role, one thing each has made, photo or not | names as in the film, if the team agrees |
+| The failure | what broke, what it taught | hidden |
+| Results | place, date, time | hidden |
+| The race time | measured | "not raced yet" |
+| Partners | name, link, a real small part each | hidden |
+| Contact | address, instagram | as on the site of today |
+| Real weight, real parts | grams from the scales | from the drawing, marked as calculated |
+
+### How we keep the quality
+- **Each part like the watch of the film.** Its own sheet, its own three proof pictures, its own sound. A place that is not superb stays out. Five superb ones are a page.
+- Light is calculated in Blender once; what one touches is live. 60 pictures a second on a phone of three years, else simpler.
+- Gold is one technique for everything: for each drawing one small picture says how long the gold needs to each point.
+- Normal scroll, normal pointer, all text real, keys, calm mode, captions.
+- No other team is named as worse. Results of others only with source.
+- Cartridges: we say that nobody should heat one.
+- Garuda is holy to many: one sentence, correct, respectful; Aditya and the family of the team read it first.
+- Foreign code: licence read first. Seen so far: Aeolus and Airo (live air; licence still to be read).
+
+### Order, when he says go
+1. Proof 1: **the wheel**, poured, set, turning. On his phone.
+2. Proof 2: **miss it, guess it, gold bends down.** On his phone.
+3. Only if both are "again!": gas, air, block. Then the rest, then phone as ladle.
+
 ## 9a. THE PAGE, PUSHED FURTHER (draft of 3 January, asked by Aditya: "beyond the anatomy skill, Awwwards level"). Not agreed yet, nothing is built
 
 **What the scores say** (28 top pages and 332 winners, measured by others in September and October 2026):
