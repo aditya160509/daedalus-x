@@ -1506,6 +1506,23 @@ He said yes to all of F39 with the **desk ending**, and gave a recording of a **
 | Ending | lamp off, one feather comes down and lies behind the car, one second, black; the sunset shot is out | stills |
 | Not built | hands that turn the wheel; water on the visor still runs as the solver gave it | |
 
+## F41. The last ten per cent (Aditya, 2 January). Newest word, counts first
+**He said:** use *his recording* of the engine itself, no tones of ours; a cinematic, moody sky; if it rains, hear drops and wind; Poly Haven, all kits of all NVIDIA repositories, learn from the best. It must not look like a 3D model, as far as Blender can. **Then: pictures and the sound as MP3. He looks. A rough film only when he says so, for safety; after that the final one, no more rounds.**
+
+| Built | From | How it was judged |
+|---|---|---|
+| The real engine, cut to each shot like a sound editor: passes, braking with gears, full throttle; `mix3.CUTS`. Ours (`v10.py`) is no longer heard | his recording (stays out of git) | levels, spectrum |
+| Rain, wind, far thunder | three recordings, Freesound, CC0 | |
+| Storm sky with one slit of light: flight, tunnel exit, race. The red evening stays from `race_h` on | Poly Haven `overcast_soil` | stills |
+| Rain that falls: 15,000 drops with true speed against the lens, seen only before dark (`air3.falling`) | rule of `blender-weather-fx`; Framestore halved theirs after a word of a driver | stills |
+| The print: each hue for itself, world quiet, gold and red speak (`air3.graded`); grain a third | **measured** with NVIDIA's `photostats.py` against 98 pictures of his two clips | see below |
+| Scans over our colours: runway with tyre marks, meadow, leaves, mud, concrete (`land.photo`) | Poly Haven, CC0 | stills |
+| Hands that correct, water that the speed pushes up the visor | ours; RallyBench's solver | not seen yet |
+
+**What the measure said of rough film 4:** ten of eleven pictures could not be told from the real ones by any of 36 numbers. Only together two things gave us away: colour 0.21 to 0.50 (theirs 0.17) and grain three times theirs. Both are changed.
+
+**Found in the kits, to be used yet:** `soundcheck.py` with `soundsheet.py`; `lensfilm.py` (its halation and scatter against ours); `cammount.py` (how a camera shakes on what carries it).
+
 ## F18. Done means
 1. All 2504 pictures, none missing, none twice.
 2. Every number in F12 holds, or its exception is written down with a reason.
