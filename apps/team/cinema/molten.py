@@ -36,7 +36,7 @@ def old(shot: str) -> str:
 def front(shot: str, f: float) -> tuple:
     """How far the gold has come, on the car and on the floor, in mm of its way."""
     if shot == "m_line":
-        return -14 + 128 * smooth(f, HIT - 3, 60), -99
+        return -10 + 128 * smooth(f, HIT - 9, 56), -99
     if shot == "m_name":
         return -12 + 150 * smooth(f, -6, 44), -99
     if shot == "m_wheel":
@@ -99,7 +99,7 @@ def melt(look, shot: str, f: float, floor=False) -> None:
     body = next((n for n in tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
     if body and body.inputs["Normal"].links and not floor:
         p.feed(bump.inputs["Normal"], body.inputs["Normal"].links[0].from_socket)  # it lies in the letters, too
-    heat = M("ADD", M("MULTIPLY", fades(7.0), 1.0), M("MULTIPLY", M("MULTIPLY", fades(60.0), p.between(wave(0.05, 0.05, f * 0.03, 5.0 - f * 0.06), 0.02, 0.16, 0, 1)), 0.13))
+    heat = M("ADD", M("MULTIPLY", fades(7.0), 1.0), M("MULTIPLY", M("MULTIPLY", fades(190.0 if floor else 60.0), p.between(wave(0.05, 0.05, f * 0.03, 5.0 - f * 0.06), 0.02, 0.16, 0, 1)), 0.26 if floor else 0.13))
     sunk = p.node("Attribute", attribute_name="sunk").outputs["Fac"] if not floor else 0.0
     heat = M("ADD", heat, M("MULTIPLY", M("MULTIPLY", sunk, fades(38.0)), 0.75))  # in the depth of a cut it is thick and stays hot
     if shot == "m_crest":  # the lines of the crest glow until they set
@@ -124,6 +124,8 @@ def melt(look, shot: str, f: float, floor=False) -> None:
         return m.outputs[0]
 
     liquid = shader((1.0, 0.63, 0.215), 0.055, 1.0, bump.outputs[0], heat)
+    skin = shader((1.0, 0.60, 0.19), 0.46, 1.0, bump.outputs[0], heat)  # where it meets the air it has a skin: this takes the soft light a mirror would not
+    liquid = mixed(0.28 if floor else 0.14 if shot == "m_crest" else 0.36, liquid, skin)
     bare = was if floor else shader((0.0055, 0.0055, 0.006), 0.36, 0.0)
     now = mixed(p.between(since, 0.0, 0.35, 0, 1), bare, liquid)
     if shot == "m_crest" and not floor and f >= entry.DROP - 0.5:  # it sets: a ring from the star
@@ -170,10 +172,16 @@ def build(shot: str, f: float) -> None:
         on = smooth(f, HIT - 4, HIT + 10)
         lamp((POURS[0], -14, 92), (POURS[0], 0, 40), (10, 60), 16 * on * (0.9 + 0.1 * kit.sway(f / 5, 3)), (1.0, 0.50, 0.16))
         lamp((POURS[0] + 120, -40, 70), (POURS[0], 0, 40), (60, 20), 5 * on, (1.0, 0.56, 0.22), only=True)
+    # Liquid gold is a mirror: without something to show it is black. One wide warm sheet, far and dim, that only it sees, and that wanders
+    if shot in ("m_name", "m_number", "m_crest", "m_wheel"):
+        x, side = (118 - 0.5 * f, -1) if shot != "m_number" else (112, 1)
+        lamp((x, side * 210, 120 if shot != "m_number" else 190), (x, 0, 34), (300, 110), 1.15 * smooth(f, 2, 16), (1.0, 0.62, 0.28), only=True, hard=0)
+        lamp((x - 120, -150, 24), (x, 0, 26), (36, 150), 1.5 * smooth(f, 6, 24), (1.0, 0.70, 0.40), only=True, hard=0)
     if shot == "m_wheel":  # the lake lights the rubber from below
         lamp((-30, -74, 3), (0, -33, 12), (80, 20), 7.0 * smooth(f, 22, 60), (1.0, 0.56, 0.20))
     if shot == "m_door":
         lamp((150, 0, 4), (120, 0, 40), (90, 80), 2.2, (1.0, 0.52, 0.18))
+        lamp((60, 0, 175), (150, 0, 0), (420, 300), 0.55 + 0.5 * smooth(f, 20, 70), (1.0, 0.60, 0.26), only=True, hard=0)  # what the lake mirrors
 
 
 def moves(shot: str, f: float) -> dict:

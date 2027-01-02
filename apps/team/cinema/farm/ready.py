@@ -4,8 +4,8 @@ ALL=range(999)
 KEEP=[('r5',{'feather':ALL,'n_line':ALL}),
  ('r1',dict.fromkeys(('click','tick','heart','names','teeth','anchor','balance','train','flight'),ALL)),
  ('r1a',dict.fromkeys(('click','tick','heart','names','teeth','anchor','balance','train','flight'),ALL)),
- ('t3',{'race_r':ALL,'race_g':ALL,'race_f':ALL,'race_e':ALL,'race_k':ALL,'race_j':ALL,'dive':[*range(50),*range(72,400)],'tunnel':ALL,'n_name':ALL,'n_wheel':ALL,'n_number':ALL,'n_crest':ALL,'p_lock':ALL,'reach':range(30)}),
- ('t5',{'race_m':range(41),'reach':[*range(30),*range(88,110)]})]
+ ('t3',{'tunnel':ALL,'p_lock':ALL}),
+ ('t7',{'reach':ALL,'race_j':ALL,**dict.fromkeys(('race_k','race_q','race_r','race_e','race_f','race_g'),ALL)})]
 shutil.rmtree('ready',ignore_errors=True); n={}
 for d,w in KEEP:
     for s,ks in w.items():

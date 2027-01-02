@@ -86,7 +86,7 @@ def sky(shot: str, spot: land.Spot, seconds=0.0, gain=1.7, mirrored=True) -> Vec
 
 
 # The storm breaks open more and more, until `race_j` stands in the sunset itself: the burning line at the horizon, and clouds lit from below.
-EVENING = {"race_k": (3.4, 1.3), "race_m": (2.0, 1.0), "race_q": (4.0, 1.5), "race_r": (4.0, 1.5), "race_e": (5.0, 2.0), "race_f": (5.4, 2.2), "race_g": (6.0, 2.5), "race_s": (2.6, 0.5)}
+EVENING = {"dive": (2.6, 1.1), "race_k": (3.4, 1.3), "race_m": (2.0, 1.0), "race_q": (4.0, 1.5), "race_r": (4.0, 1.5), "race_e": (5.0, 2.0), "race_f": (5.4, 2.2), "race_g": (6.0, 2.5), "race_s": (2.6, 0.5)}
 
 
 def evening(p, light, spot: land.Spot, compass: float, line: float, under: float):

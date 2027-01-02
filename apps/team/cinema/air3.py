@@ -249,7 +249,7 @@ def look(light: np.ndarray, warm=1.0) -> np.ndarray:
 # How much of its colour each hue keeps, by degrees round the wheel. Measured against 98 pictures of two real films of Formula 1
 # (`photostats.py` of NVIDIA): their mean is 0.17, ours was 0.21 to 0.50. The world is quiet, and what is gold or red may speak.
 KEEPS = ((0, 0.92), (22, 0.94), (40, 1.0), (52, 0.95), (64, 0.66), (90, 0.50), (140, 0.46), (180, 0.44), (210, 0.42), (240, 0.44), (285, 0.56), (325, 0.78), (360, 0.92))
-WARM_SHOTS = {"race_k": 0.55, "race_m": 0.45, "race_q": 0.6, "race_r": 0.6, "race_e": 0.7, "race_f": 0.7, "race_g": 0.85, "race_s": 0.35, "reach": 0.9, "race_j": 1.0, "wings": 1.0, "crest": 1.0, "last": 1.0, "race_h": 0.5}  # the evening that he loves keeps its colours
+WARM_SHOTS = {"dive": 0.5, "race_k": 0.55, "race_m": 0.45, "race_q": 0.6, "race_r": 0.6, "race_e": 0.7, "race_f": 0.7, "race_g": 0.85, "race_s": 0.35, "reach": 0.9, "race_j": 1.0, "wings": 1.0, "crest": 1.0, "last": 1.0, "race_h": 0.5}  # the evening that he loves keeps its colours
 
 
 def falling(light: np.ndarray, deep: np.ndarray, side: dict) -> np.ndarray:
@@ -297,8 +297,8 @@ def falling(light: np.ndarray, deep: np.ndarray, side: dict) -> np.ndarray:
 
 
 # What the light meter (`farm/meter.py`) found too flat: how far lights go to warm and shadows to cold, and how much contrast more.
-KEYED = {"race_j": (0.0, 0.22), "race_s": (0.45, 0.34), "race_k": (1.0, 0.85), "race_e": (0.9, 0.55), "race_q": (0.8, 0.35), "race_m": (0.5, 0.40), "race_r": (0.5, 0.35), "race_g": (0.6, 0.45), "dive": (0.45, 0.20), "race_f": (0.5, 0.30)}
-VIVID = {"race_k": 1.0, "race_e": 1.1, "race_g": 0.9, "race_q": 0.8, "race_r": 0.7, "race_f": 0.9, "race_m": 0.45, "race_s": 0.3}  # only what is warm gets more colour
+KEYED = {"race_j": (0.0, 0.22), "race_s": (0.45, 0.34), "race_k": (1.0, 0.85), "race_e": (0.9, 0.55), "race_q": (0.8, 0.35), "race_m": (0.5, 0.40), "race_r": (0.5, 0.35), "race_g": (0.6, 0.45), "dive": (0.6, 0.34), "race_f": (0.5, 0.30)}
+VIVID = {"dive": 0.7, "race_k": 1.0, "race_e": 1.1, "race_g": 0.9, "race_q": 0.8, "race_r": 0.7, "race_f": 0.9, "race_m": 0.45, "race_s": 0.3}  # only what is warm gets more colour
 
 
 def keyed(shown: np.ndarray, shot: str) -> np.ndarray:
