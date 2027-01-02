@@ -83,7 +83,7 @@ def run(program: str, more: dict, *words: str) -> None:
 
 
 # How loud each place shall be: dB of its mean, and not of its peak. The garage whispers, the drop hits, the race screams.
-WANTED = {"feather": -29, "n_line": -26, "n_name": -23, "n_wheel": -20, "n_number": -18, "n_door": -16, "n_crest": -10, "dive": -9.5, "click": -22, "tick": -22, "heart": -21, "names": -19, "teeth": -18, "anchor": -17, "balance": -17, "train": -16, "flight": -14.5, "p_open": -13.5, "p_close": -13, "p_lock": -13, "tunnel": -9.5, "race_k": -7.5, "race_m": -8, "race_q": -7.5, "race_r": -7.5, "race_s": -7.5, "race_e": -7.5, "race_f": -8.5, "race_g": -7.5, "race_j": -10, "wings": -13, "crest": -14.5, "reach": -21, "hand": -28, "alone": -29, "click_off": -26}
+WANTED = {"feather": -29, "n_line": -26, "n_name": -23, "n_wheel": -20, "n_number": -18, "n_door": -16, "n_crest": -10, "dive": -9.5, "click": -22, "tick": -22, "heart": -21, "names": -19, "teeth": -18, "anchor": -17, "balance": -17, "train": -16, "flight": -14.5, "p_open": -13.5, "p_close": -13, "p_lock": -13, "tunnel": -9.5, "race_k": -7.5, "race_m": -8, "race_q": -7.5, "race_r": -7.5, "race_s": -7.5, "race_e": -7.5, "race_f": -8.5, "race_g": -7.5, "race_j": -10, "wings": -13, "crest": -14.5, "reach": -17, "hand": -28, "alone": -29, "click_off": -26}
 
 
 def finished(x: np.ndarray) -> np.ndarray:
