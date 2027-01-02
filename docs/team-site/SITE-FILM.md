@@ -1361,6 +1361,43 @@ He said: take everything worth it, also rethink each no; the back tyre is bad, t
 
 **Not taken, and why:** people with motion capture: NVIDIA gives the code but not the recordings; **Aditya, later: leave them out**, the crowd that jumps stays. Black hole: its light is a program that bends space round a lens, not threads; our gold air is already made of calculated air. Stones on the road: need photographs of a library that we do not have. Steel arms: he wants the old build as it was.
 
+## F33. What makes NVIDIA's films real, and what ours lack (2 January, asked by Aditya)
+Read: their rule cards (`real`, `light`, `lens`, `motion`), their judge (`TELLS.md`), and the programs, counted. Words counted for 1,000 lines; crude, good for a direction only. Our old scenes (December) left out.
+
+| | Lines | dirt, wear | chance, variants | coat, sheen | pictures per GPU |
+|---|---|---|---|---|---|
+| NVIDIA Rally, 40 s | 73,000 | 12 | 64 | 4 | |
+| NVIDIA Concorde | 254,000 | 16 | 44 | 6 | films took 8 to 74 hours on H100 cards |
+| NVIDIA Badminton | 53,000 | 36 | 35 | 7 | |
+| RallyBench | 18,000 | 23 | 68 | 5 | |
+| Leon, Escapement | 18,000 | 9 | 52 | 5 | |
+| **Ours, 107 s** | **11,000** | **9** | **23** | **1** | rough film: 12 samples, half size |
+
+**The reason in one sentence:** they spend their code on what nobody planned (dirt, dents, small differences), we spent ours on what was planned (path, light, story).
+
+**Fifteen things, the strongest first. Proposal, to be done after rough film 3:**
+| # | What they do | Ours today | Where first |
+|---|---|---|---|
+| 1 | Judge: crop 1:1 beside three photographs, name five tells, repair, again | seen small, in sheets | every shot |
+| 2 | Three layers on every surface: made of, used, lying on it | tyre and gold yes; rail, kerb, stand, road paint, walls no | race |
+| 3 | Roughness that wanders by 0.1 to 0.2; one value is plastic | many things are `plain()` with one value | all `plain` near the lens |
+| 4 | Contact: the lowest 10 to 50 cm darker, things sink in, water round the tyre | car stands on the road like on glass | race, hall, desk |
+| 5 | Fastenings and seams of 1 to 5 cm | our car and black cars have none | black cars, rail, halo; the gold car stays true to the real one |
+| 6 | Eight to twelve variants of all that repeats, one in eight out of place | rail posts, lamps, louvres, trees 2 to 3 | track side, hall |
+| 7 | Edges rounded by the size of the thing | boxes of rail, stand, hall lamps are razor sharp | track side |
+| 8 | Lamps of different age and colour, one in ten dead or failing | all alike | hall, pit, stands |
+| 9 | Fill 2 to 3 stops under the key, subject 0.5 to 1 over its surroundings | not measured | all, by a program |
+| 10 | Water with thickness: film, pool, rivulets on the body | road yes, **car body dry in the rain** | race |
+| 11 | Coat and sheen: clear coat, wet film, fibres | almost none | gold in rain, gloves, suit |
+| 12 | Shaking from noise in gusts (`tremble.py`) | partly | bolted cameras |
+| 13 | Lens: grain, halation, fringes, real stops (wide f/4 to f/11) | in | check only |
+| 14 | Density near the lens: cables, cones, puddles, litter, marks | empty road side | race, hall |
+| 15 | Enough light paths: 64 and more samples, full size | 12, half size | final render |
+
+**Leon:** not photoreal and still strong, because each picture has one idea, black round it, one strong light, and movement on the beat. That we have in garage, build, wings. It is also cheap.
+
+**Honest:** numbers 1, 2, 4, 10 and 15 bring most. No list makes ten into a thousand; but these five are the difference between "good render" and "was that filmed?".
+
 ## F18. Done means
 1. All 2504 pictures, none missing, none twice.
 2. Every number in F12 holds, or its exception is written down with a reason.
