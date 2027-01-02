@@ -686,6 +686,8 @@ def treeline(spot: Spot, s0: float, s1: float, eye, free=()) -> None:
         line = survey()["line"][::8, :2]
         keep &= cKDTree(line).query(p)[0] > 24
         keep &= np.hypot(*(p - np.asarray(eye, float)[:2]).T) > 9
+        for x, y, r in free:
+            keep &= np.hypot(p[:, 0] - x, p[:, 1] - y) > r
         p = p[keep]
         if len(p):
             big = pick.uniform(0.7, 1.15, len(p))

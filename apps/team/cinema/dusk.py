@@ -198,7 +198,7 @@ def eye_stop(f: float):
     return where, look, lens, 4.0 if f > 30 else 8.0, on_grid((0, -36, 14.15))
 
 
-def lights_come_on(f: float, spot: land.Spot, highest=99.0) -> None:
+def lights_come_on(f: float, spot: land.Spot, highest=99.0, lens=None, clear=0.0) -> None:
     """Windows, floodlights and lamps, one after the other, from the start line in the direction of the race."""
     pick = np.random.default_rng(3)
     length = len(land.survey()["line"]) * land.STEP
@@ -210,6 +210,8 @@ def lights_come_on(f: float, spot: land.Spot, highest=99.0) -> None:
         at, way, _ = land.track(np.array(s))
         side = pick.choice((-1, 1)) * pick.uniform(18, 46)
         x, y = at[:2] + np.array((way[1], -way[0])) * side
+        if lens is not None and math.hypot(x - lens[0], y - lens[1]) < clear:  # a lamp without a mast would hang in the sky
+            continue
         z, r, first = float(land.height(x, y)) + min(highest, pick.choice((3.0, 5.0, 9.0, 16.0))), pick.uniform(0.25, 0.6), len(points)
         points += [(x + r * a, y + r * b, z + r * c) for a, b, c in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1))]
         faces += [(first + a, first + b, first + c) for a in (0, 1) for b in (2, 3) for c in (4, 5)]
