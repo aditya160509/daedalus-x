@@ -511,7 +511,7 @@ def cockpit() -> list[str]:
 def display(f: float) -> str:
     """Before his hands: the gear as a figure of seven strokes, over it the lamps of the revs, green, red, blue. Read from the drive."""
     c = drive3.state("race_f", 0, f)
-    x0, z0, wide, high = 25.2, 43.1, 4.6, 2.5
+    x0, z0, wide, high = 24.2, 46.5, 4.4, 2.5
     rows, faces, looks, kinds = [], [], [plain("display", (0.004, 0.004, 0.005), 0.18)], []
 
     def pane(y, z, w, h, kind, before=0.0):
@@ -630,7 +630,7 @@ def build(shot: str, f: float) -> None:
     gold_light(shot, f, sun)
     if shot == "race_m":  # rain in the air has no colour of its own; only towards the sun a little warmth
         dusk.AIR["near"], dusk.AIR["far"] = (0.46, 0.38, 0.31), (0.170, 0.190, 0.215)
-    dusk.haze(sun, thick=0.00010 if shot == "race_d" else {"race_m": 0.0062}.get(shot, 0.0009) if shot != "dive" else 0.00011 + 0.0006 * float(drive3.blend(f, 96, 180)), most={"race_m": 0.97}.get(shot, 0.9))
+    dusk.haze(sun, thick=0.00010 if shot == "race_d" else {"race_m": 0.0038}.get(shot, 0.0009) if shot != "dive" else 0.00011 + 0.0006 * float(drive3.blend(f, 96, 180)), most={"race_m": 0.97}.get(shot, 0.9))
     brakes(shot, f)
     take.BESIDE |= {"sun": np.array(sun), "lights": np.array([[*(stand(shot, k, f) @ (Vector((158, 0, 33)) * SCALE)), blinks(k, f, shot)] for k in drive3.cars(shot)[1:]] or np.zeros((0, 4)))}
 
