@@ -222,7 +222,7 @@ def shelf(lit: float) -> None:
     for x in (-300, -60, 250, 500):
         kit.box((x - 4 - kit.MIDDLE, 244, 0), (x + 4 - kit.MIDDLE, 322, 62), wood)
     look, size = lap.primer(), 0.42
-    for n, k in enumerate((7, 1, 6, 5, 4, 3, 2)):
+    for n, k in enumerate((7, 6, 5, 1, 4, 3, 2)):
         made = lap.black_car(k, sys.argv[1], look, None)
         yaw = 22 + 9 * math.sin(3.7 * n) if k != 1 else -48  # the last one that we beat shows us its tail, as in the race
         place = Matrix.Translation(Vector((-196 + 98 * n, 274 + 6 * math.sin(2.1 * n), 69)) * SCALE) @ Matrix.Rotation(math.radians(yaw), 4, "Z") @ Matrix.Scale(size, 4)
@@ -313,7 +313,7 @@ def ends(f: float) -> None:
         lamp_ = bpy.data.objects["black1 light"]
         at = lamp_.matrix_world.translation
         data = bpy.data.lights.new("red", "POINT")
-        data.energy, data.color, data.shadow_soft_size = 130 * on, (1.0, 0.03, 0.015), 0.05
+        data.energy, data.color, data.shadow_soft_size = 26 * on, (1.0, 0.03, 0.015), 0.05
         o = bpy.data.objects.new("red", data)
         o.location = at + Vector((0.05, -0.25, 0.05))
         bpy.context.scene.collection.objects.link(o)

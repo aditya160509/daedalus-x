@@ -83,7 +83,7 @@ def run(program: str, more: dict, *words: str) -> None:
 
 
 # How loud each place shall be: dB of its mean, and not of its peak. The garage whispers, the drop hits, the race screams.
-WANTED = {"feather": -35, "n_line": -29, "n_name": -24, "n_wheel": -20, "n_number": -18, "n_door": -16, "n_crest": -10, "dive": -9.5, "click": -22, "tick": -22, "heart": -21, "names": -19, "teeth": -18, "anchor": -17, "balance": -17, "train": -16, "flight": -14.5, "p_open": -13.5, "p_close": -13, "p_lock": -13, "tunnel": -9.5, "race_k": -7.5, "race_m": -8, "race_n": -7.5, "race_c": -7.5, "race_e": -7.5, "race_f": -8.5, "race_g": -7.5, "race_h": -8, "race_j": -10, "wings": -13, "crest": -14.5, "paper": -33, "hand": -33, "alone": -33, "click_off": -29}
+WANTED = {"feather": -29, "n_line": -26, "n_name": -23, "n_wheel": -20, "n_number": -18, "n_door": -16, "n_crest": -10, "dive": -9.5, "click": -22, "tick": -22, "heart": -21, "names": -19, "teeth": -18, "anchor": -17, "balance": -17, "train": -16, "flight": -14.5, "p_open": -13.5, "p_close": -13, "p_lock": -13, "tunnel": -9.5, "race_k": -7.5, "race_m": -8, "race_q": -7.5, "race_r": -7.5, "race_s": -7.5, "race_e": -7.5, "race_f": -8.5, "race_g": -7.5, "race_j": -10, "wings": -13, "crest": -14.5, "reach": -21, "hand": -28, "alone": -29, "click_off": -26}
 
 
 def finished(x: np.ndarray) -> np.ndarray:
@@ -148,6 +148,12 @@ def main(sounds: Path, data: Path, out: Path) -> None:
     still = AT["dive"] + dive.STOPS / FPS
     lay(b, 0, AT["tunnel"] - still, still, 0.66, (0.01, 0.2))
     mix = finished(mix)
+    import mix3
+
+    i, j = (round((AT["race_s"] + v) * RATE) for v in mix3.QUIET)  # the second of zero: no engine, no rain, no breath, nothing
+    edge = round(0.006 * RATE)
+    mix[i : i + edge] *= np.linspace(1, 0, edge)[:, None]
+    mix[i + edge : j] = 0
     wavfile.write(out, RATE, np.int16(mix * 32767))
     level = [20 * np.log10(np.sqrt((mix[i : i + RATE] ** 2).mean()) + 1e-6) for i in range(0, len(mix) - RATE, RATE)]
     for name, at in AT.items():

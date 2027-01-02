@@ -80,7 +80,7 @@ def song(m: Mix) -> None:
     """Not the song: that has its one place in `mix4.py`. Here are our own `wings`, which hold their breath for the last feather."""
     wings = level_to(load(m.sounds / "wings.mp3"), 0.21)
     t, last = np.arange(len(wings)) / RATE, 148 / FPS
-    end = (AT["paper"] - AT["wings"]) + 0.6
+    end = (AT["reach"] - AT["wings"]) + 0.9
     m.lay(room(wings * curve(t, (0, 0), (1.2, 0.55), (last - 1.3, 1.0), (last - 0.5, 0.06), (last - 0.02, 0.0), (last + 0.04, 1.25), (last + 2.5, 1.0), (end - 1.6, 0.7), (end, 0), (99, 0))[:, None], 1.6, 0.25), AT["wings"])
 
 
@@ -90,16 +90,17 @@ CUTS = (
     ("dive", 0.0, 105.35, 117.50, 1.0, None, 0.5, 0.0, 1.0),  # through the corner and out of it, up through the gears, until time stops
     ("race_k", 0.30, 95.40, 96.95, 1.0, None, -0.1, 0.3, 1.0),  # out of the tunnel: it is there at once
     ("race_m", 0.0, 102.60, 105.30, 0.95, None, 0.0, 0.5, 1.0),  # he comes, and goes down through the gears before the corner
-    ("race_n", 0.0, 76.35, 77.65, 1.15, None, -0.9, 0.9, 1.0),  # past
-    ("race_c", 0.0, 24.00, 25.45, 1.0, None, -0.2, 0.1, 1.0),  # the foot goes down
+    ("race_q", 0.0, 56.40, 59.75, 1.05, None, -0.7, 0.8, 1.0),  # inside the bend: nearer and nearer, and by
+    ("race_r", 0.0, 93.05, 95.85, 1.10, None, -0.6, 0.5, 1.0),  # the foot goes down, out of the bend before them
     ("race_e", 0.0, 86.10, 88.20, 1.0, None, 0.2, -0.2, 1.0),
     ("race_f", 0.0, 26.00, 28.20, 1.0, 3000, 0.0, 0.0, 1.0),  # in the helmet
-    ("race_g", 0.0, 46.50, 48.65, 1.1, None, 0.5, -0.4, 1.03),  # out of his slipstream and by
-    ("race_h", 0.0, 35.20, 37.30, 1.1, None, -0.8, 0.8, 1.0),  # past the lens behind the fence
+    ("race_g", 0.0, 46.50, 47.95, 1.1, None, 0.5, -0.4, 1.03),  # out of his slipstream and by
+    ("race_s", 0.0, 120.00, 120.92, 1.1, None, 0.2, 0.2, 1.0),  # side by side, until the sound is taken away
+    ("race_s", 46.5 / 24, 121.10, 122.20, 1.35, None, 0.2, 0.3, 1.0),  # and all of it is back
     ("race_j", 0.0, 97.00, 101.6, 0.95, None, 0.1, 0.0, 1.0),  # away
 )
 # the others, farther off and a little lower: no two cars are in the same gear
-OTHERS = (("dive", 5.9, 43.6, 49.0, 0.42, 0.95), ("race_k", 0.5, 19.0, 20.3, 0.40, 0.95), ("race_m", 1.0, 83.2, 85.1, 0.38, 0.96), ("race_n", 0.25, 57.9, 59.1, 0.60, 0.94), ("race_e", 0.3, 112.0, 113.9, 0.55, 0.93), ("race_g", 0.0, 110.5, 112.5, 0.55, 0.92), ("race_h", 0.5, 58.0, 59.7, 0.60, 0.93))
+OTHERS = (("dive", 5.9, 43.6, 49.0, 0.42, 0.95), ("race_k", 0.5, 19.0, 20.3, 0.40, 0.95), ("race_m", 1.0, 83.2, 85.1, 0.38, 0.96), ("race_q", 0.0, 43.5, 47.0, 0.62, 0.94), ("race_r", 0.0, 86.0, 88.8, 0.45, 0.92), ("race_s", 0.0, 110.6, 111.5, 0.60, 0.92), ("race_s", 46.5 / 24, 112.0, 113.0, 0.60, 0.92), ("race_e", 0.3, 112.0, 113.9, 0.55, 0.93), ("race_g", 0.0, 110.5, 112.5, 0.55, 0.92))
 
 
 @cache
@@ -151,7 +152,7 @@ def engine(m: Mix) -> None:
         f = np.arange(n) / RATE * FPS
         fade = np.minimum(1, np.minimum(np.arange(n), n - np.arange(n)) / (0.006 * RATE))
         when = drive3.when(shot, f)
-        water = np.interp(f, *{"dive": ((0, 140, 195, 288, 292, 342), (0.0, 0.02, 0.5, 1.0, 0.0, 0.0)), "race_k": ((0, 3, 9, 40), (0.0, 0.0, 1.3, 1.1)), "race_m": ((0, 30, 50, 64), (0.05, 0.3, 1.1, 1.0)), "race_n": ((0, 12, 18, 30), (0.3, 0.9, 1.2, 0.5)), "race_a": ((0, 49), (0.1, 0.5)), "race_b": ((0, 50), (0.5, 1.1)), "race_c": ((0, 33), (0.5, 0.6)), "race_d": ((0, 82), (0.05, 0.05)), "race_e": ((0, 49), (0.8, 0.8)), "race_f": ((0, 66), (1.3, 1.4)),
+        water = np.interp(f, *{"race_q": ((0, 50, 82), (0.5, 1.0, 0.7)), "race_r": ((0, 60, 66), (0.25, 0.6, 0.5)), "race_s": ((0, 21, 46, 47, 72), (1.2, 1.2, 0.0, 1.4, 1.3)), "dive": ((0, 140, 195, 288, 292, 342), (0.0, 0.02, 0.5, 1.0, 0.0, 0.0)), "race_k": ((0, 3, 9, 40), (0.0, 0.0, 1.3, 1.1)), "race_m": ((0, 30, 50, 64), (0.05, 0.3, 1.1, 1.0)), "race_n": ((0, 12, 18, 30), (0.3, 0.9, 1.2, 0.5)), "race_a": ((0, 49), (0.1, 0.5)), "race_b": ((0, 50), (0.5, 1.1)), "race_c": ((0, 33), (0.5, 0.6)), "race_d": ((0, 82), (0.05, 0.05)), "race_e": ((0, 49), (0.8, 0.8)), "race_f": ((0, 66), (1.3, 1.4)),
                               "race_g": ((0, 12, 14, 50), (1.4, 1.3, 0.5, 0.6)), "race_h": ((0, 25, 49), (0.05, 0.3, 0.8)), "race_i": ((0, 33), (0.9, 0.5)), "race_j": ((0, 10, 22, 33), (0.5, 0.4, 0, 0))}[shot])  # fmt: skip
         made, begin = motor.road(shot, RATE)  # tyres on a wet road, calculated from the same drive
         x = np.interp((when - begin) * RATE, np.arange(len(made)), made) * np.clip(np.gradient(when) * RATE * 3, 0, 1)
@@ -264,12 +265,12 @@ def tunnel(m: Mix) -> None:
         at = end - 0.55 - (4 - k) * 0.5 * BEAT
         m.put("hit", at, 0.62 + 0.07 * k, 420, peak=True)
         m.put("latch1", at, 0.36, 2600, 0.5, None, 0.8, True)
-    say = level_to(load(HERE.parent / "call.mp3"), 0.20)
+    say = level_to(load(HERE / "call-lights.mp3"), 0.24)
     wide = say.copy()
     for late, much in ((0.083, 0.40), (0.121, 0.30), (0.31, 0.16)):
         x = int(late * RATE)
         wide[x:] += much * low(say, 3000)[:-x]
-    m.lay(high(wide, 200) * 1.25, end - 0.62)
+    m.lay(high(wide, 200) * 1.25, end + 0.20 - 1.56)  # "go" falls on the picture on which the light bursts
     m.put("rise", end - 0.02, 0.40, None, 0.5, None, 1.0, True)
     # It bursts: everything is pulled into it, the lowest tone falls, a breath of nothing, and time runs again.
     over = end + 0.22
@@ -297,11 +298,65 @@ def weather(m: Mix) -> None:
         m.out += drum * curve(T, (0, 0), (a["race_f"] - 0.02, 0), (a["race_f"] + 0.03, 1.4), (a["race_g"] - 0.03, 1.4), (a["race_g"], 0), (LONG, 0))[:, None]
     if wind is not None:
         bed = endless(level_to(wind, 0.10), N)
-        m.out += bed * curve(T, (0, 0), (a["dive"], 0), (a["dive"] + 0.6, 1.1), (stop - 5, 1.0), (stop - 2, 0.5), (stop, 0), (race, 0), (race + 0.5, 0.5), (a["race_h"], 0.7), (end, 0.8), (end + 4, 0.25), (a["paper"], 0), (LONG, 0))[:, None]
+        m.out += bed * curve(T, (0, 0), (a["dive"], 0), (a["dive"] + 0.6, 1.1), (stop - 5, 1.0), (stop - 2, 0.5), (stop, 0), (race, 0), (race + 0.5, 0.5), (a["race_g"], 0.7), (end, 0.8), (end + 4, 0.25), (a["reach"], 0), (LONG, 0))[:, None]
     if storm is not None:
         for at, level in ((a["dive"] + 1.0, 0.30), (a["race_m"] + 0.2, 0.35)):
             x = low(level_to(storm, 0.16), 420)[: round(7 * RATE)] * level * 2
             m.lay(x * np.interp(np.arange(len(x)) / RATE, (0, 0.5, 5, 7), (0, 1, 0.6, 0))[:, None], at)
+
+
+def people(m: Mix) -> None:
+    """Who sits on the stands and who cries out of the loudspeakers. The crowd swells as the cars come by and dies behind them (so it was
+    done for the Silverstone of *F1*, a race without music). Our own voice, `commentator.py`: two fight, and a third goes through."""
+    a = AT
+    crowd = level_to(m.sound("stadium"), 0.16)
+    bed = high(endless(crowd, N), 140)
+    m.out += bed * curve(T, (0, 0), (a["race_m"] - 0.1, 0), (a["race_m"] + 0.6, 0.35), (a["race_q"] + 1.0, 0.8), (a["race_q"] + 2.6, 2.4), (a["race_r"] + 0.4, 2.0), (a["race_r"] + 2.3, 2.6), (a["race_e"] - 0.02, 1.2), (a["race_e"] + 0.3, 0.15), (a["race_f"], 0), (LONG, 0))[:, None]
+    m.put("cheer", a["race_r"] - 0.15, 0.85, None, 0.5, ((0, 0), (0.5, 1), (1.9, 0.8), (3.2, 0.0), (99, 0)))
+    cry = level_to(load(HERE / "call-through.mp3"), 0.26)
+    m.lay(high(cry, 220), a["race_m"])
+
+
+QUIET = (21.5 / FPS, 46.5 / FPS)  # of `race_s`: light is faster than sound
+
+
+def storm_(m: Mix) -> None:
+    """Zero. Then the thunder brings everything back at once."""
+    at = AT["race_s"] + QUIET[1]
+    q = round(2.6 * RATE)
+    t = np.arange(q) / RATE
+    crack = band(m.pick.normal(0, 1, (q, 2)), 900, 7000) * (np.exp(-t / 0.05) + 0.5 * np.exp(-((t - 0.11) / 0.03) ** 2) + 0.35 * np.exp(-((t - 0.19) / 0.05) ** 2))[:, None]
+    roll = band(m.pick.normal(0, 1, (q, 2)), 28, 190) * (np.exp(-t / 0.9) * (0.7 + 0.3 * drive3.hum(t, 170, 9)))[:, None]
+    deep = np.sin(2 * np.pi * np.cumsum(32 + 44 * np.exp(-t / 0.16)) / RATE) * np.exp(-t / 0.7)
+    m.lay(crack * 0.55 + roll * 1.5 + np.stack([deep, deep], 1) * 0.85, at)
+    thunder = real("thunder")
+    if thunder is not None:
+        x = level_to(thunder, 0.20)[: round(5 * RATE)]
+        m.lay(x * np.interp(np.arange(len(x)) / RATE, (0, 0.01, 2, 5), (0, 1, 0.7, 0))[:, None] * 1.4, at)
+
+
+def hand_(m: Mix) -> None:
+    """Something very large comes down very quietly; leather; then a sheet of paper as large as Silverstone is unrolled over the land."""
+    import giant
+
+    a = AT["reach"]
+    n = round((cut.V3["reach"][1] / FPS + 0.6) * RATE)
+    f = np.arange(n) / RATE * FPS
+    for k in range(9):  # drops from the car, long apart
+        q = int(0.05 * RATE)
+        t = np.arange(q) / RATE
+        m.lay(np.stack([np.sin(2 * np.pi * (1500 - 9000 * t) * t) * np.exp(-t / 0.008)] * 2, 1) * 0.05 * m.pick.uniform(0.4, 1), a + 0.25 + 0.26 * k + m.pick.uniform(0, 0.12))
+    weight = np.sin(2 * np.pi * np.cumsum(27 + 9 * np.interp(f, (giant.COMES, giant.TAKES), (0, 1))) / RATE) * curve(f, (0, 0), (giant.COMES, 0), (giant.TAKES - 6, 0.34), (giant.TAKES + 2, 0.10), (giant.PASSES, 0.30), (120, 0), (999, 0))
+    air = band(m.pick.normal(0, 1, (n, 2)), 60, 420) * curve(f, (0, 0.03), (giant.COMES, 0.04), (giant.TAKES - 8, 0.34), (giant.TAKES, 0.08), (giant.LIFTS + 8, 0.14), (130, 0.02), (999, 0))[:, None]
+    m.lay(np.stack([weight, weight], 1) + air, a)
+    for at, level in ((giant.TAKES - 9, 0.7), (giant.TAKES, 1.0), (giant.LIFTS, 0.6)):  # a glove that closes
+        q = int(0.30 * RATE)
+        m.lay(band(m.pick.normal(0, 1, (q, 2)), 240, 1900) * np.hanning(q)[:, None] * level * 0.16, a + at / FPS)
+    near = np.exp(-(((f - giant.PASSES) / 11) ** 2)) + 0.12 * (f > giant.ROLLS) * (f < giant.GONE)
+    paper = band(m.pick.normal(0, 1, (n, 2)), 700, 6500) * (0.35 + 0.65 * np.abs(drive3.hum(f / FPS, 181, 26)) ** 1.5)[:, None] + 1.6 * band(m.pick.normal(0, 1, (n, 2)), 45, 260)
+    m.lay(paper * (near * 0.42)[:, None], a)
+    back = curve(f, (0, 0), (giant.GONE - 4, 0), (giant.GONE + 10, 0.10), (134, 0.04), (999, 0))  # and it lies, and slides a little
+    m.lay(band(m.pick.normal(0, 1, (n, 2)), 900, 4200) * (back * (0.5 + 0.5 * drive3.hum(f / FPS, 183, 6)))[:, None], a)
 
 
 def main(sounds: Path, data: Path, out: Path) -> None:
@@ -329,10 +384,12 @@ def main(sounds: Path, data: Path, out: Path) -> None:
     t = np.arange(n) / RATE
     rub = band(m.pick.normal(0, 1, (n, 2)), 1900, 3600) * (0.5 + 0.5 * np.abs(drive3.hum(t, 140, 31)))[:, None] * curve(t, (0, 0), (0.5, 0.3), (1.1, 1), (1.5, 0))[:, None]
     m.lay(rub * 0.11, a["race_m"] + 0.9)
-    m.put("pass", a["race_n"] + 14 / FPS, 0.85, 7000, 0.5, None, 1.0, True)
+    m.put("pass", a["race_q"] + 50 / FPS, 0.85, 7000, 0.55, None, 1.0, True)
+    m.put("rush", a["race_r"] + 31 / FPS, 0.45, 3200, 0.5, None, 1.3, True)  # the mast
     pass  # (the real engine is enough)
-    for f in (9, 13, 16, 19, 22):  # the kerb: in the picture and in the ear on the same frame
-        m.put("hit", a["race_c"] + f / FPS, 0.50, 260, 0.62, None, 1.3, True)
+    people(m)
+    storm_(m)
+    hand_(m)
     # Inside the helmet: his breath, short and hard, rain on the visor, the wheel in his hands.
     begin, long = a["race_f"], (V3["race_f"][1] - 14) / FPS
     for k, at in enumerate(np.arange(0.1, long - 0.3, 0.52)):
@@ -347,7 +404,6 @@ def main(sounds: Path, data: Path, out: Path) -> None:
     n = int(0.09 * RATE)
     m.lay(band(m.pick.normal(0, 1, (n, 2)), 350, 2600) * np.hanning(n)[:, None] * 0.9, touch)
     m.put("hit", touch, 0.5, 500, peak=True)
-    m.put("pass", a["race_h"] + 30 / FPS, 0.8, 7000, 0.55, None, 1.0, True)
     pass  # (the real engine is enough)
     # No sudden end: the engine goes away over the cut and is the wind that the wings are made of.
     pass  # (the real engine is enough)
@@ -359,10 +415,10 @@ def main(sounds: Path, data: Path, out: Path) -> None:
     for k in range(5):
         m.put("tick-near", a["crest"] + (14 + 16.5 * k + 6) / FPS, 0.30, 3000, 0.3 + 0.1 * k)
     # The desk.
-    m.noise(50, 420, (a["paper"] - 0.4, 0), (a["paper"] + 0.4, 0.030), (LONG - 0.9, 0.024), (LONG - 0.02, 0.003))
+    m.noise(50, 420, (a["hand"] - 1.2, 0), (a["hand"] + 0.2, 0.034), (LONG - 0.9, 0.024), (LONG - 0.02, 0.003))
     n = round(2.0 * RATE)
     t = np.arange(n) / RATE
-    m.lay(band(m.pick.normal(0, 1, (n, 2)), 900, 4200) * (np.abs(np.sin(2 * np.pi * 1.9 * t)) ** 0.5 * (0.6 + 0.4 * drive3.hum(t, 97, 9)) * curve(t, (0, 0.2), (0.15, 1), (1.4, 0.7), (1.9, 0)) * 0.060)[:, None], a["paper"])
+    m.lay(band(m.pick.normal(0, 1, (n, 2)), 900, 4200) * (np.abs(np.sin(2 * np.pi * 1.9 * t)) ** 0.5 * (0.6 + 0.4 * drive3.hum(t, 97, 9)) * curve(t, (0, 0.2), (0.15, 1), (1.4, 0.7), (1.9, 0)) * 0.060)[:, None], a["hand"] - 2.3 if "paper" not in a else a["paper"])
     for at, level in ((0.3, 0.35), (1.4, 0.5), (2.16, 0.9), (2.66, 0.6)):  # a glove
         n = int(0.15 * RATE)
         m.lay(band(m.pick.normal(0, 1, (n, 2)), 350, 2300) * np.hanning(n)[:, None] * level * 0.05, a["hand"] + at)
@@ -379,7 +435,8 @@ def main(sounds: Path, data: Path, out: Path) -> None:
         m.lay(band(m.pick.normal(0, 1, (n, 2)), 240, 1700) * np.sin(np.pi * np.arange(n) / n)[:, None] ** 2 * ((0.35, 0.65) if k % 2 else (0.25, 0.75)) * (0.060 - 0.008 * k), off + bench.FALLS / FPS + when)
     n = int(0.22 * RATE)
     m.lay(band(m.pick.normal(0, 1, (n, 2)), 700, 3800) * (np.hanning(n) ** 1.6)[:, None] * (0.4, 0.6) * 0.030, off + bench.LIES / FPS - 0.12)
-    m.put("heart", off + (bench.LIES + 10) / FPS, 0.55, 200)
+    m.put("heart", off + (bench.LIES + 8) / FPS, 0.60, 200)
+    m.put("heart", off + bench.BLINKS / FPS, 0.85, 220, peak=True)  # the last beat of its heart is the red lamp on the shelf
     x = m.out - m.out.mean(0)
     x = high(x, 26)
     peak = np.abs(x).max(1)

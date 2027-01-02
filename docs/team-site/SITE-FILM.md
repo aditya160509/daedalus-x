@@ -2055,6 +2055,8 @@ Measured by others on graphics cards (`Wauplin/hf-scene`); must be tried here:
 
 Time: today's film is 5.2 hours. Crowd, scans, new scenes and more samples may make it 8 to 10 *(a guess)*. That works in three orders instead of two.
 
+**Aditya, 2 January, while it is built:** go. Order: pictures to him, **he approves them, only then the rough film runs** on the machines (half size). No Full HD run.
+
 ### 13. If only ten things are done: in the order of what one sees
 1. The flight, new way of the lens. 2. The storm is Garuda. 3. The hand from the sky. 4. Through goes Garuda. 5. Gold in the race gets something to mirror. 6. Real road with less water. 7. Each shot beside three photographs, one round. 8. Crowd that lives, in picture and sound. 9. The opened car in better light. 10. Lens, colour and flicker over the whole film.
 

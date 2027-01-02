@@ -181,7 +181,7 @@ def gold(bore, unit, part="body"):
     quiet = g.math("SUBTRACT", 1.0, g.math("MULTIPLY", wall, 0.85))
     normal = g.relief(brushed, 0.0015, g.math("MULTIPLY", quiet, 0.13), edge_normal)
     normal = g.relief(scratch, 0.0016, 0.35, normal, sunk=True)
-    normal = g.relief(g.math("MULTIPLY", chatter, sunk), 0.0009, 0.30, normal)
+    normal = g.relief(g.math("MULTIPLY", chatter, sunk), 0.0006, 0.22, normal)
     if WET[0]:  # rain that stays: beads of many sizes, in some places none, each a small lens on the gold
         beads = 0.0
         for size, share, seed in ((0.030, 0.46, 1.3), (0.013, 0.40, 7.7)):

@@ -35,3 +35,5 @@ The real car has no engine. It runs on gas. The engine is what it dreams of.
 | rain (data folder) | [Heavy rain and thunder](https://freesound.org/s/432216/) | neilraouf |
 | wind (data folder) | [Strong Wind, Manchester 2](https://freesound.org/s/376534/) | keirofinch |
 | thunder (data folder) | [Heavy Thunder Strike](https://freesound.org/s/446753/) | BlueDelta |
+
+- `call-lights.mp3`, `call-through.mp3`: made by us with `commentator.py`. Voice: Kokoro 82M (Apache 2.0), preset `bm_george`, no real person; shout: WORLD vocoder (modified BSD).

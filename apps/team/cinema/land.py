@@ -729,7 +729,7 @@ def umbrellas(spot: Spot, seats: np.ndarray) -> None:
 # --- what grows beside the track ------------------------------------------------------------------------
 
 
-def verge(spot: Spot, s0: float, s1: float, eye, reach=75.0) -> None:
+def verge(spot: Spot, s0: float, s1: float, eye, reach=75.0, mown=False) -> None:
     """The plants of NVIDIA's Rally (`verge_bake.py`) on the strip between track, rail and field: turf where the mower goes,
     long grass at the foot of the rail and behind it, weeds in groups. Only near the lens; farther off the painted ground is enough."""
     file = FOLDER[0] / "verge.blend"
@@ -748,8 +748,10 @@ def verge(spot: Spot, s0: float, s1: float, eye, reach=75.0) -> None:
     plan = {"turf": (13.0, 0.25, 7.2, (0.8, 1.25), 0.25, 26.0), "sward": (0.55, 5.6, 14.0, (0.6, 1.1), 0.5, reach), "seedgrass": (1.6, 6.4, 9.6, (0.6, 1.05), 0.6, 45.0),
             "tussock": (0.5, 6.9, 13.0, (0.6, 1.1), 0.8, 50.0), "dock": (0.30, 7.0, 10.0, (0.7, 1.1), 1.0, 40.0), "umbel": (0.16, 7.2, 12.0, (0.6, 0.95), 1.0, 45.0), "nettle": (0.22, 7.6, 11.0, (0.7, 1.1), 1.0, 40.0)}
     for kind, (many, low, high, size, bunch, far) in plan.items():
-        if kind not in shelves:
+        if kind not in shelves or (mown and kind not in ("turf", "sward")):
             continue
+        if mown and kind == "sward":
+            size = (0.30, 0.55)
         for side in (-1, 1):
             n = int(many * (high - low) * (s1 - s0))
             k, out = pick.integers(0, len(s), n), pick.uniform(low, high, n)

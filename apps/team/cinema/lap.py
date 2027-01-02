@@ -215,7 +215,7 @@ def eye(shot: str, f: float):
     if shot == "race_q":  # inside the bend, on the grass, as high as their wings: it turns with them, and the third comes nearer and nearer
         s = 5652.0
         at, way, wide = land.track(np.array(s))
-        home = here.place((*(at[:2] + np.array((way[1], -way[0])) * (wide[0] + 13.0)), at[2] + 1.15))
+        home = here.place((*(at[:2] + np.array((way[1], -way[0])) * (wide[0] + 13.0)), at[2] + 1.35))
         late = f - 1.6 * math.sin(math.pi * min(1.0, f / 81))
         pair = (stand(shot, 2, late) @ Vector((1.3, 0, 0.45)) + stand(shot, 5, late) @ Vector((1.3, 0, 0.45))) / 2
         gold = stand(shot, 0, late) @ Vector((1.3, 0, 0.45))
@@ -655,7 +655,7 @@ def build(shot: str, f: float) -> None:
     land.NOW[0] = 40 + f / 24
     land.houses(here)
     lens_ = here.back(Vector(eye(shot, f)[0]) * SCALE)
-    land.verge(here, s0 if shot != "dive" else 4000, s1, lens_)
+    land.verge(here, s0 if shot != "dive" else 4000, s1, lens_, mown=shot == "race_q")
     land.treeline(here, s0 - 120, s1 + 200, lens_, land.EMPTY)
     land.crumbs(here, *near, lens_)
     land.woods(here, Vector(eye(shot, f)[0]) * SCALE, 2600 if shot != "dive" or f > 190 else 5200)

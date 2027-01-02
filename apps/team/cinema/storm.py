@@ -18,7 +18,7 @@ from scipy.ndimage import gaussian_filter, map_coordinates, zoom
 
 WIDE, LOW, HIGH = 140.0, -4.0, 72.0  # degrees of the sky: width, lowest and highest edge
 HEADING, SUN = 207.0, 301.0  # the cars drive towards the bird; where the photograph has its sun
-ACROSS, TALL, RAISED = 42.0, 37.0, 4.0  # degrees: all of it fits into the picture of a lens of 15 mm
+ACROSS, TALL, RAISED = 46.0, 41.0, 3.0  # degrees: all of it fits into the picture of a lens of 15 mm
 SLICES, BEHIND, BEFORE = 34, 13, 6  # how many; the bird stands in the ones from BEFORE to BEHIND
 
 
@@ -71,10 +71,10 @@ def bird(w: int, h: int, side: int = 0) -> np.ndarray:
             a = np.radians(-90 + 6.4 * (j - 5))
             draw.polygon(px(blade((0.006 * (j - 5), 0.30), (0.31 * np.cos(a) * 1.1, 0.30 + 0.25 * np.sin(a)), 0.024, 0.0)), fill=255)
         t = np.linspace(0, 1, 30)
-        draw.polygon(px(np.r_[np.c_[-0.135 + 0.070 * t**0.7, 0.44 + 0.20 * t], np.c_[0.068 + 0.075 * t**2, 0.68 - 0.24 * t]]), fill=255)  # the neck
+        draw.polygon(px(np.r_[np.c_[-0.140 + 0.072 * t**0.6, 0.44 + 0.28 * t], np.c_[0.070 + 0.080 * t**2, 0.76 - 0.32 * t]]), fill=255)  # the neck
         # the head, turned to its right and bent down to the road: crown, brow, the long hook of the beak, throat
         head = [(0.055, 0.560), (0.050, 0.612), (0.022, 0.648), (-0.018, 0.660), (-0.060, 0.650), (-0.088, 0.630), (-0.122, 0.612), (-0.152, 0.582), (-0.166, 0.544), (-0.160, 0.508), (-0.146, 0.536), (-0.126, 0.556), (-0.098, 0.562), (-0.070, 0.552), (-0.052, 0.530)]
-        head = [(0.02 + (x - 0.02) * 1.28, 0.640 + (y - 0.545) * 1.28) for x, y in head]
+        head = [(0.02 + (x - 0.02) * 1.42, 0.712 + (y - 0.545) * 1.42) for x, y in head]
         draw.polygon(px(head), fill=255)
     return np.asarray(sheet.resize((w, h), Image.LANCZOS), np.float32) / 255
 
@@ -121,7 +121,7 @@ def flash(shape: np.ndarray, cloud: list, fold: np.ndarray, where, wide: float, 
     far2 = ((side - where[0]) / wide) ** 2 + ((up - where[1]) / (wide * 0.72)) ** 2
     light = (1 / (1 + 2.2 * far2) ** 1.6 + 0.9 * np.exp(-far2 * 9)).astype(np.float32)
     dense, lit = [], []
-    face = 0.96 * np.exp(-(((side + 2) / 10.0) ** 2 + ((up - 26) / 10.0) ** 2) ** 2)  # a hole in the cloud before its head
+    face = 0.96 * np.exp(-(((side + 2) / 10.0) ** 2 + ((up - 28) / 12.0) ** 2) ** 2)  # a hole in the cloud before its head
     for i in range(SLICES - 1, -1, -1):
         c = np.clip(0.50 + 0.62 * cloud[i] + (0.5 - fold) * 1.5, 0, 2.6)  # folds, with holes between them
         if i < BEFORE:
@@ -154,7 +154,7 @@ def main() -> None:
     y, x = np.mgrid[0:h, 0:w].astype(np.float32)
     at = [y + w * (0.0030 * torn[0] + 0.0005 * torn[2]), x + w * (0.0030 * torn[1] + 0.0005 * torn[3])]  # nothing in a cloud has a straight edge
     out = {}
-    for name, side, where, wide in (("wing", -1, (-22, 34), 17.0), ("bird", 0, (3, 36), 36.0)):
+    for name, side, where, wide in (("wing", -1, (-22, 34), 17.0), ("bird", 0, (3, 40), 38.0)):
         shape = map_coordinates(bird(w, h, side), at, order=1)
         shape = 0.7 * gaussian_filter(shape, w / 1500) + 0.3 * gaussian_filter(shape, w / 260)
         seen = flash(shape, cloud, fold, where, wide, 0.62) * fade * (0.45 + 1.0 * fold)

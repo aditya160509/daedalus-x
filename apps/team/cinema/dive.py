@@ -212,15 +212,15 @@ def hang(f: float) -> None:
     way, pick = lap.stand("dive", 0, f, leaning=False), np.random.default_rng(21)
     kit.drops((0, 0, 0), 0, (0, 0, 0))
     lenses = [np.array(eye(g)[0]) for g in range(STOPS, LONG, 2)]
-    for k in range(520):
-        if k < 300:  # thrown up by the front wheel: a fan that stands
+    for k in range(900):
+        if k < 620:  # thrown up by the front wheel: a fan that stands
             a, r0 = pick.uniform(-0.2, 2.5), 15 + 46 * pick.random() ** 1.6
             p = Vector((r0 * math.cos(a), pick.uniform(-62, -18), 14 + r0 * math.sin(a) * 0.8))
         else:
             p = Vector((pick.uniform(-130, 150), pick.uniform(-170, 40), 1 + 80 * pick.random() ** 1.5))
         if p.z < 0.6 or (math.hypot(p.x, p.z - 14.15) < 15.5 and -48 < p.y < -16):
             continue
-        r = 0.22 * pick.lognormal(0, 0.6)
+        r = 0.15 * pick.lognormal(0, 0.7)
         q = way @ (p * SCALE) / SCALE
         if min(np.linalg.norm(np.array(q) - lens) for lens in lenses) < 5.0 + 9 * r:  # the lens goes between them
             continue

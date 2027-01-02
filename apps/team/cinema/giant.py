@@ -41,7 +41,7 @@ def soft(x: float, a=0.0, b=1.0) -> float:
 
 def high(f: float) -> float:
     """How high the car hangs, in mm: on the road, up before the roll comes, and down to where the desk takes over."""
-    return 250 * soft(f, LIFTS, PASSES + 2) + (92 - 250) * soft(f, PASSES + 4, LONG - 4)
+    return 330 * soft(f, LIFTS, PASSES + 2) + (92 - 330) * soft(f, PASSES + 4, LONG - 4)
 
 
 def carried(seconds: float) -> tuple[float, float]:
@@ -69,7 +69,7 @@ def front(f: float) -> float:
 
 def eye(f: float):
     first = (Vector((-205, -262, 13)), Vector((66, 40, 62)), 20.0)
-    second = (Vector((-120, -330, 190)), Vector((66, 0, 200)), 24.0)
+    second = (Vector((-120, -355, 345)), Vector((66, 0, 262)), 22.0)
     last, look, lens, stop, sharp = bench.race_eye(END)
     a, b = soft(f, 58, 86), soft(f, 84, LONG - 1)
     push = Vector((18, 24, 0)) * soft(f, 0, 70)
@@ -124,9 +124,9 @@ def descends(f: float) -> Matrix:
     """The whole person hangs over the clouds and comes down: turned round the back of the car, so that the arm points to the sky.
     In the metres of the real car. Large things are slow: it needs two seconds for the last forty metres."""
     u = soft(f, COMES, TAKES - 8)
-    tilt = math.radians(-62) * (1 - 0.35 * soft(f, 40, TAKES)) * (1 - soft(f, PASSES, LONG - 6))
+    tilt = math.radians(60) * (1 - 0.12 * soft(f, 40, TAKES)) * (1 - soft(f, PASSES, LONG - 6))
     about = Vector((race.GRIP[0] / 1000, 0, (race.GRIP[2] + high(f)) / 1000))
-    down = Matrix.Translation(Vector((0.05, 0.62, 1.75)) * (1 - u) ** 1.0)
+    down = Matrix.Translation(Vector((0.10, 2.6, 1.75)) * (1 - u))
     return down @ Matrix.Translation(about) @ Matrix.Rotation(tilt, 4, "X") @ Matrix.Translation(-about)
 
 
@@ -143,12 +143,12 @@ def cut_by(look, kind: str, f: float) -> None:
         y = p.node("SeparateXYZ", place).outputs[1]
         gone = p.math("GREATER_THAN", y, front(f) * scale(f))
     else:
-        grip = (race.GRIP[0] * SCALE, 0.0, (race.GRIP[2] + high(f)) * SCALE)
+        grip = tuple(descends(f) @ Vector((race.GRIP[0] / 1000, 0, (race.GRIP[2] + high(f)) / 1000)) * 25)
         far = p.node("VectorMath", place, grip, operation="DISTANCE").outputs["Value"]
         torn = p.node("TexNoise", place)
         torn.inputs["Scale"].default_value, torn.inputs["Detail"].default_value = 0.22, 5
-        edge = 8.5 + 40 * soft(f, LONG - 26, LONG - 4)
-        gone = p.between(p.math("ADD", far, p.math("MULTIPLY", p.math("SUBTRACT", torn.outputs[0], 0.5), 7.0)), edge, edge + 5.0, 0, 1)
+        edge = 5.4 + 42 * soft(f, LONG - 26, LONG - 4)
+        gone = p.between(p.math("ADD", far, p.math("MULTIPLY", p.math("SUBTRACT", torn.outputs[0], 0.5), 4.0)), edge, edge + 6.0, 0, 1)
     both, clear = p.nodes.new("ShaderNodeMixShader"), p.nodes.new("ShaderNodeBsdfTransparent")
     old = out.inputs["Surface"].links[0].from_socket
     p.feed(both.inputs[0], gone)
@@ -216,6 +216,10 @@ def world(f: float, hook) -> Vector:
         land.treeline(here, s - 380, s + 420, lens, [(*here.at[:2], 30)])
         land.woods(here, eye(f)[0] * SCALE, 2200)
         lap.rails(here, s - 200, s + 200, (1,))
+        if f > PASSES - 3:  # what stood there lies under the paper now
+            for o in bpy.data.objects:
+                if o.name.startswith(("trees", "woods", "verge", "rail", "post", "wire", "stand", "house", "lamps")):
+                    o.hide_render = True
     new = set(bpy.data.objects) - before
     bpy.context.view_layer.update()
     for o in new:
@@ -247,7 +251,13 @@ def build(f: float) -> Vector:
         room = bpy.data.objects.new("room", None)  # the desk: 204 times as large, as long as the land has its true size
         bpy.context.scene.collection.objects.link(room)
         room.scale = (25, 25, 25)
+        before = set(bpy.data.objects)
         first(leons, room, things, 1.0)
+        bpy.context.view_layer.update()
+        for o in set(bpy.data.objects) - before:  # some things were put down without a parent
+            if o.parent is None and o.type != "LIGHT":
+                o.parent = room
+                o.matrix_parent_inverse = Matrix.Scale(1 / 25, 4)
         room.parent = hook[0]
         room.matrix_parent_inverse = Matrix.Scale(1 / SMALLEST, 4) @ Matrix.Translation((-bench.HOME[0] * SCALE, 0, 0))
 
@@ -259,18 +269,22 @@ def build(f: float) -> Vector:
     image = next(n for n in bpy.data.materials["blueprint"].node_tree.nodes if n.type == "TEX_IMAGE")
     image.image = bpy.data.images.load(bench.drawn())
     image.image.colorspace_settings.name = "Non-Color"
-    bpy.data.objects["sheet"].hide_render = True
     hook = hook[0]
+    bpy.context.scene.cycles.transparent_max_bounces = 64
     sun = world(f, hook)
     drawing(f, hook)
     room = bpy.data.objects["room"]
     for o in bpy.data.objects:  # before the roll has passed nobody may see that there is a room
-        if o.parent == room or (o.parent and o.parent.parent == room):
+        if o != room and under(o, room):
             o.hide_render = f < PASSES - 6
+    bpy.data.objects["sheet"].hide_render = True  # ours is rolled up
     bpy.data.objects["top"].hide_render = f < GONE + 6
-    for look in bpy.data.materials:
-        if look.name.startswith(("man", "suit", "glove", "OPER", "cloth_")) or any(look in {s.material for s in o.material_slots} for o in bpy.data.objects if o.name.startswith("man") and o.type == "MESH"):
-            cut_by(look, "person", f)
+    his = [o for o in bpy.data.objects if o.type == "MESH" and under(o, bpy.data.objects["from the sky"])]
+    if f < LONG - 30:  # only an arm comes out of the clouds; who it belongs to one learns at the desk
+        for o in his:
+            only_arm(o)
+    for look in {s.material for o in his for s in o.material_slots if s.material}:
+        cut_by(look, "person", f)
     bpy.context.preferences.edit.keyframe_new_interpolation_type = "LINEAR"
     sky = bpy.data.objects["from the sky"]
     sky.rotation_mode = "QUATERNION"
@@ -296,29 +310,53 @@ def build(f: float) -> Vector:
     return sun
 
 
+def only_arm(o) -> None:
+    """Of the person only the right arm and its glove."""
+    if o.name.startswith("man.glove.R"):
+        return
+    names = [g.name for g in o.vertex_groups]
+    arm = {i for i, n in enumerate(names) if n.endswith((".R", "_R", "_r", ".r")) and any(w in n.lower() for w in ("arm", "elbow", "wrist", "hand", "sleeve", "cuff"))}
+    if not o.name.startswith("man.suit") or not arm:
+        o.hide_render = True
+        return
+    keep = [v.index for v in o.data.vertices if v.groups and max(v.groups, key=lambda g: g.weight).group in arm]
+    o.vertex_groups.new(name="arm only").add(keep, 1.0, "REPLACE")
+    m = o.modifiers.new("arm only", "MASK")
+    m.vertex_group, m.threshold = "arm only", 0.5
+    o.modifiers.move(len(o.modifiers) - 1, 0)
+
+
+def under(o, top) -> bool:
+    while o is not None:
+        if o == top:
+            return True
+        o = o.parent
+    return False
+
+
 def lights(f: float, much: float) -> None:
     """What opens over the car when the clouds do: the lamp of the desk, which nobody knows yet."""
     opened = soft(f, COMES - 6, COMES + 22) * much
-    o = race.lamp((60, 260, 620), (60, 0, high(f)), (150, 150), 60 * opened, (1.0, 0.80, 0.54))
+    o = race.lamp((60, 260, 620), (60, 0, high(f)), (150, 150), 26 * opened, (1.0, 0.80, 0.54))
     o.visible_glossy = False
     race.lamp((40, -190, 210), (60, 0, high(f) + 20), (320, 130), 3.0 * much, (1.0, 0.76, 0.46), only=True, hard=1)
     race.lamp((-260, -60, 90), (0, 0, high(f) + 20), (90, 120), 3.0 * much, (0.62, 0.76, 1.0), only=True)
-    race.lamp((-120, -300, 150), (70, 0, high(f) + 60), (160, 160), 10 * opened, (1.0, 0.86, 0.68)).visible_glossy = False
+    race.lamp((-120, -300, 150), (70, 0, high(f) + 60), (160, 160), 4.0 * opened, (1.0, 0.86, 0.68)).visible_glossy = False
 
 
 def clouds(f: float, sun) -> None:
     """Parcels of cloud round the arm and at the roll, written beside the picture: `air3.py` puts them in by their depth."""
     pick = np.random.default_rng(91)
-    n = 420
+    n = 900
     come = descends(f)
-    arm = [come @ Vector((race.GRIP[0] / 1000 + 0.05, 0.20 + 0.030 * k, race.GRIP[2] / 1000 + high(f) / 1000 + 0.05)) * 25 for k in range(3, 14)]
+    arm = [come @ Vector((race.GRIP[0] / 1000 + 0.05, 0.16 + 0.040 * k, race.GRIP[2] / 1000 + high(f) / 1000 + 0.10 + 0.035 * k)) * 25 for k in range(2, 13)]
     fade = 1 - soft(f, LONG - 30, LONG - 8)
     rows = []
     for _ in range(n):
-        a = arm[int(pick.integers(len(arm)))]
-        drift = pick.normal(size=3) * (2.6, 1.8, 1.6)
+        a = arm[int(pick.integers(len(arm)))] if _ % 2 else arm[int(pick.integers(5, len(arm)))]
+        drift = pick.normal(size=3) * (7.5, 4.0, 2.6)
         p = Vector(a) + Vector((drift[0], drift[1], drift[2])) + Vector((0.02 * f, 0, 0))
-        rows.append((*p, pick.uniform(1.0, 2.6), 0.55 * fade * pick.uniform(0.4, 1)))
+        rows.append((*p, pick.uniform(1.4, 4.2), (0.05 + 0.10 * (_ % 2)) * fade * pick.uniform(0.4, 1)))
     if ROLLS < f < GONE:  # the roll pushes air and water before it
         y = front(f)
         for _ in range(260):
