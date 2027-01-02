@@ -397,6 +397,10 @@ def finish(file: Path, shot: str, f: int, first: int) -> np.ndarray:
     if "veil" in side:  # inside a cloud
         v = float(side["veil"])
         light = light * (1 - v) + v * np.array((1.05, 0.90, 0.76))
+    if shot == "race_m" and "car" in raw:  # a window of the colourist: our gold stays gold behind the spray of the other two
+        here = gaussian_filter(raw["car"], light.shape[1] / 700) * 0.55 * (1 - 0.8 * ease((f - 46) / 12))
+        here = here * np.clip((light.mean(-1) / max(1e-4, float(np.percentile(light.mean(-1), 50))) - 0.35) / 0.4, 0, 1)  # rubber stays black
+        light = light * (1 + here[..., None] * (np.array((1.10, 0.84, 0.44)) - 1))
     light = falling(light, raw["deep"], side)
     light = rays(light, side, 0.16 if shot.startswith(("race_g", "race_j", "race_h", "out", "over")) else 0.0)
     light = wet_lens(light, shot, f)

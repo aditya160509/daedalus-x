@@ -2097,6 +2097,32 @@ The temporal filter can only be judged on pictures in a row: with rough film 6.
 
 New helpers: `quick.sh` (small looks here), `sheet.sh` (a shot on one sheet). Sound: `mix4.py` then the limiter of F43, always measure the finished file.
 
+## F49. The second list: what the audience feels (2 January, night; Aditya: "take all")
+
+ChatGPT's second list has about 170 entries and says itself that 25 of them are necessary. Those 25, checked in the code:
+
+| No. | Point | State |
+|---|---|---|
+| 1 | Climax hierarchy | storm 84 s, wings 88 s, hand 101 s. The hand must be the top: it gets the quiet before it and the longest time. **Judged in the rough film** |
+| 2, 3 | The end gives the beginning a new meaning | in: same feather, same red lamp, the black cars stand on the shelf, Silverstone is his drawing |
+| 4, 5, 7 | One is there; a lens that could really stand there; an operator who is a little late | in: every race lens has a place, a mount (`tremble`) and a delay (`late`) |
+| 6 | The track is understood | in: real map of Silverstone, all lenses on it |
+| 8 | How large is the hand | now: crows, trees, stand, car. Everybody knows how large a crow is |
+| 9 | It is shown bit by bit | in: fingers out of the cloud, arm, then the whole man at the desk |
+| 10 | The world answers to the hand | **new:** crows fly up before it is seen, trees bow as the gust reaches them, rings run over the water, spray flies off the road in a ring |
+| 11, 12, 13 | Lightning lights everything, is mirrored in road and gold, same air on everything | in: the flash is the sky itself, so all of it follows by itself |
+| 14, 15, 16 | Nothing shimmers, flickers, or pops | **new:** `steady.py` measures it and calms it by optical flow, with a mask for what was hidden. First test on rough film 5: 1.62 to 1.08 of 255. Runs on rough film 6 |
+| 17, 18, 19 | Weight moves, wheels turn as fast as he drives, water follows the air | in (`drive3.py`, `spray3.py`) |
+| 20, 21 | The ear changes its place; what counts is heard | in: dull in the helmet, engines 6 dB down under the cry |
+| 22 | Gold and red do not burn out | in (AgX). `race_m`: a colourist's window on our gold |
+| 23 | The packing into mp4 does not destroy the dark | to do with the rough film: dark scenes (crest, desk, hall) packed and compared |
+| 24 | A stranger understands the end | **Aditya**: show the rough film to three people who know nothing, ask one question: "What did you see at the end?" |
+| 25 | Seen in real time, with sound | rough film 6 is exactly that |
+
+Also taken from the rest: sound in mono loses only 0.3 to 0.6 dB (phones are safe); look at the film once without sound, once only as sound, once as small as a phone.
+
+Left out, with the reason: Shepard tone and Risset rhythm (a trick, and the song already climbs), eye tracking (no device), deep compositing (our mist already knows its depth), tyre model with relaxation length (nobody sees it at this speed), thin film, spectral gold.
+
 ## F18. Done means
 1. All 2504 pictures, none missing, none twice.
 2. Every number in F12 holds, or its exception is written down with a reason.

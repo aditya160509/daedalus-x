@@ -191,6 +191,7 @@ def drawing(f: float, hook) -> None:
     o = bpy.data.objects.new("rolled drawing", data)
     bpy.context.scene.collection.objects.link(o)
     o.parent = hook
+    o.visible_shadow = f < PASSES - 3  # right before the lens the steps of the wound sheet would be seen as teeth
     if f < GONE:  # its thickness, so that the edge of the roll is paper and not a line
         m = o.modifiers.new("thick", "SOLIDIFY")
         m.thickness, m.offset = 0.05, 1
@@ -206,6 +207,8 @@ def world(f: float, hook) -> Vector:
     if f < GONE:
         s = bench.UNDER
         land.EMPTY[:], land.LINE[0], land.SHINE[0] = [], 0.0, 1.0
+        ring = (f - 50) * 0.62  # where the hand comes down a ring runs out over the water
+        land.PRESS[:] = [float(here.at[0]), float(here.at[1]), max(0.2, ring), push(f) * math.exp(-max(0.0, ring) / 9)] if f > 46 else []
         land.ground(here)
         land.road(here, s - 380, s + 420, 1.0, (s - 60.0, s + 50.0), "reach")
         land.kerbs(here)
@@ -216,9 +219,13 @@ def world(f: float, hook) -> Vector:
         land.treeline(here, s - 380, s + 420, lens, [(*here.at[:2], 30)])
         land.woods(here, eye(f)[0] * SCALE, 2200)
         lap.rails(here, s - 200, s + 200, (1,))
+        birds(f)
+        for o in bpy.data.objects:
+            if o.name.startswith("trees"):
+                leaning(f, o)
         if f > PASSES - 3:  # what stood there lies under the paper now
-            for o in bpy.data.objects:
-                if o.name.startswith(("trees", "woods", "verge", "rail", "post", "wire", "stand", "house", "lamps")):
+            for o in set(bpy.data.objects) - before:
+                if o.type != "LIGHT" and not o.name.startswith(("ground", "road", "kerb")):
                     o.hide_render = True
     new = set(bpy.data.objects) - before
     bpy.context.view_layer.update()
@@ -283,6 +290,8 @@ def build(f: float) -> Vector:
     if f < LONG - 30:  # only an arm comes out of the clouds; who it belongs to one learns at the desk
         for o in his:
             only_arm(o)
+            if PASSES - 5 < f < GONE:  # four fingers in the last sun: a true shadow, but on the paper it looks like a saw
+                o.visible_shadow = False
     for look in {s.material for o in his for s in o.material_slots if s.material}:
         cut_by(look, "person", f)
     bpy.context.preferences.edit.keyframe_new_interpolation_type = "LINEAR"
@@ -308,6 +317,58 @@ def build(f: float) -> Vector:
     clouds(f, sun)
     bpy.context.scene.frame_set(1)
     return sun
+
+
+def push(f: float) -> float:
+    """How hard the air is pressed down by a hand of twenty metres: it grows as the hand falls, and ends when it stands still."""
+    return soft(f, 36, 53) * (1 - 0.75 * soft(f, 56, 68)) + 0.8 * soft(f, 68, 82)
+
+
+def leaning(f: float, o) -> None:
+    """The trees bow away from it, the near ones first, and swing."""
+    turn = o.data.attributes.get("turn")
+    if turn is None or not len(o.data.vertices):
+        return
+    from mathutils import Quaternion
+
+    for k, (v, t) in enumerate(zip(o.data.vertices, turn.data, strict=True)):
+        flat = Vector((v.co.x, v.co.y, 0))
+        far = flat.length
+        if far > 400 or far < 1:
+            continue
+        late = far / 14.0  # the gust runs over the land
+        angle = math.radians(13) * push(f - late) * math.exp(-far / 160) * (1 + 0.28 * math.sin(f * 0.55 + 1.7 * k))
+        lean = Quaternion(Vector((0, 0, 1)).cross(flat.normalized()), angle) @ Quaternion((0, 0, 1), t.vector[2])
+        t.vector = lean.to_euler("XYZ")
+
+
+def birds(f: float) -> None:
+    """They feel it before we do. Small black birds out of the trees: everybody knows how large a crow is."""
+    age = (f - COMES - 2) / 24
+    if age <= 0 or f > PASSES:
+        return
+    pick, rows, faces = np.random.default_rng(12), [], []
+    for _ in range(34):
+        late = pick.exponential(0.28)
+        t = age - late
+        start = np.array((pick.normal(30, 15), pick.normal(50, 9), pick.uniform(3, 7)))
+        way = np.array((pick.normal(-5.0, 4.0), pick.normal(-1.5, 2.5), pick.uniform(4.0, 7.5)))
+        flap, size = pick.uniform(7, 10), pick.uniform(0.38, 0.52)
+        if t <= 0:
+            continue
+        p = start + way * (t - 0.25 * (1 - math.exp(-t / 0.25))) + np.array((0.5 * math.sin(3 * t + late * 9), 0, 0.3 * math.sin(5 * t)))
+        ahead = Vector(way).normalized()
+        side = ahead.cross(Vector((0, 0, 1))).normalized()
+        up, lift = side.cross(ahead), 0.75 * math.sin(math.tau * flap * t)
+        at, n = Vector(p), len(rows)
+        tip = lambda s: at + side * (s * size * math.cos(lift)) + up * (size * math.sin(lift)) - ahead * 0.10  # noqa: E731, B023
+        rows += [tuple(at + ahead * 0.20), tuple(at - ahead * 0.22), tuple(tip(1)), tuple(tip(-1))]
+        faces += [(n, n + 1, n + 2), (n, n + 3, n + 1)]
+    if rows:
+        mesh = bpy.data.meshes.new("birds")
+        mesh.from_pydata(rows, [], faces)
+        mesh.materials.append(lap.plain("crow", (0.006, 0.006, 0.007), 0.7))
+        bpy.context.scene.collection.objects.link(bpy.data.objects.new("birds", mesh))
 
 
 def only_arm(o) -> None:
@@ -362,6 +423,11 @@ def clouds(f: float, sun) -> None:
         y = front(f)
         for _ in range(260):
             rows.append((pick.uniform(-70, 70), y - pick.uniform(1.5, 6) * 1.3, pick.uniform(0.2, 2.2), pick.uniform(0.9, 2.4), 0.30 * pick.uniform(0.3, 1)))
+    if 47 < f < PASSES:  # and water is blown off the road, flat, in a ring
+        r, strong = (f - 48) * 0.62 + 1.5, push(f) * math.exp(-(f - 48) / 14)
+        for _ in range(420):
+            a, wide = pick.uniform(0, math.tau), r * pick.uniform(0.75, 1.1)
+            rows.append((1.5 + wide * math.cos(a), wide * math.sin(a), pick.uniform(0.05, 0.5), pick.uniform(0.35, 0.9), 0.048 * strong * pick.uniform(0.3, 1)))
     take.BESIDE["mist"] = np.array(rows, np.float32)
     take.BESIDE["sun"] = np.array(sun)
 

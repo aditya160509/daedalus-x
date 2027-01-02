@@ -28,3 +28,4 @@
 2027-01-02T16:15:54Z Second test, the right order: new scenes as movement | bf5cde208bf9d6b053cee45c9a9639f4533b6c08
 2027-01-02T16:33:14Z Third test: the hand takes the car, paper at its true size, storm without bars of sun, real drops in the frozen moment | 74cfdd93fe1c7829815cdf4e588c959d780d6d1d
 2027-01-02T16:51:42Z Work in 160 small parts: whoever is done takes the next; more gold in race_m | 39f3561a03014d71e5f9f26f15925e36510422e1
+2027-01-02T17:04:27Z The world answers to the hand: crows, trees, rings, spray; steady.py against flicker; plan F49 | cfbe8bd05a2fa206a8d733f44ae9668fba4f06cc

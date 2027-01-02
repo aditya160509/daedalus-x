@@ -272,6 +272,9 @@ def earth():
     return p.finish(Base_Color=colour, Roughness=rough, Specular_IOR_Level=p.mix(hard, 0.05, 0.5), Normal=p.relief(p.math("MULTIPLY", tone, p.math("SUBTRACT", 1.0, hard)), 0.35, 0.5))
 
 
+PRESS: list = []  # middle on the map (x, y), radius of the ring in metres, how strong: what pushes air down on wet asphalt makes rings
+
+
 def asphalt():
     """The race track after rain: dark, old, patched. Water shines beside the line the cars have dried."""
     p = metal.Paint("asphalt")
@@ -307,6 +310,13 @@ def asphalt():
     rough = p.math("MULTIPLY", rough, SHINE[0])
     colour = p.mix(p.between(fine.outputs[0], 0.48, 0.72, 0.0, 0.45), colour, (0.052, 0.051, 0.050))
     normal = p.relief(p.math("MULTIPLY", stones, p.math("SUBTRACT", 1.0, pool)), 0.0022, 0.55)
+    if PRESS:
+        x, y, wide, strong = PRESS
+        away = p.node("VectorMath", p.node("VectorMath", p.place, (1, 1, 0), operation="MULTIPLY").outputs[0], (x, y, 0), operation="DISTANCE").outputs["Value"]
+        away = p.math("ADD", away, p.math("MULTIPLY", p.math("SUBTRACT", p.noise(0.8, detail=3), 0.5), 0.5))  # wind, no compass
+        rings = p.math("SINE", p.math("MULTIPLY", p.math("SUBTRACT", away, wide), 9.0))
+        front = p.math("MULTIPLY", p.between(away, max(0.1, wide - 4.5), wide, 0.15, 1), p.between(away, wide, wide + 0.9, 1, 0))
+        normal = p.relief(p.math("MULTIPLY", rings, front), 0.012 * strong, 0.8, normal)
     if LINE[0]:
         near = p.between(p.math("ABSOLUTE", p.math("SUBTRACT", across, drive)), 0.6, 4.6, 1, 0)
         return p.finish(Base_Color=colour, Roughness=rough, Normal=normal, Emission_Color=(1.0, 0.56, 0.18), Emission_Strength=p.math("MULTIPLY", near, LINE[0]))
