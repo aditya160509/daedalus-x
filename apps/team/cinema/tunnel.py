@@ -30,8 +30,8 @@ from take import lamp, smooth
 WIDE, HIGH, FIRST, LAST = 330.0, 290.0, -820.0, 640.0  # the hall, in mm of the car: half its width, its height, its ends
 FAN = (600.0, 0.0, 128.0, 150.0)  # where it turns, and how large
 # The four sweeps of the laser: picture on which it touches the nose, and what the car is after it.
-GOLD, PRESSURE, LINES, PAINT = 0, 1, 2, 3
-SWEEPS = ((98, PRESSURE), (150, LINES), (202, PAINT), (250, GOLD))
+GOLD, PRESSURE, LINES, PAINT, GLASS = 0, 1, 2, 3, 4
+SWEEPS = ((98, PRESSURE), (142, LINES), (182, PAINT), (218, GLASS), (268, GOLD))
 RUNS = 24  # pictures the laser needs from nose to tail
 LONG_BUILT = 112
 SHOUT = 372  # where the take ends: lights out
@@ -227,6 +227,18 @@ def skin_of(p: metal.Paint, kind: int):
         p.feed(s.inputs["Emission Color"], ramp.outputs[0])
         s.inputs["Emission Strength"].default_value = 0.35
         s.inputs["Roughness"].default_value, s.inputs["Coat Weight"].default_value, s.inputs["Coat Roughness"].default_value = 0.42, 1.0, 0.08
+    elif kind == GLASS:  # the gold becomes glass: only its edges stay, and one looks at the heart
+        clear, rim, both = (tree.nodes.new(k) for k in ("ShaderNodeBsdfTransparent", "ShaderNodeEmission", "ShaderNodeMixShader"))
+        edge = tree.nodes.new("ShaderNodeLayerWeight")
+        edge.inputs["Blend"].default_value = 0.30
+        share = p.math("POWER", edge.outputs["Facing"], 2.2)
+        p.feed(rim.inputs[0], p.mix(share, (0.25, 0.55, 1.0), (1.0, 0.78, 0.42)))
+        p.feed(rim.inputs[1], p.math("ADD", p.math("MULTIPLY", share, 1.5), 0.02))
+        clear.inputs[0].default_value = (0.93, 0.95, 0.97, 1)
+        p.feed(both.inputs[0], p.math("ADD", p.math("MULTIPLY", share, 0.75), 0.035))
+        tree.links.new(clear.outputs[0], both.inputs[1])
+        tree.links.new(rim.outputs[0], both.inputs[2])
+        return both.outputs[0]
     elif kind == LINES:  # the gold goes back, so that the air is the picture
         s.inputs["Base Color"].default_value, s.inputs["Metallic"].default_value = (0.055, 0.042, 0.030, 1), 1.0
         s.inputs["Roughness"].default_value = 0.34
@@ -238,6 +250,33 @@ def skin_of(p: metal.Paint, kind: int):
         s.inputs["Emission Color"].default_value = (0.30, 1.0, 0.16, 1)
         p.feed(s.inputs["Emission Strength"], p.math("MULTIPLY", p.math("POWER", calm, 2.0), 0.10))
     return s.outputs[0]
+
+
+def heart(shot: str, f: float) -> None:
+    """The dream of our car: where the real one has a bottle of gas, behind the glass runs the turbo engine of RallyBench (Matthew
+    Abides, MIT; `film-work/engine.py`). Its exhaust side grows hot, it trembles with its own revs."""
+    if GLASS not in laser(shot, f)[1:]:
+        return
+    file = Path(sys.argv[1]).resolve().parent / "engine.blend"
+    if not file.exists():
+        return
+    with bpy.data.libraries.load(str(file)) as (there, here):
+        here.collections = ["engine"]
+    hot = smooth(f, 214, 262)
+    glow = metal.Paint("hot pipe")
+    cloud = glow.noise(0.05, detail=5)
+    iron = glow.finish(Base_Color=(0.05, 0.035, 0.03), Metallic=0.9, Roughness=0.42, Emission_Color=(1.0, 0.20 + 0.10 * hot, 0.03), Emission_Strength=glow.math("MULTIPLY", glow.between(cloud, 0.3, 0.7, 0.45, 1.0), 9.0 * hot**1.6))
+    shiver = 0.0035 * shaking(f * 3.1, 91)
+    way = Matrix.Translation(Vector(((99 - kit.MIDDLE) * SCALE, 0, 24.5 * SCALE)) + shiver) @ Matrix.Rotation(math.pi / 2, 4, "Z") @ Matrix.Scale(0.98, 4) @ Matrix.Translation((0, -1.44, -0.49))
+    for o in list(here.collections[0].objects):
+        bpy.context.scene.collection.objects.link(o)
+        o.matrix_world = way @ o.matrix_world
+        if o.name.startswith(("HEADER", "COLLECTOR", "TURBINE", "DOWNPIPE", "WASTEGATE")):
+            o.data = o.data.copy()
+            for i in range(len(o.data.materials)):
+                o.data.materials[i] = iron
+    for where, size, much, colour in (((92, 0, 30), (16, 16), 70.0 * hot, (1.0, 0.36, 0.10)), ((84, -6, 60), (40, 20), 46.0, (1.0, 0.86, 0.66)), ((120, 8, 62), (40, 20), 40.0, (0.66, 0.82, 1.0))):
+        lamp(where, (98, 0, 22), size, much, colour).visible_camera = False
 
 
 def wear(shot: str, f: float) -> None:
@@ -352,7 +391,7 @@ def blow(shot: str, f: float) -> None:
     side = p[:, :1, 1]
     open_ = smooth(f, 262, 300) * 0.5 if shot == "tunnel" else 0.10
     rows = np.where(np.abs(side) < 3, 1.0, np.where(side > 0, 0.55, 0.9 * open_)) * (np.abs(side) < 70 * smooth(f, 52, 92) + 3.2 if shot == "tunnel" else 1.0)
-    less = {GOLD: 1.0, PRESSURE: 0.30, LINES: 0.05, PAINT: 0.06}
+    less = {GOLD: 1.0, PRESSURE: 0.30, LINES: 0.05, PAINT: 0.06, GLASS: 0.16}
     mode = sum(shown(p, k) * v for k, v in less.items())
     last = smooth(f, 262, 290) if shot == "tunnel" else 1.0
     much = np.clip(puffs, 0.03, 1) ** 1.4 * head * rows * mode * (0.50 + 0.1 * last) * (1.0 if shot == "tunnel" else 0.62) * min(1, strong * 2.5 + 0.0)
@@ -379,7 +418,7 @@ def blow(shot: str, f: float) -> None:
         run = ((far - t) / 60 + np.random.default_rng(5).random((len(p), 1))) % 1.0
         strands("whirls", p, 0.085, thread("whirl", (0.30, 0.85, 1.0), 1.9), much=np.clip(both * (0.22 + 0.7 * np.exp(-((run - 0.5) ** 2) / 0.05)), 0, 1))
     # The paint: each line of oil as the air has drawn it.
-    if PAINT in (before, after) and shot == "tunnel" and f > 190:
+    if PAINT in (before, after) and shot == "tunnel" and f > 170:
         paint, cuts = d["paint"], d["cuts"]
         some = [i for i in range(len(cuts) - 1) if cuts[i + 1] - cuts[i] > 24][::1]
         rows = np.stack([paint[np.linspace(cuts[i], cuts[i + 1] - 1, 40).round().astype(int)] for i in some])
@@ -417,8 +456,9 @@ def hall(shot: str, f: float) -> None:
     pick = np.random.default_rng(12)
     s = pits.Shape()
     add = lambda a, b, k: s.box(Vector(a) * SCALE, Vector(b) * SCALE, k)  # noqa: E731
+    theirs = nvidia_hall(dark)
     step = 84.0
-    for k in range(int((LAST - FIRST) / step) + 1):
+    for k in range(int((LAST - FIRST) / step) + 1 if not theirs else 0):
         x = FIRST + k * step
         for side in (-1, 1):
             for z0, z1 in ((0, 96), (96, 192), (192, HIGH)):
@@ -434,7 +474,7 @@ def hall(shot: str, f: float) -> None:
         for y in range(-3, 3):
             add((x + 0.5, y * WIDE / 3 + 0.5, HIGH), (x + step - 0.5, (y + 1) * WIDE / 3 - 0.5, HIGH + 4), 0)
     for side in (-1, 1):  # pipes and a cable tray along the wall: somebody works here
-        for z, r in ((214, 4.2), (226, 2.6), (233, 2.0)):
+        for z, r in ((214, 4.2), (226, 2.6), (233, 2.0)) if not theirs else ():
             add((FIRST, side * (WIDE - 9) - r, z - r), (LAST, side * (WIDE - 9) + r, z + r), 1 if r > 3 else 2)
         add((-330, side * 62, 0.0), (330, side * 63.5, 0.9), 2)
     data = s.mesh("tunnel", [wall, dark, steel, screw])
@@ -449,6 +489,9 @@ def hall(shot: str, f: float) -> None:
         take.tube((side * 330, -62, -1.5), (side * 330, 62, -1.5), 3.2, steel)
     honeycomb(shot, f, dark)
     fan(dark, steel)
+    import worn
+
+    worn.old([bpy.data.objects.get(n) for n in ("fan", "ring", "hub", "fan wall")], 9.0, "working", floor=0.0)
     for look in (wall, floor, dark, rubber):
         if at > -390:
             tree = look.node_tree
@@ -457,6 +500,35 @@ def hall(shot: str, f: float) -> None:
             out = next(n for n in tree.nodes if n.type == "OUTPUT_MATERIAL" and n.is_active_output)
             x = p.node("SeparateXYZ", p.nodes.new("ShaderNodeNewGeometry").outputs["Position"]).outputs[0]
             tree.links.new(beam(p, x, at, out.inputs["Surface"].links[0].from_socket), out.inputs["Surface"])
+
+
+def nvidia_hall(dark) -> bool:
+    """Round the tunnel stands the hall of NVIDIA's Robot Badminton (`hall_bake.py`): forks of old concrete, a gallery with louvres,
+    steel trusses under a roof of wired glass. Two rows, each twice as long as theirs. Our lamps hang on posts before them."""
+    file = Path(sys.argv[1]).resolve().parent / "hall.blend"
+    if not file.exists():
+        return False
+    with bpy.data.libraries.load(str(file)) as (there, here):
+        here.collections = [c for c in there.collections if c.startswith("nv ")]
+    row, roof = (next(c for c in here.collections if c.name.startswith(w)) for w in ("nv row", "nv roof"))
+    put = bpy.context.scene.collection.objects
+    for k in (-1, 1):
+        for side in (-1, 1):
+            o = bpy.data.objects.new("nv row", None)
+            o.instance_type, o.instance_collection = "COLLECTION", row
+            o.matrix_world = Matrix.Translation((k * 14.15 - 1.4, side * -1.35, 0)) @ Matrix.Rotation(0 if side > 0 else math.pi, 4, "Z")
+            put.link(o)
+        o = bpy.data.objects.new("nv roof", None)
+        o.instance_type, o.instance_collection = "COLLECTION", roof
+        o.matrix_world = Matrix.Translation((k * 14.15 - 1.4, 1.5, 0))
+        put.link(o)
+    for x in (FIRST - 4, FAN[0] - 62):  # above and beside our own end walls it is closed
+        take.box((x - 3, -WIDE - 190, HIGH - 2), (x, WIDE + 190, 560), dark)
+        for side in (-1, 1):
+            take.box((x - 3, min(side * WIDE, side * (WIDE + 190)), 0), (x, max(side * WIDE, side * (WIDE + 190)), HIGH), dark)
+    for side in (-1, 1):
+        take.box((FIRST, min(side * WIDE, side * 520), -4), (LAST, max(side * WIDE, side * 520), -0.05), dark)
+    return True
 
 
 def belt(shot: str, f: float, look) -> None:
@@ -582,6 +654,14 @@ def light(shot: str, f: float) -> None:
         o.visible_camera = False
     lamp((-130, -210, 60), (40, 0, 24), (160, 90), 1.3 * on, (0.66, 0.80, 1.0), only=True, hard=1)
     lamp((60, -250, 130), (60, 0, 24), (300, 40), 2.4 * on, (1.0, 0.90, 0.76), only=True, hard=1)
+    if (Path(sys.argv[1]).resolve().parent / "hall.blend").exists():
+        for x in (-500, -150, 200, 520):  # evening through the glass of the roof
+            o = lamp((x, 40, 540), (x + 60, -60, 0), (240, 260), 6.5 * (0.35 + 0.65 * on), (0.62, 0.78, 1.0))
+            o.data.spread = math.radians(75)
+            o.visible_camera = o.visible_glossy = False
+        for k in range(8):
+            for side in (-1, 1):  # a small lamp at the foot of each pillar
+                lamp((FIRST + 110 + 180 * k, side * (WIDE - 24), 6), (FIRST + 120 + 180 * k, side * (WIDE + 20), 210), (30, 10), 44.0 * on, (1.0, 0.62, 0.34)).visible_camera = False
     if shot == "tunnel" and f > FIRES:  # the engine bites: fire on the steel, on the floor, in its own gold
         fire(f - FIRES)
         hot = smooth(f, FIRES + 4, FIRES + 22) * (0.75 + 0.25 * float(wave(np.array([f * 0.55]), 9)[0]))
@@ -641,6 +721,7 @@ def build(shot: str, f: float) -> None:
     if shot == "tunnel":
         write_pressure()
         wear(shot, f)
+        heart(shot, f)
     hall(shot, f)
     light(shot, f)
     if shot != "built":

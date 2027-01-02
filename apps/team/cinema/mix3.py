@@ -105,7 +105,7 @@ def engine(m: Mix) -> None:
             if shot == "race_h":
                 lens = np.maximum(8, 165 - 78 * (f / FPS))
             if shot == "race_m":
-                lens = np.maximum(8, 205 - 78 * (f / FPS))
+                lens = np.interp(f, (0, 30, 44, 56, 64), (165, 95, 62, 30, 24))
             if shot == "dive":  # from the sky down to the wheel: this is how near our ear is
                 lens = np.interp(f, *far_from())
             if shot == "race_a":
@@ -124,7 +124,7 @@ def engine(m: Mix) -> None:
             if shot == "race_j":
                 x *= np.clip(1 - (f - 10) / 12, 0, 1)[:, None]
             m.lay(np.tanh(x * {"dive": 1.1, "race_f": 4.2, "race_h": 3.0, "race_m": 3.2}.get(shot, 2.0)) * 0.80, AT[shot])
-        water = np.interp(f, *{"dive": ((0, 100, 150, 222, 226, 276), (0.0, 0.02, 0.5, 1.0, 0.0, 0.0)), "race_k": ((0, 3, 9, 40), (0.0, 0.0, 1.3, 1.1)), "race_m": ((0, 34), (0.1, 0.7)), "race_n": ((0, 12, 18, 30), (0.3, 0.9, 1.2, 0.5)), "race_a": ((0, 49), (0.1, 0.5)), "race_b": ((0, 50), (0.5, 1.1)), "race_c": ((0, 33), (0.5, 0.6)), "race_d": ((0, 82), (0.05, 0.05)), "race_e": ((0, 49), (0.8, 0.8)), "race_f": ((0, 66), (1.3, 1.4)),
+        water = np.interp(f, *{"dive": ((0, 100, 150, 222, 226, 276), (0.0, 0.02, 0.5, 1.0, 0.0, 0.0)), "race_k": ((0, 3, 9, 40), (0.0, 0.0, 1.3, 1.1)), "race_m": ((0, 30, 50, 64), (0.05, 0.3, 1.1, 1.0)), "race_n": ((0, 12, 18, 30), (0.3, 0.9, 1.2, 0.5)), "race_a": ((0, 49), (0.1, 0.5)), "race_b": ((0, 50), (0.5, 1.1)), "race_c": ((0, 33), (0.5, 0.6)), "race_d": ((0, 82), (0.05, 0.05)), "race_e": ((0, 49), (0.8, 0.8)), "race_f": ((0, 66), (1.3, 1.4)),
                               "race_g": ((0, 12, 14, 50), (1.4, 1.3, 0.5, 0.6)), "race_h": ((0, 25, 49), (0.05, 0.3, 0.8)), "race_i": ((0, 33), (0.9, 0.5)), "race_j": ((0, 10, 22, 33), (0.5, 0.4, 0, 0))}[shot])  # fmt: skip
         spray = band(m.pick.normal(0, 1, (n, 2)), 500, 900 if shot == "race_f" else 7500) * 0.075 + low(m.pick.normal(0, 1, (n, 2)), 180) * 0.10
         m.lay(spray * (water * fade)[:, None], AT[shot])
@@ -259,6 +259,11 @@ def main(sounds: Path, data: Path, out: Path) -> None:
     behind_the_door(m)
     dive_(m)
     engine(m)
+    # Stowe: he brakes. Carbon that rubs, and the engine that goes down through its gears, comes from the drive itself.
+    n = round(1.5 * RATE)
+    t = np.arange(n) / RATE
+    rub = band(m.pick.normal(0, 1, (n, 2)), 1900, 3600) * (0.5 + 0.5 * np.abs(drive3.hum(t, 140, 31)))[:, None] * curve(t, (0, 0), (0.5, 0.3), (1.1, 1), (1.5, 0))[:, None]
+    m.lay(rub * 0.11, a["race_m"] + 0.9)
     m.put("pass", a["race_n"] + 14 / FPS, 0.85, 7000, 0.5, None, 1.0, True)
     m.put("engine-pass", a["race_n"] + 14 / FPS, 0.6, None, 0.5, None, 1.05, True)
     for f in (9, 13, 16, 19, 22):  # the kerb: in the picture and in the ear on the same frame

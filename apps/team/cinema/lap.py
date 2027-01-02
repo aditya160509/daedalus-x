@@ -103,6 +103,15 @@ def flawed(k: int, name: str, p: np.ndarray) -> np.ndarray | None:
     return p
 
 
+def black_tyre():
+    """The rubber of the others: the same, but a thing of its own, so that the mask of our car (`take.mark_gold`) is ours alone."""
+    found = bpy.data.materials.get("other tyre")
+    if not found:
+        found = bpy.data.objects["wheel_front_left"].data.materials[0].copy()
+        found.name = "other tyre"
+    return found
+
+
 def black_car(k: int, file: str, look, steel) -> dict:
     """Names of its things: those that lean with the body, and the four wheels."""
     data, made = np.load(file), {"body": [], "wheels": []}
@@ -122,7 +131,7 @@ def black_car(k: int, file: str, look, steel) -> dict:
         mesh.update(calc_edges=True)
         mesh.shade_smooth()
         mesh.set_sharp_from_angle(angle=0.6)
-        mesh.materials.append(bpy.data.objects[name].data.materials[0] if name.startswith("wheel") else look)
+        mesh.materials.append(black_tyre() if name.startswith("wheel") else look)
         o = bpy.data.objects.new(f"black{k} {name}", mesh)
         bpy.context.scene.collection.objects.link(o)
         made["wheels" if name.startswith("wheel") else "body"].append(o.name)
@@ -364,6 +373,14 @@ def water(shot: str, f: float) -> None:
         if shot in ("race_a", "race_b") and k > 5:
             continue
         (p, u, r), (q, w, age) = spray3.water(shot, k, f, home, thin=1.0 if k == 0 or shot not in ("race_a", "race_b") else 0.35)
+        if k == 0 and len(p):  # what the front wheel throws would hide our rear wheel: there only every seventh drop stays
+            c = drive3.state(shot, 0, f)
+            ahead = np.array((math.sin(c["yaw"]), math.cos(c["yaw"])))
+            rel = p[:, :2] - (np.array((c["x"], c["y"])) - np.asarray(home)[:2])
+            back, out = 1.3475 - rel @ ahead, rel @ np.array((ahead[1], -ahead[0]))
+            before = (back > 1.1) & (back < 4.2) & (np.abs(out) > 0.55) & (np.abs(out) < 4.0)
+            stays = ~before | (np.random.default_rng(6).random(len(p)) < 0.012)
+            p, u, r = p[stays], u[stays], r[stays]
         drops.append((p @ turn.T, u @ turn.T, r))
         size = 0.16 + 0.42 * np.sqrt(age)
         if shot == "race_i" and k == 0:  # we look through our own spray: whom we left behind must be seen in it
@@ -562,6 +579,10 @@ def build(shot: str, f: float) -> None:
         PARTS[0]["body"] += seated("helmet", HEAD)
     if shot in COCKPIT:
         PARTS[0]["body"] += cockpit()
+    if shot in ("dive", "race_m", "race_n", "race_g", "race_h", "race_c", "race_e"):
+        import worn
+
+        worn.raced([bpy.data.objects.get(n) for n in PARTS[0]["body"] if n in ("body", "nose", "rearwing", "halo")], 1.0 if shot != "dive" else 0.6)
     gold_light(shot, f, sun)
     if shot == "race_m":  # rain in the air has no colour of its own; only towards the sun a little warmth
         dusk.AIR["near"], dusk.AIR["far"] = (0.46, 0.38, 0.31), (0.170, 0.190, 0.215)
@@ -583,6 +604,11 @@ def gold_light(shot: str, f: float, sun: Vector) -> None:
     if shot in ("race_e", "race_c"):  # the sky from before, the last sun from behind: so a tyre is round and its tread is seen
         fill(way, (-150, -20, 150), (0, -44, 20), (160, 150), 16, (0.62, 0.78, 1.0))
         fill(way, (190, 110 if shot == "race_c" else -40, 80), (0, 30 if shot == "race_c" else -44, 16), (120, 60), 4.5, (1.0, 0.84, 0.68))
+    side = {"dive": -1, "race_m": -1, "race_g": 1, "race_n": 1, "race_h": -1}.get(shot)
+    if side:  # the rear wheel stands in the shade of the body: a soft sheet on its face, an edge from behind on its tread
+        fill(way, (150, side * 190, 70), (121, side * 33, 14), (110, 60), 6.5, (1.0, 0.86, 0.70))
+        fill(way, (230, side * 90, 70), (124, side * 26, 20), (30, 70), 16.0, (0.72, 0.84, 1.0))
+        fill(way, (121, side * 110, 3), (121, side * 33, 10), (80, 10), 7.0, (1.0, 0.74, 0.46))
     if shot == "dive":  # the side of the wheel that we go for must be read, though the sun stands behind it
         near = float(drive3.blend(f, 150, 226))
         fill(way, (-50, -170, 110), (0, -33, 14), (90, 60), 2.0 + 8.0 * near, (1.0, 0.86, 0.70))

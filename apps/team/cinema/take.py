@@ -101,10 +101,15 @@ def mark_gold() -> None:
     layer = bpy.context.view_layer
     layer.aovs.add().name = "gold"
     layer.aovs["gold"].type = "VALUE"
+    layer.aovs.add().name = "car"
+    layer.aovs["car"].type = "VALUE"
+    ours = {slot.material for o in kit.group("car").objects for slot in o.material_slots if slot.material}
+    ours |= {m for m in bpy.data.materials if m.name.startswith(("cockpit", "tub", "brake"))}
     for look in bpy.data.materials:
-        if look.name.startswith("gold"):
-            out = look.node_tree.nodes.new("ShaderNodeOutputAOV")
-            out.aov_name, out.inputs["Value"].default_value = "gold", 1.0
+        for word, mine in (("gold", look.name.startswith("gold")), ("car", look in ours)):
+            if mine and look.node_tree:
+                out = look.node_tree.nodes.new("ShaderNodeOutputAOV")
+                out.aov_name, out.inputs["Value"].default_value = word, 1.0
 
 
 def expose(eye: Callable, moves: Callable, f: float, shutter: float, seed: int, loose: float) -> None:

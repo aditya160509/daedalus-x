@@ -32,11 +32,29 @@ def read(file: Path) -> dict[str, np.ndarray]:
         c = {name: np.asarray(channel.pixels, np.float32) for part in raw.parts for name, channel in part.channels.items()}
     light = np.stack([next(v for n, v in c.items() if n.endswith(f"Combined.{k}")) for k in "RGB"], -1)
     deep = next(v for n, v in c.items() if ".Depth." in n or n.endswith((".Z.Z", "Depth.Z")))
-    return {"light": np.nan_to_num(light).clip(0, 400), "deep": deep}
+    car = next((v for n, v in c.items() if n.endswith(("car.X", "car.V")) or ".car." in n or n == "car"), None)
+    return {"light": np.nan_to_num(light).clip(0, 400), "deep": deep} | ({"car": np.clip(car, 0, 1)} if car is not None else {})
 
 def noise(shape, cells: int, seed: int) -> np.ndarray:
     small = np.random.default_rng(seed).standard_normal((cells * shape[0] // shape[1] + 2, cells + 2))
     return zoom(small, (shape[0] / small.shape[0], shape[1] / small.shape[1]), order=3)[: shape[0], : shape[1]]
+
+
+def clean(light, deep, side, shot, car):
+    """Mist round a thing that moves: the picture is misted twice, once with the depth of the land and once with the depth of our
+    car alone, and the soft mask of the car puts them together. So no drop before it and no blurred edge can eat into it."""
+    if car is None or car.max() < 0.5:
+        return misted(light, deep, side, shot)
+    hard = (car > 0.85).astype(np.float32)
+    size = light.shape[1] / 90
+    share = gaussian_filter(hard, size) + 1e-4
+    log = np.log(np.clip(deep, 0.05, 1e4))
+    own = np.exp(gaussian_filter(np.where(hard > 0, log, 0), size) / share)
+    far = np.median(deep[hard > 0]) if hard.any() else 1e4
+    own = np.where(share > 0.01, own, far)
+    land = np.where(car > 0.02, np.maximum(deep, far * 1.02), deep)  # behind it, what one would see without it
+    a = car[..., None]
+    return misted(light, land.astype(np.float32), side, shot) * (1 - a) + misted(light, own.astype(np.float32), side, shot) * a
 
 
 def misted(light: np.ndarray, deep: np.ndarray, side: dict, shot: str) -> np.ndarray:
@@ -284,7 +302,7 @@ def exposure(shot: str, f: int) -> float:
 def finish(file: Path, shot: str, f: int, first: int) -> np.ndarray:
     raw = read(file)
     side = {k: v for k, v in np.load(file.with_suffix(".npz")).items()} if file.with_suffix(".npz").exists() else {}
-    light = misted(raw["light"], raw["deep"], side, shot)
+    light = clean(raw["light"], raw["deep"], side, shot, raw.get("car"))
     if "veil" in side:  # inside a cloud
         v = float(side["veil"])
         light = light * (1 - v) + v * np.array((1.05, 0.90, 0.76))
