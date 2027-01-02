@@ -17,7 +17,7 @@ import land
 import numpy as np
 from kit import SCALE
 from mathutils import Vector
-from scipy.interpolate import PchipInterpolator
+from scipy.interpolate import PchipInterpolator, make_smoothing_spline
 
 LONG = 356
 STOPS = drive3.STILL  # the picture on which the world stands still
@@ -48,20 +48,17 @@ def seat():
     return middle, out, float(land.height(*middle)) + 1.2 + 0.42 * int(steps) + 4.4
 
 
-# Measured in the first shot of the film, by the second of that film. Before the roof: how far behind the stand, how far over its
-# roof (m), how much of the picture's height lies over the horizon, and how far the lens looks aside (degrees).
-GLIDE = ((4, 815, 112, 0.37, -3), (7.5, 650, 90, 0.37, -2), (10, 520, 70, 0.37, -1), (12, 405, 55, 0.35, 0), (13, 285, 43, 0.31, 1), (14, 152, 29, 0.24, 2), (14.5, 97, 23, 0.18, 2.5), (15, 56, 17.8, 0.12, 3), (15.5, 21, 12.6, 0.04, 4), (16, -2, 7.9, -0.04, 5), (16.3, -11, 6.0, -0.12, 5.5), (16.7, -36, 4.2, -0.24, 6), (17.8, -84, 1, -0.5, 6))
 # Beside the car: how much of the picture's width it fills, where its middle stands (from the left, from the top), how far the
 # lens is before it, and how far over it (degrees).
 CHASE = ((15, 0.030, 0.84, 0.66, 62, 11), (16.17, 0.05, 0.78, 0.68, 56, 12), (16.5, 0.08, 0.736, 0.68, 50, 14), (16.83, 0.10, 0.72, 0.69, 44, 16), (17.17, 0.13, 0.705, 0.71, 38, 17), (17.5, 0.19, 0.665, 0.73, 33, 17), (17.83, 0.25, 0.62, 0.71, 28, 16), (18.17, 0.34, 0.60, 0.67, 24, 15), (18.5, 0.46, 0.60, 0.60, 20, 14), (18.83, 0.50, 0.56, 0.50, 17, 13), (19.17, 0.56, 0.54, 0.47, 14, 12), (19.5, 0.60, 0.54, 0.48, 12, 11), (20, 0.73, 0.535, 0.48, 9, 9), (20.5, 0.78, 0.53, 0.50, 7, 7.5), (21, 0.92, 0.51, 0.50, 5, 6), (21.5, 1.08, 0.50, 0.50, 3, 5), (22, 1.3, 0.48, 0.50, 2, 4.5))
 LENS, CAR = 35.0, 205.0  # mm; length of our car
-OVER = 15.85  # the second in which the lens leaves the land and belongs to the car
 
 
 @cache
 def _tables():
-    at = lambda rows: PchipInterpolator([r[0] for r in rows], np.array([r[1:] for r in rows], float))  # noqa: E731
-    return at(GLIDE), at(CHASE)
+    t, v = np.array([r[0] for r in CHASE]), np.array([r[1:] for r in CHASE], float)
+    v[:, 0] = np.log(v[:, 0])  # measured by eye, so each row has its own small error: the lens goes through the middle of them
+    return [make_smoothing_spline(t, c, lam=0.02) for c in v.T]
 
 
 def second(f: float) -> float:
@@ -84,7 +81,8 @@ def beside():
 
 def chase(t: float) -> np.ndarray:
     """Eye and aim in mm of the car, so that it stands in the picture as theirs does."""
-    w, u, v, ahead, up = _tables()[1](t)
+    w, u, v, ahead, up = (float(c(t)) for c in _tables())
+    w = math.exp(w)
     d = CAR * LENS / 36 / w
     a, e = math.radians(ahead), math.radians(up)
     to = np.array((math.sin(a) * math.cos(e), math.cos(a) * math.cos(e), -math.sin(e)))  # ahead is -x, we look at its left side
@@ -95,8 +93,27 @@ def chase(t: float) -> np.ndarray:
     return np.r_[eye_, aim]
 
 
-def raw(f: float) -> np.ndarray:
-    """Eye and aim in metres of the scene, lens, and the sharp place."""
+SLANT = [5.0, 84.0]  # degrees between its way and the straight one, and where on the roof it crosses (m from the middle): found by search, so that it never brakes
+EDGE, JOINS = 126.0, 182.0  # the pictures on which the lens is over the middle of the stand, and on which it belongs to the car
+# A helicopter and no racing drone: metres behind the stand fall with a speed that hardly changes, 58 to 70 m/s. By picture of ours:
+# how far over the roof (m), how much of the picture lies over the horizon, how far the lens looks aside (degrees).
+COMES = ((-12, 108, 0.37, -2.0), (0, 101, 0.37, -1.8), (30, 82, 0.37, -1.0), (60, 60, 0.355, -0.2), (84, 41, 0.32, 0.8), (102, 25, 0.25, 2.0), (114, 15.0, 0.155, 3.0), (120, 11.0, 0.09, 3.6), (126, 8.2, 0.01, 4.2), (134, 6.4, -0.10, 5.0), (146, 5.0, -0.22, 6.0))
+
+
+def comes(f: float) -> np.ndarray:
+    """The first half of the way: straight at the stand and over it. Eye, yaw and pitch on the map."""
+    middle, out, roof = seat()
+    behind = 2.72 * (EDGE - f) - 0.0020 * (EDGE - f) * abs(EDGE - f)
+    over, sky_, aside = PchipInterpolator([r[0] for r in COMES], np.array([r[1:] for r in COMES], float))(f)
+    side = np.array((out[1], -out[0]))
+    eye_ = np.array((*(middle + side * SLANT[1] - (out * math.cos(math.radians(SLANT[0])) - side * math.sin(math.radians(SLANT[0]))) * behind), roof + over))
+    a = math.radians(aside)
+    look = out * math.cos(a) + side * math.sin(a)
+    return np.array((*eye_, math.atan2(look[1], look[0]), -math.atan((0.5 - sky_) * 36 / 2.39 / LENS)))
+
+
+def belongs(f: float) -> np.ndarray:
+    """The second half: beside the car. The same five numbers, on the map."""
     import lap
 
     here, t = lap.spot("dive"), second(f)
@@ -105,23 +122,46 @@ def raw(f: float) -> np.ndarray:
     near = chase(min(t, 22.0)) * (1 - last) if last < 1 else 0
     if last > 0:
         near = near + beside()(min(max(f, STOPS - 26.0), LONG - 1.0))[:6] * last
-    near = np.array([*(way @ (Vector(near[:3]) * SCALE)), *(way @ (Vector(near[3:]) * SCALE))])
-    if t > OVER + 1.9:
-        return np.r_[near, LENS]
-    middle, out, roof = seat()
-    behind, over, sky_, aside = _tables()[0](min(t, 17.8))
-    side = np.array((out[1], -out[0]))
-    a = math.radians(aside)
-    look = out * math.cos(a) + side * math.sin(a)
-    down = math.atan((0.5 - sky_) * 36 / 2.39 / LENS)  # the horizon stands where theirs stands
-    eye_ = np.array((*(middle - out * behind + side * 14 * float(drive3.blend(t, 11, 15.5))), roof + over))
-    aim = eye_ + np.array((*(look * math.cos(down)), -math.sin(down))) * 260
-    far = np.array([*here.place(eye_), *here.place(aim)])
-    go, turn = float(drive3.blend(t, OVER + 0.10, OVER + 1.9)), float(drive3.blend(t, OVER - 0.10, OVER + 1.4))
-    one, two = far[3:] - far[:3], near[3:] - near[:3]  # directions are blended, not places: no swing of the head on the way
-    eye_ = far[:3] * (1 - go) + near[:3] * go
-    way_ = one / np.linalg.norm(one) * (1 - turn) + two / np.linalg.norm(two) * turn
-    return np.r_[eye_, eye_ + way_ * max(3.0, np.linalg.norm(two) * go + 260 * (1 - go)), LENS]
+    a, b = (here.back(way @ (Vector(v) * SCALE)) for v in (near[:3], near[3:]))
+    d = b - a
+    return np.array((*a, math.atan2(d[1], d[0]), math.atan2(d[2], math.hypot(d[0], d[1])), np.linalg.norm(d)))
+
+
+@cache
+def between():
+    """What joins the halves while the roof fills the picture and the land is only streaks: place, speed and force of both ends
+    are kept (a curve of the fifth degree), so nothing brakes and nothing starts anew. The head turns once."""
+    one, two = EDGE + 4, JOINS
+    ends = []
+    for way, at in ((comes, one), (belongs, two)):
+        v = np.array([way(at + k)[:5] for k in (-1, 0, 1)])
+        v[:, 3] = np.unwrap(v[:, 3])
+        ends.append((v[1], (v[2] - v[0]) / 2, v[2] - 2 * v[1] + v[0]))
+    (p0, v0, a0), (p1, v1, a1) = ends
+    p1 = p1.copy()
+    p1[3] += math.tau * round((p0[3] - p1[3]) / math.tau)
+    n = two - one
+    rows = np.array([[1, 0, 0, 0, 0, 0], [0, 1, 0, 0, 0, 0], [0, 0, 2, 0, 0, 0], [n**k for k in range(6)], [k * n ** (k - 1) if k else 0 for k in range(6)], [k * (k - 1) * n ** (k - 2) if k > 1 else 0 for k in range(6)]], float)
+    return one, two, np.linalg.solve(rows, np.stack([p0, v0, a0, p1, v1, a1]))
+
+
+def raw(f: float) -> np.ndarray:
+    """Eye and aim in metres of the scene, and the lens."""
+    import lap
+
+    one, two, curve = between()
+    far = 260.0
+    if f >= two:
+        v = belongs(f)
+        far = v[5]
+    elif f <= one:
+        v = comes(f)
+    else:
+        v = np.array([(f - one) ** k for k in range(6)]) @ curve
+        far = max(3.0, 260 + (belongs(two)[5] - 260) * float(drive3.blend(f, one, two)))
+    here = lap.spot("dive")
+    way = np.array((math.cos(v[3]) * math.cos(v[4]), math.sin(v[3]) * math.cos(v[4]), math.sin(v[4])))
+    return np.r_[np.array(here.place(v[:3])), np.array(here.place(v[:3] + way * far)), LENS]
 
 
 @cache

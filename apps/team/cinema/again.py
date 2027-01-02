@@ -366,6 +366,19 @@ def built(shot: str, f: float) -> None:
     for o in kit.group("car").objects:
         o["home"] = list(o.location)
     parts.SHOTS[{"open": "open"}.get(theirs, theirs)](f)
+    if theirs in ("open", "close"):
+        import tunnel
+
+        if tunnel.nvidia_hall(kit.plain("hall wall", (0.02, 0.02, 0.022), 0.6)):  # the same hall in which the wind wakes up later
+            for x in (-420, 120, 620):
+                o = take.lamp((x, 60, 540), (x + 40, -40, 0), (260, 260), 2.2, (0.56, 0.72, 1.0))
+                o.data.spread, o.visible_camera, o.visible_glossy = math.radians(70), False, False
+            for k in range(7):
+                for side in (-1, 1):
+                    take.lamp((-640 + 190 * k, side * 300, 8), (-630 + 190 * k, side * 350, 220), (30, 10), 5.5, (1.0, 0.62, 0.34)).visible_camera = False
+        now = (f + (0 if theirs == "open" else 33)) / 121
+        slides = -420 + 940 * take.smooth(now, 0.05, 0.95)
+        take.lamp((slides, -60, 300), (slides * 0.35 + 30, 0, 30), (250, 420), 5.0, (1.0, 0.86, 0.66), only=True, hard=1)  # as large as a wall: what it does to metal is a line that runs
     parts.shoot.world(0.010)
     for n in bpy.context.scene.world.node_tree.nodes:  # no blue in every puddle
         if n.type == "BACKGROUND" and n.inputs[0].default_value[2] > 0.5:

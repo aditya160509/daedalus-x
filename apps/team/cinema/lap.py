@@ -25,8 +25,8 @@ from kit import SCALE, plain
 from mathutils import Matrix, Vector
 from take import lamp
 
-SHOTS = ("race_0", "race_a", "race_b", "race_c", "race_d", "race_e", "race_f", "race_g", "race_h", "race_i", "race_j", "race_k", "dive", "race_m", "race_n")
-SHUTTER = {"race_n": 0.45, "race_m": 0.4, "race_k": 0.6, "race_e": 0.75, "race_c": 0.6, "race_b": 0.6, "race_f": 0.6, "race_g": 0.6, "race_i": 0.6, "race_j": 0.4, "race_d": 0.22}
+SHOTS = ("race_0", "race_a", "race_b", "race_c", "race_d", "race_e", "race_f", "race_g", "race_h", "race_i", "race_j", "race_k", "dive", "race_m", "race_n", "race_q", "race_r", "race_s")
+SHUTTER = {"race_q": 0.5, "race_r": 0.5, "race_s": 0.5, "race_n": 0.45, "race_m": 0.4, "race_k": 0.6, "race_e": 0.75, "race_c": 0.6, "race_b": 0.6, "race_f": 0.6, "race_g": 0.6, "race_i": 0.6, "race_j": 0.4, "race_d": 0.22}
 MIDDLE = Matrix.Translation((-1.3475, 0, 0))
 
 
@@ -212,6 +212,38 @@ def eye(shot: str, f: float):
         late = f - 0.8 * math.sin(math.pi * min(1.0, f / 29))  # the hand is a little late where it goes fastest
         car_ = stand(shot, 0, late) @ Vector((0.2, 0, 0.50))
         return home / SCALE, car_ / SCALE, 33, 5.6, car_ / SCALE
+    if shot == "race_q":  # inside the bend, on the grass, as high as their wings: it turns with them, and the third comes nearer and nearer
+        s = 5652.0
+        at, way, wide = land.track(np.array(s))
+        home = here.place((*(at[:2] + np.array((way[1], -way[0])) * (wide[0] + 13.0)), at[2] + 1.15))
+        late = f - 1.6 * math.sin(math.pi * min(1.0, f / 81))
+        pair = (stand(shot, 2, late) @ Vector((1.3, 0, 0.45)) + stand(shot, 5, late) @ Vector((1.3, 0, 0.45))) / 2
+        gold = stand(shot, 0, late) @ Vector((1.3, 0, 0.45))
+        ours = 0.30 + 0.45 * float(drive3.blend(f, 24, 70))
+        car_ = pair.lerp(gold, ours)
+        far, size = (car_ - home).length, 10.5 - 3.4 * float(drive3.blend(f, 10, 64))
+        lens = max(26.0, 0.47 * 36 * far / size)
+        sway = far * 0.0016 * Vector([float(drive3.hum(second, 520 + k, 1.5)) for k in range(3)])
+        return home / SCALE, (car_ + sway + Vector((0, 0, 0.25))) / SCALE, lens, 5.6, gold / SCALE
+    if shot == "race_r":  # from high on the other side of the fence, a fast swing with them, and they come out of the bend: we are first
+        s = 5842.0
+        at, way, wide = land.track(np.array(s))
+        home = here.place((*(at[:2] + np.array((way[1], -way[0])) * (wide[0] + 27.0)), at[2] + 8.5))
+        late = f - 1.4 * (1 - float(drive3.blend(f, 0, 50)))
+        gold = stand(shot, 0, late) @ Vector((1.3, 0, 0.45))
+        pair = stand(shot, 2, late) @ Vector((1.3, 0, 0.45))
+        car_ = gold.lerp(pair, 0.40 - 0.22 * float(drive3.blend(f, 20, 60)))
+        far = (car_ - home).length
+        lens = max(30.0, 0.34 * 36 * far / 9.0)
+        sway = far * 0.0014 * Vector([float(drive3.hum(second, 530 + k, 1.6)) for k in range(3)])
+        return home / SCALE, (car_ + sway) / SCALE, lens, 5.6, gold / SCALE
+    if shot == "race_s":  # low behind the two, they drive into the storm: two thirds of the picture are sky
+        calm = stand(shot, 0, f, leaning=False)
+        drift = Vector([float(drive3.hum(second, 540 + k, 0.7)) for k in range(3)])
+        near = 300 - 14 * float(drive3.blend(f, 0, 72))
+        where = calm @ ((Vector((near, -50, 15)) + 3 * drift) * SCALE)
+        look = calm @ ((Vector((near - 1000, -50, 15 + 296)) + 9 * drift + tremble(second, 6, 3.0)) * SCALE)
+        return where / SCALE, look / SCALE, 15, 8.0, (calm @ (Vector((60, -50, 18)) * SCALE)) / SCALE
     if shot == "race_0":  # where the lens of `tunnel.py` stands, to the millimetre: the same car in the same place of the picture
         import tunnel
 
@@ -272,7 +304,45 @@ def moves(shot: str, f: float) -> dict:
 # --- what stands beside the road, and the water ----------------------------------------------------------
 
 
-def rails(here: land.Spot, s0: float, s1: float) -> None:
+def club(s0: float, s1: float, out: float, deep=15.0, side=-1) -> np.ndarray:
+    """The outline of a stand beside the track between two places, `out` metres from its edge."""
+    (a, _, wide), (b, _, _) = land.track(np.array(s0)), land.track(np.array(s1))
+    along = (b - a)[:2] / np.hypot(*(b - a)[:2])
+    right = np.array((along[1], -along[0])) * side
+    bulge = max(0.0, max(float((land.track(np.array(s))[0][:2] - a[:2]) @ right) for s in np.linspace(s0, s1, 9)))  # the track bends towards it
+    first = bulge + wide[0 if side > 0 else 1] + out
+    return np.array([a[:2] + right * first, b[:2] + right * first, b[:2] + right * (first + deep), a[:2] + right * (first + deep)])
+
+
+def mast(here: land.Spot, lens: Vector) -> None:
+    """A lattice mast just before the lens: the fast swing passes it once, out of focus. That is what makes such a picture real."""
+    middle = stand("race_r", 0, 30).translation
+    way = (middle - lens).normalized()
+    foot = lens + way * 9.0
+    steel, rows, faces = plain("mast", (0.33, 0.34, 0.35), 0.45), [], []
+
+    def bar(a, b, r=0.03):
+        a, b = Vector(a), Vector(b)
+        up = (b - a).normalized()
+        one = up.cross(Vector((0.3, 0.9, 0.2))).normalized() * r
+        two, first = up.cross(one), len(rows)
+        rows.extend(tuple(p + one * x + two * y) for p in (a, b) for x, y in ((1, 1), (-1, 1), (-1, -1), (1, -1)))
+        faces.extend((first + j, first + (j + 1) % 4, first + 4 + (j + 1) % 4, first + 4 + j) for j in range(4))
+
+    w, low, high = 0.30, foot.z - 9.0, foot.z + 8.0
+    legs = [(foot.x + x * w, foot.y + y * w) for x, y in ((1, 1), (-1, 1), (-1, -1), (1, -1))]
+    for j, (x, y) in enumerate(legs):
+        bar((x, y, low), (x, y, high), 0.045)
+        u, v = legs[(j + 1) % 4]
+        for i, z in enumerate(np.arange(low, high, 0.6)):
+            bar((x, y, z) if i % 2 else (u, v, z), (u, v, z + 0.6) if i % 2 else (x, y, z + 0.6), 0.022)
+    o = bpy.data.objects.new("mast", bpy.data.meshes.new("mast"))
+    o.data.from_pydata(rows, [], faces)
+    o.data.materials.append(steel)
+    bpy.context.scene.collection.objects.link(o)
+
+
+def rails(here: land.Spot, s0: float, s1: float, sides=(-1, 1)) -> None:
     """Three steel beams on posts, farther out where cars slide. Behind them a fence of wire with its own posts."""
     steel, dark = land.worn("rail", (0.30, 0.30, 0.31)), plain("rail post", (0.05, 0.05, 0.05), 0.6)
     _, bend = land.bends()
@@ -280,7 +350,7 @@ def rails(here: land.Spot, s0: float, s1: float) -> None:
     at, way, wide = land.track(s)
     right = np.stack([way[:, 1], -way[:, 0]], -1)
     k = (s / land.STEP).astype(int) % len(bend)
-    for side in (-1, 1):
+    for side in sides:
         out = np.clip(-side * bend[k] * 2400, 0, 20)
         out = np.convolve(np.pad(out, 30, "edge"), np.hanning(61) / np.hanning(61).sum(), "valid") + 7.5
         d = (wide[:, 0] if side > 0 else wide[:, 1]) + out
@@ -295,22 +365,22 @@ def rails(here: land.Spot, s0: float, s1: float) -> None:
                 i = np.arange(len(s) - 1)
                 faces.append(np.stack([first + j * len(s) + i, first + j * len(s) + i + 1, first + (j + 1) * len(s) + i + 1, first + (j + 1) * len(s) + i], -1))
         land.solid("rail", np.concatenate(rows), np.concatenate(faces), steel, here)
-        posts, sides = [], []
+        posts, quads = [], []
         pick = np.random.default_rng((abs(int(s0)), side + 1))
         for q in range(0, len(s), 2):
             lean = pick.normal(0, 0.02, 2)
             x, y = foot[q] + right[q] * side * 0.12
             first = len(posts)
             posts += [(x + a, y + b, ground[q] + z) for z in (0, 1.25) for a, b in ((0.05, 0.05), (-0.05, 0.05), (-0.05, -0.05), (0.05, -0.05))]
-            sides += [(first + j, first + (j + 1) % 4, first + 4 + (j + 1) % 4, first + 4 + j) for j in range(4)]
+            quads += [(first + j, first + (j + 1) % 4, first + 4 + (j + 1) % 4, first + 4 + j) for j in range(4)]
             if q % 4 == 0:  # the tall posts of the fence, bent to the track at their top
                 x, y = foot[q] + right[q] * side * 1.3
                 first = len(posts)
                 for z, lean_in in ((0, 0), (2.9, 0.0), (3.7, -0.7)):
                     u, w = (x, y) + right[q] * side * lean_in + lean * z
                     posts += [(u + a, w + b, ground[q] + z) for a, b in ((0.04, 0.04), (-0.04, 0.04), (-0.04, -0.04), (0.04, -0.04))]
-                sides += [(first + 4 * r + j, first + 4 * r + (j + 1) % 4, first + 4 * r + 4 + (j + 1) % 4, first + 4 * r + 4 + j) for r in (0, 1) for j in range(4)]
-        land.solid("posts", np.array(posts), sides, dark, here)
+                quads += [(first + 4 * r + j, first + 4 * r + (j + 1) % 4, first + 4 * r + 4 + (j + 1) % 4, first + 4 * r + 4 + j) for r in (0, 1) for j in range(4)]
+        land.solid("posts", np.array(posts), quads, dark, here)
         wire(here, foot + right * (side * 1.3), ground)
 
 
@@ -361,7 +431,7 @@ def drop_look(white: float, boost: float):
     return p.mat
 
 
-RAIN = {"dive": 0.55, "race_j": 0.35, "race_h": 0.8, "race_f": 0.7, "race_k": 0.9}  # how hard it falls; a driver said of the film: half of it
+RAIN = {"race_q": 0.7, "race_r": 0.7, "race_s": 0.9, "dive": 0.55, "race_j": 0.35, "race_h": 0.8, "race_f": 0.7, "race_k": 0.9}  # how hard it falls; a driver said of the film: half of it
 NEAR = {"race_e": 0.9, "race_c": 0.9, "race_f": 0.5, "race_b": 0.4}  # no drop nearer to the lens than this, in metres: it would be a grey stripe
 
 
@@ -438,7 +508,7 @@ def winged(f: float) -> None:
 
 
 HEAD = (43.0, 0.0, 30.5)  # seen from outside: sunk into the seat, so that eyes and crown look over the rim and nothing floats
-COCKPIT = ("race_g", "race_h", "race_m", "race_n", "dive")
+COCKPIT = ("race_q", "race_r", "race_s", "race_g", "race_h", "race_m", "race_n", "dive")
 HOLE = (39.0, 15.5, 6.6, 15.0)  # of the seat in our gold: middle, half length, half width, how deep its floor lies
 EYES = (40.0, 0.0, 53.0)  # of the one who drives, in mm of the car
 
@@ -576,6 +646,12 @@ def build(shot: str, f: float) -> None:
     if shot == "race_h":
         a, b = (here.back(Vector(v) * SCALE)[:2] for v in eye(shot, f)[:2])
         land.EMPTY[:] = [(*(a + (b - a) * u), 34) for u in np.linspace(0, 1, 8)]
+    if shot in ("race_q", "race_r"):  # the stand of Club, which the map has forgotten, and a free view for both lenses
+        land.MORE[:] = [club(5600.0, 5690.0, 27.0), club(5735.0, 5800.0, 24.0)]
+        a = here.back(Vector(eye(shot, f)[0]) * SCALE)[:2]
+        for g in np.linspace(0, cut.V3[shot][1], 7):
+            b = here.back(stand(shot, 0, g).translation)[:2]
+            land.EMPTY += [(*(a + (b - a) * u), 7 + 15 * (1 - u)) for u in np.linspace(0, 0.9, 7)]
     land.NOW[0] = 40 + f / 24
     land.houses(here)
     lens_ = here.back(Vector(eye(shot, f)[0]) * SCALE)
@@ -583,7 +659,9 @@ def build(shot: str, f: float) -> None:
     land.treeline(here, s0 - 120, s1 + 200, lens_, land.EMPTY)
     land.crumbs(here, *near, lens_)
     land.woods(here, Vector(eye(shot, f)[0]) * SCALE, 2600 if shot != "dive" or f > 190 else 5200)
-    rails(here, s0 if shot != "race_m" else 3952, s1)
+    rails(here, s0 if shot != "race_m" else 3952, s1, (-1,) if shot == "race_q" else (-1, 1))
+    if shot == "race_r":
+        mast(here, eye(shot, 0)[0] * SCALE)
     import country
 
     country.beside_the_road(here, s0 if shot != "race_m" else 3952, s1, lens_)
@@ -606,7 +684,7 @@ def build(shot: str, f: float) -> None:
         PARTS[0]["body"] += seated("helmet", HEAD)
     if shot in COCKPIT:
         PARTS[0]["body"] += cockpit()
-    if shot in ("dive", "race_m", "race_n", "race_g", "race_h", "race_c", "race_e"):
+    if shot in ("dive", "race_m", "race_n", "race_g", "race_h", "race_c", "race_e", "race_q", "race_r", "race_s"):
         import worn
 
         worn.raced([bpy.data.objects.get(n) for n in PARTS[0]["body"] if n in ("body", "nose", "rearwing", "halo")], 0.55)
@@ -634,7 +712,7 @@ def gold_light(shot: str, f: float, sun: Vector) -> None:
     if shot in ("race_e", "race_c"):  # the sky from before, the last sun from behind: so a tyre is round and its tread is seen
         fill(way, (-150, -20, 150), (0, -44, 20), (160, 150), 16, (0.62, 0.78, 1.0))
         fill(way, (190, 110 if shot == "race_c" else -40, 80), (0, 30 if shot == "race_c" else -44, 16), (120, 60), 4.5, (1.0, 0.84, 0.68))
-    side = {"dive": -1, "race_m": -1, "race_g": 1, "race_n": 1, "race_h": -1}.get(shot)
+    side = {"dive": -1, "race_m": -1, "race_g": 1, "race_n": 1, "race_h": -1, "race_q": 1, "race_r": 1}.get(shot)
     if side:  # the rear wheel stands in the shade of the body: a soft sheet on its face, an edge from behind on its tread
         fill(way, (150, side * 190, 70), (121, side * 33, 14), (110, 60), 24.0, (1.0, 0.86, 0.70))
         fill(way, (230, side * 90, 70), (124, side * 26, 20), (30, 70), 60.0, (0.72, 0.84, 1.0))
@@ -655,6 +733,9 @@ def gold_light(shot: str, f: float, sun: Vector) -> None:
         "race_n": (((-60, 190, 120), (300, 130), 4.2, (1.0, 0.76, 0.48)),),
         "dive": (((20, -190, 130), (340, 120), 4.2, (1.0, 0.76, 0.46)), ((-30, -260, 50), (190, 70), 2.6, (1.0, 0.84, 0.62)), ((90, -230, 24), (200, 26), 3.0, (1.0, 0.90, 0.74))),
         "race_k": (((60, 0, 190), (320, 200), 3.6, (1.0, 0.72, 0.42)),),
+        "race_q": (((-60, 210, 110), (360, 150), 4.6, (1.0, 0.76, 0.46)), ((120, 260, 40), (300, 70), 4.0, (1.0, 0.84, 0.62))),
+        "race_r": (((40, 120, 260), (360, 220), 4.2, (1.0, 0.76, 0.46)), ((-200, 240, 90), (300, 110), 3.6, (1.0, 0.82, 0.58))),
+        "race_s": (((470, 90, 230), (300, 200), 6.5, (1.0, 0.74, 0.44)), ((60, 40, 260), (300, 160), 5.0, (1.0, 0.76, 0.48)), ((-300, 0, 160), (500, 160), 9.0 * max(dusk.bolt(f / 24)) + 1.0, (0.86, 0.90, 1.0))),
         "race_0": (((40, -150, 150), (320, 110), 1.5, (1.0, 0.76, 0.48)),),
         "race_c": (((40, 90, 150), (300, 150), 4.6, (1.0, 0.70, 0.38)), ((-270, 210, 60), (420, 240), 5.0, (1.0, 0.74, 0.44))),
         "race_e": (((40, -20, 170), (300, 160), 4.2, (1.0, 0.70, 0.38)), ((-270, -210, 60), (420, 240), 5.0, (1.0, 0.74, 0.44))),

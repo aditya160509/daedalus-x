@@ -222,9 +222,10 @@ def shelf(lit: float) -> None:
     for x in (-300, -60, 250, 500):
         kit.box((x - 4 - kit.MIDDLE, 244, 0), (x + 4 - kit.MIDDLE, 322, 62), wood)
     look, size = lap.primer(), 0.42
-    for n, k in enumerate((7, 6, 5, 4, 3, 2, 1)):
+    for n, k in enumerate((7, 1, 6, 5, 4, 3, 2)):
         made = lap.black_car(k, sys.argv[1], look, None)
-        place = Matrix.Translation(Vector((-196 + 98 * n, 274 + 6 * math.sin(2.1 * n), 69)) * SCALE) @ Matrix.Rotation(math.radians(22 + 9 * math.sin(3.7 * n)), 4, "Z") @ Matrix.Scale(size, 4)
+        yaw = 22 + 9 * math.sin(3.7 * n) if k != 1 else -48  # the last one that we beat shows us its tail, as in the race
+        place = Matrix.Translation(Vector((-196 + 98 * n, 274 + 6 * math.sin(2.1 * n), 69)) * SCALE) @ Matrix.Rotation(math.radians(yaw), 4, "Z") @ Matrix.Scale(size, 4)
         for name in (*made["body"], *made["wheels"]):
             o = bpy.data.objects[name]
             o.matrix_world = place @ o.matrix_world
@@ -291,6 +292,31 @@ def build(shot: str, f: float) -> None:
     race.shoot.world(0.03)
     if shot == "click_off":
         last_feather(f)
+        ends(f)
+
+
+OUT, BLINKS = (136, 152), 157  # the last light goes; and then
+
+
+def ends(f: float) -> None:
+    """Everything is dark. On the shelf the red lamp of the car that we beat last lights up, once. So it was no dream."""
+    left = 1 - soft((f - OUT[0]) / (OUT[1] - OUT[0]))
+    for o in bpy.data.objects:
+        if o.type == "LIGHT":
+            o.data.energy *= left * left
+    for n in bpy.context.scene.world.node_tree.nodes:
+        if n.type == "BACKGROUND":
+            n.inputs[1].default_value *= left * left
+    on = 0.0 if f < BLINKS else math.exp(-max(0.0, f - BLINKS - 3) / 1.6)
+    if on > 0.01:
+        bpy.data.materials["rain light 1"].node_tree.nodes["Principled BSDF"].inputs["Emission Strength"].default_value = 240 * on
+        lamp_ = bpy.data.objects["black1 light"]
+        at = lamp_.matrix_world.translation
+        data = bpy.data.lights.new("red", "POINT")
+        data.energy, data.color, data.shadow_soft_size = 130 * on, (1.0, 0.03, 0.015), 0.05
+        o = bpy.data.objects.new("red", data)
+        o.location = at + Vector((0.05, -0.25, 0.05))
+        bpy.context.scene.collection.objects.link(o)
 
 
 def glow(first, shot: str, f: float, told: float, lit: float) -> None:

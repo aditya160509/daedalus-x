@@ -67,7 +67,10 @@ def sky(shot: str, spot: land.Spot, seconds=0.0, gain=1.7, mirrored=True) -> Vec
     near = p.math("MAXIMUM", p.node("VectorMath", p.nodes.new("ShaderNodeTexCoord").outputs["Generated"], tuple(sun), operation="DOT_PRODUCT").outputs["Value"], 0.0)
     grey = name == "overcast_soil"  # under a storm the gold stays in the slit where the sun is, and does not colour half the sky brown
     toned = p.mix(p.math("POWER", near, 11.0 if grey else 5.0), (0.93, 1.0, 1.10) if grey else (0.90, 1.0, 1.16), ((1.14, 1.03, 0.90) if shot == "race_m" else (1.50, 1.06, 0.66)) if grey else (1.75, 1.06, 0.56))
-    p.feed(p.nodes["Background"].inputs[0], p.mix(1.0, dense, toned, "MULTIPLY"))
+    light = p.mix(1.0, dense, toned, "MULTIPLY")
+    if shot in FLASH:
+        light = lightning(p, light, spot, FLASH[shot][0], FLASH[shot][1](seconds - 40))
+    p.feed(p.nodes["Background"].inputs[0], light)
     p.nodes["Background"].inputs[1].default_value = gain
     lamp = bpy.data.lights.new("sun", "SUN")
     lamp.energy, lamp.color, lamp.angle = strong * 2.4, colour, math.radians(1.2)
@@ -75,6 +78,41 @@ def sky(shot: str, spot: land.Spot, seconds=0.0, gain=1.7, mirrored=True) -> Vec
     o.rotation_euler, o.visible_glossy = sun.to_track_quat("Z", "Y").to_euler(), mirrored  # near gold sees only the disc in the sky
     bpy.context.scene.collection.objects.link(o)
     return sun
+
+
+def lightning(p, light, spot: land.Spot, heading: float, much: tuple):
+    """What `storm.py` has calculated, laid into the sky: how strong the flash behind one wing is, and the one behind the whole bird."""
+    import storm
+
+    if max(much) <= 0:
+        return light
+    d = p.nodes.new("ShaderNodeTexCoord").outputs["Generated"]
+    along = lambda way: p.node("VectorMath", d, tuple(way), operation="DOT_PRODUCT").outputs["Value"]  # noqa: E731
+    side = p.math("ARCTAN2", along(spot.way(heading + 90, 0)), along(spot.way(heading, 0)))
+    up = p.math("ARCSINE", along((0, 0, 1)))
+    deg = 180 / math.pi
+    u = p.math("ADD", p.math("MULTIPLY", side, deg / storm.WIDE), 0.5)
+    v = p.math("DIVIDE", p.math("SUBTRACT", p.math("MULTIPLY", up, deg), storm.LOW), storm.HIGH - storm.LOW)
+    seen = p.nodes.new("ShaderNodeTexImage")
+    seen.image = bpy.data.images.load(str(land.FOLDER[0] / "skies" / "storm.exr"), check_existing=True)
+    seen.image.colorspace_settings.name, seen.extension = "Non-Color", "CLIP"
+    p.feed(seen.inputs["Vector"], p.node("CombineXYZ", u, v, 0.0).outputs[0])
+    wing, whole, _ = p.node("SeparateXYZ", seen.outputs["Color"]).outputs
+    strong = p.math("ADD", p.math("MULTIPLY", wing, much[0]), p.math("MULTIPLY", whole, much[1]))
+    strong = p.math("POWER", p.math("MAXIMUM", strong, 0.0), 1.25)  # the shadow stays a shadow
+    flash = p.mix(p.math("MINIMUM", strong, 1.0), (0.46, 0.56, 1.0), (0.92, 0.94, 1.0))
+    rest = p.mix(1.0, light, (1 - 0.72 * max(much),) * 3, "MULTIPLY")  # the eye closes: what was there sinks
+    return p.node("VectorMath", rest, p.node("VectorMath", flash, p.node("CombineXYZ", *(p.math("MULTIPLY", strong, 2.6),) * 3).outputs[0], operation="MULTIPLY").outputs[0], operation="ADD").outputs[0]
+
+
+def bolt(seconds: float) -> tuple:
+    """`race_s`: first one wing, then dark, then all of it. Two flashes and no flicker, for those who cannot bear it."""
+    f = seconds * 24
+    wing = float(np.interp(f, (24, 25, 26.5, 28, 30, 32), (0, 0.85, 0.85, 0.5, 0.12, 0)))
+    return wing, float(np.interp(f, (33, 34, 35, 37, 38.5, 41, 44, 47.5), (0, 0.85, 1.0, 0.86, 1.0, 0.72, 0.30, 0.0)))
+
+
+FLASH = {"race_s": (207.0, bolt)}
 
 
 def haze(sun: Vector, thick=0.00011, most=0.93) -> None:

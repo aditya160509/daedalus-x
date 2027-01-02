@@ -19,10 +19,11 @@ from scipy.ndimage import gaussian_filter, map_coordinates, median_filter, zoom
 
 SLICES = 26
 WET_LENS = {"race_a": 26, "race_b": 60, }  # the visor in `race_f` has real water: `visor()`  # drops on the glass
-OPEN = ("dive", "rage", "out", "over", "down", "grid", "stop", "into", "race", "lights", "wings", "crest", "last")  # full screen; the others have bars
-MIST = {"dive": 0.045, "race_k": 0.11, "race_m": 0.085, "race_n": 0.14, "race_a": 0.8, "race_b": 1.3, "race_c": 0.13, "race_0": 0.16, "tunnel": 1.0, "rage": 1.0, "n_door": 0.13, "race_d": 0.045, "race_e": 0.09, "race_f": 0.48, "race_g": 0.75, "race_h": 0.070, "race_i": 0.45, "race_j": 0.30, "out": 1.0, "down": 0.8, "grid": 1.0, "stop": 0.9, "into": 0.6}
+OPEN = ("reach", "dive", "rage", "out", "over", "down", "grid", "stop", "into", "race", "lights", "wings", "crest", "last")  # full screen; the others have bars
+MIST = {"reach": 0.55, "race_q": 0.13, "race_r": 0.085, "race_s": 0.10, "dive": 0.045, "race_k": 0.085, "race_m": 0.075, "race_n": 0.14, "race_a": 0.8, "race_b": 1.3, "race_c": 0.13, "race_0": 0.16, "tunnel": 1.0, "rage": 1.0, "n_door": 0.13, "race_d": 0.045, "race_e": 0.065, "race_f": 0.36, "race_g": 0.48, "race_h": 0.070, "race_i": 0.45, "race_j": 0.30, "out": 1.0, "down": 0.8, "grid": 1.0, "stop": 0.9, "into": 0.6}
 COLOUR = {  # mist in the light, mist in the shade
     "race": ((1.55, 0.88, 0.40), (0.150, 0.168, 0.200)),
+    "reach": ((1.9, 0.95, 0.50), (0.34, 0.25, 0.25)),
 }
 
 
@@ -67,7 +68,7 @@ def misted(light: np.ndarray, deep: np.ndarray, side: dict, shot: str) -> np.nda
     eye, turn, lens = side["eye"], side["turn"], float(side["lens"])
     p = (side["mist"][:, :3] - eye) @ turn
     far = -p[:, 2]
-    ok = far > {"race_e": 1.7, "race_c": 2.0, "race_b": 2.5, "race_f": 2.2, "race_i": 3.0, "race_j": 8.5}.get(shot, 0.6)  # what is nearer would only be a veil
+    ok = far > {"race_e": 1.7, "race_c": 2.0, "race_b": 2.5, "race_f": 2.2, "race_i": 3.0, "race_j": 8.5, "race_s": 9.0}.get(shot, 0.6)  # what is nearer would only be a veil
     p, far, size, mass = p[ok], far[ok], side["mist"][ok, 3], side["mist"][ok, 4]
     scale = lens / 36 * w
     x, y = p[:, 0] / far * scale + w / 2, h / 2 - p[:, 1] / far * scale
@@ -78,7 +79,7 @@ def misted(light: np.ndarray, deep: np.ndarray, side: dict, shot: str) -> np.nda
     ray = np.stack([np.broadcast_to(u, (h, w)), np.broadcast_to(v[:, None], (h, w)), -np.ones((h, w))], -1)
     ray /= np.linalg.norm(ray, axis=-1, keepdims=True)
     toward = np.clip(ray @ sun, -1, 1)
-    lit, shade = COLOUR["race"]
+    lit, shade = COLOUR.get(shot, COLOUR["race"])
     phase = 0.045 + 0.60 * np.maximum(0, toward) ** 3 + 2.6 * np.maximum(0, toward) ** 26
     wall = median_filter(np.minimum(deep, 1e4), size=9 if wide < 1200 else 17).astype(np.float32)  # single drops are no wall for the mist
     wall = np.exp(gaussian_filter(np.log(np.maximum(wall, 0.05)), wide / 960 * 2.6))  # nor is the edge of a moving thing sharp
@@ -110,7 +111,7 @@ def misted(light: np.ndarray, deep: np.ndarray, side: dict, shot: str) -> np.nda
             if q[2] > -0.2:
                 continue
             d2 = (u[None] * middle - q[0]) ** 2 + (v[:, None] * middle - q[1]) ** 2 + (middle + q[2]) ** 2
-            colour = colour + np.array((2.6, 0.06, 0.025)) * (on * (0.035 if shot == "race_f" else 0.10) / (0.05 + d2))[..., None]
+            colour = colour + np.array((2.6, 0.06, 0.025)) * (on * ({"race_f": 0.035, "race_g": 0.016, "race_s": 0.05}.get(shot, 0.07)) / (0.05 + d2))[..., None]
         if shot == "race_f":  # only there something stands at the lens
             cover *= 1 - close
         glow += (clear * cover)[..., None] * grow(colour)
@@ -247,8 +248,8 @@ def look(light: np.ndarray, warm=1.0) -> np.ndarray:
 
 # How much of its colour each hue keeps, by degrees round the wheel. Measured against 98 pictures of two real films of Formula 1
 # (`photostats.py` of NVIDIA): their mean is 0.17, ours was 0.21 to 0.50. The world is quiet, and what is gold or red may speak.
-KEEPS = ((0, 0.92), (22, 0.90), (42, 0.88), (60, 0.66), (90, 0.50), (140, 0.46), (180, 0.44), (210, 0.42), (240, 0.44), (285, 0.56), (325, 0.78), (360, 0.92))
-WARM_SHOTS = {"race_j": 1.0, "wings": 1.0, "crest": 1.0, "last": 1.0, "race_h": 0.5}  # the evening that he loves keeps its colours
+KEEPS = ((0, 0.92), (22, 0.94), (40, 1.0), (52, 0.95), (64, 0.66), (90, 0.50), (140, 0.46), (180, 0.44), (210, 0.42), (240, 0.44), (285, 0.56), (325, 0.78), (360, 0.92))
+WARM_SHOTS = {"race_s": 0.35, "reach": 0.9, "race_j": 1.0, "wings": 1.0, "crest": 1.0, "last": 1.0, "race_h": 0.5}  # the evening that he loves keeps its colours
 
 
 def falling(light: np.ndarray, deep: np.ndarray, side: dict) -> np.ndarray:
@@ -297,7 +298,7 @@ def falling(light: np.ndarray, deep: np.ndarray, side: dict) -> np.ndarray:
 
 def graded(shown: np.ndarray, shot: str) -> np.ndarray:
     """The print: each hue for itself, a toe that never closes, cool in the shadow, a breath of cream in the light."""
-    if not shot.startswith(("race", "dive", "wings", "crest")):
+    if not shot.startswith(("race", "dive", "wings", "crest", "reach")):
         return shown
     keep = WARM_SHOTS.get(shot, 0.0)
     top, low_ = shown.max(-1), shown.min(-1)
@@ -339,10 +340,12 @@ def bars(shown: np.ndarray, shot: str, f: int) -> np.ndarray:
         closed = 1 - ease((f - 24) / 20)
     if shot == "paper":
         closed = ease((f - 8) / 30)
+    if shot == "reach":
+        closed = ease((f - 106) / 34)
     if shot == "dive":  # narrow like the garage, then the land tears it open; on the way into the watch it closes again
         closed = max(1 - ease(f / 16), ease((f - 298) / 36))
     if shot == "tunnel":  # wide before the race begins
-        closed = 1 - ease((f - 205) / 40)
+        closed = 1 - ease((f - 163) / 40)
     high, wide, _ = shown.shape
     edge = (high - wide / 2.353) / 2 * closed
     whole = int(edge)
@@ -359,7 +362,7 @@ def ease(x: float) -> float:
     return x * x * (3 - 2 * x)
 
 
-GAIN = {"n_wheel": 0.35, "n_seat": 1.5, "n_half": 0.7, "n_door": 0.6, "built": 0.8, "n_line": 0.5, "race_d": -0.45, "race_f": 0.05, "race_e": 1.0, "race_c": 0.25, "grid": 0.35, "down": 0.3, "g_line": 0.4, "click_off": 1.05, "race_h": 1.15, "race_i": 0.0, "race_j": -1.1, "race_k": 0.75, "race_m": 0.25, "race_n": 0.25}
+GAIN = {"race_q": 0.45, "race_r": 0.55, "n_wheel": 0.35, "n_seat": 1.5, "n_half": 0.7, "n_door": 0.6, "built": 0.8, "n_line": 0.5, "race_d": -0.45, "race_f": 0.05, "race_e": 1.0, "race_c": 0.25, "grid": 0.35, "down": 0.3, "g_line": 0.4, "click_off": 1.05, "race_h": 1.15, "race_i": 0.0, "race_j": -1.1, "race_k": 0.75, "race_m": 0.25, "race_n": 0.25}
 BLUE = dict.fromkeys(("teeth", "anchor", "balance", "train", "flight"), 0.45)  # how much of the blue behind the gears is taken away  # exposure of a shot in stops, where the eye has to get used to something
 
 
@@ -370,16 +373,18 @@ def exposure(shot: str, f: int) -> float:
         return -0.6
     if shot == "race_g":
         return 0.20 + 0.45 * ease((f - 12) / 5) * (1 - 0.6 * ease((f - 20) / 16))
+    if shot == "race_s":  # half blind after each flash, and in the silence a little darker
+        return 0.35 - 0.45 * ease((f - 20) / 4) * (1 - ease((f - 47) / 4))
     if shot == "stop" and f in (2, 3):
         return (1.5, 0.7)[f - 2]
-    if shot == "crest":  # it goes out, and only the desk is left
-        return -9.0 * ease((f - 131) / 16) ** 2
+    if shot == "crest":  # the names go out like embers
+        return -7.0 * ease((f - 134) / 14) ** 2
+    if shot == "reach":  # and the same evening comes back, with nothing in it but the car
+        return 0.55 - 7.0 * (1 - ease((f + 2) / 16)) ** 2
     if shot == "dive":
         return 0.35 + 0.45 * (1 - ease((f - 190) / 50))
     if shot == "feather":
         return -9.0 * ease((f - 170) / 15) ** 2
-    if shot == "click_off" and f > 130:  # the feather lies there for a second, then it is over
-        return GAIN["click_off"] - 9.0 * ease((f - 140) / 26) ** 2
     if shot == "last":  # it comes out of the dark of the desk, and goes as slowly
         return -7.0 * (1 - ease(f / 30)) ** 2 - 9.0 * ease((f - 130) / 25) ** 2
     return GAIN.get(shot, 0.0)

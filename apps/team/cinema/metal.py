@@ -3,6 +3,8 @@
 All patterns are read from the place in space, so a polishing line runs on across a part line.
 """
 
+import math
+
 import bpy
 
 # Paint that belongs to a thing and travels with it. The gears of `machine.py` stay in the room.
@@ -162,18 +164,24 @@ def gold(bore, unit, part="body"):
 
     wall, sunk = g.written("wall"), g.written("sunk")
     # The floor of a cut keeps the tool's marks and the dirt; its walls are bright from the tool.
-    chatter = g.noise(0.006, (1, 0.15, 0.15), detail=2)
+    # a cutter of six millimetres went over it in lanes: fine arcs, half a millimetre apart, hardly deeper than a breath
+    x_, y_, z_ = g.node("SeparateXYZ", whole).outputs
+    lane = g.math("SUBTRACT", g.math("PINGPONG", g.math("ADD", y_, z_), unit * 3.0), unit * 1.5)
+    arc = g.math("SUBTRACT", x_, g.math("MULTIPLY", g.math("MULTIPLY", lane, lane), 0.11 / unit))
+    wander = g.math("MULTIPLY", g.math("SUBTRACT", g.noise(0.05, detail=2), 0.5), 1.2)
+    chatter = g.math("ADD", 0.5, g.math("MULTIPLY", g.math("SINE", g.math("ADD", g.math("MULTIPLY", arc, math.tau / (unit * 0.42)), wander)), 0.5))
     colour = g.mix(dirt, colour, (0.05, 0.032, 0.018))
-    colour = g.mix(sunk, colour, g.mix(cloud, (0.30, 0.155, 0.05), (0.46, 0.26, 0.09)))
+    colour = g.mix(sunk, colour, g.mix(cloud, (0.40, 0.222, 0.076), (0.47, 0.268, 0.094)))
     colour = g.mix(wall, colour, (0.78, 0.47, 0.17) if FAR[0] else (1.0, 0.765, 0.40))
     colour = g.mix(worn, colour, (1.0, 0.77, 0.42))
     rough = g.math("ADD", rough, g.math("MULTIPLY", dirt, 0.6))
-    rough = g.mix(sunk, rough, g.between(chatter, 0.3, 0.7, 0.34, 0.46))
+    rough = g.mix(sunk, rough, g.between(chatter, 0.0, 1.0, 0.33, 0.40))
     rough = g.mix(wall, rough, 0.18 if FAR[0] else 0.15)
     rough = g.mix(worn, rough, 0.13)
     quiet = g.math("SUBTRACT", 1.0, g.math("MULTIPLY", wall, 0.85))
     normal = g.relief(brushed, 0.0015, g.math("MULTIPLY", quiet, 0.13), edge_normal)
     normal = g.relief(scratch, 0.0016, 0.35, normal, sunk=True)
+    normal = g.relief(g.math("MULTIPLY", chatter, sunk), 0.0009, 0.30, normal)
     if WET[0]:  # rain that stays: beads of many sizes, in some places none, each a small lens on the gold
         beads = 0.0
         for size, share, seed in ((0.030, 0.46, 1.3), (0.013, 0.40, 7.7)):
@@ -292,7 +300,7 @@ def tyre(word: str, ratio: float, centre: tuple[float, float], unit: float, midd
     rough = r.mix(r.math("MULTIPLY", band, 0.8), rough, 0.60)
     rough = r.mix(letters, rough, 0.46)
     smear = r.between(r.noise(0.09, detail=6, warp=0.6), 0.35, 0.65, 0.0, 0.10)
-    rough = r.mix(cover, rough, r.math("ADD", r.between(ring, 0.3, 0.7, 0.24, 0.36), smear))
+    rough = r.mix(cover, rough, r.math("ADD", r.between(ring, 0.3, 0.7, 0.24, 0.36) if not WET[0] else r.between(ring, 0.3, 0.7, 0.52, 0.66), smear))  # in the race it is dull with road dirt, or it mirrors the white sky like plastic
     rough = r.mix(r.math("MULTIPLY", hub, 0.6), rough, 0.2)
     rubber = r.math("SUBTRACT", 1.0, cover)
     normal = r.relief(r.math("MULTIPLY", grain, rubber), 0.002, 0.45, r.rounded(0.03))

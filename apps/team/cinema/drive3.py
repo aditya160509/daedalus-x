@@ -17,7 +17,7 @@ HZ = 240.0
 G = 9.81
 RADIUS = 0.354  # of a wheel in the film
 # Shot: where our car is (metres after the start line) in its first picture.
-AT = {"race_a": 0.0, "race_b": 16.0, "race_0": 2800.0, "race_c": 3000.0, "race_d": 3600.0, "race_e": 4075.0, "race_f": 4330.0, "race_g": 4640.0, "race_h": 4905.0, "race_i": 5085.0, "race_j": 5190.0, "dive": 3790.0, "race_k": 3790.0, "race_m": 3836.0, "race_n": 2665.0}
+AT = {"race_a": 0.0, "race_b": 16.0, "race_0": 2800.0, "race_c": 3000.0, "race_d": 3600.0, "race_e": 4075.0, "race_f": 4330.0, "race_g": 4640.0, "race_h": 4905.0, "race_i": 5085.0, "race_j": 5190.0, "dive": 3790.0, "race_k": 3790.0, "race_m": 3836.0, "race_n": 2665.0, "race_q": 5572.0, "race_r": 5706.0, "race_s": 4756.0}
 STILL = 292  # the picture of `dive` on which time stands still
 EARLIER = 66 / 24  # the dive begins so many seconds earlier than `AT` says, its end stays where it was
 SHIFT = 48.0  # our line begins at the same flag, but the book counted 86 m too few up to here; only used for the corners
@@ -84,8 +84,14 @@ def others(shot: str, f) -> dict[int, tuple]:
     if shot in ("dive", "race_k"):  # the field, seen from the left: nobody may stand between the lens and us
         g = f - 66 if shot == "dive" else f + 226  # counted so that time stops at 226
         return {7: (11.5 - 0.012 * (g - 226), 3.1 + 0.3 * np.sin(g / 21)), 6: (24 + 0.02 * (g - 226), zero + 0.6), 5: (35 + 0.03 * (g - 226), 2.4 + 0.4 * np.sin(g / 17)), 4: (-12.5 + 0.01 * (226 - g), zero + 2.9), 3: (-25 + 0.02 * (226 - g), 0.4 * np.sin(g / 23))}
-    if shot == "race_m":  # alone out of the grey, as at Silverstone in 2008; the others are only red and grey behind it
-        return {4: (-25 + 0.03 * f, 1.6 + 0.3 * np.sin(f / 9)), 6: (-40 + 0.02 * f, -1.2)}
+    if shot == "race_m":  # two of them fight side by side and see only each other; in the gap behind them something is gold
+        return {2: (9.6 - 0.030 * f, 2.05 + 0.16 * np.sin(f / 11)), 5: (8.5 - 0.026 * f, -2.05 + 0.18 * np.sin(f / 13 + 1)), 4: (-27 + 0.03 * f, 1.6 + 0.3 * np.sin(f / 9))}
+    if shot == "race_q":  # Club: each of the two wants the inside, both run wide, and we go where nobody is
+        return {2: (11.0 - 11.6 * blend(f, 22, 84), 0.3 - 2.9 * blend(f, 8, 46)), 5: (9.6 - 11.6 * blend(f, 26, 88), -1.9 - 3.1 * blend(f, 8, 50)), 4: (-16 - 0.03 * f, -1.0)}
+    if shot == "race_r":  # and out of the bend before them
+        return {2: (-0.8 - 0.145 * f - 0.0009 * f**2, -2.5 + 1.3 * blend(f, 10, 60)), 5: (-2.2 - 0.170 * f - 0.0010 * f**2, -4.7 + 1.2 * blend(f, 10, 60)), 4: (-20 - 0.10 * f, -1.0)}
+    if shot == "race_s":  # the last one, side by side under the storm
+        return {1: (1.2 - 2.3 * blend(f, 4, 34) - 3.0 * blend(f, 44, 72), zero - 2.8)}
     if shot == "race_n":  # past the stand: one just before, two behind
         return {7: (10.5 - 0.05 * f, -2.4), 6: (-11 + 0.04 * f, 1.5), 5: (-21 + 0.02 * f, -1.6)}
     if shot == "race_0":  # out of the tunnel: two of them are just before us, on the far side
@@ -107,7 +113,7 @@ def others(shot: str, f) -> dict[int, tuple]:
     return {}
 
 
-SLOW = {"race_j": ((-1, 1.0), (10, 1.0), (17, 0.5), (24, 0.2), (33, 0.05)), "dive": ((-1, 1.0), (STILL - 4, 1.0), (STILL, 0.0), (400, 0.0)), "race_k": ((-1, 0.0), (3, 0.0), (9, 1.0), (400, 1.0))}  # time itself sinks
+SLOW = {"race_j": ((-1, 1.0), (10, 1.0), (17, 0.5), (24, 0.2), (33, 0.05)), "dive": ((-1, 1.0), (STILL - 4, 1.0), (STILL, 0.0), (400, 0.0)), "race_k": ((-1, 0.0), (3, 0.0), (9, 1.0), (400, 1.0)), "race_s": ((-1, 1.0), (19, 1.0), (25, 0.16), (45, 0.16), (48, 1.0), (400, 1.0))}  # time itself sinks
 
 
 def when(shot: str, f) -> np.ndarray:
@@ -149,6 +155,8 @@ def run(shot: str, k: int) -> dict[str, np.ndarray]:
         v, off, bend = (np.interp(at, np.arange(len(line)), table[n]) for n in ("v", "off", "curve"))
         if shot == "race_g":
             off = off + 2.6 * blend(t * 24, 4, 17)
+        if shot == "race_s":
+            off = off + 2.6
         if shot == "race_h":
             off = off + 2.4 * (1 - blend(t * 24, 4, 34))
     slide = 0 * t

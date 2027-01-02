@@ -899,7 +899,7 @@ def signed(f: float) -> dict:
             along /= np.maximum(1e-6, np.linalg.norm(along, axis=1))[:, None]
             first = len(points)
             for i, (p, d) in enumerate(zip(q, along, strict=True)):
-                half = max(0.10, 0.55 * w)
+                half = max(0.13, 0.70 * w)
                 for e, high in ((-1, 0.0), (0, 0.20 + 0.3 * half), (1, 0.0)):
                     a, b = p[0] - d[1] * half * e, p[1] + d[0] * half * e
                     points.append(flat(0.35 + high, right + width - a, z0 - tall / 2 + b))

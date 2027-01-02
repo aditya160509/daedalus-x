@@ -36,7 +36,15 @@ RUNS = 24  # pictures the laser needs from nose to tail
 LONG_BUILT = 112
 SHOUT = 372  # where the take ends: lights out
 TAKE = cut.V3["tunnel"][1]  # so many pictures it lasts now; all keys below are still written in the old ones
-HASTE = SHOUT / TAKE
+HASTE = SHOUT / 276  # as fast as it was; only the part with the colours runs quicker, for there one has understood at once
+WARP = PchipInterpolator((-8, 0, 66, 78, 148, 160, TAKE, TAKE + 8), (-10.8, 0, 89, 107, 250, 272.2, SHOUT, SHOUT + 10.8))
+
+
+def old(f) -> float:
+    """From a picture of the take as it is to one as it was thought."""
+    return float(WARP(f))
+
+
 FIRES, TEARS = 226, 346  # the gas bites behind the car; the light before it begins to open
 
 
@@ -721,5 +729,5 @@ def build(shot: str, f: float) -> None:
 
 
 if __name__ == "__main__":
-    old = lambda do: lambda shot, f: do(shot, f * HASTE if shot == "tunnel" else f)  # noqa: E731
-    take.run(old(build), old(eye), old(moves), lambda shot: 0.5 if shot == "tunnel" else 0.62, lambda shot: 0.0003)
+    told = lambda do: lambda shot, f: do(shot, old(f) if shot == "tunnel" else f)  # noqa: E731
+    take.run(told(build), told(eye), told(moves), lambda shot: 0.5 if shot == "tunnel" else 0.62, lambda shot: 0.0003)

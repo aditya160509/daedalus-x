@@ -205,7 +205,7 @@ def tunnel(m: Mix) -> None:
 
     a, n = AT["tunnel"], round((cut.V3["tunnel"][1] - 4) / FPS * RATE)  # until the light bursts
     k_ = hall.HASTE
-    f = np.arange(n) / RATE * FPS * k_  # pictures as the take was thought
+    f = hall.WARP(np.arange(n) / RATE * FPS)  # pictures as the take was thought
     coarse = np.arange(0, 400, 1.0)
     wind = np.interp(f, coarse, [hall.wind("tunnel", x) for x in coarse])
     angle = np.cumsum((0.02 + 0.30 * np.minimum(wind, 2.0) ** 1.3) * FPS * k_ / RATE)
@@ -230,7 +230,7 @@ def tunnel(m: Mix) -> None:
         tone = np.sin(2 * np.pi * np.cumsum((58 + 9 * k) * (1 + 0.55 * t / 1.35)) / RATE) + 0.35 * np.sin(2 * np.pi * np.cumsum((116.5 + 18 * k) * (1 + 0.55 * t / 1.35)) / RATE)
         sand = band(m.pick.normal(0, 1, (q, 2)), 2600, 9000) * 0.05
         pan = np.stack([1 - 0.75 * t / 1.35, 0.25 + 0.75 * t / 1.35], 1)
-        m.lay((tone[:, None] * 0.17 + sand) * up[:, None] * pan, a + first / k_ / FPS - 0.25)
+        m.lay((tone[:, None] * 0.17 + sand) * up[:, None] * pan, a + float(np.interp(first, hall.WARP(np.arange(0, 240)), np.arange(0, 240))) / FPS - 0.25)
     end = a + (cut.V3["tunnel"][1] - 12) / FPS  # here the cells of the light begin to break
     # The real one wakes: short bursts of full throttle out of the corners of the recording, each higher than the last, and then it is
     # held, climbs through two gears, and comes at us with its highest scream just as the light bursts.
@@ -258,7 +258,7 @@ def tunnel(m: Mix) -> None:
         pan = np.stack([np.cos(t * np.pi / 2), np.sin(t * np.pi / 2)], 1)
         m.lay(puff * (np.sin(np.pi * t**0.8) ** 2)[:, None] * pan * (0.07 + 0.10 * at / whole), a + at - 0.25)
         at, gap = at + gap, max(0.34, gap * 0.87)
-    m.put("burst", a + hall.FIRES / k_ / FPS, 0.55, 5000)
+    m.put("burst", a + float(np.interp(hall.FIRES, hall.WARP(np.arange(0, 240)), np.arange(0, 240))) / FPS, 0.55, 5000)
     pass  # (the real engine is enough)
     for k in range(5):  # five lamps that nobody sees
         at = end - 0.55 - (4 - k) * 0.5 * BEAT

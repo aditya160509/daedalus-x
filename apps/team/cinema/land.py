@@ -29,6 +29,7 @@ WEST, SOUTH, EAST, NORTH = -1150, -1100, 1350, 1750  # what the map shows, in me
 CELL = 10.0  # metres between two heights
 FOLDER = [Path()]
 EMPTY: list = []  # places (x, y, radius) where no house may stand: there is the lens, or what it looks at
+MORE: list = []  # outlines of stands that the map has forgotten
 ROOF = [None]  # the stand that the dive flies over, longer than on the map
 LINE = [0.0]  # how strongly the golden line of the film glows on the track
 SHINE = [1.0]  # from high above the whole track is one wet ribbon
@@ -496,6 +497,8 @@ def houses(spot: Spot, people=True) -> None:
     wall, top = facade(), worn("house roof", (0.21, 0.215, 0.225))
     free = cKDTree(survey()["line"][::4, :2])
     seats, roofs = [], []
+    for p in MORE:
+        stand(spot, p, free, seats)
     for kind in ("house", "stand"):
         for p, tall, shut in things(kind):
             if not shut or len(p) < 5:
