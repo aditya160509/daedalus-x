@@ -1468,6 +1468,30 @@ Joins are liked and stay. The final render still needs his yes.
 ## F38. Rough film 4 is joined (2 January)
 2800 pictures, 116.7 s, half size, 12 samples, -10 LUFS (film 3: -14), no bell tone left at 19.8 s. Jumps found by the program are all wanted. **Weak, for round 2 of the climb:** pink run-off beside the kerb in `race_c` is one flat colour; `race_m` still pale in its first second; back of the stand in the flight is dark and plain; streaks on our gold to be judged at full size; the feather at the very end is lost in the dark of its ring.
 
+## F39. Aditya on rough film 4 (2 January), searched and thought through. Newest word, counts first
+**Rule from now on:** no more rough films. Work is judged on single pictures (he sees them too). **The next film that is rendered is the final one**, in one order, and it still gets his yes before it starts.
+
+| # | He said | What is true today (looked at) | What is built |
+|---|---|---|---|
+| 1 | The writing at the start feels rough, it must be smooth | The sentence is written in 3.1 s (1.5 to 4.6), in the first film it had about 5; the lens runs backwards meanwhile | Pace of the first film back, about 5 s; speed of the pen follows the letters (slow in bends, quick in straight strokes), no jump between letters; the lens moves evenly. The opening grows by about 2 s |
+| 2 | The line that comes after "built" is not needed | The last stroke shoots out to the right at 4.7 s and becomes the lamp of the garage | Out. He writes the last letter, the feather lifts, darkness, then the garage lamp comes on by itself |
+| 3 | Song and light at 19 s right | | untouched |
+| 4 | Flight: more an exact copy, above all at 0:26 to 0:27 | In the clip the roof fills the whole width and lies under the lens for 1.7 s (14.5 to 16.2). Ours is 86 m of roof, narrower than the picture, and gone in 0.6 s; then our lens drops faster | A roof as long as theirs (curved, wider than the picture), the lens 3 to 4 m over it, 1.7 s long; the way down measured again with one point each 0.1 s from 14 s to 19 s; only then do cars show |
+| 5 | Engine: the one that people love most, real if possible | see below | V10 |
+| 6 | 1:07 to 1:08, tunnel into race: could be better | A ring of cells grows and shows the race through a hole. It reads as an effect | As when one leaves a tunnel: the wall of light rushes at us, for three pictures the eye is blinded, then it gets used to the evening; the threads of air become the threads of rain at the same place and with the same speed; the sound opens from dull to free on the same picture |
+| 7 | POV: level of NVIDIA's Rally | Their driver, wheel and gloves are in, but round them we have almost nothing: no dash, no mirrors that show anything, no cockpit edge with fastenings, gloves without wear; drops on the visor do not run with the speed | `region_dash`, `region_driver_fine`, `driver_gear`, `fitout/parts` and `wear`; mirrors with a true picture; visor water blown upwards by our speed (`wet.py`, people of `visor.npz`), tear-off edge; hands that steer with `drive3`; `tremble.bake` `mount` |
+| 8 | The ending: feather of the first film, slow; maybe in the dark. Does our ending make sense? | see below | one ending |
+| 9 | All code at its best level, realism | F34, F38 | the climb goes on, shot by shot, on stills |
+
+**The engine.** People and press name two: the **Ferrari V12 of 1994/95** (first place of Motorsport Week, 14 December 2026: "only ever one winner") and the **V10 of 2004/05** (Ferrari F2004, Renault R25), which fans ask back more than any other. Ours was a V8 on rally pipes: wrong choice, and it sounds odd for a reason, since it turns at 10,600 and not at 18,000 or more.
+- **Choice: V10 of 2004/05**, 3 litres, up to 19,000 turns: 1,583 beats a second at the top, a scream with a growl under it. It fits a modern car and "rage"; the V12 is the spare.
+- Real recordings with an open licence exist: Red Bull RB1 with the Cosworth V10 (2005, 31 s), Red Bull STR1 V10 (2006, 48 s, a burnout), Williams-Renault FW18 V10 (1996, 14 s), all by Ed Pond, Goodwood, Wikimedia Commons, CC BY-SA 3.0. Of a Ferrari F2004 or 412 none was found that is free; those are only on YouTube. Wikimedia refused my download today (too many requests), so nothing of it is heard or measured yet.
+- Code: RallyBench's pipes (have), `engine-sound-synth` (MIT, has a V10 of the Lexus LFA), `engine-sim` (MIT, calculates gas), `engine-sound-lab` (GPL, has "2005 Formula 1 V10": for comparing only).
+- Way: our engine gets ten cylinders, two banks of five at 72 to 90 degrees, short pipes, 19,000 turns; then it is **fitted to the real recording** (spectrum at each speed, growl, limiter, gear changes of 30 ms). If a recording is laid under it directly, its author is named, and the sound track falls under the same open licence; fitting needs neither.
+- Best help: Aditya uploads one clip of the car whose sound he loves, as he did with the two F1 films. Then it is measured against that.
+
+**The ending, my judgement.** After the desk the sunset is a second ending: the film is over when the lamp goes out (1:49) and then begins once more. It is pretty, but it weakens the strongest picture, the small real car in the dark. So: **one ending.** Lamp off, heartbeat, dark. Into the last rim of light a single feather falls, slowly, with the fall of the first film (`quill.pose`, before the pen touches), and lies down beside the car. Hold one second. Black. No ting, no sunset. The film began with a feather that writes "Some wings are built", and it ends with the feather beside what was built. The evening sky stays behind wings and logo. Shot `last` is out, `click_off` becomes longer by about 4 s.
+
 ## F18. Done means
 1. All 2504 pictures, none missing, none twice.
 2. Every number in F12 holds, or its exception is written down with a reason.
