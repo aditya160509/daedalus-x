@@ -1801,9 +1801,39 @@ He wants more than that: **whole scenes of the size of McQueen, Apple, Silversto
 
 | Scene offered | Aditya |
 |---|---|
-| The storm is Garuda: lightning in the silence, for a blink the sky is a giant bird | likes it, wants it explained more |
+| The storm is Garuda: lightning in the silence, for a blink the sky is a giant bird | **in: "crazy, amazing"**, make it deeper (below) |
 | Through a raindrop (also idea 10 of 1 January) | **out** |
-| The world folds into the drawing; the car born from liquid gold | wants them explained more, open |
+| The world folds into the drawing, and a giant hand comes from the sky | **in, as one scene** (below). It replaces the plain cut from the crest to the desk |
+| The car born from liquid gold | only as a separate test. The garage of today stays unless the test is clearly better |
+| Blackout: the lamps of Silverstone go out after the lightning | not understood; Claude leaves it out, the storm is enough |
+
+### Scene A: the storm is Garuda (in the race, about 82 s, with the one second of zero) [start]
+**Why the silence is right:** light comes before thunder. The second of zero is the second between them, and the thunder is what brings all sound back.
+
+| Picture | What one sees | What one hears |
+|---|---|---|
+| before | Wide lens close over the wet road. Two cars side by side, small, low in the picture. Two thirds are storm | Ferrari full, rain |
+| 0 | | **zero** |
+| 3 to 6 | Lightning inside the cloud, left: one wing, feather by feather, for 4 pictures | nothing |
+| 7 to 12 | dark, the eye still sees it | nothing |
+| 13 to 18 | Second lightning behind everything: **the whole bird**, both wings from edge to edge, head low, looking down at the car. The wet road mirrors it, so it stands above and below. Gold of the car flares | nothing |
+| 19 to 24 | It sinks back into cloud, the edges last | nothing |
+| 24 | our car is ahead by a nose | **thunder, Ferrari, water, song at once** |
+
+- Made only of cloud and light. No outline, no glowing eye, no cartoon. Who blinks must miss it.
+- Its wings have the pose of the crest. So: shadow on the road, bird in the sky, wings on the car, crest. Four steps of one picture.
+- Seeds: far silent lightning in the flight (about 25 s), one long cloud like a feather over the first race shot.
+- Two flashes in a second at most, for people who cannot bear flicker.
+
+### Scene B: the hand from the sky (after the crest and the names, in place of the cut at 99 s) [start]
+1. The names fade. Our car stands alone on the wet track, last light, still warm, steam rises from it. No sound but drops. 1.5 s.
+2. A shadow comes over it. The clouds open, warm light falls through: it is the lamp. 1 s.
+3. **The glove comes down through the clouds, as large as a mountain,** slowly, cloud rolls off its fingers. 1.5 s.
+4. Two fingers take the car, gently. Water drips from the wheels. **We rise with it and look down.** 1.5 s.
+5. Under us the edges of the land lift and curl like a sheet, grass turns blue, the white line turns to pencil, the stands lie down flat. Silverstone is paper; round it the desk, the cup whose steam was the clouds. 2 s.
+6. The hand sets the car down: here the `hand` shot of today takes over. No cut, no black.
+
+`paper` (2.75 s) goes out for it. The film becomes about five seconds longer. Hand, glove, desk and drawing exist; new are clouds round the fingers, the curling land, and the scale. **Risk:** if the glove looks like a toy in the sky, it is ridiculous. One test picture of step 3 and one of step 5 decide.
 
 ## F18. Done means
 1. All 2504 pictures, none missing, none twice.
