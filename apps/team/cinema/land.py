@@ -11,6 +11,7 @@ from functools import cache
 from pathlib import Path
 
 import bpy
+import kit
 import metal
 import pits
 import tarmac
@@ -498,8 +499,27 @@ def stand(spot: Spot, p: np.ndarray, free: cKDTree, seats: list) -> bool:
         block(a - 0.14, a + 0.14, back - 0.5, back - 0.2, -0.3, high + 4.2, 2)
         block(a - 0.10, a + 0.10, back, front - 1.5, high + 3.9, high + 4.15, 2)
     block(-half - 0.6, half + 0.6, back - 1.2, front + 0.8, high + 4.15, high + 4.4, 3)
+    # Its back: one sees what carries it. Ribs, rails for the sheets, stairs, a door here and there, lamps under the edge.
+    for k in range(3 * count + 1):
+        q = -half + wide * k / (3 * count)
+        block(q - 0.09, q + 0.09, back - 0.62, back - 0.24, -0.3, high + 3.3, 2)
+    for z in np.arange(1.1, high + 3.0, 1.55):
+        block(-half, half, back - 0.36, back - 0.24, z, z + 0.10, 2)
+    for k in range(0, count, 3):
+        q = -half + wide * (k + 0.5) / count
+        block(q - 1.1, q + 1.1, back - 0.30, back - 0.22, -0.3, 2.3, 1)
+        for j in range(12):  # a stair that climbs along the wall
+            block(q + 1.6 + 0.42 * j, q + 2.05 + 0.42 * j, back - 1.9, back - 0.62, 0.30 * j, 0.30 * j + 0.07, 2)
+        block(q + 1.6, q + 6.8, back - 1.95, back - 1.90, 0.0, 0.09, 2)
+        block(q - 0.5, q + 0.5, back - 0.75, back - 0.60, 2.75, 2.87, 4)
+    for q in (-half - 0.6, half + 0.35):  # gutters and the edge of the roof
+        block(q, q + 0.25, back - 1.25, front + 0.85, high + 4.0, high + 4.5, 2)
+    block(-half - 0.6, half + 0.6, back - 1.32, back - 1.14, high + 3.95, high + 4.5, 2)
+    for k in range(int(wide / 2.4)):  # the sheets of the roof overlap
+        q = -half + 2.4 * k
+        block(q, q + 0.07, back - 1.2, front + 0.8, high + 4.4, high + 4.47, 2)
     o = solid("stand", np.array(rows), faces, worn("stand step", (0.15, 0.15, 0.155)), spot)
-    for look in (worn("stand seat", (0.030, 0.045, 0.085)), metal_post(), worn("stand roof", (0.34, 0.35, 0.37))):
+    for look in (worn("stand seat", (0.030, 0.045, 0.085)), metal_post(), worn("stand roof", (0.34, 0.35, 0.37)), kit.plain("stand lamp", (1.0, 0.72, 0.42), 0.5, glow=14)):
         o.data.materials.append(look)
     o.data.polygons.foreach_set("material_index", kinds)
     pick = np.random.default_rng((8, int(abs(middle[0])), int(abs(middle[1]))))

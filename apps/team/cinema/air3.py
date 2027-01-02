@@ -14,12 +14,13 @@ from pathlib import Path
 import numpy as np
 import OpenEXR
 from PIL import Image
+from finish import star
 from scipy.ndimage import gaussian_filter, map_coordinates, median_filter, zoom
 
 SLICES = 26
 WET_LENS = {"race_a": 26, "race_b": 60, "race_f": 46}  # drops on the glass
-OPEN = ("rage", "out", "over", "down", "grid", "stop", "into", "race", "lights", "wings", "crest")  # full screen; the others have bars
-MIST = {"race_a": 0.8, "race_b": 1.3, "race_c": 0.5, "race_0": 0.16, "tunnel": 1.0, "rage": 1.0, "n_door": 0.13, "race_d": 0.045, "race_e": 0.9, "race_f": 0.75, "race_g": 1.5, "race_h": 0.5, "race_i": 0.9, "race_j": 0.30, "out": 1.0, "down": 0.8, "grid": 1.0, "stop": 0.9, "into": 0.6}
+OPEN = ("dive", "rage", "out", "over", "down", "grid", "stop", "into", "race", "lights", "wings", "crest")  # full screen; the others have bars
+MIST = {"dive": 0.30, "race_k": 0.35, "race_m": 0.55, "race_n": 0.35, "race_a": 0.8, "race_b": 1.3, "race_c": 0.5, "race_0": 0.16, "tunnel": 1.0, "rage": 1.0, "n_door": 0.13, "race_d": 0.045, "race_e": 0.9, "race_f": 0.75, "race_g": 1.5, "race_h": 0.5, "race_i": 0.9, "race_j": 0.30, "out": 1.0, "down": 0.8, "grid": 1.0, "stop": 0.9, "into": 0.6}
 COLOUR = {  # mist in the light, mist in the shade
     "race": ((1.55, 0.88, 0.40), (0.105, 0.125, 0.165)),
 }
@@ -217,6 +218,10 @@ def bars(shown: np.ndarray, shot: str, f: int) -> np.ndarray:
         closed = 1 - ease((f - 24) / 20)
     if shot == "paper":
         closed = ease((f - 8) / 30)
+    if shot == "dive":  # narrow like the garage, then the land tears it open; on the way into the watch it closes again
+        closed = max(1 - ease(f / 16), ease((f - 232) / 36))
+    if shot == "tunnel":  # wide before the race begins
+        closed = 1 - ease((f - 205) / 40)
     high, wide, _ = shown.shape
     edge = (high - wide / 2.353) / 2 * closed
     whole = int(edge)
@@ -264,6 +269,10 @@ def finish(file: Path, shot: str, f: int, first: int) -> np.ndarray:
         over = np.maximum(0, light[..., 2] - 0.9 * light[..., 0])
         light = light - over[..., None] * np.array((0.0, 0.35, 1.0)) * BLUE[shot]
     light = glass(light) * 2 ** exposure(shot, f)
+    for u, v, power in side.get("burns", ()):  # the star of December, now in the light itself and not on the picture
+        answered = np.zeros_like(light, dtype=np.float64)
+        star(answered, float(u), float(v), float(power))
+        light = light + (1.1 * answered).astype(light.dtype)
     return bars(grain(look(light), first + f), shot, f)
 
 

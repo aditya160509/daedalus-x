@@ -1,4 +1,4 @@
-"""The sound of rough film 2: the song once, at the place it had in December, and one drop (F23 of the plan).
+"""The sound of rough film 3: the song once, at the place it had in December, and one drop (F23 of the plan).
 
 python apps/team/cinema/mix4.py <sounds> <folder of silverstone.npz> <out.wav>
 
@@ -21,7 +21,7 @@ from scipy.io import wavfile
 HERE = Path(__file__).parent
 RATE = 44100
 AT, _a = {}, 0
-for _name, _n in cut.SECOND:
+for _name, _n in cut.THIRD:
     AT[_name] = _a / FPS
     _a += _n
 LONG = _a / FPS
@@ -38,16 +38,18 @@ def changed(file: str, *pairs) -> str:
 
 def entrance(sounds: Path, out: Path) -> float:
     """December's first film without its dream at the beginning, without its calculated chant. Gives where its clock has 0."""
-    stop = 470 + sum(cut.V3[s][1] for s in ("out", "over", "down", "grid"))
+    import dive
+
+    stop = 470 - cut.V3["n_half"][1] + dive.STOPS
     beat = lambda f: f * cut.BPM / 60 / FPS  # noqa: E731
-    starts = dict(cut.STARTS) | {"halo": 28.5, "flank": beat(470 + cut.V3["out"][1]), "hero": 36.0, "stadium": beat(stop - cut.V3["grid"][1]), "stop": beat(stop)}
-    end = beat(stop + cut.V3["stop"][1] + cut.V3["into"][1])
+    starts = dict(cut.STARTS) | {"stop": beat(stop)}
+    end = beat(stop + cut.V3["dive"][1] - dive.STOPS)
     program = changed(
         "mix.py",
         ("from cut import BPM, END, FPS, STARTS, frame", f"from cut import BPM, FPS, frame\nSTARTS, END = {starts!r}, {end!r}"),
         ("Path(__file__).parent", f"Path({str(HERE)!r})"),
         ("crowd = ours if ours is not None else low(chant(n, stadium - 2 / FPS, 1), 1500)", "crowd = 0.0"),
-        ("x = load(file if file.exists() else sounds / f\"{name}.mp3\") * level", 'x = load(file if file.exists() else sounds / f"{name}.mp3") * level * {"engine-near": 0, "engine-pass": 0, "engine-gone": 0, "flash": 0.45}.get(name, 1)'),
+        ("x = load(file if file.exists() else sounds / f\"{name}.mp3\") * level", 'x = load(file if file.exists() else sounds / f"{name}.mp3") * level * {"engine-near": 0, "engine-pass": 0, "engine-gone": 0, "engine-wet": 0, "engine-revs": 0, "cheer": 0, "flash": 0.0}.get(name, 1)'),
         ("level_ * 0.09", "level_ * 0.0"),  # two small bells on the eyes of the nose: nothing goes ting in this film
         ("put(\"heart\", stop + f / FPS, loud * 1.5", 'put("heart", stop + f / FPS, loud * 0.0'),  # the watch film brings its own
     )
@@ -57,8 +59,10 @@ def entrance(sounds: Path, out: Path) -> float:
 
 def machine(sounds: Path, out: Path) -> None:
     """December's second film: the watch and the five hits, with our lengths. Dry: nothing in it rings."""
-    shots = {"still": cut.V3["stop"][1]} | {s: cut.V3[s][1] for s in ("into", "click", "tick", "heart", "names", "teeth", "anchor", "balance", "train", "flight")}
-    shots |= {"open": 1, "close": 88, "lock": 24, "roar": 36, "leaf": 40}
+    import dive
+
+    shots = {"still": 10, "into": cut.V3["dive"][1] - dive.STOPS - 10} | {s: cut.V3[s][1] - cut.LESS.get(s, 0) for s in ("click", "tick", "heart", "names", "teeth", "anchor", "balance", "train", "flight")}
+    shots |= {"open": 33, "close": 88, "lock": cut.V3["p_lock"][1], "roar": 36, "leaf": 40}
     program = changed(
         "mix_b.py",
         ("from cut import BPM, FPS, MACHINE, spans", f"import cut\nfrom cut import BPM, FPS, spans\ncut.MACHINE.clear()\ncut.MACHINE.update({shots!r})\nMACHINE = cut.MACHINE"),
@@ -100,9 +104,14 @@ def main(sounds: Path, data: Path, out: Path) -> None:
 
     lay(c, 0, LONG, 0, 0.84)
     first = zero + 10 / FPS
-    lay(a, first, len(a) / RATE, AT["n_line"], 0.90)
-    long = sum(n for s, n in cut.SECOND if AT["stop"] <= AT[s] < AT["built"]) + 1 + cut.V3["built"][1]
-    lay(b, 0, long / FPS, AT["stop"], 0.66, (0.01, 0.2))
+    import dive
+
+    gone = cut.V3["n_seat"][1] / FPS  # the picture with the glove is out: here the sound is joined, in the quiet before the door
+    door = AT["n_door"] - AT["n_line"]
+    lay(a, first, first + door + 0.06, AT["n_line"], 0.90, (0.01, 0.12))
+    lay(a, first + gone + door - 0.06, len(a) / RATE, AT["n_door"] - 0.06, 0.90, (0.12, 0.01))
+    still = AT["dive"] + dive.STOPS / FPS
+    lay(b, 0, AT["tunnel"] - still, still, 0.66, (0.01, 0.2))
     mix = np.tanh(mix)
     mix *= 0.89 / np.abs(mix).max()
     wavfile.write(out, RATE, np.int16(mix * 32767))

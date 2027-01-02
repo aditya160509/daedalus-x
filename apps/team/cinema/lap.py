@@ -25,14 +25,17 @@ from kit import SCALE, plain
 from mathutils import Matrix, Vector
 from take import lamp
 
-SHOTS = ("race_0", "race_a", "race_b", "race_c", "race_d", "race_e", "race_f", "race_g", "race_h", "race_i", "race_j")
-SHUTTER = {"race_e": 0.75, "race_c": 0.6, "race_b": 0.6, "race_f": 0.6, "race_g": 0.6, "race_i": 0.6, "race_j": 0.4, "race_d": 0.22}
+SHOTS = ("race_0", "race_a", "race_b", "race_c", "race_d", "race_e", "race_f", "race_g", "race_h", "race_i", "race_j", "race_k", "dive", "race_m", "race_n")
+SHUTTER = {"race_n": 0.45, "race_m": 0.4, "race_k": 0.6, "race_e": 0.75, "race_c": 0.6, "race_b": 0.6, "race_f": 0.6, "race_g": 0.6, "race_i": 0.6, "race_j": 0.4, "race_d": 0.22}
 MIDDLE = Matrix.Translation((-1.3475, 0, 0))
 
 
 @cache
 def spot(shot: str) -> land.Spot:
     """The origin of a shot lies under our car in the middle of it; the land is turned so that it drives to -x there."""
+    if shot in ("dive", "race_k"):
+        c = drive3.state("dive", 0, 400)
+        return land.Spot(c["x"], c["y"], math.degrees(c["yaw"]))
     c = drive3.state(shot, 0, (take.LONG[shot] - 1) / 2 if shot not in ("race_a", "race_b") else 10)
     return land.Spot(c["x"], c["y"], math.degrees(c["yaw"]))
 
@@ -161,6 +164,10 @@ BOLTED = {  # eye and aim in mm of the car, lens, opening, how much the bracket 
 
 
 def eye(shot: str, f: float):
+    if shot == "dive":
+        import dive
+
+        return dive.eye(f)
     here, second = spot(shot), float(drive3.when(shot, f))
     if shot in BOLTED:
         at, aim, lens, stop, loose = BOLTED[shot]
@@ -169,6 +176,29 @@ def eye(shot: str, f: float):
         where, look = way @ (Vector(at) * SCALE), way @ ((Vector(aim) + tremble(second, len(shot), loose * strong)) * SCALE)
         sharp = way @ (Vector((-40, -45, 14) if shot == "race_e" else aim) * SCALE)
         return where / SCALE, look / SCALE, lens, stop, sharp / SCALE
+    if shot == "race_k":  # the eye of the last picture of the tunnel, over the halo: same height, same lens, other world
+        import tunnel
+
+        at, aim, lens, *_ = tunnel.eye("tunnel", tunnel.SHOUT)
+        way = stand(shot, 0, f)
+        aim = Vector(aim) + tremble(second, 8, 5.0) * min(1.0, second * 3)
+        return way @ (Vector(at) * SCALE) / SCALE, way @ (aim * SCALE) / SCALE, lens, 11.0, way @ (Vector((-300, 0, 30)) * SCALE) / SCALE
+    if shot == "race_m":  # far down the straight, close over the ground: they come towards us and hardly grow, then all at once
+        s = drive3.state(shot, 0, 0)["s"] + 205
+        at, way, wide = land.track(np.array(s))
+        right = np.array((way[1], -way[0]))
+        home = here.place((*(at[:2] - right * (wide[1] - 2.2)), at[2] + 1.15))
+        car_ = stand(shot, 0, f) @ Vector((0.4, 0.0, 0.45))
+        sway = 0.10 * Vector([float(drive3.hum(second, 490 + k, 1.4)) for k in range(3)])
+        return home / SCALE, (car_ + sway + Vector((0, 0, 0.10))) / SCALE, 190 - 1.2 * f, 4.0, car_ / SCALE
+    if shot == "race_n":  # somebody stands at the edge and swings round with us: first the nose, then the flank, then the red lamp
+        s = drive3.state(shot, 0, 13.5)["s"]
+        at, way, wide = land.track(np.array(s))
+        right = np.array((way[1], -way[0]))
+        home = here.place((*(at[:2] + right * (wide[0] + 2.6)), at[2] + 1.0))
+        late = f - 0.8 * math.sin(math.pi * min(1.0, f / 29))  # the hand is a little late where it goes fastest
+        car_ = stand(shot, 0, late) @ Vector((0.2, 0, 0.50))
+        return home / SCALE, car_ / SCALE, 30, 5.6, car_ / SCALE
     if shot == "race_0":  # where the lens of `tunnel.py` stands, to the millimetre: the same car in the same place of the picture
         import tunnel
 
@@ -353,7 +383,11 @@ def water(shot: str, f: float) -> None:
             (cloud.attributes.get(name) or cloud.attributes.new(name, kind, "POINT")).data.foreach_set(key, np.asarray(value, np.float32).ravel())
         cloud.materials.append(drop_look(0.72, 2.2))
         bpy.context.scene.collection.objects.link(bpy.data.objects.new("spray", cloud))
-    take.BESIDE["mist"] = np.concatenate(mist).astype(np.float32)
+    mist = np.concatenate(mist).astype(np.float32)
+    if shot == "dive":  # from far away their water is a low veil and no ball of cotton
+        mist[:, 4] *= 0.10 + 0.90 * float(drive3.blend(f, 96, 150))
+        mist = mist[mist[:, 2] < 0.9 + 2.2 * float(drive3.blend(f, 96, 150))]
+    take.BESIDE["mist"] = mist
 
 
 def winged(f: float) -> None:
@@ -411,18 +445,32 @@ def build(shot: str, f: float) -> None:
     c = drive3.state(shot, 0, f)
     sun = dusk.sky(shot, here, 40 + f / 24, mirrored=True)
     land.ground(here)
+    if shot == "dive":
+        land.LINE[0], land.SHINE[0] = 1.3 * float(1 - drive3.blend(f, 62, 104)), 0.45 + 0.55 * float(drive3.blend(f, 50, 100))
     s0, s1 = (c["s"] - 260, c["s"] + 420) if shot != "race_i" else (c["s"] - 420, c["s"] + 120)
     long = drive3.state(shot, 0, cut.V3[shot][1])["s"], drive3.state(shot, 0, 0)["s"]
     near = (min(long) - 25, max(long) + 75) if shot != "race_i" else (min(long) - 75, max(long) + 10)
+    if shot in ("dive", "race_k"):
+        s0, s1, near = (3860, 4640, (4130.0, 4500.0)) if shot == "dive" else (4330, 4900, (4395.0, 4560.0))
     land.road(here, min(s0, near[0] - 2), max(s1, near[1] + 2), 1.0, near, shot)
+    land.LINE[0], land.SHINE[0] = 0.0, 1.0
     land.kerbs(here)
     land.CLOSE[:] = [here.back(Vector(eye(shot, f)[0]) * SCALE)[:2], 60.0]  # all of it is streaks
     land.EMPTY.clear()
+    if shot == "dive":
+        import dive
+
+        land.CLOSE[1] = 90.0
+        land.EMPTY[:] = dive.low_way(here)
+        dusk.lights_come_on(200, here)
+        dive.hang(f)
+        if f < 150:
+            land.parked(here)
     if shot == "race_h":
         a, b = (here.back(Vector(v) * SCALE)[:2] for v in eye(shot, f)[:2])
         land.EMPTY[:] = [(*(a + (b - a) * u), 34) for u in np.linspace(0, 1, 8)]
     land.houses(here)
-    land.woods(here, Vector(eye(shot, f)[0]) * SCALE, 2600)
+    land.woods(here, Vector(eye(shot, f)[0]) * SCALE, 2600 if shot != "dive" or f > 150 else 5200)
     rails(here, s0, s1)
     water(shot, f)
     if shot == "race_d":
@@ -432,7 +480,7 @@ def build(shot: str, f: float) -> None:
     elif shot in ("race_0", "race_d", "race_g", "race_h"):
         PARTS[0]["body"] += seated("helmet", HEAD)
     gold_light(shot, f, sun)
-    dusk.haze(sun, thick=0.00010 if shot == "race_d" else 0.0009, most=0.9)
+    dusk.haze(sun, thick=0.00010 if shot == "race_d" else 0.0009 if shot != "dive" else 0.00011 + 0.0006 * float(drive3.blend(f, 96, 180)), most=0.9)
     take.BESIDE |= {"sun": np.array(sun), "lights": np.array([[*(stand(shot, k, f) @ (Vector((158, 0, 33)) * SCALE)), blinks(k, f, shot)] for k in drive3.cars(shot)[1:]] or np.zeros((0, 4)))}
 
 
@@ -457,6 +505,9 @@ def gold_light(shot: str, f: float, sun: Vector) -> None:
     for where, size, glow, colour in {
         "race_a": (((240, -120, 90), (160, 110), 1.6, (0.62, 0.78, 1.0)),),
         # under a blue sky gold turns green: each of these mirrors a warm sheet over it in place of the zenith
+        "race_m": (((-330, 60, 120), (240, 140), 1.3, (1.0, 0.78, 0.52)),),
+        "race_n": (((-60, 190, 120), (300, 130), 1.5, (1.0, 0.76, 0.48)),),
+        "dive": (((20, -190, 130), (340, 120), 1.5, (1.0, 0.76, 0.48)), ((-30, -260, 50), (150, 60), 0.9, (1.0, 0.82, 0.60))),
         "race_0": (((40, -150, 150), (320, 110), 1.5, (1.0, 0.76, 0.48)),),
         "race_c": (((40, 90, 150), (300, 150), 1.7, (1.0, 0.70, 0.40)),),
         "race_e": (((40, -20, 170), (300, 160), 1.4, (1.0, 0.72, 0.42)),),

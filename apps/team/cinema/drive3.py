@@ -17,7 +17,7 @@ HZ = 240.0
 G = 9.81
 RADIUS = 0.354  # of a wheel in the film
 # Shot: where our car is (metres after the start line) in its first picture.
-AT = {"race_a": 0.0, "race_b": 16.0, "race_0": 2800.0, "race_c": 3000.0, "race_d": 3600.0, "race_e": 4075.0, "race_f": 4330.0, "race_g": 4640.0, "race_h": 4905.0, "race_i": 5085.0, "race_j": 5190.0}
+AT = {"race_a": 0.0, "race_b": 16.0, "race_0": 2800.0, "race_c": 3000.0, "race_d": 3600.0, "race_e": 4075.0, "race_f": 4330.0, "race_g": 4640.0, "race_h": 4905.0, "race_i": 5085.0, "race_j": 5190.0, "dive": 3790.0, "race_k": 3790.0, "race_m": 3235.0, "race_n": 2665.0}
 SHIFT = 48.0  # our line begins at the same flag, but the book counted 86 m too few up to here; only used for the corners
 
 
@@ -79,6 +79,13 @@ def others(shot: str, f) -> dict[int, tuple]:
     if shot in ("race_a", "race_b"):
         g = f if shot == "race_a" else f + 49
         return {k: (8.0 * (8 - k) + 0.0022 * (8 - k) * g**2 * 0.5, zero + (3.1 if k % 2 else -3.1) + 0.5 * np.sin(g / 30 + k)) for k in range(1, 8)}
+    if shot in ("dive", "race_k"):  # the field, seen from the left: nobody may stand between the lens and us
+        g = f if shot == "dive" else f + 226
+        return {7: (11.5 - 0.012 * (g - 226), 3.1 + 0.3 * np.sin(g / 21)), 6: (24 + 0.02 * (g - 226), zero + 0.6), 5: (35 + 0.03 * (g - 226), 2.4 + 0.4 * np.sin(g / 17)), 4: (-12.5 + 0.01 * (226 - g), zero + 2.9), 3: (-25 + 0.02 * (226 - g), 0.4 * np.sin(g / 23))}
+    if shot == "race_m":  # a long lens looks at them: one is before us and we come out of its water
+        return {5: (15 - 0.10 * f, 2.9 + 0.3 * np.sin(f / 9)), 4: (-13 + 0.05 * f, 2.4), 6: (-24 + 0.03 * f, -0.8 + 0.4 * np.sin(f / 11))}
+    if shot == "race_n":  # past the stand: one just before, two behind
+        return {7: (10.5 - 0.05 * f, -2.4), 6: (-11 + 0.04 * f, 1.5), 5: (-21 + 0.02 * f, -1.6)}
     if shot == "race_0":  # out of the tunnel: two of them are just before us, on the far side
         return {7: (17 - 0.07 * f, zero + 2.7), 6: (27 - 0.09 * f, 0.4 * np.sin(f / 15) + 3.4)}
     if shot == "race_c":  # 7 runs wide, its nose is too long; 6 is too broad and falls back beside us
@@ -98,7 +105,7 @@ def others(shot: str, f) -> dict[int, tuple]:
     return {}
 
 
-SLOW = {"race_j": ((-1, 1.0), (10, 1.0), (17, 0.5), (24, 0.2), (33, 0.05))}  # time itself sinks
+SLOW = {"race_j": ((-1, 1.0), (10, 1.0), (17, 0.5), (24, 0.2), (33, 0.05)), "dive": ((-1, 1.0), (222, 1.0), (226, 0.0), (400, 0.0)), "race_k": ((-1, 0.0), (3, 0.0), (9, 1.0), (400, 1.0))}  # time itself sinks
 
 
 def when(shot: str, f) -> np.ndarray:
@@ -106,7 +113,7 @@ def when(shot: str, f) -> np.ndarray:
     f = np.asarray(f, float)
     if shot not in SLOW:
         return f / 24
-    g = np.linspace(-2000, 40, 20401)
+    g = np.linspace(-2000, 400, 24001)
     speed = np.interp(g, *zip(*SLOW[shot], strict=True))
     way = np.cumsum(speed) * (g[1] - g[0])
     return np.interp(f, g, way - np.interp(0, g, way)) / 24
@@ -117,7 +124,7 @@ def run(shot: str, k: int) -> dict[str, np.ndarray]:
     """The states of one car for a shot and the three seconds before it, at 240 steps a second."""
     line = land.survey()["line"]
     length = len(line) * land.STEP
-    t = np.arange(-3.2, 5.0, 1 / HZ)
+    t = np.arange(-3.2, 11.0 if shot == "dive" else 5.0, 1 / HZ)
     table = lap()
     if shot in ("race_a", "race_b"):  # off the grid: the rear wheels turn too fast, then they bite
         g = t + (0 if shot == "race_a" else 49 / 24)
@@ -131,6 +138,8 @@ def run(shot: str, k: int) -> dict[str, np.ndarray]:
         bend = 0 * t
     else:
         first = np.interp(AT[shot] / land.STEP, np.arange(len(line)), table["time"])
+        if shot == "race_k":  # the race goes on in the moment in which time stopped
+            first += float(when("dive", 400))
         at = np.interp(t + first, table["time"], np.arange(len(line)))
         s = at * land.STEP
         v, off, bend = (np.interp(at, np.arange(len(line)), table[n]) for n in ("v", "off", "curve"))

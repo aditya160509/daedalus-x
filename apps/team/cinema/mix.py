@@ -135,7 +135,7 @@ def main(sounds: Path, out: Path) -> None:
             x = x * curve(np.arange(len(x)) / RATE, *shape)[:, None]
         a = round(at * RATE)
         skip, a = max(0, -a), max(0, a)
-        x = x[skip : skip + n - a]
+        x = x[skip : skip + max(0, n - a)]
         mix[a : a + len(x)] += x
 
     # The song, looped so that its first beat is the drop.

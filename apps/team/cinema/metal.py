@@ -266,21 +266,21 @@ def tyre(word: str, ratio: float, centre: tuple[float, float], unit: float, midd
     dust = r.between(r.noise(0.05, detail=8, rough=0.7), 0.5, 0.78, 0, 0.55)
     dust = r.math("MULTIPLY", dust, r.between(far, 12.6, 14.0, 0.35, 1.0))
 
-    colour = r.mix(film, (0.0075, 0.0075, 0.008), (0.030, 0.029, 0.028))
-    colour = r.mix(dust, colour, (0.062, 0.055, 0.046))
-    colour = r.mix(r.math("MULTIPLY", band, r.between(rubbed.outputs[0], 0.32, 0.68, 0.15, 0.85)), colour, (0.044, 0.041, 0.037))
+    colour = r.mix(film, (0.0055, 0.0055, 0.006), (0.0135, 0.0132, 0.013))
+    colour = r.mix(r.math("MULTIPLY", dust, 0.7), colour, (0.030, 0.027, 0.023))
+    colour = r.mix(r.math("MULTIPLY", band, r.between(rubbed.outputs[0], 0.32, 0.68, 0.15, 0.85)), colour, (0.019, 0.018, 0.017))
     top = r.between(r.noise(0.012, detail=5), 0.35, 0.65, 0.35, 1.0)  # the letters stand out, so they rub first
-    colour = r.mix(r.math("MULTIPLY", letters, top), colour, (0.085, 0.081, 0.075))
+    colour = r.mix(r.math("MULTIPLY", letters, top), colour, (0.060, 0.057, 0.053))
     # The cover: black skin on aluminium, turned, gone at its rim, greasy round the bolt.
     hub = r.math("MULTIPLY", r.between(r.math("ADD", far, r.math("MULTIPLY", r.math("SUBTRACT", slow, 0.5), 3.0)), 2.6, 5.6, 1, 0), cover)
     rounded = r.rounded(0.02)
     bare = r.math("MULTIPLY", r.math("MULTIPLY", r.edges(rounded), cover), r.between(r.noise(0.03, detail=6), 0.38, 0.6, 0.1, 1))
-    colour = r.mix(cover, colour, r.mix(ring, (0.034, 0.034, 0.037), (0.062, 0.062, 0.066)))
+    colour = r.mix(cover, colour, r.mix(ring, (0.020, 0.020, 0.022), (0.040, 0.040, 0.043)))
     colour = r.mix(r.math("MULTIPLY", hub, 0.7), colour, (0.012, 0.010, 0.008))
     colour = r.mix(bare, colour, (0.46, 0.46, 0.47))
     rough = r.math("ADD", r.between(grain, 0.3, 0.7, 0.50, 0.70), r.math("MULTIPLY", film, 0.16))
-    rough = r.mix(dust, rough, 0.92)
-    rough = r.mix(r.math("MULTIPLY", band, 0.8), rough, 0.84)
+    rough = r.mix(r.math("MULTIPLY", dust, 0.5), rough, 0.85)
+    rough = r.mix(r.math("MULTIPLY", band, 0.8), rough, 0.60)
     rough = r.mix(letters, rough, 0.46)
     smear = r.between(r.noise(0.09, detail=6, warp=0.6), 0.35, 0.65, 0.0, 0.10)
     rough = r.mix(cover, rough, r.math("ADD", r.between(ring, 0.3, 0.7, 0.24, 0.36), smear))
@@ -297,8 +297,8 @@ def tyre(word: str, ratio: float, centre: tuple[float, float], unit: float, midd
         Roughness=rough,
         Normal=normal,
         Metallic=r.math("MULTIPLY", cover, r.mix(bare, 0.75, 1.0)),
-        Sheen_Weight=r.math("MULTIPLY", rubber, 0.05),
-        Specular_IOR_Level=r.mix(cover, 0.34, 0.5),
+        Sheen_Weight=r.math("MULTIPLY", rubber, 0.008),
+        Specular_IOR_Level=r.mix(cover, 0.24, 0.5),
     )
 
 

@@ -38,7 +38,7 @@ def main(sounds: Path, out: Path) -> None:
         at -= np.abs(x).max(axis=1).argmax() / RATE if peak else 0
         a = round(at * RATE)
         skip, a = max(0, -a), max(0, a)
-        x = x[skip : skip + n - a]
+        x = x[skip : skip + max(0, n - a)]
         mix[a : a + len(x)] += x
 
     still, into, click, tick, heart, names, teeth, anchor, balance, flight, open_ = (

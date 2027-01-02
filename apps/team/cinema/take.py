@@ -156,6 +156,7 @@ def leave_beside(file: Path) -> None:
     """Where the lens was and what hangs in the air, for `air3.py`. Everything in metres of the scene."""
     camera = bpy.context.scene.camera
     m = np.array(camera.matrix_world)
+    BESIDE["burns"] = np.array([[u, v, size] for u, v, size, kind in shoot.burned_in(bpy.context.scene) if kind == "star"]).reshape(-1, 3)
     np.savez_compressed(file.with_suffix(".npz"), eye=m[:3, 3], turn=m[:3, :3], lens=camera.data.lens, **BESIDE)
 
 

@@ -17,6 +17,7 @@ import bpy
 import kit
 import metal
 import numpy as np
+import cut
 import pits
 import shoot
 import take
@@ -34,6 +35,9 @@ SWEEPS = ((98, PRESSURE), (150, LINES), (202, PAINT), (250, GOLD))
 RUNS = 24  # pictures the laser needs from nose to tail
 LONG_BUILT = 112
 SHOUT = 372  # where the take ends: lights out
+TAKE = cut.V3["tunnel"][1]  # so many pictures it lasts now; all keys below are still written in the old ones
+HASTE = SHOUT / TAKE
+FIRES, TEARS = 226, 346  # the gas bites behind the car; the light before it begins to open
 
 
 # --- the camera: it slows down where there is something to see, and never stands ------------------------
@@ -87,6 +91,9 @@ def eye(shot: str, f: float):
         return where, look, lens, 5.6, Vector((52, -30, 20))
     v = path()[1](f - LONG_BUILT if shot == "built" else f)
     where, look = Vector(v[:3]), Vector(v[3:6])
+    if shot == "tunnel":  # the floor of the hall shakes, more with every sweep, and at the end the car itself
+        hard = 0.16 * wind(shot, f) ** 2 * (1 + 0.8 * smooth(f, FIRES, FIRES + 30))
+        where, look = where + 0.35 * hard * shaking(f, 71), look + hard * shaking(f, 81)
     near = Vector((min(150, max(-44, where.x * 0.55 + look.x * 0.45)), 0, 26))
     sharp = near.lerp(Vector((-30, 0, 30)), smooth(f, 285, 306))
     return where, look, math.exp(v[6]), 5.6 + 3 * smooth(f, 285, 306), sharp
@@ -108,14 +115,14 @@ def wind(shot: str, f: float) -> float:
         return 0.0
     if shot == "rage":
         return 1.0 + 1.5 * smooth(f, 0, 30)
-    return smooth(f, 6, 74) * (1 - 0.72 * smooth(f, 262, 320))
+    return 0.9 * smooth(f, 4, 70) + 0.7 * smooth(f, 90, 250) + 0.9 * smooth(f, 262, SHOUT)
 
 
 @cache
 def blown(shot: str) -> tuple[np.ndarray, np.ndarray]:
     """How far the air has gone until a picture, in mm. 20 m/s are 833 mm a picture: one would see nothing. We slow it 60 times."""
     t = np.arange(-4, 480, 0.25)
-    return t, np.cumsum([wind(shot, x) * 13.5 * 0.25 for x in t])
+    return t, np.cumsum([wind(shot, x) * 24.0 * 0.25 for x in t])
 
 
 def gone(shot: str, f: float) -> float:
@@ -130,7 +137,7 @@ def turned(shot: str, f: float) -> float:
 
 def rolled(shot: str, f: float) -> float:
     t = np.arange(-4, 480, 0.25)
-    return float(np.interp(f, t, np.cumsum([(wind(shot, x) ** 1.4 * 1.15) * 0.25 for x in t])))
+    return float(np.interp(f, t, np.cumsum([(min(5.0, 3.4 * wind(shot, x) ** 1.5)) * 0.25 for x in t])))
 
 
 def moves(shot: str, f: float) -> dict:
@@ -141,7 +148,7 @@ def moves(shot: str, f: float) -> dict:
         for name, (off, spin) in parts.pose("close" if f < 88 else "lock", f if f < 88 else f - 88).items():
             out[name] = Matrix.Translation(off * SCALE) @ spin.to_matrix().to_4x4()
         return out
-    spin, shake = rolled(shot, f), 0.10 * min(1.0, wind(shot, f) ** 2) + (0.30 * smooth(f, 4, 26) if shot == "rage" else 0)
+    spin, shake = rolled(shot, f), 0.13 * min(2.2, wind(shot, f) ** 2) + (0.30 * smooth(f, 4, 26) if shot == "rage" else 0)
     jolt = take.spot(shake * shaking(f, 61))
     for o in kit.group("car").objects:
         part = Matrix.Translation(Vector((0, 0, jolt.z if o.name.startswith("wheel") else jolt.z * 2)) if not o.name.startswith("wheel") else (0, 0, 0))
@@ -458,7 +465,7 @@ def belt(shot: str, f: float, look) -> None:
     p.mat, p.nodes = look, look.node_tree.nodes
     x, y, _ = p.node("SeparateXYZ", p.nodes.new("ShaderNodeNewGeometry").outputs["Position"]).outputs
     way = -14.15 * rolled(shot, f) * SCALE
-    blur = 26 * wind(shot, f) ** 1.4 * SCALE  # how far it runs while the shutter is open
+    blur = 14.15 * min(5.0, 3.4 * wind(shot, f) ** 1.5) * 1.35 * SCALE  # how far it runs while the shutter is open
     place = p.node("CombineXYZ", p.math("MULTIPLY", p.math("SUBTRACT", x, -way), 1 / (1 + blur * 3)), y, 0.0).outputs[0]
     tex = p.node("TexNoise", place)
     tex.inputs["Scale"].default_value, tex.inputs["Detail"].default_value = 2.6, 6
@@ -559,6 +566,8 @@ def light(shot: str, f: float) -> None:
                 # each hit wakes the next lamps, from the fan to the front: the hall comes on with the car
                 n = min(4, max(0, int((LAST - xx) / 250)))
                 lit = 1.0 if shot != "built" else 0.05 if f < hits[n] else 0.62 + 0.9 * math.exp(-(f - hits[n]) / 3)
+                if shot == "tunnel":
+                    lit *= 1 - 0.80 * smooth(f, 40, 90) * (0.5 - 0.5 * math.cos(math.tau * (xx - chase(f)) / 504)) ** 1.5
                 hue = (1.0, 0.66, 0.36) if k % 4 == 0 else (1, 1, 1)
                 take.box((xx - 1.6, side * (WIDE - 16.5), 26), (xx + 1.6, side * (WIDE - 15.2), 190), plain("tube", hue, 0.3, glow=5.7 * lit))
     if shot == "built":  # light for the metal comes with the hits too
@@ -573,11 +582,23 @@ def light(shot: str, f: float) -> None:
         o.visible_camera = False
     lamp((-130, -210, 60), (40, 0, 24), (160, 90), 1.3 * on, (0.66, 0.80, 1.0), only=True, hard=1)
     lamp((60, -250, 130), (60, 0, 24), (300, 40), 2.4 * on, (1.0, 0.90, 0.76), only=True, hard=1)
+    if shot == "tunnel" and f > FIRES:  # the engine bites: fire on the steel, on the floor, in its own gold
+        fire(f - FIRES)
+        hot = smooth(f, FIRES + 4, FIRES + 22) * (0.75 + 0.25 * float(wave(np.array([f * 0.55]), 9)[0]))
+        for side in (-1, 1):
+            lamp((210, side * 30, 40), (-60, side * WIDE, 70), (40, 40), 320 * hot, (1.0, 0.42, 0.14))
+        lamp((200, 0, 60), (300, 0, 0), (60, 60), 120 * hot, (1.0, 0.50, 0.18))
     if shot == "rage":
         fire(f)
         lamp((40, -210, 90), (50, 0, 20), (260, 120), 2.2, (1.0, 0.86, 0.68))
     sun = Vector((1, 0, 0.16)).normalized()  # for the smoke: its light comes from the fan
     take.BESIDE["sun"] = np.array(sun)
+
+
+def chase(f: float) -> float:
+    """How far the pulse of the lamps has run, in mm."""
+    t = np.arange(-4, 480, 0.25)
+    return float(np.interp(f, t, np.cumsum([(8 + 30 * wind("tunnel", x) ** 1.5) * 0.25 for x in t])))
 
 
 def fire(f: float) -> None:
@@ -632,4 +653,5 @@ def build(shot: str, f: float) -> None:
 
 
 if __name__ == "__main__":
-    take.run(build, eye, moves, lambda shot: 0.5 if shot == "tunnel" else 0.62, lambda shot: 0.0003)
+    old = lambda do: lambda shot, f: do(shot, f * HASTE if shot == "tunnel" else f)  # noqa: E731
+    take.run(old(build), old(eye), old(moves), lambda shot: 0.5 if shot == "tunnel" else 0.62, lambda shot: 0.0003)

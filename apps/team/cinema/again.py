@@ -252,7 +252,65 @@ def crest(f: float) -> None:
     old_race("crest", "five", f)
 
 
-SHOTS = {"feather": feather, "into": into, "lights": lights, "wings": wings, "crest": crest}
+def built(shot: str, f: float) -> None:
+    """December's hall, which Aditya wants back: the gear is our wheel, it lets go of us, all parts hang over a wet floor, five
+    hits, and the gas that clicks. Staging and time are `parts.py`, untouched; car, rubber, floor, lens and film are of today."""
+    import parts
+    from works import cycles  # noqa: F401
+
+    theirs = shot[2:]
+    parts.kit.FALLEN[0] = 0.0
+    take.whole_car(sys.argv[1], take.Path(sys.argv[2]))
+    bpy.ops.mesh.primitive_plane_add(size=120)
+    bpy.context.object.data.materials.append(wet_hall())
+    if theirs == "lock":  # a line on the bottle, a line on the car: they meet
+        red = kit.plain("sign", (0.75, 0.03, 0.02), 0.4)
+        for word, inner, outer, x in (("notch", 1.2, 3.0, 149.35), ("sign", 11.6, 14.6, 148.9)):
+            before = set(bpy.data.objects)
+            kit.tube((x - kit.MIDDLE, 0, kit.BORE + inner), (x - kit.MIDDLE, 0, kit.BORE + outer), 0.22, red)
+            o = (set(bpy.data.objects) - before).pop()
+            bpy.context.collection.objects.unlink(o)
+            kit.group("car").objects.link(o)
+            o.name = word
+            o["middle"] = [x, 0, kit.BORE]
+        bpy.context.view_layer.update()
+    for o in kit.group("car").objects:
+        o["home"] = list(o.location)
+    parts.SHOTS[{"open": "open"}.get(theirs, theirs)](f)
+    parts.shoot.world(0.010)
+    for n in bpy.context.scene.world.node_tree.nodes:  # no blue in every puddle
+        if n.type == "BACKGROUND" and n.inputs[0].default_value[2] > 0.5:
+            n.inputs[0].default_value = (0.42, 0.52, 0.70, 1)
+
+    def moves(now):
+        return {name: Matrix.Translation(off * kit.SCALE) @ spin.to_matrix().to_4x4() for name, (off, spin) in parts.pose(theirs, now).items()}
+
+    take.expose(parts.EYE[theirs], moves, f, parts.SHUTTER.get(theirs, 0.5), 9, 0.0)
+
+
+def wet_hall():
+    """Poured concrete after rain: worn, with joints, stains and shallow water that is a mirror only where it stands."""
+    p = take.metal.Paint("hall floor")
+    x, y, _ = p.node("SeparateXYZ", p.place).outputs
+    lake, cloud, fine = p.noise(1.35, detail=5), p.noise(0.35, detail=8), p.noise(0.018, detail=6)
+    water = p.between(p.math("ADD", lake, p.math("MULTIPLY", p.math("SUBTRACT", fine, 0.5), 0.05)), 0.485, 0.515, 0, 1)
+    damp = p.between(lake, 0.40, 0.49, 0, 1)
+    joint = 0.0
+    for a in (x, y):
+        cell = p.math("ABSOLUTE", p.math("SUBTRACT", p.math("FRACT", p.math("ADD", p.math("DIVIDE", a, 3.1), 0.37)), 0.5))
+        joint = p.math("MAXIMUM", joint, p.between(cell, 0.4975, 0.4985, 0, 1))
+    grey = p.mix(p.between(cloud, 0.3, 0.72, 0, 1), (0.060, 0.058, 0.056), (0.026, 0.025, 0.025))
+    grey = p.mix(p.math("MULTIPLY", p.between(fine, 0.45, 0.75, 0, 1), 0.35), grey, (0.095, 0.090, 0.084))
+    grey = p.mix(p.math("MULTIPLY", damp, 0.65), grey, (0.014, 0.0135, 0.013))
+    grey = p.mix(joint, grey, (0.006, 0.006, 0.006))
+    rough = p.mix(water, p.mix(damp, p.between(cloud, 0.3, 0.7, 0.34, 0.55), 0.22), 0.035)
+    stones = p.relief(fine, 0.004, 0.5, p.relief(cloud, 0.010, 0.25))
+    ripples = p.relief(p.noise(0.22, detail=2), 0.0006, 0.25)
+    body = p.node("MixRGB", water, stones, ripples).outputs[0]
+    return p.finish(Base_Color=grey, Roughness=rough, Normal=body, Specular_IOR_Level=0.5)
+
+
+SHOTS = {"p_open": None, "p_close": None, "p_lock": None, "feather": feather, "into": into, "lights": lights, "wings": wings, "crest": crest}
 
 
 def main() -> None:
@@ -266,7 +324,9 @@ def main() -> None:
         GLINTS.clear()
         take.BESIDE.clear()
         take.metal.FAR[0], take.metal.WET[0] = True, 0.0
-        if a.shot in SHOTS:
+        if a.shot.startswith("p_"):
+            built(a.shot, f)
+        elif a.shot in SHOTS:
             SHOTS[a.shot](f)
         else:
             watch(a.shot, f)
