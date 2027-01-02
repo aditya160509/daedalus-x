@@ -1787,6 +1787,18 @@ All in `film-work/` (git ignores it; `setup.sh` fills it, also with the scripts 
 ### What Claude would do
 **A1 to A5, then B6 to B9, then C1 and C3.** No new shot, no new idea, no new order of shots. Each on single pictures, before and after, **one round**. C2 only if it costs little. Then the final film. What must not be touched: feather, garage, wind tunnel, red sunset, wings, crest with names, desk and last feather.
 
+## F46. Big ideas for the last round (2 January, evening)
+| Idea | Aditya |
+|---|---|
+| **The red light.** Lamp off, feather has landed, dark. On the shelf one of the seven black cars blinks its red rain light, once. Black. So the race was real | in |
+| **The last heartbeat is that light**: sound and blink on the same picture | in |
+| The ticking of the watch goes on under everything | **out**, he does not like it |
+| **The shadow of the car has wings**, one second in the race. Made anew and near the road, since `race_d` was too small and brown. One round; if it is not great, it goes out | in |
+| **Total silence at the overtake**, about 82 s: one second of zero. No engine, no water, no rain, no wind, no song. Then all of it at once | in |
+| Claude's two cuts: first wheel shot `race_c`, two seconds of the coloured air in `tunnel` | not answered yet, so nothing is cut |
+
+He wants more than that: **whole scenes of the size of McQueen, Apple, Silverstone, thought up by Claude, without limits.** Offered to him on the same evening; what he takes is written here.
+
 ## F18. Done means
 1. All 2504 pictures, none missing, none twice.
 2. Every number in F12 holds, or its exception is written down with a reason.
