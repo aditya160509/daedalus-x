@@ -1208,6 +1208,82 @@ Files looked up on the disk, 1 January, evening. *In* = already in our film. *Ra
 
 **Order of the next round,** after Aditya's criticism: (1) sound of engine and road, (2) engine in fire at the shout, (3) hall of Robot badminton for `built` and tunnel, (4) wheel with brakes, road and verge for `race_c` and `race_d`, (5) water on the visor, (6) moving people, (7) wear on everything that is near.
 
+## F29. Aditya's criticism of rough film 2, and the new order (2 January 2027)
+**This section counts before everything older**, F23 to F28 too. *Old* = the film that is live (94 s), *new* = rough film 2 (121 s). He spoke it; where Claude had to guess, it says **read as**.
+
+### THE ISSUES
+1. **STAR IS MISSING.** OLD 26: LIGHT RUNS OVER THE CREST, STAR LIGHTS UP, TING, BOOM. "VERY, VERY GOOD." NEW 22 HAS NO STAR FLASH. BRING IT BACK, EXACT TIMING OF THE OLD FILM.
+2. **STAR IS MISSING AT THE END TOO.** OLD 81.5: THE WHOLE CREST SHINES, TING. NEW 101 HAS NOTHING.
+3. **WHAT IS THIS HAND DOING HERE?** NEW 15 TO 17: GLOVE ON THE SEAT. OUT.
+4. **THE PULL-BACK AFTER THE SHUTTER IS BAD.** NEW 24 TO 33: SUDDENLY IT JUST PANS OUT. OUT, WITH DRIVE-OUT, FLIGHT AND WHITE CLOUD.
+5. **THE CAR STANDS AT A START.** NEW 33 TO 37. IT MUST ALREADY BE RACING.
+6. **THE SWITCH AT 37 TO 38 IS BAD.** CAR IS SUDDENLY SHINY AND DRY, THE WATER IS GONE.
+7. **THE WHITE LIGHT AND THE DROP BEFORE THE WHEEL ARE ODD.** GO STRAIGHT INTO THE TYRE.
+8. **GEAR TO WHEEL IS BROKEN.** NEW 53: IT TURNS AND JUST CUTS AWAY. OLD 53 TO 55: GEAR BECOMES OUR WHEEL, THEN PULLS OUT TO THE PARTS.
+9. **CAR BUILD IS BAD, ALL OF IT.** NEW 54 TO 59. HE WANTS THE OLD ONE: ROOM, LIGHT, PARTS COMING TOGETHER, AND THE DIAL THAT GOES "CHICK" (OLD 55 TO 60).
+10. **WIND TUNNEL HAS NO SPEED.** IT MUST RACE, FULL FAST. YOU MUST FEEL THE SOUND OF THE AIR.
+11. **THE SIDE VIEW IS POINTLESS.** NEW 74 TO 78 OUT. FROM THE VIEW OVER THE HALO (NEW 70 TO 74) STRAIGHT INTO THE RACE: ENGINE RAGES, FIRE, FAST TRANSITION, BOOM.
+12. **A HEAD STICKS OUT OF THE CAR.** NEW 74 TO 78. LOOKS BAD.
+13. **TYRES LOOK BAD,** PALE IN ONE SHOT, BLACK IN THE NEXT, BEIGE IN THE THIRD.
+14. **THE RACE IS WEAK,** THE LOW SHOTS TOO. CAMERA CAN BE MUCH BETTER. WE HAVE NVIDIA'S WHOLE CODE AND DO NOT SHOW IT.
+15. **THE RACE STARTS FROM THE START AGAIN.** IT MUST GO ON WHERE TIME STOPPED.
+16. **EVERYTHING TO REAL LIFE QUALITY.** FROM NOW ON: NO NEW IDEAS, ONLY THESE REPAIRS AND REALISM.
+
+**Good, stays:** the light that reveals the car (new, up to 22), the look of `stop` with its water, the whole end (gold air, wings, names, desk). No car sound in the watch: he took that idea back himself.
+
+### The new order (his idea, and it makes the story better)
+The film now **starts in the middle of the race**: the car stands in the dark and already hears it. Time stops, we go into its wheel and see how it was made, it is built and tested, and the race goes on **at the same instant**. One race, cut in two by everything it took to get there.
+
+| About | Scene | What changes |
+|---|---|---|
+| 0 to 15 | Feather, GARUDA, wheel, 26 | tyres one black rubber; no glove |
+| 15 to 20 | Shutter, from behind | **while it opens one hears racing**, far away, nearer with every slat. The room is silent, its head is not |
+| 20 to 23 | Crest | new model and lens, **timing, light and star of old 24.5 to 27**: half shade, full, star, ting, boom. Song |
+| 23 to 35 | **Opening laps** (new, replaces `n_half`, `out`, `over`, `down`, `grid`) | hard cut on the boom: full speed, Silverstone, stands, floodlights. See below |
+| 35 to 38 | Time stops, straight into the tyre | car at full speed, water hangs in the air; camera never stops and goes between the drops **into the hub**. Same light, same wet car from first to last picture. No white, no large drop, no cut. In the dark of the hub stands the watch |
+| 38 to 53 | Watch | stays |
+| 53 to 55 | Gear becomes wheel | old 53 to 55, one movement: gear turns, tyre grows round it, pull out |
+| 55 to 61 | Build | **the old scene**: black, blue glow, lamp columns, wet floor, parts hang and fly home, dial, chick. New: our better car, rubber, NVIDIA floor and wear, full quality |
+| 61 to 72 | Tunnel | the floor is a belt and runs at 300 km/h from the first thread of air, wheels turn, car trembles and sinks, camera shakes more with each sweep, wind climbs. Colours stay |
+| 72 to 75 | Over the halo | five hits, the shout, one look into the fire, lamps become lines, the grille tears open: **track, same eye, same height** |
+| 75 to 91 | Race goes on | first picture is the instant of second 35: the drops still hang, then everything falls and runs |
+| 91 to 115 | Last straight, gold, wings, **crest with star and ting**, names, desk, heart | star new, the rest stays |
+
+About 115 seconds, shorter than now.
+
+### Opening laps: what the title of *F1 The Movie* does
+His link is the opening title: a driver's first laps, alone, quickly cut, about 24 seconds of it meant. **Honest: Claude cannot play the video here. He has seen its cover and three stills, and read how it was made.** We take the way of telling, no picture, no logo, no music of theirs.
+- Seen in the stills: helmet from the front inside the halo; long lens beside the car, body sharp, world smeared; small cut-ins with people beside it.
+- Read: 16 places for a camera on the car; their Silverstone has **no music**, only cars and crowd; kerbs are a sound of their own; the crowd comes and goes as the car passes the stands.
+- **Ours, 10 to 12 shots of 0.5 to 1.5 s:** long lens from the side; bolted to the front wheel; helmet from the front, halo as frame; kerb hits, whole picture jumps; eyes of the driver, hands; over the stand, heads near, car as a streak; rear wing from behind with red lamp; low, car flies over the lens; floodlights in the wet road; braking disc glows; car against the sun; the wheel that stops time.
+- Each cut on the beat, direction never turns round, every shot a different size from the one before. Song loud, engine *under* it. This is the only place for the song.
+
+### Decisions by Claude
+- **"Ting" solved.** He hates random little bells, he loves *this* one. So exactly two in the film: star at the boom, star at the end. This replaces "one bell on the last feather".
+- **The driver:** the head stuck out because the seat in our model is no cockpit: the car is solid gold up to the halo. So outside shots are seen only with helmet *sunk to the eyes* in a real opening with a rim and a headrest, or without a driver in view. Front shot first tested as one picture; if it looks like a doll, it goes.
+- **Tyres:** one material in all shots: dark rubber, worn crown, fine grain, wet shine, raised letters, 0.03 to 0.05 bright. Checked side by side in every light before any film is ordered. Pale came from strong lamps close by, beige from the low sun on a rough crown.
+- **Old build, not old pictures:** his "I want this scene" counts, his "always upgrade" as well. So same staging, same camera, same seconds; model, rubber, floor, light and lens new. The concrete hall of Robot badminton is **not** used here any more; only the tunnel gets it.
+- **22 seconds, old or new crest:** he was between both (read as: both good). New picture, old light and star.
+- **Camera over the halo stays the eye** for the change into the race. `wave.py`, `rage` and `race_0` from the side fall away.
+
+### Last search in all repositories
+14 NVIDIA films, no newer one on 2 January. New:
+| Found | Licence | Worth it? |
+|---|---|---|
+| `nanolize/code2video-nano`, 21 small films, 46 versions | Apache 2.0 | **Hardly.** Most are made for graphics cards and browsers; three use Cycles, each under 900 lines. Our NVIDIA Concorde and elevator are far larger |
+| `apekshik/blade-runner-2099-spinner`, car over a wet street | MIT | **Yes, a little:** smoke lit from behind, flare, and a list of free recordings (breakers, jets, fans, low rumble) for shutter, tunnel, fire. Its smoke needs Houdini, which we do not have |
+
+So the bases are complete. **What is missing now is use, not material.** From F27 and F28 this is now fixed: sound of both rally films; water on glass, brake disc, verge, forest and litter for the race; engine fire at the shout; moving people and floodlights for the stands; wear on everything near. The rest only if a shot needs it.
+
+### Order of work
+1. Tyre and cockpit opening: one sheet with all lights.
+2. Crest with star, gear to wheel, old build: the three things he loves, first.
+3. Opening laps and `stop` into the hub.
+4. Tunnel with speed, halo into the race.
+5. Race, shot by shot, each beside a photograph.
+6. Sound of all of it.
+7. Rough film 3. **He sees it before any final render.**
+
 ## F18. Done means
 1. All 2504 pictures, none missing, none twice.
 2. Every number in F12 holds, or its exception is written down with a reason.
