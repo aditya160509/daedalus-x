@@ -310,13 +310,13 @@ def main(sounds: Path, data: Path, out: Path) -> None:
     a = AT
     song(m)
     # The feather: an empty room, the air it moves, the point on stone.
-    m.noise(60, 400, (0.2, 0.010), (7.0, 0.010), (7.6, 0))
-    for k, (at, ear) in enumerate(((0.15, 0.2), (0.75, 0.8), (1.35, 0.4))):
-        n = int(0.5 * RATE)
+    m.noise(60, 900, (0.2, 0.014), (7.0, 0.010), (7.6, 0))
+    for k, (at, ear) in enumerate(((0.05, 0.3), (0.55, 0.7), (1.05, 0.35), (1.5, 0.55))):
+        n = int(0.95 * RATE)
         m.lay(band(m.pick.normal(0, 1, (n, 2)), 300, 2600) * np.sin(np.pi * np.arange(n) / n)[:, None] ** 2 * (1 - ear, ear) * 0.05, at)
     n = round(4.85 * RATE)
     t = np.arange(n) / RATE
-    pen = np.abs(drive3.hum(t, 90, 7)) ** 0.7 * (drive3.hum(t, 91, 2.3) > -0.55)
+    pen = (0.42 + 0.58 * np.abs(drive3.hum(t, 90, 7)) ** 0.7) * (0.72 + 0.28 * drive3.hum(t, 91, 1.6)) * np.clip(t / 0.25, 0, 1) * np.clip((t[-1] - t) / 0.35, 0, 1)  # one breath: it gets softer between words and never stops
     m.lay(band(m.pick.normal(0, 1, (n, 2)), 1800, 6500) * (pen * 0.055)[:, None], 1.92)
     tunnel(m)
     behind_the_door(m)

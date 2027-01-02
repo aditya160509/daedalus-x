@@ -35,7 +35,7 @@ Fixed by Aditya:
 | Cinematic sky; if it rains, moody clouds, drops and wind to be heard | built |
 | Must not look like a 3D model; use Poly Haven, all kits, learn from the best | built: storm sky, scanned grounds and tools, film colours measured at his two clips |
 | Rough film only when I say so; after it only the final film | rule |
-| Make the rough film, no risk | rendering |
+| Make the rough film, no risk | done: rough film 5, 117 s |
 
 ### After rough film 3
 | He said | Status |
@@ -1568,7 +1568,11 @@ He said yes to all of F39 with the **desk ending**, and gave a recording of a **
 **Found in the kits, to be used yet:** `soundcheck.py` with `soundsheet.py`; `lensfilm.py` (its halation and scatter against ours); `cammount.py` (how a camera shakes on what carries it).
 
 ## F42. Rough film 5 (2 January)
-Ordered 12:01 UTC, 2,484 pictures, all but the watch. Since F41: exposure and contrast set to the numbers of the two real clips (`photostats.py` called us too flat and too dim); the spray shot no longer brown; rain in fast shots fainter, it looked like scratches; scanned screwdriver, pliers and wrench on the desk; steering corrections smaller. To be run over the finished film: NVIDIA's `qc.py` (flicker, jumps, drop-outs).
+Ordered 12:01 UTC, 2,484 pictures, all but the watch. Since F41: exposure and contrast set to the numbers of the two real clips (`photostats.py` called us too flat and too dim); the spray shot no longer brown; rain in fast shots fainter, it looked like scratches; scanned screwdriver, pliers and wrench on the desk; steering corrections smaller. Rendering took 90 minutes, not 60.
+
+**Found by the checks and repaired before sending:** the edge of the long roof left the picture in one frame (now 14, as in the clip; 110 pictures done again); the scratching of the feather stopped several times while it still wrote (`qc_sound.py`). NVIDIA's `qc.py` over the whole picture: no unwanted flicker.
+
+**Open for the final film:** at 27.0 s a few far trees appear from one picture to the next (`lap.py`, trees only from picture 85 on); the watch still has the older, stronger grain; kerb and run-off in `race_c` a little pink; lens and film look (`lensfilm.py`) and camera shake (`cammount.py`) of NVIDIA not used.
 
 ## F18. Done means
 1. All 2504 pictures, none missing, none twice.
