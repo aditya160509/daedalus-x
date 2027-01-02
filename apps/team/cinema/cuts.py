@@ -28,7 +28,7 @@ CUTS = {
 
 
 def number() -> np.ndarray:
-    """26 in the shapes of the wordmark: strokes a quarter of the height, corners round outside."""
+    """27 in the shapes of the wordmark: strokes a quarter of the height, corners round outside."""
     k, half, bend, edge = 10, 12.5, 17.5, 30
 
     def pen(*corners) -> list[tuple[float, float]]:
@@ -44,9 +44,9 @@ def number() -> np.ndarray:
         return [*line, corners[-1]]
 
     two = pen((-20, 12.5), (91.5, 12.5), (91.5, 50), (12.5, 50), (12.5, 87.5), (124, 87.5))
-    six = pen((124, 12.5), (12.5, 12.5), (12.5, 87.5), (91.5, 87.5), (91.5, 50), (0, 50))
+    seven = pen((-20, 12.5), (91.5, 12.5), (91.5, 124))
     plate = np.zeros(((100 + 2 * edge) * k, (218 + 2 * edge) * k), bool)
-    for line, x0 in ((two, 0), (six, 114)):
+    for line, x0 in ((two, 0), (seven, 114)):
         dense = np.concatenate(
             [np.linspace(p, q, max(2, int(np.hypot(*np.subtract(p, q)) * 2))) for p, q in zip(line, line[1:], strict=False)]
         )

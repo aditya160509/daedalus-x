@@ -69,7 +69,7 @@ def engraved(cuts, name: str, seen: str, look) -> None:
     mesh.shade_smooth()
     smooth = mesh.attributes.new("custom_normal", "FLOAT_VECTOR", "POINT")
     smooth.data.foreach_set("vector", normals.astype(np.float32).ravel())
-    for word, value in (("wall", wall), ("sunk", sunk), ("patch", np.ones_like(wall))):
+    for word, value in (("wall", wall), ("sunk", sunk), ("patch", np.ones_like(wall)), ("ember", sunk if name == "number" else 0 * sunk)):
         mesh.attributes.new(word, "FLOAT", "POINT").data.foreach_set("value", value.astype(np.float32).ravel())
     mesh.materials.append(look)
     group("car").objects.link(bpy.data.objects.new(name, mesh))
