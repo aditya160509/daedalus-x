@@ -69,6 +69,10 @@ def sky(shot: str, spot: land.Spot, seconds=0.0, gain=1.7, mirrored=True) -> Vec
     grey = name == "overcast_soil"  # under a storm the gold stays in the slit where the sun is, and does not colour half the sky brown
     toned = p.mix(p.math("POWER", near, 11.0 if grey else 5.0), (0.93, 1.0, 1.10) if grey else (0.90, 1.0, 1.16), ((1.14, 1.03, 0.90) if shot == "race_m" else (1.50, 1.06, 0.66)) if grey else (1.75, 1.06, 0.56))
     light = p.mix(1.0, dense, toned, "MULTIPLY")
+    if shot in EVENING:
+        light = evening(p, light, spot, compass, *EVENING[shot])
+        warm = min(1.0, EVENING[shot][0] / 7.0)  # what hangs in the air before that horizon is lit by it
+        AIR["far"] = tuple(a * (1 - 0.6 * warm) + 0.6 * warm * b for a, b in zip(AIR["far"], (0.30, 0.155, 0.085), strict=True))
     if shot in FLASH:
         light = lightning(p, light, spot, FLASH[shot][0], FLASH[shot][1](seconds - 40))
     p.feed(p.nodes["Background"].inputs[0], light)
@@ -81,11 +85,30 @@ def sky(shot: str, spot: land.Spot, seconds=0.0, gain=1.7, mirrored=True) -> Vec
     return sun
 
 
+# The storm breaks open more and more, until `race_j` stands in the sunset itself: the burning line at the horizon, and clouds lit from below.
+EVENING = {"race_k": (3.4, 1.3), "race_m": (2.0, 1.0), "race_q": (4.0, 1.5), "race_r": (4.0, 1.5), "race_e": (5.0, 2.0), "race_f": (5.4, 2.2), "race_g": (6.0, 2.5), "race_s": (2.6, 0.5)}
+
+
+def evening(p, light, spot: land.Spot, compass: float, line: float, under: float):
+    """What makes a sunset: light that comes flat under the clouds. It takes the folds of the photographed sky, so it lies on them like light."""
+    d = p.nodes.new("ShaderNodeTexCoord").outputs["Generated"]
+    up = p.math("MULTIPLY", p.math("ARCSINE", p.node("SeparateXYZ", d).outputs[2]), 180 / math.pi)
+    to = p.node("VectorMath", d, tuple(spot.way(compass, 0)), operation="DOT_PRODUCT").outputs["Value"]
+    round_ = p.math("ADD", 0.62, p.math("MULTIPLY", 0.38, p.math("POWER", p.math("MAXIMUM", p.math("ADD", p.math("MULTIPLY", to, 0.5), 0.5), 0.0), 2.0)))
+    bell = lambda wide: p.math("EXPONENT", p.math("MULTIPLY", p.math("POWER", p.math("ABSOLUTE", p.math("DIVIDE", up, wide)), 1.5), -1.0))  # noqa: E731
+    fold = p.node("RGBToBW", light).outputs[0]
+    rest = light
+    for much, wide, colour in ((line, 4.2, (1.0, 0.38, 0.06)), (under, 19.0, (1.0, 0.27, 0.07))):
+        k = p.math("MULTIPLY", p.math("MULTIPLY", p.math("MULTIPLY", bell(wide), round_), much), fold)
+        rest = p.node("VectorMath", rest, p.node("CombineXYZ", *(p.math("MULTIPLY", k, c) for c in colour)).outputs[0], operation="ADD").outputs[0]
+    return rest
+
+
 def lightning(p, light, spot: land.Spot, heading: float, much: tuple):
     """What `storm.py` has calculated, laid into the sky: how strong the flash behind one wing is, and the one behind the whole bird."""
     import storm
 
-    much = (*much, 0.0, 0.0)[:4]
+    much = (*much, 0.0, 0.0, 0.0)[:5]
     if max(much) <= 0:
         return light
     d = p.nodes.new("ShaderNodeTexCoord").outputs["Generated"]
@@ -94,7 +117,7 @@ def lightning(p, light, spot: land.Spot, heading: float, much: tuple):
     up = p.math("ARCSINE", along((0, 0, 1)))
     deg = 180 / math.pi
     u = p.math("ADD", p.math("MULTIPLY", side, deg / storm.WIDE), 0.5)
-    v = p.math("DIVIDE", p.math("SUBTRACT", p.math("MULTIPLY", up, deg), storm.LOW - 3.2), storm.HIGH - storm.LOW)
+    v = p.math("DIVIDE", p.math("SUBTRACT", p.math("MULTIPLY", up, deg), storm.LOW - 6.5), storm.HIGH - storm.LOW)
     seen = p.nodes.new("ShaderNodeTexImage")
     seen.image = bpy.data.images.load(str(land.FOLDER[0] / "skies" / "storm.exr"), check_existing=True)
     seen.image.colorspace_settings.name, seen.extension = "Non-Color", "CLIP"
@@ -110,7 +133,8 @@ def lightning(p, light, spot: land.Spot, heading: float, much: tuple):
         fire = p.mix(p.math("MINIMUM", p.math("MULTIPLY", hot, 0.5), 1.0), (1.0, 0.33, 0.03), (1.0, 0.60, 0.16))
         rest = p.node("VectorMath", rest, p.node("VectorMath", fire, p.node("CombineXYZ", *(p.math("MULTIPLY", hot, 1.7),) * 3).outputs[0], operation="MULTIPLY").outputs[0], operation="ADD").outputs[0]
     if much[3] > 0:
-        rest = p.node("VectorMath", rest, p.node("CombineXYZ", *(p.math("MULTIPLY", p.math("POWER", p.math("MAXIMUM", seen.outputs["Alpha"], 0.0), 1.9), much[3] * v) for v in (0.80, 0.98, 1.65))).outputs[0], operation="ADD").outputs[0]
+        low = p.between(p.math("MULTIPLY", up, deg), much[4] - 1.5, much[4] + 1.5, 0, 1)  # how far down the thread has come
+        rest = p.node("VectorMath", rest, p.node("CombineXYZ", *(p.math("MULTIPLY", p.math("MULTIPLY", p.math("POWER", p.math("MAXIMUM", seen.outputs["Alpha"], 0.0), 1.9), low), much[3] * v) for v in (1.10, 0.92, 1.62))).outputs[0], operation="ADD").outputs[0]
     return p.node("VectorMath", rest, p.node("VectorMath", flash, p.node("CombineXYZ", *(p.math("MULTIPLY", strong, 2.6),) * 3).outputs[0], operation="MULTIPLY").outputs[0], operation="ADD").outputs[0]
 
 
@@ -119,7 +143,7 @@ def bolt(seconds: float) -> tuple:
     f = seconds * 24
     wing = float(np.interp(f, (24, 25, 26.5, 28, 30, 32), (0, 0.85, 0.85, 0.5, 0.12, 0)))
     gold = float(np.interp(f, (34, 36, 39, 43, 46.5, 48, 53, 60), (0, 0.45, 0.9, 1.0, 0.95, 0.7, 0.25, 0)))  # the flash dies, and the gold stays
-    return wing, float(np.interp(f, (33, 34, 35, 37, 38.5, 41, 44, 47.5), (0, 0.40, 0.46, 0.38, 0.32, 0.17, 0.05, 0.0))), gold, float(np.interp(f, (33.2, 34, 36, 38, 41.5), (0, 1.0, 0.9, 0.42, 0)))
+    return wing, float(np.interp(f, (33, 34, 35, 37, 38.5, 41, 44, 48, 55), (0, 0.40, 0.46, 0.38, 0.32, 0.22, 0.17, 0.12, 0.0))), gold, float(np.interp(f, (29.0, 29.5, 33.4, 34, 36, 38, 41.5), (0, 0.05, 0.10, 1.0, 0.9, 0.42, 0))), float(np.interp(f, (29.0, 33.4), (52, -9)))
 
 
 FAR = 12.0  # the lens looks to 343; the lit wing lies left of the middle

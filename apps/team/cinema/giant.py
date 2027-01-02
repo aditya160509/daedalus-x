@@ -189,7 +189,8 @@ def drawing(f: float, hook) -> None:
             here = r * (1 - 0.035 * a / math.tau)
             lines.append((touch - here * math.sin(a), r - here * math.cos(a), touch - here * a))
     for y, z, v in lines:
-        wave = 0.10 * np.sin(xs / 7.3 + 0.9 * math.sin(v / 31)) + 0.06 * np.sin(xs / 3.1 + v / 9) if z > 0.02 else 0 * xs
+        place = 0.5 * (y - touch) + 0.7 * z  # where the layer is, not which one it is: so all layers wave together, and none comes through another
+        wave = min(1.0, z / 1.2) * (0.10 * np.sin(xs / 7.3 + 0.9 * math.sin(place)) + 0.06 * np.sin(xs / 3.1 + place)) if z > 0.02 else 0 * xs
         rows += [(x - hx, y + w, z + 0.02 + 0.4 * w * (z > 0.3)) for x, w in zip(xs, wave, strict=True)]
         uv += [((x - x0) / (x1 - x0), (v - y0) / (y1 - y0)) for x in xs]
     n = len(xs)
@@ -206,7 +207,6 @@ def drawing(f: float, hook) -> None:
     o = bpy.data.objects.new("rolled drawing", data)
     bpy.context.scene.collection.objects.link(o)
     o.parent = hook
-    o.visible_shadow = f < PASSES - 3  # right before the lens the steps of the wound sheet would be seen as teeth
     if f < GONE:  # its thickness, so that the edge of the roll is paper and not a line
         m = o.modifiers.new("thick", "SOLIDIFY")
         m.thickness, m.offset = 0.05, 1
@@ -306,8 +306,6 @@ def build(f: float) -> Vector:
     if f < LONG - 30:  # only an arm comes out of the clouds; who it belongs to one learns at the desk
         for o in his:
             only_arm(o)
-            if PASSES - 5 < f < GONE:  # four fingers in the last sun: a true shadow, but on the paper it looks like a saw
-                o.visible_shadow = False
     for look in {s.material for o in his for s in o.material_slots if s.material}:
         cut_by(look, "person", f)
     bpy.context.preferences.edit.keyframe_new_interpolation_type = "LINEAR"
@@ -443,6 +441,9 @@ def lights(f: float, much: float) -> None:
     o = race.lamp((60, 260, 620), (60, 0, high(f)), (150, 150), 26 * opened, (1.0, 0.80, 0.54))
     o.visible_glossy = False
     race.lamp((40, -190, 210), (60, 0, high(f) + 20), (320, 130), 3.0 * much, (1.0, 0.76, 0.46), only=True, hard=1)
+    alone = much * (1 - 0.6 * soft(f, 40, 60))  # alone on the road it is the only thing that the last sun still finds: from behind, low, on the side away from us
+    race.lamp((260, 210, 46), (70, 0, high(f) + 24), (240, 34), 22.0 * alone, (1.0, 0.60, 0.26), only=True)
+    race.lamp((30, -230, 120), (70, 0, high(f) + 24), (330, 60), 24.0 * alone, (1.0, 0.70, 0.38), only=True)
     race.lamp((-260, -60, 90), (0, 0, high(f) + 20), (90, 120), 3.0 * much, (0.62, 0.76, 1.0), only=True)
     race.lamp((-120, -300, 150), (70, 0, high(f) + 60), (160, 160), 4.0 * opened, (1.0, 0.86, 0.68)).visible_glossy = False
 

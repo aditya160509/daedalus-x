@@ -320,6 +320,28 @@ def people(m: Mix) -> None:
     m.lay(high(cry, 220), a["race_m"])
 
 
+def slower(x: np.ndarray, speed: float) -> np.ndarray:
+    """Lower and longer, as a tape does it: what is large has a deep and slow voice."""
+    at = np.arange(0, len(x) - 1, speed)
+    return np.stack([np.interp(at, np.arange(len(x)), x[:, c]) for c in (0, 1)], 1)
+
+
+def cry(loud: float) -> np.ndarray:
+    """Garuda. A true eagle only chirps; what films give it is the hawk. Two hawks, one much lower, and under them the chest of a lion."""
+    hawk, lion = level_to(load(HERE / "hawk.mp3"), 0.20), level_to(load(HERE / "lion.mp3"), 0.20)
+    n = round(7.0 * RATE)
+    out = np.zeros((n, 2))
+    for x, at, much in ((slower(hawk, 0.46), 0.0, 1.0), (slower(hawk, 0.72), 0.02, 0.38), (slower(lion, 0.62), 0.05, 1.15), (slower(hawk, 0.30), 0.10, 0.45)):
+        i = round(at * RATE)
+        k = min(len(x), n - i)
+        out[i : i + k] += much * x[:k]
+    out = np.tanh(out * 2.4) / 2.4
+    for late, much, top in ((0.31, 0.30, 1900), (0.58, 0.24, 1400), (0.97, 0.18, 1000), (1.55, 0.13, 700), (2.3, 0.08, 500)):  # it comes back from the clouds
+        i = round(late * RATE)
+        out[i:] += much * low(out, top)[:-i]
+    return out * np.interp(np.arange(n) / RATE, (0, 0.03, 4.5, 7.0), (0, 1, 1, 0))[:, None] * loud
+
+
 QUIET = (21.5 / FPS, 46.5 / FPS)  # of `race_s`: light is faster than sound
 
 
@@ -332,6 +354,8 @@ def storm_(m: Mix) -> None:
     roll = band(m.pick.normal(0, 1, (q, 2)), 28, 190) * (np.exp(-t / 0.9) * (0.7 + 0.3 * drive3.hum(t, 170, 9)))[:, None]
     deep = np.sin(2 * np.pi * np.cumsum(32 + 44 * np.exp(-t / 0.16)) / RATE) * np.exp(-t / 0.7)
     m.lay(crack * 0.55 + roll * 1.5 + np.stack([deep, deep], 1) * 0.85, at)
+    m.lay(cry(1.9), at + 0.10)  # and he cries
+    m.lay(high(low(cry(0.22), 1500), 120), AT["wings"] + 2.2)  # once more, very far, when the car gets his wings
     thunder = real("thunder")
     if thunder is not None:
         x = level_to(thunder, 0.20)[: round(5 * RATE)]
@@ -367,6 +391,10 @@ def hand_(m: Mix) -> None:
         q = int(0.03 * RATE)
         u = np.arange(q) / RATE
         m.lay(band(m.pick.normal(0, 1, (q, 2)), 1800, 7500) * np.exp(-u / 0.004)[:, None] * m.pick.uniform(0.02, 0.10), a + giant.LANDS / FPS + 0.18 + m.pick.gamma(2.2, 0.085))
+    crow = level_to(load(HERE / "crow.mp3"), 0.10)
+    for at, much, speed, side in ((0.0, 0.75, 1.0, 0.3), (0.35, 0.5, 1.12, 0.75), (0.8, 0.35, 0.93, 0.5)):  # real ones, before one sees why
+        x = high(slower(crow, speed), 500)[: round(1.5 * RATE)] * np.interp(np.arange(round(1.5 * RATE)) / RATE, (0, 0.02, 1.0, 1.5), (0, 1, 0.7, 0))[:, None]
+        m.lay(x * (1 - side, side) * 2 * much, a + (giant.COMES + 1) / FPS + at)
     for k in range(26):  # wings out of the trees, before one sees why
         at, side = m.pick.exponential(0.5), m.pick.uniform(0.2, 0.8)
         for beat in range(7):

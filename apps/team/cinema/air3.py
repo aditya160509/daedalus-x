@@ -249,7 +249,7 @@ def look(light: np.ndarray, warm=1.0) -> np.ndarray:
 # How much of its colour each hue keeps, by degrees round the wheel. Measured against 98 pictures of two real films of Formula 1
 # (`photostats.py` of NVIDIA): their mean is 0.17, ours was 0.21 to 0.50. The world is quiet, and what is gold or red may speak.
 KEEPS = ((0, 0.92), (22, 0.94), (40, 1.0), (52, 0.95), (64, 0.66), (90, 0.50), (140, 0.46), (180, 0.44), (210, 0.42), (240, 0.44), (285, 0.56), (325, 0.78), (360, 0.92))
-WARM_SHOTS = {"race_s": 0.35, "reach": 0.9, "race_j": 1.0, "wings": 1.0, "crest": 1.0, "last": 1.0, "race_h": 0.5}  # the evening that he loves keeps its colours
+WARM_SHOTS = {"race_k": 0.55, "race_m": 0.45, "race_q": 0.6, "race_r": 0.6, "race_e": 0.7, "race_f": 0.7, "race_g": 0.85, "race_s": 0.35, "reach": 0.9, "race_j": 1.0, "wings": 1.0, "crest": 1.0, "last": 1.0, "race_h": 0.5}  # the evening that he loves keeps its colours
 
 
 def falling(light: np.ndarray, deep: np.ndarray, side: dict) -> np.ndarray:
@@ -294,6 +294,29 @@ def falling(light: np.ndarray, deep: np.ndarray, side: dict) -> np.ndarray:
     behind = gaussian_filter(light, (wide / 60, wide / 60, 0))
     shows = 0.75 * sky + 0.45 * np.maximum(behind, 0.5 * sky)
     return light * (1 - 0.8 * sheet) + shows * sheet
+
+
+# What the light meter (`farm/meter.py`) found too flat: how far lights go to warm and shadows to cold, and how much contrast more.
+KEYED = {"race_j": (0.0, 0.22), "race_s": (0.45, 0.34), "race_k": (1.0, 0.85), "race_e": (0.9, 0.55), "race_q": (0.8, 0.35), "race_m": (0.5, 0.40), "race_r": (0.5, 0.35), "race_g": (0.6, 0.45), "dive": (0.45, 0.20), "race_f": (0.5, 0.30)}
+VIVID = {"race_k": 1.0, "race_e": 1.1, "race_g": 0.9, "race_q": 0.8, "race_r": 0.7, "race_f": 0.9, "race_m": 0.45, "race_s": 0.3}  # only what is warm gets more colour
+
+
+def keyed(shown: np.ndarray, shot: str) -> np.ndarray:
+    """Warm light over cold shadow, as tungsten beside daylight; brightness stays, only colour and contrast move."""
+    if shot not in KEYED:
+        return shown
+    split, hard = KEYED[shot]
+    lum = np.clip(shown @ np.array((0.2126, 0.7152, 0.0722)), 1e-4, 1)[..., None]
+    low, high = np.clip(1 - lum / 0.42, 0, 1) ** 1.2, np.clip((lum - 0.38) / 0.45, 0, 1)
+    tint = 1 + split * (low * np.array((-0.16, -0.01, 0.17)) + high * np.array((0.075, 0.012, -0.13)))
+    tint /= (tint @ np.array((0.2126, 0.7152, 0.0722)))[..., None]
+    middle = 0.40  # the bend of the curve: what is darker falls, what is brighter rises
+    bent = np.where(lum < middle, middle * (lum / middle) ** (1 + hard), 1 - (1 - middle) * ((1 - lum) / (1 - middle)) ** (1 + 0.7 * hard))
+    out = shown * tint * bent / lum
+    warm = np.clip((out[..., :1] - out[..., 2:]) / 0.10, 0, 1) * np.clip(1.25 - lum, 0, 1)
+    grey = (out @ np.array((0.2126, 0.7152, 0.0722)))[..., None]
+    out = grey + (out - grey) * (1 + VIVID.get(shot, 0.0) * warm)
+    return np.clip(out, 0, 1)
 
 
 def graded(shown: np.ndarray, shot: str) -> np.ndarray:
@@ -374,7 +397,7 @@ def exposure(shot: str, f: int) -> float:
     if shot == "race_g":
         return 0.20 + 0.45 * ease((f - 12) / 5) * (1 - 0.6 * ease((f - 20) / 16))
     if shot == "race_s":  # half blind after each flash, and in the silence a little darker
-        return 0.35 - 0.45 * ease((f - 20) / 4) * (1 - ease((f - 47) / 4))
+        return 0.12 - 0.30 * ease((f - 20) / 4) * (1 - ease((f - 47) / 4))
     if shot == "stop" and f in (2, 3):
         return (1.5, 0.7)[f - 2]
     if shot == "crest":  # the names go out like embers
@@ -420,7 +443,7 @@ def finish(file: Path, shot: str, f: int, first: int) -> np.ndarray:
         answered = np.zeros_like(light, dtype=np.float64)
         star(answered, float(u), float(v), float(power))
         light = light + (1.1 * answered).astype(light.dtype)
-    return bars(grain(graded(look(light), shot), first + f), shot, f)
+    return bars(grain(keyed(graded(look(light), shot), shot), first + f), shot, f)
 
 
 def main() -> None:

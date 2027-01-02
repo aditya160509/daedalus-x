@@ -6,7 +6,7 @@ n=$1
 at() { for p in 1 2 3; do  # when a part began that is still at work or has been finished
   v=$(gh api "repos/$1/actions/runs/$2/jobs?per_page=100&page=$p" --jq ".jobs[] | select(.name == \"part $n\") | select(.status == \"in_progress\" or .conclusion == \"success\") | .started_at | fromdate" 2>/dev/null | head -1)
   [ -n "$v" ] && { echo "$v"; return; }; done; }
-run=$(gh api "repos/$2/actions/workflows/$3/runs?per_page=3" 2>/dev/null | TITLE="$TITLE" jq -r '[.workflow_runs[] | select(.display_title == env.TITLE) | select((.created_at|fromdate) > (now - 21600))][0].id // empty')
+run=$(gh api "repos/$2/actions/workflows/$3/runs?per_page=3" 2>/dev/null | TITLE="$TITLE" jq -r '[.workflow_runs[] | select((.head_commit.message | split("\n")[0]) == env.TITLE) | select((.created_at|fromdate) > (now - 21600))][0].id // empty')
 [ -n "$run" ] || { echo no; exit; }
 theirs=$(at "$2" "$run"); ours=$(at "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID")
 if [ -z "$theirs" ] || [ -z "$ours" ]; then echo no

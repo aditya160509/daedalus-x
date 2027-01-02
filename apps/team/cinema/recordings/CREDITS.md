@@ -37,3 +37,5 @@ The real car has no engine. It runs on gas. The engine is what it dreams of.
 | thunder (data folder) | [Heavy Thunder Strike](https://freesound.org/s/446753/) | BlueDelta |
 
 - `call-lights.mp3`, `call-through.mp3`: made by us with `commentator.py`. Voice: Kokoro 82M (Apache 2.0), preset `bm_george`, no real person; shout: WORLD vocoder (modified BSD).
+
+- `hawk.mp3`: red-tailed hawk, loganzsound, "Red Tailed Hawk Cries", Freesound, CC0. `lion.mp3`: Bidone, "Lion roaring", Freesound, CC0. `crow.mp3`: American crow, United States Geological Survey, public domain. All by way of animalsoundsfree.com.

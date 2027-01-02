@@ -41,7 +41,7 @@ def bird(w: int, h: int, side: int = 0, gold: bool = False) -> np.ndarray:
         if not edge:
             return
         if len(p) != 80:  # arm and head: only the edge that the light grazes
-            draw.line([*p, p[0]], fill=46, width=1)
+            draw.line([*p, p[0]], fill=150, width=max(1, line // 2))
             return
         long = np.hypot(p[39][0] - p[0][0], p[39][1] - p[0][1]) > 0.19 * ACROSS / WIDE * w * k  # the small ones lie in layers: no light comes through
         for n in range(39):  # a feather is thin at its tip and thick at its root: there light comes through, here it does not
@@ -132,26 +132,26 @@ def strokes(w: int, h: int) -> np.ndarray:
             q = []
             for u, v in zip(p, p[1:], strict=False):
                 d = v - u
-                q += [u, (u + v) / 2 + np.array((-d[1], d[0])) * pick.normal(0, rough)]
+                q += [u, (u + v) / 2 + np.array((-d[1], d[0])) * pick.normal(0, rough * min(1.0, 0.35 + np.hypot(*d) / 9))]  # wide swings, calm in the small
             p = [*q, p[-1]]
         return p
 
-    def bolt(a, b, thick, rough=0.13, depth=0):
+    def bolt(a, b, thick, rough=0.17, depth=0):
         p = way(a, b, rough)
         for n, (u, v) in enumerate(zip(p, p[1:], strict=False)):
             fade = 1 - (0.25 if depth == 0 else 0.85) * n / len(p)
             draw.line([px(u), px(v)], fill=round(255 * fade * 0.62**depth), width=max(1, round(thick * fade * w * k / 2900)))
-            if depth < 3 and pick.random() < (0.030, 0.045, 0.05)[depth]:
+            if depth < 3 and pick.random() < (0.013, 0.010, 0.010)[depth]:
                 d = np.array(b, float) - np.array(a, float)
                 turn = pick.choice((-1, 1)) * pick.uniform(0.35, 1.0)
                 c, s = np.cos(turn), np.sin(turn)
-                arm = np.array((c * d[0] - s * d[1], s * d[0] + c * d[1])) * pick.uniform(0.14, 0.42) * 0.8**depth
+                arm = np.array((c * d[0] - s * d[1], s * d[0] + c * d[1])) * pick.uniform(0.25, 0.75) * 0.8**depth
                 bolt(v, v + arm, thick * 0.5, rough * 1.1, depth + 1)
 
-    bolt((21, 56), (37, 1.5), 7.0)
-    bolt((-17, 54), (-43, 1.5), 4.5)
-    bolt((2, 58), (21, 52), 3.0)
-    bolt((-4, 60), (-38, 50), 2.6)
+    bolt((21, 56), (37, 1.5), 4.6)
+    bolt((-17, 54), (-43, 1.5), 3.2)
+    bolt((2, 58), (21, 52), 2.2)
+    bolt((-4, 60), (-38, 50), 2.0)
     sharp = np.asarray(sheet.resize((w, h), Image.LANCZOS), np.float32) / 255
     return sharp + 1.6 * gaussian_filter(sharp, w / 900) + 2.6 * gaussian_filter(sharp, w / 260) + 5.0 * gaussian_filter(sharp, w / 70)
 
