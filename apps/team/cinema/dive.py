@@ -19,7 +19,7 @@ from kit import SCALE
 from mathutils import Vector
 from scipy.interpolate import PchipInterpolator
 
-LONG = 276
+LONG = 290
 STOPS = 226  # the picture on which the world stands still
 STAND = 4090.0  # metres after the start line: eighty-six metres of roof, and the sun behind it
 SPOT = STOPS  # the scene is turned for the place where it ends
@@ -74,8 +74,9 @@ def beside():
         (180, 48, -318, 27, 46, 0, 24, 35),
         (202, 14, -236, 18, 30, -8, 20, 35),
         (STOPS, 3, -150, 14.9, 8, -33, 14.8, 35),
-        (STOPS + 24, 0.4, -33 - NEAR - 20, 14.3, 0.4, -33, 14.2, 35),
-        (LONG - 1, 0, -33 - NEAR, 14.15, 0, -33, 14.15, 35),
+        (STOPS + 24, 0.4, -33 - NEAR - 24, 14.3, 0.4, -33, 14.2, 35),
+        (STOPS + 44, 0, -33 - NEAR + 6, 14.15, 0, -33, 14.15, 35),
+        (LONG - 1, 0, -33 - 13, 14.15, 0, -33, 14.15, 35),  # and on, until the hub is all there is
     ]
     return PchipInterpolator([r[0] for r in rows], np.array([r[1:] for r in rows], float))
 

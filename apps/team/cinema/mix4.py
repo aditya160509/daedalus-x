@@ -61,7 +61,7 @@ def machine(sounds: Path, out: Path) -> None:
     """December's second film: the watch and the five hits, with our lengths. Dry: nothing in it rings."""
     import dive
 
-    shots = {"still": 10, "into": cut.V3["dive"][1] - dive.STOPS - 10} | {s: cut.V3[s][1] - cut.LESS.get(s, 0) for s in ("click", "tick", "heart", "names", "teeth", "anchor", "balance", "train", "flight")}
+    shots = {"still": 10, "into": cut.V3["dive"][1] - cut.HUB - dive.STOPS - 10} | {s: cut.V3[s][1] - cut.LESS.get(s, 0) for s in ("click", "tick", "heart", "names", "teeth", "anchor", "balance", "train", "flight")}
     shots |= {"open": 33, "close": 88, "lock": cut.V3["p_lock"][1], "roar": 36, "leaf": 40}
     program = changed(
         "mix_b.py",

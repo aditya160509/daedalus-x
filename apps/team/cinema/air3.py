@@ -20,9 +20,9 @@ from scipy.ndimage import gaussian_filter, map_coordinates, median_filter, zoom
 SLICES = 26
 WET_LENS = {"race_a": 26, "race_b": 60, "race_f": 46}  # drops on the glass
 OPEN = ("dive", "rage", "out", "over", "down", "grid", "stop", "into", "race", "lights", "wings", "crest")  # full screen; the others have bars
-MIST = {"dive": 0.30, "race_k": 0.35, "race_m": 0.55, "race_n": 0.35, "race_a": 0.8, "race_b": 1.3, "race_c": 0.5, "race_0": 0.16, "tunnel": 1.0, "rage": 1.0, "n_door": 0.13, "race_d": 0.045, "race_e": 0.9, "race_f": 0.75, "race_g": 1.5, "race_h": 0.5, "race_i": 0.9, "race_j": 0.30, "out": 1.0, "down": 0.8, "grid": 1.0, "stop": 0.9, "into": 0.6}
+MIST = {"dive": 0.045, "race_k": 0.11, "race_m": 0.07, "race_n": 0.14, "race_a": 0.8, "race_b": 1.3, "race_c": 0.36, "race_0": 0.16, "tunnel": 1.0, "rage": 1.0, "n_door": 0.13, "race_d": 0.045, "race_e": 0.55, "race_f": 0.48, "race_g": 0.75, "race_h": 0.2, "race_i": 0.45, "race_j": 0.30, "out": 1.0, "down": 0.8, "grid": 1.0, "stop": 0.9, "into": 0.6}
 COLOUR = {  # mist in the light, mist in the shade
-    "race": ((1.55, 0.88, 0.40), (0.105, 0.125, 0.165)),
+    "race": ((1.55, 0.88, 0.40), (0.150, 0.168, 0.200)),
 }
 
 
@@ -61,9 +61,9 @@ def misted(light: np.ndarray, deep: np.ndarray, side: dict, shot: str) -> np.nda
     ray /= np.linalg.norm(ray, axis=-1, keepdims=True)
     toward = np.clip(ray @ sun, -1, 1)
     lit, shade = COLOUR["race"]
-    phase = 0.16 + 0.55 * np.maximum(0, toward) ** 3 + 2.6 * np.maximum(0, toward) ** 26
-    wall = median_filter(np.minimum(deep, 1e4), size=5 if wide < 1200 else 9).astype(np.float32)  # single drops are no wall for the mist
-    wall = np.exp(gaussian_filter(np.log(np.maximum(wall, 0.05)), wide / 960 * 1.3))  # nor is the edge of a moving thing sharp
+    phase = 0.045 + 0.60 * np.maximum(0, toward) ** 3 + 2.6 * np.maximum(0, toward) ** 26
+    wall = median_filter(np.minimum(deep, 1e4), size=9 if wide < 1200 else 17).astype(np.float32)  # single drops are no wall for the mist
+    wall = np.exp(gaussian_filter(np.log(np.maximum(wall, 0.05)), wide / 960 * 2.6))  # nor is the edge of a moving thing sharp
     grow = lambda a: zoom(a.astype(np.float32), (high / h, wide / w) + (1,) * (a.ndim - 2), order=1)  # noqa: E731
     close = gaussian_filter(median_filter((deep < 1.7).astype(np.float32), size=max(9, wide // 74)), wide / 480)  # what is at the lens stands before all mist
     clear, glow = np.ones((high, wide), np.float32), np.zeros((high, wide, 3), np.float32)
@@ -238,7 +238,7 @@ def ease(x: float) -> float:
     return x * x * (3 - 2 * x)
 
 
-GAIN = {"n_seat": 1.5, "n_half": 0.7, "n_door": 0.6, "built": 0.8, "n_line": 0.5, "race_d": -0.45, "race_f": -0.2, "race_e": 0.55, "race_c": 0.10, "grid": 0.35, "down": 0.3, "g_line": 0.4, "click_off": 0.5, "race_h": 0.3, "race_i": 0.0, "race_j": -1.1}
+GAIN = {"n_wheel": 0.35, "n_seat": 1.5, "n_half": 0.7, "n_door": 0.6, "built": 0.8, "n_line": 0.5, "race_d": -0.45, "race_f": -0.2, "race_e": 0.55, "race_c": 0.10, "grid": 0.35, "down": 0.3, "g_line": 0.4, "click_off": 0.5, "race_h": 0.3, "race_i": 0.0, "race_j": -1.1}
 BLUE = dict.fromkeys(("teeth", "anchor", "balance", "train", "flight"), 0.45)  # how much of the blue behind the gears is taken away  # exposure of a shot in stops, where the eye has to get used to something
 
 

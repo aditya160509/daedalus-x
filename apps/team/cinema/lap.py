@@ -184,21 +184,21 @@ def eye(shot: str, f: float):
         aim = Vector(aim) + tremble(second, 8, 5.0) * min(1.0, second * 3)
         return way @ (Vector(at) * SCALE) / SCALE, way @ (aim * SCALE) / SCALE, lens, 11.0, way @ (Vector((-300, 0, 30)) * SCALE) / SCALE
     if shot == "race_m":  # far down the straight, close over the ground: they come towards us and hardly grow, then all at once
-        s = drive3.state(shot, 0, 0)["s"] + 205
+        s = drive3.state(shot, 0, 0)["s"] + 158
         at, way, wide = land.track(np.array(s))
         right = np.array((way[1], -way[0]))
         home = here.place((*(at[:2] - right * (wide[1] - 2.2)), at[2] + 1.15))
         car_ = stand(shot, 0, f) @ Vector((0.4, 0.0, 0.45))
         sway = 0.10 * Vector([float(drive3.hum(second, 490 + k, 1.4)) for k in range(3)])
-        return home / SCALE, (car_ + sway + Vector((0, 0, 0.10))) / SCALE, 190 - 1.2 * f, 4.0, car_ / SCALE
+        return home / SCALE, (car_ + sway + Vector((0, 0, 0.10))) / SCALE, 275 - 1.2 * f, 4.0, car_ / SCALE
     if shot == "race_n":  # somebody stands at the edge and swings round with us: first the nose, then the flank, then the red lamp
         s = drive3.state(shot, 0, 13.5)["s"]
         at, way, wide = land.track(np.array(s))
         right = np.array((way[1], -way[0]))
-        home = here.place((*(at[:2] + right * (wide[0] + 2.6)), at[2] + 1.0))
+        home = here.place((*(at[:2] + right * (wide[0] - 1.2)), at[2] + 0.75))
         late = f - 0.8 * math.sin(math.pi * min(1.0, f / 29))  # the hand is a little late where it goes fastest
         car_ = stand(shot, 0, late) @ Vector((0.2, 0, 0.50))
-        return home / SCALE, car_ / SCALE, 30, 5.6, car_ / SCALE
+        return home / SCALE, car_ / SCALE, 33, 5.6, car_ / SCALE
     if shot == "race_0":  # where the lens of `tunnel.py` stands, to the millimetre: the same car in the same place of the picture
         import tunnel
 
@@ -462,7 +462,7 @@ def build(shot: str, f: float) -> None:
 
         land.CLOSE[1] = 90.0
         land.EMPTY[:] = dive.low_way(here)
-        dusk.lights_come_on(200, here)
+        dusk.lights_come_on(200, here, 3.2)
         dive.hang(f)
         if f < 150:
             land.parked(here)
@@ -497,6 +497,10 @@ def gold_light(shot: str, f: float, sun: Vector) -> None:
     if shot in ("race_e", "race_c"):  # the sky from before, the last sun from behind: so a tyre is round and its tread is seen
         fill(way, (-150, -20, 150), (0, -44, 20), (160, 150), 16, (0.62, 0.78, 1.0))
         fill(way, (190, 110 if shot == "race_c" else -40, 80), (0, 30 if shot == "race_c" else -44, 16), (120, 60), 4.5, (1.0, 0.84, 0.68))
+    if shot == "dive":  # the side of the wheel that we go for must be read, though the sun stands behind it
+        near = float(drive3.blend(f, 150, 226))
+        fill(way, (-50, -170, 110), (0, -33, 14), (90, 60), 2.0 + 8.0 * near, (1.0, 0.86, 0.70))
+        fill(way, (70, -120, 50), (0, -33, 14), (20, 70), 9.0 * near, (0.62, 0.78, 1.0))
     if shot == "race_f":  # the sky through the halo on his hands, and a little of the red before him
         fill(way, (-60, -46, 120), (22, 0, 40), (70, 60), 95.0, (0.70, 0.84, 1.0))
         fill(way, (60, 70, 92), (22, 0, 40), (30, 50), 70.0, (1.0, 0.74, 0.46))
@@ -505,15 +509,16 @@ def gold_light(shot: str, f: float, sun: Vector) -> None:
     for where, size, glow, colour in {
         "race_a": (((240, -120, 90), (160, 110), 1.6, (0.62, 0.78, 1.0)),),
         # under a blue sky gold turns green: each of these mirrors a warm sheet over it in place of the zenith
-        "race_m": (((-330, 60, 120), (240, 140), 1.3, (1.0, 0.78, 0.52)),),
-        "race_n": (((-60, 190, 120), (300, 130), 1.5, (1.0, 0.76, 0.48)),),
-        "dive": (((20, -190, 130), (340, 120), 1.5, (1.0, 0.76, 0.48)), ((-30, -260, 50), (150, 60), 0.9, (1.0, 0.82, 0.60))),
+        "race_m": (((-360, 30, 150), (460, 240), 9.0, (1.0, 0.76, 0.46)), ((-420, 0, 36), (420, 50), 7.0, (1.0, 0.84, 0.60))),
+        "race_n": (((-60, 190, 120), (300, 130), 4.2, (1.0, 0.76, 0.48)),),
+        "dive": (((20, -190, 130), (340, 120), 4.2, (1.0, 0.76, 0.46)), ((-30, -260, 50), (190, 70), 2.6, (1.0, 0.84, 0.62)), ((90, -230, 24), (200, 26), 3.0, (1.0, 0.90, 0.74))),
+        "race_k": (((60, 0, 190), (320, 200), 3.6, (1.0, 0.72, 0.42)),),
         "race_0": (((40, -150, 150), (320, 110), 1.5, (1.0, 0.76, 0.48)),),
-        "race_c": (((40, 90, 150), (300, 150), 1.7, (1.0, 0.70, 0.40)),),
-        "race_e": (((40, -20, 170), (300, 160), 1.4, (1.0, 0.72, 0.42)),),
+        "race_c": (((40, 90, 150), (300, 150), 4.6, (1.0, 0.70, 0.38)), ((-270, 210, 60), (420, 240), 5.0, (1.0, 0.74, 0.44))),
+        "race_e": (((40, -20, 170), (300, 160), 4.2, (1.0, 0.70, 0.38)), ((-270, -210, 60), (420, 240), 5.0, (1.0, 0.74, 0.44))),
         "race_i": (((120, 0, 170), (300, 160), 1.2, (1.0, 0.72, 0.42)),),
-        "race_g": (((-120, 190, 70), (220, 120), 2.2, (1.0, 0.72, 0.42)),),
-        "race_h": (((-260, 40, 80), (240, 120), 1.2, (1.0, 0.80, 0.58)),),
+        "race_g": (((-120, 190, 70), (220, 120), 4.6, (1.0, 0.72, 0.42)), ((250, 270, 80), (420, 240), 4.5, (1.0, 0.74, 0.44))),
+        "race_h": (((-260, 40, 80), (240, 120), 4.0, (1.0, 0.76, 0.48)), ((30, 0, 200), (300, 140), 2.5, (1.0, 0.70, 0.40))),
         "race_j": (((330, -60, 110), (200, 120), 1.5, (0.55, 0.72, 1.0)),),
     }.get(shot, ()):  # fmt: skip
         o = lamp(where, (50, 0, 22), size, glow, colour, only=True, hard=1)

@@ -57,7 +57,7 @@ V3 |= {"built": (8800, 112), "tunnel": (9000, 276), "rage": (9372, 78), "race_0"
 _first = 9600
 for _name, _n in {"n_line": 48, "n_name": 49, "n_wheel": 82, "n_number": 50, "n_seat": 49, "n_door": 82, "n_crest": 66, "n_half": 34}.items():
     V3[_name], V3_WHO[_name], _first = (_first, _n), "entry.py", _first + _n
-V3 |= {"dive": (10200, 276), "race_k": (10500, 40)}
+V3 |= {"dive": (10200, 290), "race_k": (10500, 40)}
 V3 |= {"race_m": (10800, 34), "race_n": (10840, 30)}
 V3_WHO |= dict.fromkeys(("race_m", "race_n"), "lap.py")
 V3 |= {"p_open": (10600, 33), "p_close": (10640, 88), "p_lock": (10730, 26)}
@@ -75,10 +75,10 @@ SECOND = [(s, 40 if s == "rage" else V3[s][1]) for s in SECOND]
 
 # The film after F29: it begins in the middle of the race, and the race goes on where time stopped. `flight` and `p_open` melt for
 # `MELT` pictures, `tunnel` and `race_k` lie over each other for `tear.LAP`; both are counted here as the picture that stays.
-MELT, TEAR = 7, 12
+MELT, TEAR, HUB = 7, 12, 6
 THIRD = ["feather", "n_line", "n_name", "n_wheel", "n_number", "n_door", "n_crest", "dive", "click", "tick", "heart", "names", "teeth", "anchor", "balance", "train", "flight"]
-THIRD += ["p_open", "p_close", "p_lock", "tunnel", "race_k", "race_m", "race_n", "race_c", "race_e", "race_f", "race_g", "race_h", "race_i", "race_j", "wings", "crest", "paper", "hand", "alone", "click_off"]
-LESS = {"flight": MELT, "tunnel": TEAR, "race_f": 14}  # so many pictures at the end of a shot are not shown as its own
+THIRD += ["p_open", "p_close", "p_lock", "tunnel", "race_k", "race_m", "race_n", "race_c", "race_e", "race_f", "race_g", "race_h", "race_j", "wings", "crest", "paper", "hand", "alone", "click_off"]
+LESS = {"dive": HUB, "flight": MELT, "tunnel": TEAR, "race_f": 14}  # so many pictures at the end of a shot are not shown as its own
 THIRD = [(s, V3[s][1] - LESS.get(s, 0)) for s in THIRD]
 
 

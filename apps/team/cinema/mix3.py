@@ -123,7 +123,7 @@ def engine(m: Mix) -> None:
                 x = low(x, 650) * (1 - u) * 1.8 + x * u
             if shot == "race_j":
                 x *= np.clip(1 - (f - 10) / 12, 0, 1)[:, None]
-            m.lay(x * 0.74, AT[shot])
+            m.lay(np.tanh(x * {"dive": 1.1, "race_f": 4.2, "race_h": 3.0, "race_m": 3.2}.get(shot, 2.0)) * 0.80, AT[shot])
         water = np.interp(f, *{"dive": ((0, 100, 150, 222, 226, 276), (0.0, 0.02, 0.5, 1.0, 0.0, 0.0)), "race_k": ((0, 3, 9, 40), (0.0, 0.0, 1.3, 1.1)), "race_m": ((0, 34), (0.1, 0.7)), "race_n": ((0, 12, 18, 30), (0.3, 0.9, 1.2, 0.5)), "race_a": ((0, 49), (0.1, 0.5)), "race_b": ((0, 50), (0.5, 1.1)), "race_c": ((0, 33), (0.5, 0.6)), "race_d": ((0, 82), (0.05, 0.05)), "race_e": ((0, 49), (0.8, 0.8)), "race_f": ((0, 66), (1.3, 1.4)),
                               "race_g": ((0, 12, 14, 50), (1.4, 1.3, 0.5, 0.6)), "race_h": ((0, 25, 49), (0.05, 0.3, 0.8)), "race_i": ((0, 33), (0.9, 0.5)), "race_j": ((0, 10, 22, 33), (0.5, 0.4, 0, 0))}[shot])  # fmt: skip
         spray = band(m.pick.normal(0, 1, (n, 2)), 500, 900 if shot == "race_f" else 7500) * 0.075 + low(m.pick.normal(0, 1, (n, 2)), 180) * 0.10
@@ -291,7 +291,7 @@ def main(sounds: Path, data: Path, out: Path) -> None:
     for k in range(5):
         m.put("tick-near", a["crest"] + (14 + 16.5 * k + 6) / FPS, 0.30, 3000, 0.3 + 0.1 * k)
     # The desk.
-    m.noise(50, 420, (a["paper"] - 0.4, 0), (a["paper"] + 0.4, 0.012), (LONG - 0.9, 0.010), (LONG - 0.02, 0.003))
+    m.noise(50, 420, (a["paper"] - 0.4, 0), (a["paper"] + 0.4, 0.030), (LONG - 0.9, 0.024), (LONG - 0.02, 0.003))
     n = round(2.0 * RATE)
     t = np.arange(n) / RATE
     m.lay(band(m.pick.normal(0, 1, (n, 2)), 900, 4200) * (np.abs(np.sin(2 * np.pi * 1.9 * t)) ** 0.5 * (0.6 + 0.4 * drive3.hum(t, 97, 9)) * curve(t, (0, 0.2), (0.15, 1), (1.4, 0.7), (1.9, 0)) * 0.060)[:, None], a["paper"])

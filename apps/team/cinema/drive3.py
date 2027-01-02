@@ -83,7 +83,7 @@ def others(shot: str, f) -> dict[int, tuple]:
         g = f if shot == "dive" else f + 226
         return {7: (11.5 - 0.012 * (g - 226), 3.1 + 0.3 * np.sin(g / 21)), 6: (24 + 0.02 * (g - 226), zero + 0.6), 5: (35 + 0.03 * (g - 226), 2.4 + 0.4 * np.sin(g / 17)), 4: (-12.5 + 0.01 * (226 - g), zero + 2.9), 3: (-25 + 0.02 * (226 - g), 0.4 * np.sin(g / 23))}
     if shot == "race_m":  # a long lens looks at them: one is before us and we come out of its water
-        return {5: (15 - 0.10 * f, 2.9 + 0.3 * np.sin(f / 9)), 4: (-13 + 0.05 * f, 2.4), 6: (-24 + 0.03 * f, -0.8 + 0.4 * np.sin(f / 11))}
+        return {5: (21 - 0.10 * f, 4.4 + 0.3 * np.sin(f / 9)), 4: (-13 + 0.05 * f, 2.4), 6: (-24 + 0.03 * f, -0.8 + 0.4 * np.sin(f / 11))}
     if shot == "race_n":  # past the stand: one just before, two behind
         return {7: (10.5 - 0.05 * f, -2.4), 6: (-11 + 0.04 * f, 1.5), 5: (-21 + 0.02 * f, -1.6)}
     if shot == "race_0":  # out of the tunnel: two of them are just before us, on the far side

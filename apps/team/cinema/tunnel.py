@@ -586,7 +586,7 @@ def light(shot: str, f: float) -> None:
         fire(f - FIRES)
         hot = smooth(f, FIRES + 4, FIRES + 22) * (0.75 + 0.25 * float(wave(np.array([f * 0.55]), 9)[0]))
         for side in (-1, 1):
-            lamp((210, side * 30, 40), (-60, side * WIDE, 70), (40, 40), 320 * hot, (1.0, 0.42, 0.14))
+            lamp((210, side * 30, 40), (-60, side * WIDE, 70), (40, 40), 1500 * hot, (1.0, 0.42, 0.14))
         lamp((200, 0, 60), (300, 0, 0), (60, 60), 120 * hot, (1.0, 0.50, 0.18))
     if shot == "rage":
         fire(f)
