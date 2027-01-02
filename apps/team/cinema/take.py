@@ -112,6 +112,30 @@ def mark_gold() -> None:
                 out.aov_name, out.inputs["Value"].default_value = word, 1.0
 
 
+def on_its_axle(o) -> Matrix:
+    """Moves the zero of a wheel into the middle of its axle; what its material knows of places moves with it.
+
+    Between two moments the renderer goes straight from place to place. A wheel whose zero lies elsewhere was thrown about on a
+    chord, and at three hundred kilometres an hour its rubber was gone: that was the bad back tyre, for three films."""
+    middle = sum((Vector(c) for c in o.bound_box), Vector()) / 8
+    home = o.matrix_world @ Matrix.Translation(middle)
+    if o.data.users > 1:
+        o.data = o.data.copy()
+    o.data.transform(Matrix.Translation(-middle))
+    for slot in o.material_slots:
+        if not slot.material or not slot.material.node_tree:
+            continue
+        look = slot.material = slot.material.copy()
+        for n in [n for n in look.node_tree.nodes if n.type == "TEX_COORD" and n.outputs["Object"].links]:
+            add = look.node_tree.nodes.new("ShaderNodeVectorMath")
+            add.operation, add.inputs[1].default_value = "ADD", middle
+            for to in [link.to_socket for link in n.outputs["Object"].links]:
+                look.node_tree.links.new(add.outputs[0], to)
+            look.node_tree.links.new(n.outputs["Object"], add.inputs[0])
+    o.matrix_world = home
+    return home.copy()
+
+
 def expose(eye: Callable, moves: Callable, f: float, shutter: float, seed: int, loose: float) -> None:
     """Keys for camera and things around the moment: five of them, so that a blur can be a curve.
 
@@ -123,6 +147,9 @@ def expose(eye: Callable, moves: Callable, f: float, shutter: float, seed: int, 
     camera.data.clip_end = 30000
     camera.cycles.use_motion_blur, camera.cycles.motion_steps = True, 3  # as many steps as the things have: else what rides with the lens is smeared
     homes = {o.name: o.matrix_world.copy() for o in bpy.data.objects}
+    for name in moves(f):
+        if "wheel" in name:
+            homes[name] = on_its_axle(bpy.data.objects[name])
     bpy.context.preferences.edit.keyframe_new_interpolation_type = "LINEAR"
     for part in (-0.5, -0.25, 0.0, 0.25, 0.5):
         now, key = f + part * shutter, 1 + part * shutter
@@ -189,7 +216,7 @@ def run(build: Callable, eye: Callable, moves: Callable, shutter: Callable, loos
         bpy.ops.wm.read_factory_settings(use_empty=True)
         GLINTS.clear()
         BESIDE.clear()
-        metal.FAR[0], metal.WET[0] = True, 0.0
+        metal.FAR[0], metal.WET[0] = True, 1.0 if a.shot == "dive" or a.shot.startswith("race_") else 0.0  # out there it rains on us too
         whole_car(a.car, a.art)
         build(a.shot, f)
         # The seed of the drift belongs to the take and not to the shot: it must run on over the joins.

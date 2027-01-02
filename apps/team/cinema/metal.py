@@ -185,17 +185,26 @@ def gold(bore, unit, part="body"):
             dome = g.math("MULTIPLY", g.math("SQRT", g.math("MAXIMUM", left, 0.0)), g.math("MULTIPLY", big, size))
             beads = g.math("MAXIMUM", beads, dome)
         beads = g.math("MULTIPLY", beads, g.between(g.noise(0.35, detail=3), 0.46, 0.60, 0, WET[0]))
+        # the wind of the drive draws long threads from front to back; each is born at a bead and wanders a little
+        wander = g.node("VectorMath", whole, g.node("VectorMath", g.node("TexNoise", g.node("VectorMath", whole, (3.0, 3.0, 3.0), operation="MULTIPLY").outputs[0]).outputs["Color"], (0.030, 0.030, 0.030), operation="MULTIPLY").outputs[0], operation="ADD").outputs[0]
+        for across, seed, least in ((88.0, 2.2, 0.675), (170.0, 9.4, 0.690)):
+            path = g.node("VectorMath", g.node("VectorMath", wander, (seed, seed, seed), operation="ADD").outputs[0], (2.6, across, across), operation="MULTIPLY").outputs[0]
+            thread = g.node("TexNoise", path)
+            thread.inputs["Scale"].default_value, thread.inputs["Detail"].default_value = 1.0, 1.5
+            beads = g.math("MAXIMUM", beads, g.math("MULTIPLY", g.between(thread.outputs[0], least, least + 0.05, 0, 1), 0.0011 * WET[0]))
         on = g.between(beads, 0.0002, 0.0008, 0, 1)
-        rough = g.mix(on, rough, 0.045)
-        normal = g.relief(beads, 1.0, 0.7, normal)
+        film = g.math("MULTIPLY", g.between(g.noise(0.30, (0.35, 1, 1), detail=4), 0.42, 0.60, 0, 1), WET[0])  # between them a skin of water: the brushing drowns in it
+        rough = g.mix(g.math("MULTIPLY", film, 0.55), rough, 0.07)
+        rough = g.mix(on, rough, 0.03)
+        normal = g.relief(beads, 1.0, 0.8, normal)
     return g.finish(
         Base_Color=colour,
         Metallic=1.0,
         Roughness=rough,
         Normal=normal,
         Anisotropic=g.math("MULTIPLY", quiet, 0.4),
-        Coat_Weight=0.12,
-        Coat_Roughness=0.08,
+        Coat_Weight=0.12 + 0.55 * WET[0],
+        Coat_Roughness=0.08 - 0.05 * WET[0],
     )
 
 

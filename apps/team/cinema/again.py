@@ -298,7 +298,7 @@ def last(f: float) -> None:
     bpy.ops.mesh.primitive_plane_add(size=24000)
     bpy.context.object.data.materials.append(look)
     lights = bpy.data.lights.new("rim", "AREA")  # the last of the sun on its edge, and a little of the sky from our side
-    for name, at, size, watts, colour in (("rim", go * 3.5 - right * 2.2 + Vector((0, 0, 3.6)), 1.6, 620, (1.0, 0.60, 0.28)), ("front", -go * 4.5 + right * 3 + Vector((0, 0, 3.4)), 3.0, 210, (1.0, 0.80, 0.62))):
+    for name, at, size, watts, colour in (("rim", go * 3.5 - right * 2.2 + Vector((0, 0, 3.6)), 1.4, 1300, (1.0, 0.62, 0.30)), ("front", -go * 4.5 + right * 3 + Vector((0, 0, 3.4)), 2.4, 900, (1.0, 0.78, 0.52))):
         lights = bpy.data.lights.new(name, "AREA")
         lights.size, lights.energy, lights.color = size, watts, colour
         o = bpy.data.objects.new(name, lights)
@@ -325,7 +325,7 @@ def last(f: float) -> None:
     scene.frame_set(1)
     data.lens, data.clip_start, data.clip_end = 50, 0.05, 30000
     data.dof.use_dof, data.dof.aperture_blades = True, 9
-    data.dof.aperture_fstop, data.dof.focus_distance = 0.16, (Vector((0, 0, 1.0)) - eye(f)[0]).length
+    data.dof.aperture_fstop, data.dof.focus_distance = 0.75, (Vector((0, 0, 1.0)) - eye(f)[0]).length
 
 
 def crest(f: float) -> None:

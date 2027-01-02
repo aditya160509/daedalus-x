@@ -525,8 +525,8 @@ def stand(spot: Spot, p: np.ndarray, free: cKDTree, seats: list) -> bool:
             q = -half + wide * (k + 0.5) / count
             lit = (k * 7 + int(z0)) % 5
             block(q - 3.4, q + 3.4, back - 0.40, back - 0.37, z0 + 0.25, z0 + 2.65, 5)  # dark opening
-            if lit < 3:
-                block(q - 2.6 + lit, q - 0.3 + lit, back - 0.44, back - 0.41, z0 + 1.0, z0 + 2.25, 6)  # a hatch with warm light
+            if lit < 2 or k % 9 == 4:
+                block(q - 2.2 + lit, q - 1.0 + lit + 0.3 * ((k * 5) % 3), back - 0.44, back - 0.41, z0 + 1.05, z0 + 1.95, 6)  # a hatch with warm light
                 block(q - 2.9 + lit, q + lit, back - 1.25, back - 0.44, z0 + 2.45, z0 + 2.53, 3)
             block(q - 3.4, q + 3.4, back - 0.60, back - 0.56, z0 + 1.02, z0 + 1.08, 2)
         block(-half, half, back - 2.3, back - 0.3, z0 - 0.22, z0 - 0.02, 0)
@@ -540,7 +540,7 @@ def stand(spot: Spot, p: np.ndarray, free: cKDTree, seats: list) -> bool:
         q = -half + 2.4 * k
         block(q, q + 0.07, back - 1.2, front + 0.8, high + 4.4, high + 4.47, 2)
     o = solid("stand", np.array(rows), faces, worn("stand step", (0.15, 0.15, 0.155)), spot)
-    for look in (worn("stand seat", (0.030, 0.045, 0.085)), metal_post(), worn("stand roof", (0.34, 0.35, 0.37)), kit.plain("stand lamp", (1.0, 0.72, 0.42), 0.5, glow=14), kit.plain("stand opening", (0.012, 0.012, 0.014), 0.8), kit.plain("stand hatch", (1.0, 0.62, 0.30), 0.5, glow=1.6)):
+    for look in (worn("stand seat", (0.030, 0.045, 0.085)), metal_post(), worn("stand roof", (0.34, 0.35, 0.37)), kit.plain("stand lamp", (1.0, 0.72, 0.42), 0.5, glow=14), kit.plain("stand opening", (0.012, 0.012, 0.014), 0.8), kit.plain("stand hatch", (1.0, 0.62, 0.30), 0.5, glow=0.55)):
         o.data.materials.append(look)
     o.data.polygons.foreach_set("material_index", kinds)
     pick = np.random.default_rng((8, int(abs(middle[0])), int(abs(middle[1]))))
