@@ -1,11 +1,9 @@
 """What is rendered already and has not changed since: links in ready/, so that order.py asks only for the rest. Look at it again after every change of code."""
 import os,shutil
 ALL=range(999)
-KEEP=[('r5',{'feather':ALL,'n_line':ALL}),
+KEEP=[('r5',{'feather':ALL}),
  ('r1',dict.fromkeys(('click','tick','heart','names','teeth','anchor','balance','train','flight'),ALL)),
- ('r1a',dict.fromkeys(('click','tick','heart','names','teeth','anchor','balance','train','flight'),ALL)),
- ('t3',{'tunnel':ALL,'p_lock':ALL}),
- ('t7',{'reach':ALL,'race_j':ALL,**dict.fromkeys(('race_k','race_q','race_r','race_e','race_f','race_g'),ALL)})]
+ ('r1a',dict.fromkeys(('click','tick','heart','names','teeth','anchor','balance','train','flight'),ALL))]  # everything with the car is new: it carries 27 now
 shutil.rmtree('ready',ignore_errors=True); n={}
 for d,w in KEEP:
     for s,ks in w.items():
