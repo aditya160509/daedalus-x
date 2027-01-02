@@ -208,9 +208,9 @@ def tunnel(m: Mix) -> None:
         pan = np.stack([1 - 0.75 * t / 1.35, 0.25 + 0.75 * t / 1.35], 1)
         m.lay((tone[:, None] * 0.17 + sand) * up[:, None] * pan, a + first / k_ / FPS - 0.25)
     end = a + (cut.V3["tunnel"][1] - 12) / FPS  # here the cells of the light begin to break
-    # The V8. It catches as the lamps come on, he plays with the pedal while the air grows: vroom, vroom, vroom. Then it is held
+    # The V10. It catches as the lamps come on, he plays with the pedal while the air grows: vroom, vroom, vroom. Then it is held
     # against the brake, screams into the limiter, and the floor shakes.
-    import v8
+    import v10
 
     whole = end + 0.24 - a
     feet, at = [(0, 0), (0.10, 0), (0.18, 0.55), (0.50, 0.04)], 0.95
@@ -222,7 +222,7 @@ def tunnel(m: Mix) -> None:
         feet += [(at, 0.03), (at + 0.07, down), (at + 0.40 * gap, down), (at + 0.40 * gap + 0.05, 0.0)]
         at += gap
     feet += [(whole - 2.35, 0.05), (whole - 2.15, 0.62), (whole - 1.3, 0.80), (whole - 0.9, 1.0), (whole, 1.0), (whole + 0.2, 1.0)]
-    x = v8.revving(tuple(feet), whole, RATE, motor.HIGHER)
+    x = v10.revving(tuple(feet), whole, RATE, motor.HIGHER)
     u = np.arange(len(x)) / RATE
     x = x * np.interp(u, (0, 1, 0.55 * whole, whole - 2.3, whole - 0.2, whole), (0.55, 0.62, 0.75, 0.85, 1.25, 1.35))[:, None]
     m.lay(room(np.tanh(1.7 * x) * 0.95, 1.5, 0.34, 2600), a)

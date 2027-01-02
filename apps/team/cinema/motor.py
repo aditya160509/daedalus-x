@@ -1,4 +1,4 @@
-"""The engine of the race: `v8.py` on the pipes of RallyBench (Matthew Abides, MIT, `rallybench/`, unchanged), driven by our own drive.
+"""The engine of the race: `v10.py` on the pipes of RallyBench (Matthew Abides, MIT, `rallybench/`, unchanged), driven by our own drive.
 
 Theirs calculates pipes, valves, a turbo, straight-cut gears and the charge that goes off in the exhaust, out of speed and pedal.
 It is a rally engine with six gears up to 144 km/h. Ours runs to 300 and turns half as fast again: so it gets our speed in its
@@ -13,7 +13,7 @@ from pathlib import Path
 import numpy as np
 
 HERE = Path(__file__).parent
-HIGHER = 1.30  # an engine of more than ten thousand turns and not of eight
+HIGHER = 2.24  # theirs ends at 8,200 turns, ours at 18,400
 SHARE = 40.0 / 84.0  # their fastest gear over ours
 
 
@@ -30,7 +30,7 @@ def theirs():
 
 @cache
 def sound(shot: str, k: int, rate: int):
-    """The V8 of car `k` (`v8.py`) from the first picture of `shot` on, left and right pipe; who places it turns them.
+    """The V10 of car `k` (`v10.py`) from the first picture of `shot` on, left and right pipe; who places it turns them.
 
     Gives an array at `rate`, and the second of the race that its first value belongs to.
     """
@@ -47,12 +47,13 @@ def sound(shot: str, k: int, rate: int):
         if gear[i] != gear[i - 1] and (gear[max(0, i - 110) : i] != gear[i - 1]).any():
             gear[i] = gear[i - 1]
     push = get("ax") / 13.0 * 4.2
+    push = np.where(push > -0.75, np.maximum(push, 4.0), push)  # a racing foot knows two places: all of it, or the brake
     run = {"t": t, "v": v, "ax": push, "ay": get("ay") * 0.15, "gear": gear, "load": np.full((len(t), 4), 2673.0), "slide": get("slide"), "acz": np.gradient(get("z"), 1 / 240) * 3}
     s = e.state(run, seed=32 + k)
-    import v8
+    import v10
 
     higher = HIGHER if k == 0 else HIGHER * (0.88 - 0.02 * k)
-    return v8.slower(v8.sound(e, s, 21 + k), e.SR, rate, higher), begin
+    return v10.both(e, s, 21 + k, rate, higher), begin
 
 
 @cache
