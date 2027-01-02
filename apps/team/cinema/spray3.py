@@ -17,7 +17,7 @@ import numpy as np
 from scipy.spatial import cKDTree
 
 HERE = Path(__file__).parent
-AMOUNT = {"race_q": 0.05, "race_r": 0.03, "race_s": 0.035, "dive": 0.05, "race_k": 0.10, "race_m": 0.03, "race_n": 0.10, "race_a": 0.6, "race_b": 0.10, "race_g": 0.035, "race_h": 0.02, "race_e": 0.16, "race_0": 0.06, "race_c": 0.34, "race_d": 0.004}  # at 80 m/s a tyre throws five times the water of a rally car
+AMOUNT = {"race_q": 0.05, "race_r": 0.03, "race_s": 0.035, "dive": 0.05, "race_k": 0.10, "race_m": 0.03, "race_n": 0.10, "race_a": 0.6, "race_b": 0.10, "race_g": 0.07, "race_h": 0.02, "race_e": 0.16, "race_0": 0.06, "race_c": 0.34, "race_d": 0.004}  # at 80 m/s a tyre throws five times the water of a rally car
 
 
 def noise(x, y, seed=0):

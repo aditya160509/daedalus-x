@@ -26,3 +26,4 @@
 2027-01-02T16:00:20Z Round for rough film 6: new flight, storm, through goes Garuda, hand from the sky; test pictures | 97fc072e60b60a219b3ffebb706178aa6feaf393
 2027-01-02T16:14:56Z Second test: new scenes as movement; sound of the new scenes, our own commentator | b28ad74b0238070c94414cea8e0e0acd8ca400d1
 2027-01-02T16:15:54Z Second test, the right order: new scenes as movement | bf5cde208bf9d6b053cee45c9a9639f4533b6c08
+2027-01-02T16:33:14Z Third test: the hand takes the car, paper at its true size, storm without bars of sun, real drops in the frozen moment | 74cfdd93fe1c7829815cdf4e588c959d780d6d1d

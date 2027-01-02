@@ -159,6 +159,9 @@ def screws(eyes, side_path) -> list[str]:
     return [o.name for o in made if o.type == "MESH" and o.parent is None]
 
 
+SHIFTS = 34  # the picture on which he takes the next gear
+
+
 def screen(eyes, c: dict, f: float) -> str:
     """What stands on the display: gear, speed, lamps of the revs, four tyres with their warmth, the charge. Numbers, no words."""
     from PIL import Image, ImageDraw, ImageFont
@@ -167,6 +170,8 @@ def screen(eyes, c: dict, f: float) -> str:
     picture = Image.new("RGB", (wide, high), (3, 4, 6))
     pen = ImageDraw.Draw(picture)
     font = ImageFont.load_default
+    c = dict(c)  # he pulls the lever once: the lamps run full, the number jumps, the revs fall
+    c["gear"], c["rpm"] = (7, 10900 + 1750 * min(1.0, f / 33)) if f < SHIFTS else (8, 10700 + 26 * (f - SHIFTS))
     lit = float(np.clip((c["rpm"] - 9000) / 3600, 0, 1)) * 15
     for k in range(15):
         on = k < lit and (lit < 14.2 or int(f * 1.5) % 2)
@@ -176,7 +181,7 @@ def screen(eyes, c: dict, f: float) -> str:
     white, dim, amber = (238, 240, 236), (96, 104, 112), (255, 176, 40)
     pen.text((wide / 2, 330), str(int(c["gear"])), font=font(330), fill=white, anchor="mm")
     pen.text((212, 175), f"{int(c['v'] * 3.6)}", font=font(108), fill=white, anchor="mm")
-    pen.text((888, 175), f"-0.{180 + int(f) % 7 * 3 + int(f)}", font=font(92), fill=(70, 240, 110), anchor="mm")
+    pen.text((888, 175), f"-0.{180 + int(f) // 6 * 7}", font=font(92), fill=(70, 240, 110), anchor="mm")
     pen.text((212, 300), f"{int(c['rpm'] * 1.45) // 50 * 50}", font=font(64), fill=dim, anchor="mm")
     pen.text((888, 300), f"{61 + int(f / 9)}", font=font(64), fill=amber, anchor="mm")
     for k, (x, y) in enumerate(((110, 400), (250, 400), (110, 500), (250, 500))):

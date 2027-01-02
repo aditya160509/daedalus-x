@@ -300,7 +300,12 @@ def asphalt():
     damp = p.between(slow, 0.35, 0.65, 0.27, 0.13)
     damp = p.math("ADD", damp, p.between(stones, 0.35, 0.7, 0.0, 0.12))
     rough = p.mix(dry, damp, 0.34)
-    rough = p.math("MULTIPLY", p.mix(pool, rough, 0.025), SHINE[0])
+    # What a lens at 80 m/s sees of a road is streaks: fine tracks of rubber, oil and water, each with its own shine.
+    fine = p.node("TexNoise", p.node("CombineXYZ", p.math("MULTIPLY", along, 0.22), p.math("MULTIPLY", across, 9.0), 0.0).outputs[0])
+    fine.inputs["Detail"].default_value, fine.inputs["Scale"].default_value = 5, 1.0
+    rough = p.math("ADD", p.mix(pool, rough, 0.025), p.math("MULTIPLY", p.between(fine.outputs[0], 0.42, 0.68, 0.0, 0.26), p.math("SUBTRACT", 1.0, p.math("MULTIPLY", pool, 0.8))))
+    rough = p.math("MULTIPLY", rough, SHINE[0])
+    colour = p.mix(p.between(fine.outputs[0], 0.48, 0.72, 0.0, 0.45), colour, (0.052, 0.051, 0.050))
     normal = p.relief(p.math("MULTIPLY", stones, p.math("SUBTRACT", 1.0, pool)), 0.0022, 0.55)
     if LINE[0]:
         near = p.between(p.math("ABSOLUTE", p.math("SUBTRACT", across, drive)), 0.6, 4.6, 1, 0)

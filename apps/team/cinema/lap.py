@@ -234,7 +234,7 @@ def eye(shot: str, f: float):
         pair = stand(shot, 2, late) @ Vector((1.3, 0, 0.45))
         car_ = gold.lerp(pair, 0.40 - 0.22 * float(drive3.blend(f, 20, 60)))
         far = (car_ - home).length
-        lens = max(30.0, 0.34 * 36 * far / 9.0)
+        lens = max(30.0, 0.34 * 36 * far / 6.6)
         sway = far * 0.0014 * Vector([float(drive3.hum(second, 530 + k, 1.6)) for k in range(3)])
         return home / SCALE, (car_ + sway) / SCALE, lens, 5.6, gold / SCALE
     if shot == "race_s":  # low behind the two, they drive into the storm: two thirds of the picture are sky
@@ -476,9 +476,13 @@ def water(shot: str, f: float) -> None:
         cloud = bpy.data.pointclouds.new("spray")
         cloud.resize(len(p))
         slow = float(np.gradient(drive3.when(shot, np.array([f - 0.1, f, f + 0.1])))[1] / 0.1 * 24)
-        for name, kind, key, value in (("position", "FLOAT_VECTOR", "vector", p), ("radius", "FLOAT", "value", r * 1.5), ("velocity", "FLOAT_VECTOR", "vector", u * slow)):
+        for name, kind, key, value in (("position", "FLOAT_VECTOR", "vector", p), ("radius", "FLOAT", "value", r * (1.5 if slow >= 0.1 else 1.15)), ("velocity", "FLOAT_VECTOR", "vector", u * slow)):
             (cloud.attributes.get(name) or cloud.attributes.new(name, kind, "POINT")).data.foreach_set(key, np.asarray(value, np.float32).ravel())
-        cloud.materials.append(drop_look(0.72, 2.2))
+        if slow < 0.1:  # time stands: now each is a lens of water, and no longer a bright streak
+            kit.drops((0, 0, 0), 0, (0, 0, 0))
+            cloud.materials.append(bpy.data.materials["drop"])
+        else:
+            cloud.materials.append(drop_look(0.72, 2.2))
         bpy.context.scene.collection.objects.link(bpy.data.objects.new("spray", cloud))
     mist = np.concatenate(mist).astype(np.float32)
     if shot == "dive":  # from far away their water is a low veil and no ball of cotton
@@ -652,6 +656,8 @@ def build(shot: str, f: float) -> None:
         for g in np.linspace(0, cut.V3[shot][1], 7):
             b = here.back(stand(shot, 0, g).translation)[:2]
             land.EMPTY += [(*(a + (b - a) * u), 7 + 15 * (1 - u)) for u in np.linspace(0, 0.9, 7)]
+    if shot == "race_g":  # never an empty horizon: people sit on the other side
+        land.MORE[:] = [club(4500.0, 4610.0, 24.0), club(4650.0, 4770.0, 24.0)]
     land.NOW[0] = 40 + f / 24
     land.houses(here)
     lens_ = here.back(Vector(eye(shot, f)[0]) * SCALE)

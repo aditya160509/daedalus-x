@@ -26,6 +26,7 @@ SUNS = {
     "day": (6.0, 301, 3.6, (1.00, 0.64, 0.34)),
     "race_d": (6.0, 301, 1.1, (1.00, 0.76, 0.54)),  # from above the sun only draws shadows; the sky colours the road
     "race_e": (4.5, 303, 3.2, (1.00, 0.59, 0.28)),
+    "race_s": (3.0, 306, 0.55, (1.00, 0.55, 0.24)),  # the storm has closed over them: no bars of sun and shade on the road
     "race_f": (3.5, 305, 2.9, (1.00, 0.55, 0.24)),
     "race_g": (3.5, 305, 2.9, (1.00, 0.55, 0.24)),
     "race_h": (2.5, 306, 2.4, (1.00, 0.50, 0.19)),
@@ -112,7 +113,15 @@ def bolt(seconds: float) -> tuple:
     return wing, float(np.interp(f, (33, 34, 35, 37, 38.5, 41, 44, 47.5), (0, 0.85, 1.0, 0.86, 1.0, 0.72, 0.30, 0.0)))
 
 
-FLASH = {"race_s": (207.0, bolt)}
+FAR = 12.0  # the lens looks to 343; the lit wing lies left of the middle
+
+
+def far_away(seconds: float) -> tuple:
+    """`dive`: once, without a sound, something lights up inside the clouds on the horizon. Who looks twice sees a wing."""
+    return float(np.interp(seconds * 24, (50, 51.5, 53, 55, 57, 62, 70), (0, 0.34, 0.16, 0.13, 0.30, 0.10, 0))), 0.0
+
+
+FLASH = {"race_s": (207.0, bolt), "dive": (FAR, far_away)}
 
 
 def haze(sun: Vector, thick=0.00011, most=0.93) -> None:

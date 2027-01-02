@@ -7,7 +7,7 @@ def ok(s,k):
         if os.path.exists(p):
             try: Image.open(p).verify(); return True
             except Exception: os.remove(p)
-S=sys.argv[3].split(",") if len(sys.argv)>3 else ["n_name","n_wheel","n_number","n_door","n_crest","dive","p_open","p_close","p_lock","tunnel","race_k","race_m","race_n","race_c","race_e","race_f","race_g","race_h","race_j","wings","crest","paper","hand","alone","click_off"]
+S=sys.argv[3].split(",") if len(sys.argv)>3 else [n for n in cut.V3 if n in dict(cut.THIRD) and n not in ("feather","n_line","click","tick","heart","names","teeth","anchor","balance","train","flight")]
 from collections import Counter
 for s in S:
     for k in range(cut.V3[s][1]):

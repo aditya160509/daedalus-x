@@ -313,7 +313,10 @@ def people(m: Mix) -> None:
     bed = high(endless(crowd, N), 140)
     m.out += bed * curve(T, (0, 0), (a["race_m"] - 0.1, 0), (a["race_m"] + 0.6, 0.35), (a["race_q"] + 1.0, 0.8), (a["race_q"] + 2.6, 2.4), (a["race_r"] + 0.4, 2.0), (a["race_r"] + 2.3, 2.6), (a["race_e"] - 0.02, 1.2), (a["race_e"] + 0.3, 0.15), (a["race_f"], 0), (LONG, 0))[:, None]
     m.put("cheer", a["race_r"] - 0.15, 0.85, None, 0.5, ((0, 0), (0.5, 1), (1.9, 0.8), (3.2, 0.0), (99, 0)))
-    cry = level_to(load(HERE / "call-through.mp3"), 0.26)
+    cry = level_to(load(HERE / "call-through.mp3"), 0.30)
+    for lo, hi, deep in ((1.05, 4.5, 0.72), (5.6, 8.8, 0.50)):  # whoever mixes a race pulls the engines down under the one sentence that counts
+        u = a["race_m"]
+        m.out *= curve(T, (0, 1), (u + lo - 0.12, 1), (u + lo, deep), (u + hi, deep), (u + hi + 0.35, 1), (LONG, 1))[:, None]
     m.lay(high(cry, 220), a["race_m"])
 
 

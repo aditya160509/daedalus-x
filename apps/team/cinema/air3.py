@@ -20,7 +20,7 @@ from scipy.ndimage import gaussian_filter, map_coordinates, median_filter, zoom
 SLICES = 26
 WET_LENS = {"race_a": 26, "race_b": 60, }  # the visor in `race_f` has real water: `visor()`  # drops on the glass
 OPEN = ("reach", "dive", "rage", "out", "over", "down", "grid", "stop", "into", "race", "lights", "wings", "crest", "last")  # full screen; the others have bars
-MIST = {"reach": 0.55, "race_q": 0.13, "race_r": 0.085, "race_s": 0.10, "dive": 0.045, "race_k": 0.085, "race_m": 0.075, "race_n": 0.14, "race_a": 0.8, "race_b": 1.3, "race_c": 0.13, "race_0": 0.16, "tunnel": 1.0, "rage": 1.0, "n_door": 0.13, "race_d": 0.045, "race_e": 0.065, "race_f": 0.36, "race_g": 0.48, "race_h": 0.070, "race_i": 0.45, "race_j": 0.30, "out": 1.0, "down": 0.8, "grid": 1.0, "stop": 0.9, "into": 0.6}
+MIST = {"reach": 0.55, "race_q": 0.13, "race_r": 0.085, "race_s": 0.10, "dive": 0.045, "race_k": 0.085, "race_m": 0.045, "race_n": 0.14, "race_a": 0.8, "race_b": 1.3, "race_c": 0.13, "race_0": 0.16, "tunnel": 1.0, "rage": 1.0, "n_door": 0.13, "race_d": 0.045, "race_e": 0.065, "race_f": 0.36, "race_g": 0.12, "race_h": 0.070, "race_i": 0.45, "race_j": 0.30, "out": 1.0, "down": 0.8, "grid": 1.0, "stop": 0.9, "into": 0.6}
 COLOUR = {  # mist in the light, mist in the shade
     "race": ((1.55, 0.88, 0.40), (0.150, 0.168, 0.200)),
     "reach": ((1.9, 0.95, 0.50), (0.34, 0.25, 0.25)),
@@ -362,7 +362,7 @@ def ease(x: float) -> float:
     return x * x * (3 - 2 * x)
 
 
-GAIN = {"race_q": 0.45, "race_r": 0.55, "n_wheel": 0.35, "n_seat": 1.5, "n_half": 0.7, "n_door": 0.6, "built": 0.8, "n_line": 0.5, "race_d": -0.45, "race_f": 0.05, "race_e": 1.0, "race_c": 0.25, "grid": 0.35, "down": 0.3, "g_line": 0.4, "click_off": 1.05, "race_h": 1.15, "race_i": 0.0, "race_j": -1.1, "race_k": 0.75, "race_m": 0.25, "race_n": 0.25}
+GAIN = {"race_q": 0.45, "race_r": 0.85, "n_wheel": 0.35, "n_seat": 1.5, "n_half": 0.7, "n_door": 0.6, "built": 0.8, "n_line": 0.5, "race_d": -0.45, "race_f": 0.05, "race_e": 1.0, "race_c": 0.25, "grid": 0.35, "down": 0.3, "g_line": 0.4, "click_off": 1.05, "race_h": 1.15, "race_i": 0.0, "race_j": -1.1, "race_k": 0.75, "race_m": 0.25, "race_n": 0.25}
 BLUE = dict.fromkeys(("teeth", "anchor", "balance", "train", "flight"), 0.45)  # how much of the blue behind the gears is taken away  # exposure of a shot in stops, where the eye has to get used to something
 
 

@@ -27,7 +27,7 @@ from mathutils import Matrix, Vector
 
 LONG = take.LONG["reach"]
 END = 10.0  # the picture of the story of the hand with which `hand` goes on
-SMALLEST = bench.MM / 1000 / SCALE * SCALE * SCALE  # metres of the film for one metre of Silverstone, on the desk
+SMALLEST = bench.MM * SCALE  # metres of the film for one metre of Silverstone, on the desk
 COMES, TAKES, LIFTS = 22, 64, 70  # pictures: the clouds open, the fingers close, the car leaves the road
 ROLLS, PASSES, GONE = 46, 84, 98  # the roll is seen on the horizon, is under the car, has left the picture behind us
 SHRINKS = (84, LONG - 5)
@@ -100,7 +100,7 @@ def seated(big) -> None:
     rest = Target("rest", Bar(0.020, 0.05), mount((-0.34, 0.20, race.DESK + 0.05), (1, 0, 0)))
     plan = Plan(person, rate, steps=n)
     plan.hold("R", above)
-    plan.hold("R", held, t=(TAKES - 15) / 24, seconds=15 / 24)
+    plan.hold("R", held, t=14 / 24, seconds=14 / 24)  # above the clouds it is ready: what comes down is one calm movement
     plan.hold("L", rest)
     motion = plan.solve(hands="allow", strict=False)
     man = operate.figure("man", body=person, head="cap", harness=False, leather=True, glove=(0.010, 0.010, 0.011), palm=(0.009, 0.009, 0.010),
@@ -228,7 +228,7 @@ def world(f: float, hook) -> Vector:
             o.matrix_parent_inverse = Matrix.Translation(Vector((-bench.HOME[0] * SCALE, 0, 0))) @ Matrix.Identity(4)
             o.matrix_parent_inverse = Matrix.Identity(4)
     looks = {slot.material for o in new for slot in getattr(o, "material_slots", ()) if slot.material}
-    dusk.haze(sun, thick=0.0016)
+    dusk.haze(sun, thick=0.0016 * (1 - soft(f, GONE - 2, GONE + 18)) + 1e-9)  # the mist lifts, and out of it come a cup and a lamp as large as hills
     for look in looks:
         cut_by(look, "land", f)
     return sun
@@ -276,9 +276,9 @@ def build(f: float) -> Vector:
     room = bpy.data.objects["room"]
     for o in bpy.data.objects:  # before the roll has passed nobody may see that there is a room
         if o != room and under(o, room):
-            o.hide_render = f < GONE + 10
+            o.hide_render = f < GONE
     bpy.data.objects["sheet"].hide_render = True  # ours is rolled up
-    bpy.data.objects["top"].hide_render = f < GONE + 10
+    bpy.data.objects["top"].hide_render = f < GONE
     his = [o for o in bpy.data.objects if o.type == "MESH" and under(o, bpy.data.objects["from the sky"])]
     if f < LONG - 30:  # only an arm comes out of the clouds; who it belongs to one learns at the desk
         for o in his:
@@ -319,10 +319,11 @@ def only_arm(o) -> None:
     if not o.name.startswith("man.suit") or not arm:
         o.hide_render = True
         return
-    keep = [v.index for v in o.data.vertices if v.groups and max(v.groups, key=lambda g: g.weight).group in arm]
+    keep = [v.index for v in o.data.vertices if v.groups and sum(g.weight for g in v.groups if g.group in arm) > 0.86 * sum(g.weight for g in v.groups)]  # no torn cloth of the armpit
     o.vertex_groups.new(name="arm only").add(keep, 1.0, "REPLACE")
     m = o.modifiers.new("arm only", "MASK")
     m.vertex_group, m.threshold = "arm only", 0.5
+    o.visible_shadow = False  # the edge of the cut would throw a saw on the paper
     o.modifiers.move(len(o.modifiers) - 1, 0)
 
 

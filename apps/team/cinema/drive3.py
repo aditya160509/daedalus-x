@@ -103,7 +103,7 @@ def others(shot: str, f) -> dict[int, tuple]:
     if shot == "race_e":  # 4 has a flat nose: no grip in front, it drifts out to us, and touches
         return {4: (0.9 - 0.035 * f, -2.75 + 0.75 * blend(f, 6, 31) - 1.3 * blend(f, 32, 46))}
     if shot == "race_f":
-        return {1: (8.4 - 0.020 * f, -0.95 + 0.20 * np.sin(f / 19))}  # a little to the left: the leg of the halo stands before his eyes
+        return {1: (11.5 - 4.6 * blend(f, 0, 64), -0.95 + 0.20 * np.sin(f / 19))}  # a little to the left: the leg of the halo stands before his eyes
     if shot == "race_g":
         return {1: (7.2 - 7.4 * blend(f, 3, 44), -0.25 - 2.55 * blend(f, 4, 17))}
     if shot == "race_h":  # the heavy one brakes 14 m too early, and still does not stop
