@@ -1850,6 +1850,120 @@ Then the race goes on: wheel beside wheel, cockpit, and the **last** black car i
 
 **Commentary.** His wish: the real commentator, for the five lights ("lights out and away we go", "go" on the picture where the race begins) and for this scene. **Open, and Claude advises against it for the published film:** the recording belongs to Formula 1, the voice to a real person. The timing is taken from it exactly; the words are spoken by a voice of our own, not an imitation of him: **"Through goes GARUDA! Unbelievable!"**
 
+## F47. The great search (2 January, night; Aditya: "research, reading, checking, every tool, nothing built")
+**Read for it:** all 18 branches of NVIDIA's `nanolize` by list, their whole toolkit by name and its cards for reality, motion, sky and lens; the new `code2video-nano` (21 films, Apache 2.0); 17 more repositories fetched and looked into; interviews with the cameramen of *F1*; Poly Haven by its own index. **Not done:** nothing of it has run here, no whole film was read line by line.
+
+### 1. Why the flight feels junky: measured, and it is our fault
+Programs: `farm/way.py` (the way of our lens), `farm/flow.py` (how a picture moves, any film).
+
+| | Apple's shot | Ours (23.5 to 35.5 s) |
+|---|---|---|
+| Growth of the picture, per cent a frame | 0.3, 0.6, 0.8, 1.5, 1.8, 3.3, **4.1**, then 2.8, 1.7, 1.3. **Once up, once down** | 0.4, 0.5, **1.4**, 0.8, **2.8**, 0.2, 1.1, **4.1**, 2.0. **Pumps three times** |
+| Speed of the lens | a helicopter, so about 60 to 70 m/s | 100, **253**, 45, 73, **37**, 79 m/s |
+| Force on it | under 1 g, or nobody flies it | up to **36 g** |
+| Turning of the head | one swing | right, left, right again (+16, -13, +24 degrees a second) |
+
+**What they say themselves:** the shot was flown at Silverstone by a helicopter (Aerial Film Company, Phil Arntz, pilot Will Banks), one move from high up into the cockpit. They looked at racing drones and were "so turned off by the slickness"; they wanted **weight**. So the cure is not smoother, it is heavier.
+
+**New way of the lens [start]:**
+1. One curve for the growth of the picture, rising all the way to the roof and falling once after it. Everything else is solved from it.
+2. Start nearer (about 450 m, not 815) with a longer lens, so that 60 to 70 m/s are enough. At most 1 g before the roof.
+3. **The roof is the join.** While it fills the picture (14 pictures) the first way ends and the second begins. No lens has to do 250 m/s.
+4. One swing of the head, always to the same side.
+5. Shaking like a helicopter: slow, 0.3 to 1 Hz, 0.05 to 0.1 degrees, with NVIDIA's `tremble.py` preset `chase`; nothing fast.
+6. Passed when `flow.py` shows one hill, `way.py` shows under 1 g before the roof.
+
+### 2. NVIDIA: what we use and what we left lying
+In our film: 24 of their tools (`craft`, `wet`, `paving`, `wear`, `parts`, `panels`, `surface`, `trees`, `under`, `course`, `channels`, `filmlook`, `people`, `qc` ...). **Left lying, and just these are what we miss:**
+
+| Tool | What it does | For us |
+|---|---|---|
+| `tremble.py` | shaking from noise in gusts, with presets | every camera; ours is home-made |
+| `cammount.py`, `track.py`, `motionview.py` | measure how a camera moves, in the words of a cameraman, and compare it with a real film | the flight, Scene C against his clip |
+| `camlike.py` | a small camera that bends, meters late, has noise | cockpit and wheel shots |
+| `lensfilm.py` | glare, halation, colour fringes, grain in the order of a real lens, on raw pictures, **no new render** | whole film, compare with `air3.py` |
+| `sky.py` | `storm()`, `cumulus()`, `cloud_deck()`; a flash is hard, dips, comes again, is gone in 6 pictures | Scene A |
+| `people/mocap.py`, `figures.py` | moving people, 40 to 250 pixels high | stands, marshals |
+| `flora/wind.py`, `sim.py` | everything in one wind; things that fell and lie | trees, flags, desk |
+| `judge/TELLS.md`, `photostats.py`, `shotcheck.py` | three photographs beside ours, five faults at most | every shot, before the farm |
+
+| Their film | Best part for us |
+|---|---|
+| Rally | wet road, driver, drops: in. Still open: display, verge, far forest |
+| Apollo 11 | **`scenes/G/region_glove.py`, 1,582 lines: a glove with creases at each finger.** For the giant hand |
+| Concorde | a tyre that touches a wet runway; airfield at dusk; people from motion capture |
+| Street corner after rain | lamps in a wet road |
+| Robot badminton, Projection booth | hall and garage: in |
+| Watchmaker | the watch: in. Its edges and scratches also heal our bad `tick` |
+| Space elevator, Relay station, Fish market, Last bowl, Pear tree, Pyramids, Black hole | details of steam, mast, hands, petals, rock, threads of light. Nothing we need now |
+| `code2video-nano`: Lighthouse storm | light of a flash inside a cloud, in 250 lines: the idea for Scene A |
+| `code2video-nano`: Three horizons, Alpine river flyover, Samurai storm, Clockwork, Lantern pavilion | same look from other programs; not better than what we have |
+
+### 3. What makes NVIDIA's films so strong: it is not the code alone
+1. **They compare, we look.** Each picture lies beside three photographs of the same thing, and a stranger names what one can see. This alone finds cut-paper edges and wood in gold.
+2. **Each surface has three lives:** what it is, what use did to it, what lies on it now. Roughness wanders by 0.1 to 0.2; one value is plastic.
+3. **Nothing is alone and nothing is alike:** 8 to 12 kinds of each thing, one in eight out of place, one in twenty broken.
+4. **Edges and contact.** A bevel by the size of the thing. Dark and wet where things meet.
+5. **Movement comes from forces.** One calculated drive feeds picture, water and sound.
+6. **The lens is the last step,** the same for the whole film.
+7. **Power.** 731 hours on H100 cards for the rally. We have 40 free computers. So we put our strength into fewer, nearer things, and into darkness, rain and blur.
+
+### 4. The new scenes: how they are really made
+**Scene A, the storm is Garuda.** Real photographs of lightning inside a storm show: the light is *behind and within*, so the near cloud stays black as a cut-out; edges burn, the middle is dark; the colour is violet and blue, never white all over; the structure is large folds, not fine noise. Two ways are used by people who did it:
+- a shape in the cloud, lit from behind, laid into a cloud of the same kind;
+- **better: the shape is never seen itself. It stands between flash and cloud, and only its shadow falls on the cloud.** "Light casts shadows", so nobody asks where it came from.
+
+*Ours:* the body of an eagle from the wings of the crest plus head and breast, soft, 4 km wide, in the cloud. First flash: its own edge glows (one wing). Second flash behind it: the whole bird dark with burning edges. **A rendering program of our own for this:** the cloud marcher of *Window Seat* (`src/clouds/clouds.h`, `light.cpp`, MIT, C++, made for processors), fed with our bird. It makes the sky as one picture for each step of the flash; Cycles takes that as its sky, so gold, road and water mirror it by themselves. Peak, dip, peak again. Needs about 24 skies, no volume in Cycles. If it fails: JangaFX cloud pack (CC0, 104 MB) with the bird cut out.
+
+**Scene B, the hand from the sky.** What makes things huge: haze between the fingers and us; cloud that hangs on them; slowness (a finger needs seconds); very fine detail; a wide lens from below; and *rain that falls off it*. Glove: ours, with the creases of Apollo's. Its leather scanned (ambientCG, Poly Haven `brown_leather`). The land that curls: the ground mesh is bent round a line that runs from the horizon towards us (one formula, no simulation), its material turns from grass to paper behind the same line. Lamp on the desk: Poly Haven `desk_lamp_arm_01`.
+
+**Scene C, through goes Garuda.** The lens of the clip is measured with `flow.py` picture by picture, and ours is solved to it, as in the flight. Crowd: moving people near, painted ones far.
+
+**Voice.** Aditya wants the clip itself, a little changed. Changing pitch or speed does not change who owns it: it stays a recording of Formula 1 with the voice of a real person. So: **in our test version his clip lies as a guide, the published film has our own voice** in the same rhythm, loud, from the loudspeakers of the stand. Open until he has heard both.
+
+**Stadium as real as it gets.** What is wrong today: crowd is a brown texture, kerbs and road have no history, trees near the lens are weak. Take: Poly Haven `asphalt_track` and `asphalt_pit_lane` (scans of just these surfaces), `modular_chainlink_fence`, `concrete_road_barrier`, `flood_lights`, `security_camera`, `fir_tree_01`, `pine_tree_01`, `island_tree_01` to `03`, `grass_medium_01`; people of NVIDIA; real lamp beams from IES Library on the floodlights.
+
+### 5. His list, every entry
+| Verdict | Entries |
+|---|---|
+| **In the film already** | Poly Haven with its HDRIs, ambientCG, NVIDIA Nanolize, AgX, Open Image Denoise, Freesound, Blender Python API, build123d (our car comes from it) |
+| **Take now** | Poly Haven again (names above), IES Library, **Camera Shakify** (real recorded shake: in a hand, running, out of a car window; the recordings are CC0, only its program is GPL), JangaFX VDB (CC0, spare for the storm), Sonniss GDC sounds (free for films; thunder, crowd, metal), Code2Video Nano (storm), Blender demo files and "Charge" library (machine parts; CC BY: name them), Human Base Meshes (CC0) |
+| **Only if a shot needs it** | CGBookcase, ShareTextures, TextureCan, 3DTextures, BlenderKit, HDRMAPS, NoEmotion, HDRI Skies, Sanctus free materials, Bradley presets, Cartesian Caramel, Blender asset libraries, Pixabay and Mixkit sounds, Shadertoy and Nodevember (to look at; licence of each differs), ActionVFX and ProductionCrate (free part only, terms must be read), Material Maker |
+| **Good ideas, we have our own** | Rigacar and our `drive3.py`, BlenderGIS and our survey of Silverstone, Gaffer, Easy HDRI, Node Wrangler, Ucupaint, TexTools, MACHIN3tools, Extra Mesh Objects, Lily Surface Scraper, Sverchok, CAD Sketcher, CadQuery, Materialize (all but the CAD ones are for people with a mouse), Flamenco and BlenderProc (our farm does it) |
+| **Too heavy or no gain here** | NVIDIA ORCA (old, no longer supported), Warp and Taichi (made for graphics cards), FLIP Fluids (hours for each simulation; the only one that could do the liquid gold), OpenVDB (is inside Blender), MaterialX with AMD's library, ACES, OpenColorIO, Natron, PBRT (another look or another renderer, not a better one), GPU Gems (reading), Video to Blender (a method we already use) |
+| **Out** | Blender MCP, as he said |
+| **Places to search** | Awesome Blender, Blender Extensions, Blender Artists |
+
+**Honest:** of the whole list about ten things will be *seen* in the film. More tools do not make it more real; number 1 of part 3 does.
+
+### 6. The dictionary, group by group: where we stand, and what is done with it
+| Group | Good already | The word to work on |
+|---|---|---|
+| 1, 2 Composition | garage, watch, desk: negative space, one subject | **foreground framing, depth layering** in the race; **forced perspective** for the hand |
+| 3 Shots | macro, hero, POV, reveal | **worm's-eye** for the hand, **silhouette** for the bird |
+| 4 Movement | push-in, orbit in garage | **inertial motion, S-curve easing, anticipation**: the flight |
+| 5 Editing | beat, invisible cut, freeze | **occlusion transition** (the roof), **J-cut** (thunder before the picture), **temporal dilation** |
+| 6 Lighting | chiaroscuro, rim, sweep | **motivated light** in `race_h`, **IES** lamps, **light cookies**: the bird is one |
+| 7 Environment | storm sky, sunset | sky of our own for 24 pictures |
+| 8, 9 Shaders | gold, paper | **anisotropy** on the 26 (looks like wood), **coat** on wet gold, **subsurface** in the ruby |
+| 10 Textures | tyres, brass | **edge wear, milling marks, micro-scratches** at their true size in `tick` |
+| 11 Modelling | car from CAD | **bevel**: `tick`, rails, stands |
+| 12 Geometry nodes | trees, rain | people in the stands |
+| 13 Rendering | adaptive, denoise, farm | **temporal flicker** test on eight pictures before the final |
+| 14 Optics | depth, blur, grain | **veiling glare, halation** of `lensfilm`; **rolling shutter** in the cockpit |
+| 15 Colour | AgX, measured against two real films | **colour script** for the race: storm, slit, gold, red |
+| 16 Effects | spray, air solved by us | cloud of the bird |
+| 17 Compositing | haze by depth, mist | cloud round the fingers |
+| 18 Sound | his Ferrari, the drop | **negative space**: the second of zero; quiet parts louder |
+| 19 Story | circle from feather to feather | **motif** in four steps: shadow, bird, wings, crest |
+| 20 Quality | `qc.py`, `photostats.py` | **side by side with photographs** for every shot |
+
+### 7. In which order it would be built, each with one picture first
+1. The flight: new way of the lens (no render needed to prove it, only numbers and grey pictures).
+2. Bird: one sky. 3. Hand: step 3 and step 5. 4. Scene C: grey boxes against his clip.
+5. Faults of F45 (`tick`, the 26, trees). 6. Track scans, people, lamps. 7. `lensfilm` against ours on three pictures.
+Liquid gold: a test at the very end, if time is left.
+
 ## F18. Done means
 1. All 2504 pictures, none missing, none twice.
 2. Every number in F12 holds, or its exception is written down with a reason.
