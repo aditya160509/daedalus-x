@@ -2123,6 +2123,27 @@ Also taken from the rest: sound in mono loses only 0.3 to 0.6 dB (phones are saf
 
 Left out, with the reason: Shepard tone and Risset rhythm (a trick, and the song already climbs), eye tracking (no device), deep compositing (our mist already knows its depth), tyre model with relaxation length (nobody sees it at this speed), thin film, spectral gold.
 
+## F50. Garuda of gold, the land trembles, the machines never stand still (2 January, night; Aditya)
+
+**What the clip of *Ramayana* teaches** (Aditya sent it: the great bird is Jatayu, the king of the vultures, not Garuda; only studied, nothing taken):
+
+1. Only **one wing** takes the gold, the rest stays dark. That makes the gold strong.
+2. A swarm of thousands, dense below and at the sides, opens round him. It tells how large he is.
+3. Light comes **through** the feathers: thin tips glow, roots and shafts are dark. Lines round the feathers look like a neon sign (made, seen, thrown away).
+4. Sound: nine seconds nearly quiet, then 17 dB louder within one second, nearly all of it deep.
+
+**Ours** (`race_s`, "the picture of the film"): dark, one real branching bolt on each side, the bird as a shadow in the cloud, then the flash dies and his feathers burn in gold in the second of zero, mirrored in the wet road. `storm.exr` has four layers now: wing, bird, gold, lightning. `storm.py data --gold` makes only the last two again (35 s instead of 4 min).
+
+**The land trembles** (`reach`): a hum that grows from picture 30, the blow when the fingers touch (`LANDS` 53), the lens jolts down and back and rolls after it, the water leaps off the road, a second small blow when it lets go. The sound uses the same numbers (`giant.quake`).
+
+**Faster, same pictures:**
+
+| What | Gain |
+|---|---|
+| Both farms eat one list from its two ends and meet in the middle (`share.py`, `taken.sh`). 200 parts, large at the ends, small in the middle | nobody waits at the end |
+| While one picture renders, the next one's scene is built (one lock, two processes; about 5 GB each, the machines have 16) | about a quarter of a race picture's time |
+| `ready.py` and `order.py`: what has not changed is taken from older runs (watch, feather, wings) | 30 % of the film |
+
 ## F18. Done means
 1. All 2504 pictures, none missing, none twice.
 2. Every number in F12 holds, or its exception is written down with a reason.
