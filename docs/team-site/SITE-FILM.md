@@ -2144,6 +2144,26 @@ Left out, with the reason: Shepard tone and Risset rhythm (a trick, and the song
 | While one picture renders, the next one's scene is built (one lock, two processes; about 5 GB each, the machines have 16) | about a quarter of a race picture's time |
 | `ready.py` and `order.py`: what has not changed is taken from older runs (watch, feather, wings) | 30 % of the film |
 
+## F51. Light: every scene as beautiful as the sunset (2 January, night; Aditya)
+
+Sources: StudioBinder's lighting lesson, and real lightning in slow motion (Pecos Hank), only studied.
+
+**Measured with `farm/meter.py`** (contrast in stops, low key, gold against its surroundings, warm against cold): inside 7 to 9 stops, good. Outside flat: `race_k` 3.0 stops and no colour contrast.
+
+| Rule | What it became |
+|---|---|
+| Light needs a reason | the sun stands in a slit on the horizon; from there, and only from there, comes what is warm |
+| Light from under the clouds makes a sunset | `dusk.evening`: a burning line at the horizon and light that lies on the folds of the clouds, more from shot to shot (`EVENING`), until `race_j` is the sunset itself |
+| Warm light, cold shadow | `air3.keyed`, by shot (`KEYED`, `VIVID`); only what is warm gets more colour |
+| What gold mirrors must stand behind the lens | `race_j`: a warm sheet and a cold one behind us |
+| Real lightning | violet white, long thin arms; in slow motion a thin thread crawls down first (pictures 29 to 33), and when it touches the ground the sky explodes |
+
+**Sound:** Garuda's cry (`mix3.cry`): a real hawk, one octave and more lower, and a lion's chest under it, back from the clouds as echo. It comes with the thunder after the second of zero, and once more, far away, when the car gets its wings. Real crows before the hand.
+
+**Found after three wrong guesses:** the saw on the paper was the paper itself, its wound layers waved differently and came through each other. A ray from the camera through the pixel told it in one minute (`dbg4.py`): do that first.
+
+**Found:** `taken.sh` never matched, because GitHub cuts long titles with "…". It compares the whole commit text now.
+
 ## F18. Done means
 1. All 2504 pictures, none missing, none twice.
 2. Every number in F12 holds, or its exception is written down with a reason.
