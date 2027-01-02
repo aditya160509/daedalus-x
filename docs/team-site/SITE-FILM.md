@@ -2187,6 +2187,67 @@ Sources: StudioBinder's lighting lesson, and real lightning in slow motion (Peco
 
 # PART 2: THE PAGE
 
+## 9a. THE PAGE, PUSHED FURTHER (draft of 3 January, asked by Aditya: "beyond the anatomy skill, Awwwards level"). Not agreed yet, nothing is built
+
+**What the scores say** (28 top pages and 332 winners, measured by others in September and October 2026):
+
+| Fact | For us |
+|---|---|
+| Design 40 %, ease of use 30 %, creativity 20 %, content 10 % | |
+| **Ease of use was the lowest mark on 27 of 28 winners**; accessibility the lowest of the developer marks on 18 of 28 | here we can beat them: normal scroll, normal pointer, keys, a plain page, calm mode |
+| Creativity is what lifts a page from "of the day" to "of the month" | one idea that nobody has |
+| Only what is calculated live counts as animation, **film does not** | the film is the door, not the house. The page itself must live |
+| One idea in one sentence, one object, two colours | |
+| Long loading bars, hidden pointers, text drawn in 3D cost marks | none of it |
+| A day winner has about 7.4 to 8.2; one of seven candidates gets there | honest: a great chance, no promise |
+
+**What falls:** the lamp at the pointer that makes the drawing real (chapter 9). landonorris.com, site of the year 2025, reveals its helmet with a liquid at the pointer, and there are ready-made copies of it. A jury would see that first.
+
+### The idea: **CAST IN GOLD**
+
+*The page is an engineer's drawing, and every drawing is a mould. You pour. The gold runs along the lines by itself, fills the part, sets, and the part works.*
+
+- **Not a mask at the pointer.** One touch or one scroll opens the tap; the gold finds its own way through the lines of the drawing, in fingers with a hot rim, as in the entrance of the film. It **stays**. What is poured is yours.
+- **When a part is full it sets and comes to life**: the wheel turns in its bearing, the gas hisses, the air flows. Cause and effect, one sees it in two seconds.
+- **The last picture is the surprise:** the lens goes up, and the whole blueprint with all its gold lines is **one great Garuda with open wings**. Every place was a feather, the car his heart. Nobody tells it before. He is the map of the page as well: small in the corner, each feather a place, gold where one has been.
+- One sentence for a jury: *"You pour gold into a blueprint, and it turns out to be a bird."*
+
+**Why it is ours:** the feather writes in gold, the car is cast in gold, Garuda burns in gold, the blueprint is rolled over Silverstone. The page is the film going on.
+
+**Why it is light to calculate:** for each drawing we work out once how long the gold needs to each point of it. This is one small grey picture. Live there is only "has it arrived yet?", and rim, waves and heat follow from it (`molten.py` does just this). It can be stopped, turned back, and is the same on a phone.
+
+### Six places instead of ten
+
+| | Place = feather | Poured | Then one thing to do |
+|---|---|---|---|
+| 1 | **The block** | the outline of the car in a block | scroll is the cutter, backwards it is a block again |
+| 2 | **The wheel** | tyre stays black, bearing and axle fill | spin it, hear how long it runs |
+| 3 | **Eight grams of gas** | the cartridge, cut open | warm it, pressure and thrust climb |
+| 4 | **The air** | the streamlines of our own calculation | hold a finger in |
+| 5 | **Your name** | your name runs full of gold and sets on the car | save it, send it to a friend |
+| 6 | **The five** | the plate with five names | each name opens what this one did |
+| End | **Garuda** | all of it together | one picture with your name in it. Contact |
+
+Held back until these are perfect: the balance, the ride, the line of 23 parts, the game.
+
+### Rules
+1. First picture in under two seconds: the feather draws the car. No loading bar.
+2. The film starts when one wants it ("Watch the film, 2:02"), not before one may look. It is never more than one touch away.
+3. All text is real text. It reads without 3D, without pointer, without sound, with a screen reader. "Calm" is a beautiful state of its own: everything is cast already.
+4. Two colours: blueprint blue and gold. Black is the third.
+5. Phone first: pour with the thumb. Under 6 MB before the film, 60 pictures a second on a phone of three years.
+6. Own pages for each place with own title and picture, so that links can be shared.
+7. Only numbers that are measured or marked as calculated.
+8. AI is declared, as the competition asks.
+
+### What decides first
+**One place as a proof:** the wheel, poured, set, turning, on a phone. If that does not make one say "again!", the idea is wrong and we think anew before the rest is built.
+
+### What only the team can give
+Photos or not, what each of the five did, one true story of something that failed, who the partners are, results with date, and a contact.
+
+Sources: marbellawebs.es (332 winners), github.com/owenisas/awwwards-web-design (scores), coroboros/research (mechanics 2026), dev.to and discourse.threejs.org on landonorris.com.
+
 ## 9. What the page is
 The film ends on a blueprint. **The page is that blueprint.** One huge drawing on one desk, and we glide over it from place to place. No separate sections, no clock, no game rules to learn.
 
