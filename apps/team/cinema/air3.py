@@ -278,7 +278,7 @@ def falling(light: np.ndarray, deep: np.ndarray, side: dict) -> np.ndarray:
     far = -(a[:, 2] + b[:, 2]) / 2
     broad = size * 1e-3 / far * scale  # its width in pixels, mostly much less than one
     # What one sees of a streak: the thinner and the faster, the fainter, but by the root only, for it is a lens that burns bright
-    strong = 0.62 * np.clip(broad * 1920 / wide, 0.05, 1.6) ** 0.75 * (26.0 / (26.0 + long * 1920 / wide)) ** 0.5
+    strong = 0.62 * np.clip(broad * 1920 / wide, 0.05, 1.6) ** 0.75 * (26.0 / (26.0 + long * 1920 / wide)) ** 0.95
     steps = 200
     for u in (np.arange(steps) + pick.random()) / steps:
         x, y = (x0 + (x1 - x0) * u)[seen], (y0 + (y1 - y0) * u)[seen]

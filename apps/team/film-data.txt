@@ -20,3 +20,4 @@
 2027-01-02T11:12:08Z Full HD pictures: cockpit, roof, tunnel, kerbs, writing, last feather | 94559072ec0399308ad57f657e51e7991a23a335
 2027-01-02T11:38:20Z Storm sky, rain, film grade, scanned grounds, real engine: Full HD pictures | 06111622407b40e3d44edfbaf1e245b57ddf33de
 2027-01-02T11:58:08Z Rough film 5: everything | 92f7996118a26d6ef4bc9a9619a7b779497e4134
+2027-01-02T12:00:40Z Rough film 5: everything, rain without scratches | c3a2b3baa4a5784457846cad7e5570e3d07e8066
