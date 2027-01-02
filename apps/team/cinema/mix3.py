@@ -6,6 +6,7 @@ Every time comes from the clock in `cut.py`, every engine from the drive in `dri
 Nobody who calculates can hear. The last word on each of these is Aditya's.
 """
 
+import os
 import sys
 from functools import cache
 from pathlib import Path
@@ -15,6 +16,7 @@ import drive3
 import land
 import motor
 import numpy as np
+from scipy.ndimage import gaussian_filter1d
 from cut import FPS, V3
 from mix import HERE, RATE, band, curve, endless, level_to, load, low
 from scipy.io import wavfile
@@ -326,20 +328,81 @@ def slower(x: np.ndarray, speed: float) -> np.ndarray:
     return np.stack([np.interp(at, np.arange(len(x)), x[:, c]) for c in (0, 1)], 1)
 
 
+def bent(x: np.ndarray, seconds: float, *pitch) -> np.ndarray:
+    """A voice made to sing another line: its own pitch is found every hundredth of a second, and the tape runs so that `pitch` comes out."""
+    mono, step, size = x.mean(1), round(0.010 * RATE), 2048
+    f = np.fft.rfftfreq(size, 1 / RATE)
+    mask = (f > 1800) & (f < 5200)
+    own = np.array([f[mask][np.abs(np.fft.rfft(mono[k : k + size] * np.hanning(size)))[mask].argmax()] for k in range(0, len(mono) - size, step)])
+    from scipy.ndimage import median_filter
+
+    own = gaussian_filter1d(median_filter(own, 9).astype(float), 3)
+    loud = np.sqrt(np.convolve(mono**2, np.ones(step) / step, "same"))
+    first, last = np.flatnonzero(loud > 0.12 * loud.max())[[0, -1]]
+    n, at, out = round(seconds * RATE), float(first), []
+    want = np.interp(np.arange(n) / RATE, *zip(*pitch, strict=True))
+    for k in range(n):  # at the end of the breath it goes back a little and sings on
+        out.append(at)
+        at += want[k] / own[min(len(own) - 1, int(at / step))]
+        if at > last:
+            at -= 0.32 * RATE
+    return np.stack([np.interp(out, np.arange(len(x)), x[:, c]) for c in (0, 1)], 1)
+
+
 def cry(loud: float) -> np.ndarray:
-    """Garuda. A true eagle only chirps; what films give it is the hawk. Two hawks, one much lower, and under them the chest of a lion."""
+    """Garuda. A true eagle only chirps; what films give it is the hawk. Built as the great screams of the cinema are (measured): it jumps
+    up, holds one high note, is torn by its own breath, and falls. Our own hawk sings it, an octave lower hums another, under them a lion."""
     hawk, lion = level_to(load(HERE / "hawk.mp3"), 0.20), level_to(load(HERE / "lion.mp3"), 0.20)
-    n = round(7.0 * RATE)
+    n = round(6.5 * RATE)
+    t = np.arange(n) / RATE
+    line = ((0.0, 1950), (0.10, 2080), (0.16, 2060), (0.22, 2330), (0.34, 2480), (1.05, 2500), (1.25, 2260), (1.50, 2080), (1.75, 1760))
     out = np.zeros((n, 2))
-    for x, at, much in ((slower(hawk, 0.46), 0.0, 1.0), (slower(hawk, 0.72), 0.02, 0.38), (slower(lion, 0.62), 0.05, 1.15), (slower(hawk, 0.30), 0.10, 0.45)):
-        i = round(at * RATE)
-        k = min(len(x), n - i)
-        out[i : i + k] += much * x[:k]
-    out = np.tanh(out * 2.4) / 2.4
-    for late, much, top in ((0.31, 0.30, 1900), (0.58, 0.24, 1400), (0.97, 0.18, 1000), (1.55, 0.13, 700), (2.3, 0.08, 500)):  # it comes back from the clouds
+    for x, much in ((bent(hawk, 1.78, *line), 1.5), (bent(hawk, 1.80, *((a, b * 0.502) for a, b in line)), 0.75), (bent(hawk, 1.70, *((a, b * 1.497) for a, b in line)), 0.30), (slower(lion, 0.60), 0.85)):
+        k = min(len(x), n)
+        out[:k] += much * x[:k]
+    shape = np.interp(t, (0, 0.03, 0.20, 0.35, 1.1, 1.6, 1.85), (0, 0.7, 0.75, 1, 1, 0.7, 0))
+    rough = np.random.default_rng(8).normal(0, 1, (n, 2))
+    breath = band(rough, 1500, 6200) * (0.55 + 0.45 * np.abs(drive3.hum(t, 210, 62)))[:, None]  # the throat flutters sixty times in a second
+    out += breath * (shape * 0.17)[:, None]
+    flutter = 1 - 0.22 * np.clip(drive3.hum(t, 211, 47), -1, 1)
+    out = np.tanh(out * flutter[:, None] * 3.0) / 3.0
+    out *= np.interp(t, (0, 0.02, 1.7, 1.95, 2.6), (0, 1, 1, 0.25, 0))[:, None]
+    for late, much, top in ((0.13, 0.30, 5200), (0.29, 0.26, 4200), (0.52, 0.24, 3200), (0.88, 0.20, 2500), (1.4, 0.15, 1900), (2.1, 0.10, 1400), (3.0, 0.06, 1000)):  # from cloud to cloud
         i = round(late * RATE)
         out[i:] += much * low(out, top)[:-i]
-    return out * np.interp(np.arange(n) / RATE, (0, 0.03, 4.5, 7.0), (0, 1, 1, 0))[:, None] * loud
+    return out * loud
+
+
+def gold_(m: Mix) -> None:
+    """The entrance in liquid gold (`molten.py`): heavy, slow, hot. It falls as a thread, runs, breathes bubbles, hisses where it is fresh, and sets."""
+    import entry
+    import molten
+
+    begin = AT["n_line"] + molten.HIT / FPS
+    end = AT["n_crest"] + entry.DROP / FPS
+    n = round((end - begin) * RATE)
+    t = np.arange(n) / RATE
+    swell = lambda *p: np.interp(t + begin, *zip(*p, strict=True))  # noqa: E731
+    run = swell((begin, 0.25), (AT["n_name"], 0.55), (AT["n_wheel"] - 0.15, 0.95), (AT["n_wheel"] + 0.8, 0.5), (AT["n_number"] - 0.1, 1.0), (AT["n_number"] + 1.2, 0.85), (AT["n_door"] + 0.6, 0.5), (AT["n_door"] + 2.6, 0.8), (AT["n_crest"], 0.55), (end - 0.5, 0.35), (end, 0.0))
+    thick = band(m.pick.normal(0, 1, (n, 2)), 55, 340) * (0.45 + 0.55 * np.abs(drive3.hum(t, 301, 5.2)))[:, None]
+    wet = band(m.pick.normal(0, 1, (n, 2)), 340, 1500) * (np.abs(drive3.hum(t, 302, 11)) ** 1.6)[:, None]
+    hiss = band(m.pick.normal(0, 1, (n, 2)), 3800, 9500) * (np.abs(drive3.hum(t, 303, 7)) ** 2)[:, None]
+    m.lay((thick * 0.55 + wet * 0.26 + hiss * 0.055) * run[:, None] * 0.55, begin)
+    for at in np.sort(m.pick.uniform(begin + 0.1, end - 0.3, 150)):  # thick bubbles, each goes up in pitch as it opens
+        q = round(m.pick.uniform(0.035, 0.11) * RATE)
+        u = np.arange(q) / RATE
+        f0 = m.pick.uniform(110, 420)
+        tone = np.sin(2 * np.pi * (f0 * u + f0 * 3.2 * u * u)) * np.sin(np.pi * np.arange(q) / q) ** 1.5
+        side = m.pick.uniform(0.25, 0.75)
+        m.lay(np.stack([tone * (1 - side), tone * side], 1) * m.pick.uniform(0.05, 0.19) * float(np.interp(at - begin, t, run)), at)
+    q = round(0.5 * RATE)
+    u = np.arange(q) / RATE
+    m.lay(np.stack([np.sin(2 * np.pi * np.cumsum(42 + 60 * np.exp(-u / 0.05)) / RATE) * np.exp(-u / 0.14)] * 2, 1) * 0.5, begin)  # the first drop is heavy
+    q = round(2.2 * RATE)
+    u = np.arange(q) / RATE
+    ring = band(m.pick.normal(0, 1, (q, 2)), 2600, 9000) * (np.exp(-u / 0.42) * np.clip(u / 0.02, 0, 1))[:, None]
+    creak = band(m.pick.normal(0, 1, (q, 2)), 500, 2400) * (np.exp(-u / 0.5) * (np.abs(drive3.hum(u, 305, 60)) ** 5))[:, None]
+    m.lay(ring * 0.16 + creak * 0.6, end + 0.02)  # and it sets, all at once
 
 
 QUIET = (21.5 / FPS, 46.5 / FPS)  # of `race_s`: light is faster than sound
@@ -354,12 +417,14 @@ def storm_(m: Mix) -> None:
     roll = band(m.pick.normal(0, 1, (q, 2)), 28, 190) * (np.exp(-t / 0.9) * (0.7 + 0.3 * drive3.hum(t, 170, 9)))[:, None]
     deep = np.sin(2 * np.pi * np.cumsum(32 + 44 * np.exp(-t / 0.16)) / RATE) * np.exp(-t / 0.7)
     m.lay(crack * 0.55 + roll * 1.5 + np.stack([deep, deep], 1) * 0.85, at)
-    m.lay(cry(1.9), at + 0.10)  # and he cries
     m.lay(high(low(cry(0.22), 1500), 120), AT["wings"] + 2.2)  # once more, very far, when the car gets his wings
     thunder = real("thunder")
     if thunder is not None:
         x = level_to(thunder, 0.20)[: round(5 * RATE)]
         m.lay(x * np.interp(np.arange(len(x)) / RATE, (0, 0.01, 2, 5), (0, 1, 0.7, 0))[:, None] * 1.4, at)
+    when = at + 0.42  # first the blow, then the voice; and while he cries all others are silent
+    m.out *= curve(T, (0, 1), (when - 0.03, 1), (when + 0.05, 0.30), (when + 1.55, 0.34), (when + 2.1, 1), (LONG, 1))[:, None]
+    m.lay(cry(2.3), when)
 
 
 def hand_(m: Mix) -> None:
@@ -438,6 +503,8 @@ def main(sounds: Path, data: Path, out: Path) -> None:
     m.put("pass", a["race_q"] + 50 / FPS, 0.85, 7000, 0.55, None, 1.0, True)
     m.put("rush", a["race_r"] + 31 / FPS, 0.45, 3200, 0.5, None, 1.3, True)  # the mast
     pass  # (the real engine is enough)
+    if os.environ.get("GOLD"):
+        gold_(m)
     people(m)
     storm_(m)
     hand_(m)

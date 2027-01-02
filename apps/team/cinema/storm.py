@@ -149,10 +149,10 @@ def strokes(w: int, h: int, paths=(((21, 56), (37, 1.5), 4.6), ((-17, 54), (-43,
         for n, (u, v) in enumerate(zip(p, p[1:], strict=False)):
             fade = 1 - (0.25 if depth == 0 else 0.85) * n / len(p)
             draw.line([px(u), px(v)], fill=round(255 * fade * 0.62**depth), width=max(1, round(thick * fade * w * k / 2900)))
-            if depth < 2 and pick.random() < 0.022:  # where it bends it is hotter: a knot
+            if depth < 1 and pick.random() < 0.011:  # where it bends it is hotter: a knot
                 i, j = int((HIGH - u[1]) / (HIGH - LOW) * h), int((WIDE / 2 + u[0]) / WIDE * w)
                 if 0 <= i < h and 0 <= j < w:
-                    knots[i, j] += pick.uniform(0.5, 1.4) * thick / 3
+                    knots[i, j] += pick.uniform(0.15, 0.55) * thick / 3
             if depth < 3 and pick.random() < (0.013, 0.010, 0.010)[depth]:
                 d = np.array(b, float) - np.array(a, float)
                 turn = pick.choice((-1, 1)) * pick.uniform(0.35, 1.0)

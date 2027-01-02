@@ -117,7 +117,7 @@ def finished(x: np.ndarray) -> np.ndarray:
     return np.clip(x * hold[:, None], -0.93, 0.93)
 
 
-SEAM = 13.49  # found by comparing every tenth of a second with what lies three beats later
+SEAM = 18.25  # in the three beats that are left out behind it lies the only hole of the song, where it holds its breath
 
 
 def main(sounds: Path, data: Path, out: Path) -> None:
@@ -145,8 +145,9 @@ def main(sounds: Path, data: Path, out: Path) -> None:
     import dive
 
     gone = cut.V3["n_seat"][1] / FPS  # the picture with the glove is out: here the sound is joined, in the quiet before the door
-    # Three beats are out of the song here. At the door one heard it: 8 dB between both sides. At 13.49 s it is the same music before and after.
-    seam, half = SEAM - AT["n_line"], 0.19
+    # Three beats are out of the song here. At the door one heard it: 8 dB between both sides. Now the seam is soft and what follows is lifted to it.
+    seam, half = SEAM - AT["n_line"], 0.28
+    a = a * 10 ** (np.interp(np.arange(len(a)) / RATE, (first + gone + seam - half - 0.01, first + gone + seam - half, first + gone + seam + 3.4), (0, 4.5, 0)) / 20)[:, None]
     lay(a, first, first + seam + half, AT["n_line"], 0.90, (0.01, 2 * half))
     lay(a, first + gone + seam - half, len(a) / RATE, SEAM - half, 0.90, (2 * half, 0.01))
     still = AT["dive"] + dive.STOPS / FPS
