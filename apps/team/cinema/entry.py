@@ -126,9 +126,10 @@ def light(shot: str, f: float) -> float:
         lamp((-150, -40, 40), (-20, -10, 12), (12, 90), 9 * rim, COLD, only=True)
     elif shot == "n_number":  # the same light, the other way
         y = 130 - 236 * smooth(f, 0, 48)
-        on = wake(f, 0, 10)
+        dies = 1 - smooth(f, 46, 64)  # not cut off: it goes out while the slits of the shutter are there already
+        on = wake(f, 0, 10) * dies
         lamp((112, y, 120), (110, y * 0.06, 42), (230, 26), 5.5 * on, WHITE, only=True, hard=1)
-        found = smooth(f, 18, 36)
+        found = smooth(f, 18, 36) * dies
         lamp((164, 92, 74), (110, 0, 44), (90, 26), 12 * found, WHITE, only=True)
         lamp((54, 0, 72), (110, 0, 44), (22, 40), 10 * found, WARM, only=True)
         breath(4)

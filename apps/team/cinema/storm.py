@@ -118,9 +118,17 @@ def bird(w: int, h: int, side: int = 0, gold: bool = False) -> np.ndarray:
     return np.asarray(sheet.resize((w, h), Image.LANCZOS), np.float32) / 255
 
 
-def strokes(w: int, h: int) -> np.ndarray:
+ARCS = (  # what comes after the first strike: degrees to the right and up, thickness. Sideways over the whole sky, then from wing to wing, then low
+    (((-66, 26), (-33, 41), 3.4), ((66, 50), (31, 36), 3.8), ((-58, 52), (-35, 44), 2.2), ((52, 30), (36, 41), 2.4)),
+    (((-35, 50), (1, 47), 1.9), ((1, 47), (35, 50), 1.9), ((-40, 41), (-30, 24), 1.5), ((40, 41), (27, 23), 1.6), ((-9, 44), (-26, 36), 1.3), ((9, 40), (24, 33), 1.3)),
+    (((-64, 15), (-22, 9), 2.6), ((64, 13), (19, 10), 2.8), ((-30, 27), (-52, 7), 2.0), ((33, 25), (55, 6), 2.0)),
+)
+
+
+def strokes(w: int, h: int, paths=(((21, 56), (37, 1.5), 4.6), ((-17, 54), (-43, 1.5), 3.2), ((2, 58), (21, 52), 2.2), ((-4, 60), (-38, 50), 2.0)), seed=58) -> np.ndarray:
     """Lightning: a way that breaks at each half again (midpoint displacement) and throws off thinner arms that never come back."""
-    pick = np.random.default_rng(58)
+    pick = np.random.default_rng(seed)
+    knots = np.zeros((h, w), np.float32)
     k = 2
     sheet = Image.new("L", (w * k, h * k))
     draw = ImageDraw.Draw(sheet)
@@ -141,6 +149,10 @@ def strokes(w: int, h: int) -> np.ndarray:
         for n, (u, v) in enumerate(zip(p, p[1:], strict=False)):
             fade = 1 - (0.25 if depth == 0 else 0.85) * n / len(p)
             draw.line([px(u), px(v)], fill=round(255 * fade * 0.62**depth), width=max(1, round(thick * fade * w * k / 2900)))
+            if depth < 2 and pick.random() < 0.022:  # where it bends it is hotter: a knot
+                i, j = int((HIGH - u[1]) / (HIGH - LOW) * h), int((WIDE / 2 + u[0]) / WIDE * w)
+                if 0 <= i < h and 0 <= j < w:
+                    knots[i, j] += pick.uniform(0.5, 1.4) * thick / 3
             if depth < 3 and pick.random() < (0.013, 0.010, 0.010)[depth]:
                 d = np.array(b, float) - np.array(a, float)
                 turn = pick.choice((-1, 1)) * pick.uniform(0.35, 1.0)
@@ -148,11 +160,10 @@ def strokes(w: int, h: int) -> np.ndarray:
                 arm = np.array((c * d[0] - s * d[1], s * d[0] + c * d[1])) * pick.uniform(0.25, 0.75) * 0.8**depth
                 bolt(v, v + arm, thick * 0.5, rough * 1.1, depth + 1)
 
-    bolt((21, 56), (37, 1.5), 4.6)
-    bolt((-17, 54), (-43, 1.5), 3.2)
-    bolt((2, 58), (21, 52), 2.2)
-    bolt((-4, 60), (-38, 50), 2.0)
+    for a, b, thick in paths:
+        bolt(a, b, thick)
     sharp = np.asarray(sheet.resize((w, h), Image.LANCZOS), np.float32) / 255
+    sharp = sharp + gaussian_filter(knots, w / 1300) * 60 + gaussian_filter(knots, w / 420) * 170
     return sharp + 1.6 * gaussian_filter(sharp, w / 900) + 2.6 * gaussian_filter(sharp, w / 260) + 5.0 * gaussian_filter(sharp, w / 70)
 
 
@@ -248,6 +259,9 @@ def main() -> None:
     out["gold"] = (glow * near * veil * fade / np.percentile(glow * near * veil, 99.6)).astype(np.float16)
     bodies = gaussian_filter(map_coordinates(bird(w, h), at, order=1), w / 1500)
     out["bolt"] = (strokes(w, h) * (1 - 0.97 * np.clip(bodies, 0, 1)) * np.clip(0.35 + 0.9 * fold + 0.25 * torn[1], 0.15, 1.4)).astype(np.float16)
+    veil_ = (1 - 0.90 * np.clip(bodies, 0, 1)) * np.clip(0.45 + 0.8 * fold + 0.2 * torn[1], 0.2, 1.4)
+    more = [(strokes(w, h, paths, seed) * (veil_ if k != 1 else np.clip(veil_ + 0.5, 0, 1.3))).astype(np.float16) for k, (paths, seed) in enumerate(zip(ARCS, (71, 83, 97), strict=True))]
+    OpenEXR.File({"type": OpenEXR.scanlineimage, "compression": OpenEXR.DWAA_COMPRESSION}, {"RGB": np.stack(more, -1)}).write(str(data / "skies" / "arcs.exr"))
     OpenEXR.File({"type": OpenEXR.scanlineimage, "compression": OpenEXR.DWAA_COMPRESSION}, {"RGBA": np.stack([out["wing"], out["bird"], out["gold"], out["bolt"]], -1)}).write(str(data / "skies" / "storm.exr"))
     for name, v in out.items():
         Image.fromarray(np.uint8(np.clip(v.astype(np.float32), 0, 1) ** (1 / 2.2) * 255)).resize((1400, round(1400 * h / w))).save(data.parent / "out" / f"storm-{name}.png")

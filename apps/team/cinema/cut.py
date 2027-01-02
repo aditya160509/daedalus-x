@@ -55,11 +55,14 @@ V3_WHO = {shot: V3_WHO.get(shot, "again.py") for shot in V3}
 # What F25 puts in the place of the start: the tunnel in one take, the car held back, and the race that comes through it.
 V3 |= {"built": (8800, 112), "tunnel": (9000, 234), "rage": (9372, 78), "race_0": (9450, 60)}
 _first = 9600
-for _name, _n in {"n_line": 48, "n_name": 49, "n_wheel": 82, "n_number": 50, "n_seat": 49, "n_door": 82, "n_crest": 66, "n_half": 34}.items():
+for _name, _n in {"n_line": 48, "n_name": 49, "n_wheel": 82, "n_number": 50 + 16, "n_seat": 49, "n_door": 82, "n_crest": 66, "n_half": 34}.items():
     V3[_name], V3_WHO[_name], _first = (_first, _n), "entry.py", _first + _n
 V3 |= {"dive": (10100, 356), "race_k": (10500, 40)}
 V3 |= {"race_m": (10800, 64), "race_n": (10870, 30)}
 V3_WHO |= dict.fromkeys(("race_m", "race_n"), "lap.py")
+# The entrance in liquid gold (`molten.py`): the same six shots, as long as those of `entry.py`. SWAP decides which of the two is in the film.
+for _k, _name in enumerate(("line", "name", "wheel", "number", "door", "crest")):
+    V3["m_" + _name], V3_WHO["m_" + _name] = (13000 + 100 * _k, V3["n_" + _name][1]), "molten.py"
 # F46: through goes Garuda (`race_q`, `race_r`, after `race_m`), and the storm (`race_s`)
 V3 |= {"race_q": (12000, 82), "race_r": (12100, 66), "race_s": (12200, 72)}
 V3_WHO |= dict.fromkeys(("race_q", "race_r", "race_s"), "lap.py")
@@ -87,7 +90,8 @@ SECOND = [(s, 40 if s == "rage" else V3[s][1]) for s in SECOND]
 MELT, TEAR, HUB = 7, 12, 6
 THIRD = ["feather", "n_line", "n_name", "n_wheel", "n_number", "n_door", "n_crest", "dive", "click", "tick", "heart", "names", "teeth", "anchor", "balance", "train", "flight"]
 THIRD += ["p_open", "p_close", "p_lock", "tunnel", "race_k", "race_m", "race_q", "race_r", "race_e", "race_f", "race_g", "race_s", "race_j", "wings", "crest", "reach", "hand", "alone", "click_off"]
-LESS = {"dive": HUB, "flight": MELT, "tunnel": TEAR, "race_f": 14, "race_g": 16}  # so many pictures at the end of a shot are not shown as its own
+FADE = 16  # so long the light of the number dies over the slits of the shutter
+LESS = {"n_number": FADE, "m_number": FADE, "dive": HUB, "flight": MELT, "tunnel": TEAR, "race_f": 14, "race_g": 16}  # so many pictures at the end of a shot are not shown as its own
 THIRD = [(s, V3[s][1] - LESS.get(s, 0)) for s in THIRD]
 
 

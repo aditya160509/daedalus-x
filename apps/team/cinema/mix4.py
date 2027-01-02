@@ -83,7 +83,7 @@ def run(program: str, more: dict, *words: str) -> None:
 
 
 # How loud each place shall be: dB of its mean, and not of its peak. The garage whispers, the drop hits, the race screams.
-WANTED = {"feather": -29, "n_line": -26, "n_name": -23, "n_wheel": -20, "n_number": -18, "n_door": -16, "n_crest": -10, "dive": -9.5, "click": -22, "tick": -22, "heart": -21, "names": -19, "teeth": -18, "anchor": -17, "balance": -17, "train": -16, "flight": -14.5, "p_open": -13.5, "p_close": -13, "p_lock": -13, "tunnel": -9.5, "race_k": -7.5, "race_m": -8, "race_q": -7.5, "race_r": -7.5, "race_s": -7.5, "race_e": -7.5, "race_f": -8.5, "race_g": -7.5, "race_j": -10, "wings": -13, "crest": -14.5, "reach": -17, "hand": -28, "alone": -29, "click_off": -26}
+WANTED = {"feather": -29, "n_line": -26, "n_name": -23, "n_wheel": -20, "n_number": -17, "n_door": -16, "n_crest": -10, "dive": -9.5, "click": -22, "tick": -22, "heart": -21, "names": -19, "teeth": -18, "anchor": -17, "balance": -17, "train": -16, "flight": -14.5, "p_open": -13.5, "p_close": -13, "p_lock": -13, "tunnel": -9.5, "race_k": -7.5, "race_m": -8, "race_q": -7.5, "race_r": -7.5, "race_s": -7.5, "race_e": -7.5, "race_f": -8.5, "race_g": -7.5, "race_j": -10, "wings": -13, "crest": -14.5, "reach": -17, "hand": -28, "alone": -29, "click_off": -26}
 
 
 def finished(x: np.ndarray) -> np.ndarray:
@@ -117,6 +117,9 @@ def finished(x: np.ndarray) -> np.ndarray:
     return np.clip(x * hold[:, None], -0.93, 0.93)
 
 
+SEAM = 13.49  # found by comparing every tenth of a second with what lies three beats later
+
+
 def main(sounds: Path, data: Path, out: Path) -> None:
     folder = Path(tempfile.mkdtemp())
     zero = entrance(sounds, folder / "a.wav")
@@ -142,9 +145,10 @@ def main(sounds: Path, data: Path, out: Path) -> None:
     import dive
 
     gone = cut.V3["n_seat"][1] / FPS  # the picture with the glove is out: here the sound is joined, in the quiet before the door
-    door = AT["n_door"] - AT["n_line"]
-    lay(a, first, first + door + 0.06, AT["n_line"], 0.90, (0.01, 0.12))
-    lay(a, first + gone + door - 0.06, len(a) / RATE, AT["n_door"] - 0.06, 0.90, (0.12, 0.01))
+    # Three beats are out of the song here. At the door one heard it: 8 dB between both sides. At 13.49 s it is the same music before and after.
+    seam, half = SEAM - AT["n_line"], 0.19
+    lay(a, first, first + seam + half, AT["n_line"], 0.90, (0.01, 2 * half))
+    lay(a, first + gone + seam - half, len(a) / RATE, SEAM - half, 0.90, (2 * half, 0.01))
     still = AT["dive"] + dive.STOPS / FPS
     lay(b, 0, AT["tunnel"] - still, still, 0.66, (0.01, 0.2))
     mix = finished(mix)

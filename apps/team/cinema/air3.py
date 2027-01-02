@@ -414,6 +414,8 @@ def exposure(shot: str, f: int) -> float:
 
 
 def finish(file: Path, shot: str, f: int, first: int) -> np.ndarray:
+    if shot.startswith("m_"):  # the entrance in liquid gold is developed as the other one
+        shot = "n_" + shot[2:]
     raw = read(file)
     side = {k: v for k, v in np.load(file.with_suffix(".npz")).items()} if file.with_suffix(".npz").exists() else {}
     light = clean(raw["light"], raw["deep"], side, shot, raw.get("car"))

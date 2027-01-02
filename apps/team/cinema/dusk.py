@@ -108,7 +108,7 @@ def lightning(p, light, spot: land.Spot, heading: float, much: tuple):
     """What `storm.py` has calculated, laid into the sky: how strong the flash behind one wing is, and the one behind the whole bird."""
     import storm
 
-    much = (*much, 0.0, 0.0, 0.0)[:5]
+    much = (*much, 0.0, 0.0, 0.0, 0.0)[: max(5, min(6, len(much)))]
     if max(much) <= 0:
         return light
     d = p.nodes.new("ShaderNodeTexCoord").outputs["Generated"]
@@ -127,7 +127,7 @@ def lightning(p, light, spot: land.Spot, heading: float, much: tuple):
     strong = p.math("ADD", p.math("MULTIPLY", wing, much[0]), p.math("MULTIPLY", whole, much[1]))
     strong = p.math("POWER", p.math("MAXIMUM", strong, 0.0), 1.25)  # the shadow stays a shadow
     flash = p.mix(p.math("MINIMUM", strong, 1.0), (0.46, 0.56, 1.0), (0.92, 0.94, 1.0))
-    rest = p.mix(1.0, light, (1 - 0.80 * max(much[0], min(1.0, 2.1 * much[1]), 1.0 * much[2]),) * 3, "MULTIPLY")  # the eye closes: what was there sinks
+    rest = p.mix(1.0, light, tuple((1 - 0.80 * max(much[0], min(1.0, 2.1 * much[1]), 1.0 * much[2])) * c for c in ((0.72, 0.92, 1.30) if len(much) > 5 and much[2] + much[1] > 0 else (1, 1, 1))), "MULTIPLY")  # the eye closes: what was there sinks
     if much[2] > 0:  # and then he burns in gold
         hot = p.math("POWER", p.math("MULTIPLY", p.math("MAXIMUM", gold, 0.0), much[2]), 1.5)  # dark stays dark
         fire = p.mix(p.math("MINIMUM", p.math("MULTIPLY", hot, 0.5), 1.0), (1.0, 0.33, 0.03), (1.0, 0.60, 0.16))
@@ -135,7 +135,28 @@ def lightning(p, light, spot: land.Spot, heading: float, much: tuple):
     if much[3] > 0:
         low = p.between(p.math("MULTIPLY", up, deg), much[4] - 1.5, much[4] + 1.5, 0, 1)  # how far down the thread has come
         rest = p.node("VectorMath", rest, p.node("CombineXYZ", *(p.math("MULTIPLY", p.math("MULTIPLY", p.math("POWER", p.math("MAXIMUM", seen.outputs["Alpha"], 0.0), 1.9), low), much[3] * v) for v in (1.10, 0.92, 1.62))).outputs[0], operation="ADD").outputs[0]
+    sparks = arcs(much[5]) if len(much) > 5 else (0, 0, 0)
+    if max(sparks) > 0:
+        more = p.nodes.new("ShaderNodeTexImage")
+        more.image = bpy.data.images.load(str(land.FOLDER[0] / "skies" / "arcs.exr"), check_existing=True)
+        more.image.colorspace_settings.name, more.extension = "Non-Color", "CLIP"
+        p.feed(more.inputs["Vector"], seen.inputs["Vector"].links[0].from_socket)
+        three = p.node("SeparateXYZ", more.outputs["Color"]).outputs
+        lit = 0.0
+        for k in range(3):
+            lit = p.math("ADD", lit, p.math("MULTIPLY", p.math("POWER", p.math("MAXIMUM", three[k], 0.0), 1.7), sparks[k]))
+        rest = p.node("VectorMath", rest, p.node("CombineXYZ", *(p.math("MULTIPLY", lit, v) for v in (0.72, 0.82, 1.9))).outputs[0], operation="ADD").outputs[0]
     return p.node("VectorMath", rest, p.node("VectorMath", flash, p.node("CombineXYZ", *(p.math("MULTIPLY", strong, 2.6),) * 3).outputs[0], operation="MULTIPLY").outputs[0], operation="ADD").outputs[0]
+
+
+def arcs(f: float) -> tuple:
+    """No two pictures of a storm are alike: sideways strokes after the first, low ones, and in the silence it crackles from wing to wing."""
+    k = math.floor(f)
+    dice = np.random.default_rng(1000 + k).random(3)
+    side = float(np.interp(f, (35.4, 36, 38, 39.5), (0, 1.0, 0.7, 0))) * (0.55 + 0.45 * dice[0])
+    wings = float(np.interp(f, (37.5, 38.5, 46.5, 48.5), (0, 0.75, 0.55, 0))) * (1.0 if dice[1] > 0.42 else 0.12)
+    low = float(np.interp(f, (34.2, 35, 37, 41), (0, 0.9, 0.8, 0))) * (0.5 + 0.5 * dice[2])
+    return side, wings, low
 
 
 def bolt(seconds: float) -> tuple:
@@ -143,7 +164,7 @@ def bolt(seconds: float) -> tuple:
     f = seconds * 24
     wing = float(np.interp(f, (24, 25, 26.5, 28, 30, 32), (0, 0.85, 0.85, 0.5, 0.12, 0)))
     gold = float(np.interp(f, (34, 36, 39, 43, 46.5, 48, 53, 60), (0, 0.45, 0.9, 1.0, 0.95, 0.7, 0.25, 0)))  # the flash dies, and the gold stays
-    return wing, float(np.interp(f, (33, 34, 35, 37, 38.5, 41, 44, 48, 55), (0, 0.40, 0.46, 0.38, 0.32, 0.22, 0.17, 0.12, 0.0))), gold, float(np.interp(f, (29.0, 29.5, 33.4, 34, 36, 38, 41.5), (0, 0.05, 0.10, 1.0, 0.9, 0.42, 0))), float(np.interp(f, (29.0, 33.4), (52, -9)))
+    return wing, float(np.interp(f, (33, 34, 35, 37, 38.5, 41, 44, 48, 55), (0, 0.40, 0.46, 0.38, 0.32, 0.22, 0.17, 0.12, 0.0))), gold, float(np.interp(f, (29.0, 29.5, 33.4, 34, 36, 38, 41.5), (0, 0.05, 0.10, 1.0, 0.9, 0.42, 0))), float(np.interp(f, (29.0, 33.4), (52, -9))), f
 
 
 FAR = 12.0  # the lens looks to 343; the lit wing lies left of the middle

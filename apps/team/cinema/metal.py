@@ -213,6 +213,8 @@ def gold(bore, unit, part="body"):
         Anisotropic=g.math("MULTIPLY", quiet, 0.4),
         Coat_Weight=0.12 + 0.55 * WET[0],
         Coat_Roughness=0.08 - 0.05 * WET[0],
+        Emission_Color=(1.0, 0.34, 0.06),
+        Emission_Strength=g.math("MULTIPLY", g.written("ember"), 0.22),  # the 27 keeps a little of the heat it was poured with
     )
 
 
