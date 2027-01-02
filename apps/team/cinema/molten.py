@@ -10,6 +10,7 @@ this is known at each point from how long ago the front came by. So a picture de
 """
 
 import math
+import os
 import sys
 
 import bpy
@@ -25,6 +26,7 @@ from take import lamp, smooth
 for _name in [n for n in take.LONG if n.startswith("m_")]:
     entry.MOVES[_name] = entry.MOVES["n_" + _name[2:]]
 POURS = (112.0, 0.0, 44.5)  # where the thread meets the car, mm behind the front axle
+CAST = os.environ.get("CAST", "1") == "1"  # there is no car: the gold makes it out of nothing. Else it runs over a black one
 STAR = (87.0, -14.0, 27.0)
 HIT = 15  # in `m_line`: the picture on which it meets the car
 
@@ -54,7 +56,8 @@ def wrapped(look) -> metal.Paint:
     return p
 
 
-def melt(look, shot: str, f: float, floor=False) -> None:
+def melt(look, shot: str, f: float, floor=False, cools=False) -> None:
+    """`cools`: a part that is not of gold in the end (rubber, steel): it is cast too and turns into itself when it is cold."""
     tree = look.node_tree
     out = next((n for n in tree.nodes if n.type == "OUTPUT_MATERIAL" and n.is_active_output), None)
     if not out or not out.inputs["Surface"].links:
@@ -113,7 +116,7 @@ def melt(look, shot: str, f: float, floor=False) -> None:
             p.feed(b.inputs["Normal"], normal)
         if glow is not None:
             p.feed(b.inputs["Emission Color"], p.mix(M("MINIMUM", glow, 1.0), (1.0, 0.16, 0.008), (1.0, 0.50, 0.10)))
-            p.feed(b.inputs["Emission Strength"], M("MULTIPLY", M("POWER", glow, 1.4), 4.5 if floor else 6.0))
+            p.feed(b.inputs["Emission Strength"], M("MULTIPLY", M("POWER", glow, 1.4), 4.5 if floor else 1.5 if CAST and shot == "m_line" else 2.7 if CAST and shot not in ("m_door", "m_crest") else 6.0))
         return b.outputs[0]
 
     def mixed(share, a, b):
@@ -126,7 +129,9 @@ def melt(look, shot: str, f: float, floor=False) -> None:
     liquid = shader((1.0, 0.63, 0.215), 0.055, 1.0, bump.outputs[0], heat)
     skin = shader((1.0, 0.60, 0.19), 0.46, 1.0, bump.outputs[0], heat)  # where it meets the air it has a skin: this takes the soft light a mirror would not
     liquid = mixed(0.28 if floor else 0.14 if shot == "m_crest" else 0.36, liquid, skin)
-    bare = was if floor else shader((0.0055, 0.0055, 0.006), 0.36, 0.0)
+    bare = was if floor else p.nodes.new("ShaderNodeBsdfTransparent").outputs[0] if CAST else shader((0.0055, 0.0055, 0.006), 0.36, 0.0)
+    if cools:
+        liquid = mixed(p.between(M("ADD", since, M("MULTIPLY", wave(0.03, 0.08, 2.0, 7.0), 22.0)), 30.0, 62.0, 0, 1), liquid, was)
     now = mixed(p.between(since, 0.0, 0.35, 0, 1), bare, liquid)
     if shot == "m_crest" and not floor and f >= entry.DROP - 0.5:  # it sets: a ring from the star
         ring = 2.0 + 15.0 * (f - entry.DROP + 0.5) ** 1.15
@@ -164,6 +169,10 @@ def build(shot: str, f: float) -> None:
     gold = [m for m in bpy.data.materials if m.name.startswith("gold-")]
     for look in gold:
         melt(look, shot, f)
+    if CAST and shot not in ("m_door", "m_crest"):
+        rest = {slot.material for o in kit.group("car").objects for slot in o.material_slots if slot.material} - set(gold)
+        for look in rest:
+            melt(look, shot, f, cools=True)
     if front(shot, f)[1] > 0:
         for slot in bpy.data.objects["floor"].material_slots:
             melt(slot.material, shot, f, floor=True)
