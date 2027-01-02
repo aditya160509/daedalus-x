@@ -67,6 +67,14 @@ def front(f: float) -> float:
     return 330.0 * (1 - u) * (1 - 0.35 * u) if u < 1 else -6.1 * (f - PASSES)
 
 
+LANDS = 53  # the picture on which the fingers touch the road
+
+
+def quake(f: float) -> float:
+    """How much the land trembles: first one only feels that something comes, then it lands, and when it lets go of the road once more."""
+    return 0.22 * soft(f, 30, LANDS) * (f < LANDS) + (f >= LANDS) * math.exp(-(f - LANDS) / 7.5) + 0.35 * (f >= LIFTS) * math.exp(-(f - LIFTS) / 5.0)
+
+
 def eye(f: float):
     first = (Vector((-205, -262, 13)), Vector((66, 40, 62)), 20.0)
     second = (Vector((-120, -355, 345)), Vector((66, 0, 262)), 22.0)
@@ -76,6 +84,13 @@ def eye(f: float):
     where = (first[0] + push).lerp(second[0], a).lerp(last, b)
     aim = first[1].lerp(second[1], a).lerp(look, b)
     up = Vector((0, 0, 40)) * soft(f, 24, 44) * (1 - soft(f, 46, 72))  # it looks up at what comes
+    shake = quake(f)
+    if shake > 0.002:  # the lens stands on this ground: one hard knock down and back, and behind it a rolling tremble
+        t = f / 24
+        roll = Vector([float(lap.drive3.hum(t, 820 + k, 7.5)) + 0.45 * float(lap.drive3.hum(t, 830 + k, 15)) for k in range(3)])
+        knock = -math.cos((f - LANDS) * 1.15) * math.exp(-(f - LANDS) / 4.0) if f >= LANDS else 0.0
+        where = where + 1.3 * shake * roll + Vector((0, 0, 2.6 * knock))
+        up = up + 6.5 * shake * roll + Vector((0, 0, 11 * knock))
     return where, aim + up, (first[2] + (second[2] - first[2]) * a) * (1 - b) + lens * b, 8.0 * (1 - b) + stop * b, Vector((60, -14, high(f) + 22)).lerp(Vector(sharp), b)
 
 
@@ -207,7 +222,7 @@ def world(f: float, hook) -> Vector:
     if f < GONE:
         s = bench.UNDER
         land.EMPTY[:], land.LINE[0], land.SHINE[0] = [], 0.0, 1.0
-        ring = (f - 50) * 0.62  # where the hand comes down a ring runs out over the water
+        ring = (f - LANDS + 2) * 0.62  # where the hand comes down a ring runs out over the water
         land.PRESS[:] = [float(here.at[0]), float(here.at[1]), max(0.2, ring), push(f) * math.exp(-max(0.0, ring) / 9)] if f > 46 else []
         land.ground(here)
         land.road(here, s - 380, s + 420, 1.0, (s - 60.0, s + 50.0), "reach")
@@ -220,12 +235,13 @@ def world(f: float, hook) -> Vector:
         land.woods(here, eye(f)[0] * SCALE, 2200)
         lap.rails(here, s - 200, s + 200, (1,))
         birds(f)
+        jumps(f)
         for o in bpy.data.objects:
             if o.name.startswith("trees"):
                 leaning(f, o)
         if f > PASSES - 3:  # what stood there lies under the paper now
             for o in set(bpy.data.objects) - before:
-                if o.type != "LIGHT" and not o.name.startswith(("ground", "road", "kerb")):
+                if o.type != "LIGHT" and not o.name.startswith(("ground", "road")):  # the kerb would stick through it with its teeth
                     o.hide_render = True
     new = set(bpy.data.objects) - before
     bpy.context.view_layer.update()
@@ -342,6 +358,31 @@ def leaning(f: float, o) -> None:
         t.vector = lean.to_euler("XYZ")
 
 
+def jumps(f: float) -> None:
+    """The water on the road leaps when it lands: thousands of drops, straight up, all at the same moment, and down again."""
+    t = (f - LANDS) / 24
+    if t < 0 or t > 0.8:
+        return
+    pick, n = np.random.default_rng(44), 5200
+    far, a = 1.2 + 15 * pick.random(n) ** 0.7, pick.uniform(0, math.tau, n)
+    late = far / 60  # the knock runs through the ground
+    speed = pick.gamma(3.0, 0.80, n) * np.exp(-far / 13)
+    s = np.maximum(0, t - late)
+    z = speed * s - 4.9 * s * s
+    ok = (s > 0) & (z > 0.004)
+    lean = pick.normal(0, 0.12, (n, 2)) * speed[:, None]
+    p = np.stack([1.5 + far * np.cos(a) + lean[:, 0] * s, far * np.sin(a) + lean[:, 1] * s, z], -1)[ok]
+    u = np.stack([lean[:, 0], lean[:, 1], speed - 9.8 * s], -1)[ok] / 24
+    if not len(p):
+        return
+    cloud = bpy.data.pointclouds.new("leap")
+    cloud.resize(len(p))
+    for name, kind, key, value in (("position", "FLOAT_VECTOR", "vector", p), ("radius", "FLOAT", "value", pick.lognormal(0, 0.45, len(p)) * 0.0085), ("velocity", "FLOAT_VECTOR", "vector", u)):
+        (cloud.attributes.get(name) or cloud.attributes.new(name, kind, "POINT")).data.foreach_set(key, np.asarray(value, np.float32).ravel())
+    cloud.materials.append(lap.drop_look(0.5, 1.5))
+    bpy.context.scene.collection.objects.link(bpy.data.objects.new("leap", cloud))
+
+
 def birds(f: float) -> None:
     """They feel it before we do. Small black birds out of the trees: everybody knows how large a crow is."""
     age = (f - COMES - 2) / 24
@@ -423,8 +464,9 @@ def clouds(f: float, sun) -> None:
         y = front(f)
         for _ in range(260):
             rows.append((pick.uniform(-70, 70), y - pick.uniform(1.5, 6) * 1.3, pick.uniform(0.2, 2.2), pick.uniform(0.9, 2.4), 0.30 * pick.uniform(0.3, 1)))
-    if 47 < f < PASSES:  # and water is blown off the road, flat, in a ring
-        r, strong = (f - 48) * 0.62 + 1.5, push(f) * math.exp(-(f - 48) / 14)
+    if LANDS <= f < PASSES:  # and water is blown off the road, flat, in a ring
+        r = (f - LANDS) * 0.75 + 2.2
+        strong = min(1.0, r / 5) * math.exp(-(f - LANDS) / 8)
         for _ in range(420):
             a, wide = pick.uniform(0, math.tau), r * pick.uniform(0.75, 1.1)
             rows.append((1.5 + wide * math.cos(a), wide * math.sin(a), pick.uniform(0.05, 0.5), pick.uniform(0.35, 0.9), 0.048 * strong * pick.uniform(0.3, 1)))

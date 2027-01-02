@@ -242,7 +242,7 @@ def eye(shot: str, f: float):
         drift = Vector([float(drive3.hum(second, 540 + k, 0.7)) for k in range(3)])
         near = 300 - 14 * float(drive3.blend(f, 0, 72))
         where = calm @ ((Vector((near, -50, 15)) + 3 * drift) * SCALE)
-        look = calm @ ((Vector((near - 1000, -50, 15 + 296)) + 9 * drift + tremble(second, 6, 3.0)) * SCALE)
+        look = calm @ ((Vector((near - 1000, -50, 15 + 334)) + 9 * drift + tremble(second, 6, 3.0)) * SCALE)
         return where / SCALE, look / SCALE, 15, 8.0, (calm @ (Vector((60, -50, 18)) * SCALE)) / SCALE
     if shot == "race_0":  # where the lens of `tunnel.py` stands, to the millimetre: the same car in the same place of the picture
         import tunnel

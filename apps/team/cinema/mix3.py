@@ -352,6 +352,26 @@ def hand_(m: Mix) -> None:
     weight = np.sin(2 * np.pi * np.cumsum(27 + 9 * np.interp(f, (giant.COMES, giant.TAKES), (0, 1))) / RATE) * curve(f, (0, 0), (giant.COMES, 0), (giant.TAKES - 6, 0.34), (giant.TAKES + 2, 0.10), (giant.PASSES, 0.30), (120, 0), (999, 0))
     air = band(m.pick.normal(0, 1, (n, 2)), 60, 420) * curve(f, (0, 0.03), (giant.COMES, 0.04), (giant.TAKES - 8, 0.34), (giant.TAKES, 0.08), (giant.LIFTS + 8, 0.14), (130, 0.02), (999, 0))[:, None]
     m.lay(np.stack([weight, weight], 1) + air, a)
+    # It lands. First the ground hums and everything loose begins to rattle, then one blow that is felt and not heard, and the land answers.
+    shake = np.array([giant.quake(v) for v in f[:: RATE // 200]])
+    shake = np.interp(np.arange(n), np.arange(len(shake)) * (RATE // 200), shake)
+    hum_ = band(m.pick.normal(0, 1, (n, 2)), 22, 95)
+    rattle = band(m.pick.normal(0, 1, (n, 2)), 700, 3600) * (np.abs(drive3.hum(f / FPS, 191, 34)) ** 3)[:, None]
+    m.lay(hum_ * (shake * 1.5)[:, None] + rattle * (shake**1.3 * 0.20)[:, None], a)
+    t = np.arange(round(2.4 * RATE)) / RATE
+    blow = np.sin(2 * np.pi * np.cumsum(23 + 48 * np.exp(-t / 0.07)) / RATE) * np.exp(-t / 0.55)
+    clap = band(m.pick.normal(0, 1, (len(t), 2)), 60, 520) * np.exp(-t / 0.10)[:, None]
+    far = band(m.pick.normal(0, 1, (len(t), 2)), 30, 160) * (np.clip(t / 0.35, 0, 1) * np.exp(-t / 0.8))[:, None]
+    m.lay(np.stack([blow, blow], 1) * 1.15 + clap * 0.55 + far * 0.6, a + giant.LANDS / FPS)
+    for k in range(70):  # the water that leapt falls back on the road
+        q = int(0.03 * RATE)
+        u = np.arange(q) / RATE
+        m.lay(band(m.pick.normal(0, 1, (q, 2)), 1800, 7500) * np.exp(-u / 0.004)[:, None] * m.pick.uniform(0.02, 0.10), a + giant.LANDS / FPS + 0.18 + m.pick.gamma(2.2, 0.085))
+    for k in range(26):  # wings out of the trees, before one sees why
+        at, side = m.pick.exponential(0.5), m.pick.uniform(0.2, 0.8)
+        for beat in range(7):
+            q = int(0.055 * RATE)
+            m.lay(band(m.pick.normal(0, 1, (q, 2)), 350, 2200) * np.hanning(q)[:, None] * (1 - side, side) * 0.035 * 0.8**beat, a + (giant.COMES + 2) / FPS + at + beat * 0.115)
     for at, level in ((giant.TAKES - 9, 0.7), (giant.TAKES, 1.0), (giant.LIFTS, 0.6)):  # a glove that closes
         q = int(0.30 * RATE)
         m.lay(band(m.pick.normal(0, 1, (q, 2)), 240, 1900) * np.hanning(q)[:, None] * level * 0.16, a + at / FPS)

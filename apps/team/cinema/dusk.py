@@ -85,6 +85,7 @@ def lightning(p, light, spot: land.Spot, heading: float, much: tuple):
     """What `storm.py` has calculated, laid into the sky: how strong the flash behind one wing is, and the one behind the whole bird."""
     import storm
 
+    much = (*much, 0.0, 0.0)[:4]
     if max(much) <= 0:
         return light
     d = p.nodes.new("ShaderNodeTexCoord").outputs["Generated"]
@@ -93,16 +94,23 @@ def lightning(p, light, spot: land.Spot, heading: float, much: tuple):
     up = p.math("ARCSINE", along((0, 0, 1)))
     deg = 180 / math.pi
     u = p.math("ADD", p.math("MULTIPLY", side, deg / storm.WIDE), 0.5)
-    v = p.math("DIVIDE", p.math("SUBTRACT", p.math("MULTIPLY", up, deg), storm.LOW), storm.HIGH - storm.LOW)
+    v = p.math("DIVIDE", p.math("SUBTRACT", p.math("MULTIPLY", up, deg), storm.LOW - 3.2), storm.HIGH - storm.LOW)
     seen = p.nodes.new("ShaderNodeTexImage")
     seen.image = bpy.data.images.load(str(land.FOLDER[0] / "skies" / "storm.exr"), check_existing=True)
     seen.image.colorspace_settings.name, seen.extension = "Non-Color", "CLIP"
+    seen.image.alpha_mode = "CHANNEL_PACKED"  # the fourth layer is the lightning
     p.feed(seen.inputs["Vector"], p.node("CombineXYZ", u, v, 0.0).outputs[0])
-    wing, whole, _ = p.node("SeparateXYZ", seen.outputs["Color"]).outputs
+    wing, whole, gold = p.node("SeparateXYZ", seen.outputs["Color"]).outputs
     strong = p.math("ADD", p.math("MULTIPLY", wing, much[0]), p.math("MULTIPLY", whole, much[1]))
     strong = p.math("POWER", p.math("MAXIMUM", strong, 0.0), 1.25)  # the shadow stays a shadow
     flash = p.mix(p.math("MINIMUM", strong, 1.0), (0.46, 0.56, 1.0), (0.92, 0.94, 1.0))
-    rest = p.mix(1.0, light, (1 - 0.72 * max(much),) * 3, "MULTIPLY")  # the eye closes: what was there sinks
+    rest = p.mix(1.0, light, (1 - 0.80 * max(much[0], min(1.0, 2.1 * much[1]), 1.0 * much[2]),) * 3, "MULTIPLY")  # the eye closes: what was there sinks
+    if much[2] > 0:  # and then he burns in gold
+        hot = p.math("POWER", p.math("MULTIPLY", p.math("MAXIMUM", gold, 0.0), much[2]), 1.5)  # dark stays dark
+        fire = p.mix(p.math("MINIMUM", p.math("MULTIPLY", hot, 0.5), 1.0), (1.0, 0.33, 0.03), (1.0, 0.60, 0.16))
+        rest = p.node("VectorMath", rest, p.node("VectorMath", fire, p.node("CombineXYZ", *(p.math("MULTIPLY", hot, 1.7),) * 3).outputs[0], operation="MULTIPLY").outputs[0], operation="ADD").outputs[0]
+    if much[3] > 0:
+        rest = p.node("VectorMath", rest, p.node("CombineXYZ", *(p.math("MULTIPLY", p.math("POWER", p.math("MAXIMUM", seen.outputs["Alpha"], 0.0), 1.9), much[3] * v) for v in (0.80, 0.98, 1.65))).outputs[0], operation="ADD").outputs[0]
     return p.node("VectorMath", rest, p.node("VectorMath", flash, p.node("CombineXYZ", *(p.math("MULTIPLY", strong, 2.6),) * 3).outputs[0], operation="MULTIPLY").outputs[0], operation="ADD").outputs[0]
 
 
@@ -110,7 +118,8 @@ def bolt(seconds: float) -> tuple:
     """`race_s`: first one wing, then dark, then all of it. Two flashes and no flicker, for those who cannot bear it."""
     f = seconds * 24
     wing = float(np.interp(f, (24, 25, 26.5, 28, 30, 32), (0, 0.85, 0.85, 0.5, 0.12, 0)))
-    return wing, float(np.interp(f, (33, 34, 35, 37, 38.5, 41, 44, 47.5), (0, 0.85, 1.0, 0.86, 1.0, 0.72, 0.30, 0.0)))
+    gold = float(np.interp(f, (34, 36, 39, 43, 46.5, 48, 53, 60), (0, 0.45, 0.9, 1.0, 0.95, 0.7, 0.25, 0)))  # the flash dies, and the gold stays
+    return wing, float(np.interp(f, (33, 34, 35, 37, 38.5, 41, 44, 47.5), (0, 0.40, 0.46, 0.38, 0.32, 0.17, 0.05, 0.0))), gold, float(np.interp(f, (33.2, 34, 36, 38, 41.5), (0, 1.0, 0.9, 0.42, 0)))
 
 
 FAR = 12.0  # the lens looks to 343; the lit wing lies left of the middle

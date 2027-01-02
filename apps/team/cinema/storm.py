@@ -18,17 +18,39 @@ from scipy.ndimage import gaussian_filter, map_coordinates, zoom
 
 WIDE, LOW, HIGH = 140.0, -4.0, 72.0  # degrees of the sky: width, lowest and highest edge
 HEADING, SUN = 207.0, 301.0  # the cars drive towards the bird; where the photograph has its sun
-ACROSS, TALL, RAISED = 46.0, 41.0, 3.0  # degrees: all of it fits into the picture of a lens of 15 mm
+ACROSS, TALL, RAISED = 41.0, 35.0, 13.0  # degrees: all of it fits into the picture of a lens of 15 mm
 SLICES, BEHIND, BEFORE = 34, 13, 6  # how many; the bird stands in the ones from BEFORE to BEHIND
 
 
-def bird(w: int, h: int, side: int = 0) -> np.ndarray:
+def bird(w: int, h: int, side: int = 0, gold: bool = False) -> np.ndarray:
     """Its shape from 0 to 1, in the pose of the crest: wings raised, feathers fanned, the head bent down to the road.
-    One unit across is `ACROSS` degrees to each side, one unit up is `TALL` degrees. `side` draws one wing alone."""
+    One unit across is `ACROSS` degrees to each side, one unit up is `TALL` degrees. `side` draws one wing alone.
+    `gold`: only the edge and the shaft of each feather, as light from behind draws them; what lies in front covers what lies behind."""
     k = 2
     sheet = Image.new("L", (w * k, h * k))
     draw = ImageDraw.Draw(sheet)
     px = lambda p: [((WIDE / 2 + x * ACROSS) / WIDE * w * k, (HIGH - RAISED - y * TALL) / (HIGH - LOW) * h * k) for x, y in p]  # noqa: E731
+
+    line = max(2, round(w * k / 1500))
+
+    def lay(p, edge=True) -> None:
+        if not gold:
+            draw.polygon(p, fill=255)
+            return
+        draw.polygon(p, fill=5)
+        if not edge:
+            return
+        if len(p) != 80:  # arm and head: only the edge that the light grazes
+            draw.line([*p, p[0]], fill=46, width=1)
+            return
+        long = np.hypot(p[39][0] - p[0][0], p[39][1] - p[0][1]) > 0.19 * ACROSS / WIDE * w * k  # the small ones lie in layers: no light comes through
+        for n in range(39):  # a feather is thin at its tip and thick at its root: there light comes through, here it does not
+            u = n / 38
+            shine = 4 + (225 if long else 62) * u**2.4
+            draw.polygon([p[n], p[n + 1], p[78 - n], p[79 - n]], fill=round(shine))
+        draw.line([((p[n][0] + p[79 - n][0]) / 2, (p[n][1] + p[79 - n][1]) / 2) for n in range(0, 39, 3)], fill=12, width=max(1, line // 2))  # its shaft is dark
+        side = p[:40] if p[20][1] < p[59][1] else p[79:39:-1]  # the upper edge takes the light
+        draw.line(side, fill=60, width=1)
 
     def blade(root, tip, broad, bend):
         root, tip = np.array(root, float), np.array(tip, float)
@@ -47,36 +69,91 @@ def bird(w: int, h: int, side: int = 0) -> np.ndarray:
             root, a = at(0.56 + 0.44 * u), np.radians(-58 + 104 * u)
             long = 0.36 + 0.10 * np.sin(np.pi * u) + 0.06 * u
             tip = root + long * np.array((np.cos(a) * 0.94, np.sin(a)))
-            draw.polygon(px(blade(root, tip, 0.026, -0.10) * (s, 1)), fill=255)
+            lay(px(blade(root, tip, 0.026, -0.10) * (s, 1)))
         for j in range(13):  # the arm feathers hang down in a row
             u = j / 12
             root, a = at(0.08 + 0.52 * u), np.radians(-98 + 40 * u)
             tip = root + (0.24 + 0.13 * u) * np.array((np.cos(a), np.sin(a)))
-            draw.polygon(px(blade(root, tip, 0.024, -0.08) * (s, 1)), fill=255)
+            lay(px(blade(root, tip, 0.024, -0.08) * (s, 1)))
         for row, (long, broad) in enumerate(((0.15, 0.034), (0.09, 0.034))):  # the coverts over them
             for j in range(18):
                 u = j / 17
                 root, a = at(0.06 + 0.90 * u), np.radians(-95 + 75 * u)
-                draw.polygon(px(blade(root, root + long * np.array((np.cos(a), np.sin(a))), broad, -0.05) * (s, 1)), fill=255)
+                lay(px(blade(root, root + long * np.array((np.cos(a), np.sin(a))), broad, -0.05) * (s, 1)))
         u = np.linspace(0, 1, 60)
         spine = np.array([at(v) for v in u])
         out = np.stack([-np.gradient(spine[:, 1]), np.gradient(spine[:, 0])], -1)
         out /= np.hypot(*out.T)[:, None]
         broad = (0.050 - 0.030 * u)[:, None]
-        draw.polygon(px(np.r_[spine + out * broad, (spine - out * broad)[::-1]] * (s, 1)), fill=255)
+        lay(px(np.r_[spine + out * broad, (spine - out * broad)[::-1]] * (s, 1)))
     if not side:
         t = np.linspace(0, 2 * np.pi, 80)
-        draw.polygon(px(np.stack([0.088 * np.cos(t) * (1 + 0.16 * np.sin(t)), 0.345 + 0.155 * np.sin(t)], -1)), fill=255)  # breast
+        lay(px(np.stack([0.088 * np.cos(t) * (1 + 0.16 * np.sin(t)), 0.345 + 0.155 * np.sin(t)], -1)), False)  # breast
         for j in range(11):  # the tail, a fan
             a = np.radians(-90 + 6.4 * (j - 5))
-            draw.polygon(px(blade((0.006 * (j - 5), 0.30), (0.31 * np.cos(a) * 1.1, 0.30 + 0.25 * np.sin(a)), 0.024, 0.0)), fill=255)
+            lay(px(blade((0.006 * (j - 5), 0.30), (0.31 * np.cos(a) * 1.1, 0.30 + 0.25 * np.sin(a)), 0.024, 0.0)))
         t = np.linspace(0, 1, 30)
-        draw.polygon(px(np.r_[np.c_[-0.140 + 0.072 * t**0.6, 0.44 + 0.28 * t], np.c_[0.070 + 0.080 * t**2, 0.76 - 0.32 * t]]), fill=255)  # the neck
+        lay(px(np.r_[np.c_[-0.140 + 0.072 * t**0.6, 0.44 + 0.28 * t], np.c_[0.070 + 0.080 * t**2, 0.76 - 0.32 * t]]), False)  # the neck
         # the head, turned to its right and bent down to the road: crown, brow, the long hook of the beak, throat
         head = [(0.055, 0.560), (0.050, 0.612), (0.022, 0.648), (-0.018, 0.660), (-0.060, 0.650), (-0.088, 0.630), (-0.122, 0.612), (-0.152, 0.582), (-0.166, 0.544), (-0.160, 0.508), (-0.146, 0.536), (-0.126, 0.556), (-0.098, 0.562), (-0.070, 0.552), (-0.052, 0.530)]
         head = [(0.02 + (x - 0.02) * 1.42, 0.712 + (y - 0.545) * 1.42) for x, y in head]
-        draw.polygon(px(head), fill=255)
+        lay(px(head))
+        if not gold:  # the swarm that circles it: small birds, and at once one knows how large the other is
+            pick = np.random.default_rng(31)
+            for _ in range(5200):
+                mid = np.array((pick.uniform(-1.52, 1.52), pick.uniform(-0.12, 1.45)))
+                wide = abs(mid[0])
+                hole = 0.34 + 0.30 * min(1.0, wide) ** 1.5 if wide < 0.95 else 0.64 + 1.9 * (wide - 0.95)  # he flies in a hole of their swarm
+                much = 1 / (1 + np.exp((mid[1] - hole + 0.20) / 0.075)) * (0.55 + 0.45 * np.sin(5.1 * mid[0] + 3.3 * mid[1]) * np.sin(7.7 * mid[1] - 2.2 * mid[0])) + 0.012
+                if pick.random() > much:
+                    continue
+                near = max(0.0, 0.28 - mid[1])  # the lowest are the nearest to us
+                size, tilt, lift = (0.0058 + 0.012 * near) * pick.lognormal(0, 0.42), pick.normal(0.5, 0.8), pick.uniform(-0.25, 0.9)
+                ahead, out = np.array((np.cos(tilt), np.sin(tilt))) * size, np.array((-np.sin(tilt), np.cos(tilt))) * size
+                up_ = np.array((0, size * lift))
+                draw.polygon(px([mid + ahead * 0.75, mid + out * 0.10, mid - ahead * 0.85, mid - out * 0.10]), fill=235)
+                for w_ in (-1, 1):
+                    knee, tip = mid + w_ * out * 0.75 + ahead * 0.28 + up_ * 0.6, mid + w_ * out * 1.75 - ahead * 0.25 + up_
+                    draw.polygon(px([mid + ahead * 0.35, knee, tip, mid + w_ * out * 0.7 - ahead * 0.12 + up_ * 0.5, mid - ahead * 0.20]), fill=235)
     return np.asarray(sheet.resize((w, h), Image.LANCZOS), np.float32) / 255
+
+
+def strokes(w: int, h: int) -> np.ndarray:
+    """Lightning: a way that breaks at each half again (midpoint displacement) and throws off thinner arms that never come back."""
+    pick = np.random.default_rng(58)
+    k = 2
+    sheet = Image.new("L", (w * k, h * k))
+    draw = ImageDraw.Draw(sheet)
+    px = lambda p: ((WIDE / 2 + p[0]) / WIDE * w * k, (HIGH - p[1]) / (HIGH - LOW) * h * k)  # noqa: E731
+
+    def way(a, b, rough):
+        p = [np.array(a, float), np.array(b, float)]
+        while np.hypot(*(p[1] - p[0])) > 0.22:
+            q = []
+            for u, v in zip(p, p[1:], strict=False):
+                d = v - u
+                q += [u, (u + v) / 2 + np.array((-d[1], d[0])) * pick.normal(0, rough)]
+            p = [*q, p[-1]]
+        return p
+
+    def bolt(a, b, thick, rough=0.13, depth=0):
+        p = way(a, b, rough)
+        for n, (u, v) in enumerate(zip(p, p[1:], strict=False)):
+            fade = 1 - (0.25 if depth == 0 else 0.85) * n / len(p)
+            draw.line([px(u), px(v)], fill=round(255 * fade * 0.62**depth), width=max(1, round(thick * fade * w * k / 2900)))
+            if depth < 3 and pick.random() < (0.030, 0.045, 0.05)[depth]:
+                d = np.array(b, float) - np.array(a, float)
+                turn = pick.choice((-1, 1)) * pick.uniform(0.35, 1.0)
+                c, s = np.cos(turn), np.sin(turn)
+                arm = np.array((c * d[0] - s * d[1], s * d[0] + c * d[1])) * pick.uniform(0.14, 0.42) * 0.8**depth
+                bolt(v, v + arm, thick * 0.5, rough * 1.1, depth + 1)
+
+    bolt((21, 56), (37, 1.5), 7.0)
+    bolt((-17, 54), (-43, 1.5), 4.5)
+    bolt((2, 58), (21, 52), 3.0)
+    bolt((-4, 60), (-38, 50), 2.6)
+    sharp = np.asarray(sheet.resize((w, h), Image.LANCZOS), np.float32) / 255
+    return sharp + 1.6 * gaussian_filter(sharp, w / 900) + 2.6 * gaussian_filter(sharp, w / 260) + 5.0 * gaussian_filter(sharp, w / 70)
 
 
 def fields(w: int, h: int, seed: int, count: int) -> list[np.ndarray]:
@@ -121,7 +198,7 @@ def flash(shape: np.ndarray, cloud: list, fold: np.ndarray, where, wide: float, 
     far2 = ((side - where[0]) / wide) ** 2 + ((up - where[1]) / (wide * 0.72)) ** 2
     light = (1 / (1 + 2.2 * far2) ** 1.6 + 0.9 * np.exp(-far2 * 9)).astype(np.float32)
     dense, lit = [], []
-    face = 0.96 * np.exp(-(((side + 2) / 10.0) ** 2 + ((up - 28) / 12.0) ** 2) ** 2)  # a hole in the cloud before its head
+    face = 0.96 * np.exp(-(((side + 2) / 10.0) ** 2 + ((up - 25) / 11.0) ** 2) ** 2)  # a hole in the cloud before its head
     for i in range(SLICES - 1, -1, -1):
         c = np.clip(0.50 + 0.62 * cloud[i] + (0.5 - fold) * 1.5, 0, 2.6)  # folds, with holes between them
         if i < BEFORE:
@@ -153,13 +230,25 @@ def main() -> None:
     torn = [t / t.std() for t in torn]
     y, x = np.mgrid[0:h, 0:w].astype(np.float32)
     at = [y + w * (0.0030 * torn[0] + 0.0005 * torn[2]), x + w * (0.0030 * torn[1] + 0.0005 * torn[3])]  # nothing in a cloud has a straight edge
-    out = {}
-    for name, side, where, wide in (("wing", -1, (-22, 34), 17.0), ("bird", 0, (3, 40), 38.0)):
+    out, old = {}, data / "skies" / "storm.exr"
+    if "--gold" in sys.argv:
+        had = next(iter(OpenEXR.File(str(old)).channels().values())).pixels
+        out = {"wing": had[..., 0], "bird": had[..., 1]}
+    for name, side, where, wide in () if out else (("wing", -1, (-20, 30), 16.0), ("bird", 0, (2, 33), 30.0)):
         shape = map_coordinates(bird(w, h, side), at, order=1)
         shape = 0.7 * gaussian_filter(shape, w / 1500) + 0.3 * gaussian_filter(shape, w / 260)
         seen = flash(shape, cloud, fold, where, wide, 0.62) * fade * (0.45 + 1.0 * fold)
         out[name] = (seen / np.percentile(seen, 99.2)).astype(np.float16)
-    OpenEXR.File({"type": OpenEXR.scanlineimage, "compression": OpenEXR.DWAA_COMPRESSION}, {"RGB": np.stack([out["wing"], out["bird"], 0 * out["bird"]], -1)}).write(str(data / "skies" / "storm.exr"))
+    # Gold: the light stands behind it, so each feather burns at its edge, most towards the light, and it is broken by the cloud before it.
+    lines = map_coordinates(bird(w, h, gold=True), [y + w * 0.0011 * torn[0], x + w * 0.0011 * torn[1]], order=1)
+    side = np.linspace(-WIDE / 2, WIDE / 2, w, dtype=np.float32)[None]
+    near = 0.10 + 1.0 / (1 + ((side + 25) / 17) ** 2 + ((up - 36) / 17) ** 2)  # one wing takes the light, the other stays dark: that makes the gold strong
+    veil = np.clip(0.10 + 1.25 * fold + 0.35 * torn[0], 0.03, 1.5)  # cloud lies before him
+    glow = 1.0 * lines + 0.12 * gaussian_filter(lines, w / 130)
+    out["gold"] = (glow * near * veil * fade / np.percentile(glow * near * veil, 99.6)).astype(np.float16)
+    bodies = gaussian_filter(map_coordinates(bird(w, h), at, order=1), w / 1500)
+    out["bolt"] = (strokes(w, h) * (1 - 0.97 * np.clip(bodies, 0, 1)) * np.clip(0.35 + 0.9 * fold + 0.25 * torn[1], 0.15, 1.4)).astype(np.float16)
+    OpenEXR.File({"type": OpenEXR.scanlineimage, "compression": OpenEXR.DWAA_COMPRESSION}, {"RGBA": np.stack([out["wing"], out["bird"], out["gold"], out["bolt"]], -1)}).write(str(data / "skies" / "storm.exr"))
     for name, v in out.items():
         Image.fromarray(np.uint8(np.clip(v.astype(np.float32), 0, 1) ** (1 / 2.2) * 255)).resize((1400, round(1400 * h / w))).save(data.parent / "out" / f"storm-{name}.png")
 

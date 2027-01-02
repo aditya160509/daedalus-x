@@ -8,6 +8,7 @@ Every picture is written twice: NAME.exr is the raw light with depth, movement a
 after the render; NAME.png is the same picture developed at once, only to look at.
 """
 
+import os
 import argparse
 import math
 import time
@@ -233,8 +234,16 @@ def picture(file: Path, wide: int, samples: int, f: float) -> None:
     scene.render.resolution_y = round(wide * 9 / 32) * 2
     layer = bpy.context.view_layer
     layer.use_pass_z = True
+    hold = None
+    if os.environ.get("ONE_RENDERS"):  # on the farm the next scene is built while this one renders, but only one renders
+        import fcntl
+
+        hold = open(os.environ["ONE_RENDERS"], "w")
+        fcntl.flock(hold, fcntl.LOCK_EX)
     built = time.time()
     bpy.ops.render.render()
+    if hold:
+        hold.close()
     file.parent.mkdir(parents=True, exist_ok=True)
     half = file.with_suffix(".part.exr")
     keep_raw(half)
