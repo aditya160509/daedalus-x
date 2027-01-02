@@ -217,9 +217,7 @@ def wings(f: float) -> None:
     for o in bpy.data.objects:  # tubes under a roof that is not there
         if o.type == "MESH" and any(s.material and s.material.name.startswith("shine") for s in o.material_slots):
             o.hide_render = True
-    day = 1 - take.smooth(f, 4, 52)
-    if day > 0.004:  # the sun of the race goes out while the wind begins
-        evening("race_j", 4700.0, day, 0.5 * day, 60.0)
+    afterglow(1 - (1 - GLOW) * take.smooth(f, 4, 70), 0.5 * (1 - take.smooth(f, 4, 52)) + 0.02)  # the sun sets while the wind begins, its sky stays
     left = 1 - min(1.0, f / 46)
     if left > 0:
         pick = np.random.default_rng(61)
@@ -242,6 +240,94 @@ def wings(f: float) -> None:
         o.data.shade_smooth()
 
 
+GLOW = 0.20  # of the evening sky of the race: deep enough that gold is the brightest thing before it
+
+
+def afterglow(gain: float, sun: float) -> None:
+    """The red sky of the last shot of the race behind wings and crest, and in the wet road under them."""
+    evening("race_j", 4700.0, gain, sun, 60.0)
+
+
+TOUCHES, LASTS = 128, 156  # the feather meets its own picture; the last picture of the film
+
+
+def last(f: float) -> None:
+    """The end. The evening of the race over still water, and one feather that takes its time. It sinks from side to side, as
+    the first one did, meets its mirror, one ring goes out from it, and the light goes."""
+    import quill
+
+    evening("race_j", 4700.0, 0.62, 0.55, 60.0)
+    lamp = next(o for o in bpy.data.objects if o.type == "LIGHT" and o.name.startswith("sun"))
+    way = lamp.matrix_world.to_3x3() @ Vector((0, 0, 1)) if lamp.matrix_world.to_3x3() != Matrix.Identity(3) else lamp.rotation_euler.to_matrix() @ Vector((0, 0, 1))
+    a = math.atan2(way.y, way.x) + math.radians(13)  # the sun stands left of the middle
+    go = Vector((math.cos(a), math.sin(a), 0))
+    right = Vector((go.y, -go.x, 0))
+
+    def pose(g):
+        u = min(1.0, max(0.0, g / TOUCHES))
+        left = 1 - u
+        swing = math.sin(2 * math.pi * (2.35 * u + 0.12)) * (0.35 + 0.65 * left) * min(1.0, 6 * left)
+        fast = math.cos(2 * math.pi * (2.35 * u + 0.12)) * (0.35 + 0.65 * left) * min(1.0, 6 * left)
+        p = right * (0.55 * swing + 0.10) + Vector((0, 0, 0.035 + 2.75 * left**1.05 + 0.13 * swing * swing * min(1, 3 * left)))
+        lie = (right * (0.97 * math.cos(0.5 * left)) + go * (-0.25 - 0.3 * left) + Vector((0, 0, 0.05 + 0.50 * swing))).normalized()
+        face = (Vector((0, 0, 0.55)) - go * (0.75 * min(1.0, 4 * left) + 0.05) + right * 0.35 * fast).normalized()
+        turn = quill.held(lie, face)
+        return p - turn @ Vector((quill.LONG * 0.45, 0, 0)), turn
+
+    def eye(g):
+        v = take.smooth(g, 0, LASTS)
+        where = -go * (7.4 - 1.5 * v) + Vector((0, 0, 1.25 - 0.62 * v))
+        return where, Vector((0, 0, 1.52 - 0.92 * v))
+
+    home = bpy.data.objects.new("feather", None)
+    bpy.context.scene.collection.objects.link(home)
+    quill.feather(home, 0.55 * (1 - take.smooth(f, TOUCHES - 20, TOUCHES)))
+    p = take.metal.Paint("still water")
+    p.place = p.nodes.new("ShaderNodeNewGeometry").outputs["Position"]
+    x, y, _ = p.node("SeparateXYZ", p.place).outputs
+    r = p.math("SQRT", p.math("ADD", p.math("MULTIPLY", x, x), p.math("MULTIPLY", y, y)))
+    calm = p.node("TexNoise", p.node("VectorMath", p.place, (0.55, 0.55, 0), operation="MULTIPLY").outputs[0])
+    calm.inputs["Detail"].default_value = 3
+    breath = p.relief(calm.outputs[0], 0.010, 0.35)
+    gone = f - TOUCHES
+    if gone > 0:
+        front = 0.25 + gone * 0.085
+        ring = p.math("MULTIPLY", p.math("SINE", p.math("MULTIPLY", p.math("SUBTRACT", r, front), 21.0)), p.between(p.math("ABSOLUTE", p.math("SUBTRACT", r, front - 0.35)), 0.05, 0.75, 1, 0))
+        breath = p.relief(ring, 0.011 / (1 + 0.05 * gone), 0.6, breath)
+    look = p.finish(Base_Color=(0.006, 0.008, 0.012), Roughness=0.02, Specular_IOR_Level=0.8, Normal=breath)
+    bpy.ops.mesh.primitive_plane_add(size=24000)
+    bpy.context.object.data.materials.append(look)
+    lights = bpy.data.lights.new("rim", "AREA")  # the last of the sun on its edge, and a little of the sky from our side
+    for name, at, size, watts, colour in (("rim", go * 3.5 - right * 2.2 + Vector((0, 0, 3.6)), 1.6, 620, (1.0, 0.60, 0.28)), ("front", -go * 4.5 + right * 3 + Vector((0, 0, 3.4)), 3.0, 210, (1.0, 0.80, 0.62))):
+        lights = bpy.data.lights.new(name, "AREA")
+        lights.size, lights.energy, lights.color = size, watts, colour
+        o = bpy.data.objects.new(name, lights)
+        o.location, o.rotation_mode = at, "QUATERNION"
+        o.rotation_quaternion = (Vector((0, 0, 1.3)) - at).to_track_quat("-Z", "Y")
+        o.visible_glossy = False
+        bpy.context.scene.collection.objects.link(o)
+    data = bpy.data.cameras.new("camera")
+    camera = bpy.data.objects.new("camera", data)
+    scene = bpy.context.scene
+    scene.collection.objects.link(camera)
+    scene.camera = camera
+    home.rotation_mode = camera.rotation_mode = "QUATERNION"
+    bpy.context.preferences.edit.keyframe_new_interpolation_type = "LINEAR"
+    for part in (-0.25, 0.0, 0.25):
+        now, key = f + part, 1 + part
+        q, turn = pose(now)
+        for o, where, way_ in ((home, q, turn.to_quaternion()), (camera, eye(now)[0], (eye(now)[1] - eye(now)[0]).to_track_quat("-Z", "Y"))):
+            way_.make_compatible(o.rotation_quaternion)
+            o.location, o.rotation_quaternion = where, way_
+            o.keyframe_insert("location", frame=key)
+            o.keyframe_insert("rotation_quaternion", frame=key)
+    scene.render.use_motion_blur, scene.render.motion_blur_shutter, scene.render.motion_blur_position = True, 0.5, "CENTER"
+    scene.frame_set(1)
+    data.lens, data.clip_start, data.clip_end = 50, 0.05, 30000
+    data.dof.use_dof, data.dof.aperture_blades = True, 9
+    data.dof.aperture_fstop, data.dof.focus_distance = 0.16, (Vector((0, 0, 1.0)) - eye(f)[0]).length
+
+
 def crest(f: float) -> None:
     """The car has become the crest. Nothing else. The five names come together and stand for two and a half seconds.
 
@@ -250,6 +336,7 @@ def crest(f: float) -> None:
 
     race.WHEN[:] = [14 + 16.5 * k for k in range(5)]
     old_race("crest", "five", f)
+    afterglow(GLOW, 0.02)
 
 
 def built(shot: str, f: float) -> None:
@@ -310,7 +397,7 @@ def wet_hall():
     return p.finish(Base_Color=grey, Roughness=rough, Normal=body, Specular_IOR_Level=0.5)
 
 
-SHOTS = {"p_open": None, "p_close": None, "p_lock": None, "feather": feather, "into": into, "lights": lights, "wings": wings, "crest": crest}
+SHOTS = {"p_open": None, "p_close": None, "p_lock": None, "feather": feather, "into": into, "lights": lights, "wings": wings, "crest": crest, "last": last}
 
 
 def main() -> None:

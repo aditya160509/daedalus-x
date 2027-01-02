@@ -1,4 +1,4 @@
-"""The engine of the race: RallyBench's (Matthew Abides, MIT, `rallybench/sound_engine.py`, unchanged), driven by our own drive.
+"""The engine of the race: `v8.py` on the pipes of RallyBench (Matthew Abides, MIT, `rallybench/`, unchanged), driven by our own drive.
 
 Theirs calculates pipes, valves, a turbo, straight-cut gears and the charge that goes off in the exhaust, out of speed and pedal.
 It is a rally engine with six gears up to 144 km/h. Ours runs to 300 and turns half as fast again: so it gets our speed in its
@@ -13,7 +13,7 @@ from pathlib import Path
 import numpy as np
 
 HERE = Path(__file__).parent
-HIGHER = 1.42  # an engine of twelve thousand turns and not of eight
+HIGHER = 1.30  # an engine of more than ten thousand turns and not of eight
 SHARE = 40.0 / 84.0  # their fastest gear over ours
 
 
@@ -30,14 +30,14 @@ def theirs():
 
 @cache
 def sound(shot: str, k: int, rate: int):
-    """Exhaust, air box, turbo and gears of car `k` from the first picture of `shot` on; stereo is made by who places it.
+    """The V8 of car `k` (`v8.py`) from the first picture of `shot` on, left and right pipe; who places it turns them.
 
     Gives an array at `rate`, and the second of the race that its first value belongs to.
     """
     import drive3
 
     e, r = theirs(), drive3.run(shot, k)
-    begin, end = -0.9, min(r["t"][-1] - 0.05, 10.6 if shot == "dive" else 4.6)
+    begin, end = -0.9, min(r["t"][-1] - 0.05, 13.6 if shot == "dive" else 4.6)
     t = np.arange(0, (end - begin) * HIGHER, 1 / 240)  # their clock runs faster than ours, and is slowed down again below
     get = lambda name: np.interp(begin + t / HIGHER, r["t"], r[name])  # noqa: E731
     v = get("v") * SHARE
@@ -49,17 +49,10 @@ def sound(shot: str, k: int, rate: int):
     push = get("ax") / 13.0 * 4.2
     run = {"t": t, "v": v, "ax": push, "ay": get("ay") * 0.15, "gear": gear, "load": np.full((len(t), 4), 2673.0), "slide": get("slide"), "acz": np.gradient(get("z"), 1 / 240) * 3}
     s = e.state(run, seed=32 + k)
-    s["fire"] = e.firing(s, seed=21 + k)
-    tail, _, _ = e.exhaust(s, seed=22 + k)
-    out = tail / (np.percentile(np.abs(tail), 99.5) + 1e-9)
-    if k == 0:
-        box, (whistle, flutter, gate), teeth = e.intake(s), e.turbo(s), e.gearbox(s)
-        n = min(len(out), len(box), len(teeth))
-        unit = lambda x: x[:n] / (np.percentile(np.abs(x), 99.5) + 1e-9)  # noqa: E731
-        out = 0.80 * out[:n] + 0.34 * unit(box) + 0.10 * unit(whistle) + 0.20 * unit(flutter) + 0.06 * unit(gate) + 0.20 * unit(teeth)
-    higher = HIGHER if k == 0 else HIGHER * (0.86 - 0.02 * k)
-    at = np.arange(0, len(out) - 1, higher * e.SR / rate / (HIGHER / HIGHER))
-    return np.interp(at, np.arange(len(out)), out), begin
+    import v8
+
+    higher = HIGHER if k == 0 else HIGHER * (0.88 - 0.02 * k)
+    return v8.slower(v8.sound(e, s, 21 + k), e.SR, rate, higher), begin
 
 
 @cache
@@ -73,7 +66,7 @@ def road(shot: str, rate: int):
     sys.modules["hardpoints"] = types.SimpleNamespace(TYRE_R=0.317, TRACK_HALF=0.655, Y_FRONT_AXLE=1.35, Y_REAR_AXLE=-1.68, WIPER_PARK=0.0, WIPER_END=1.0)
     import sound_road
 
-    begin, end = -0.9, min(r["t"][-1] - 0.05, 10.6 if shot == "dive" else 4.6)
+    begin, end = -0.9, min(r["t"][-1] - 0.05, 13.6 if shot == "dive" else 4.6)
     t = np.arange(0, end - begin, 1 / 240)
     get = lambda name: np.interp(begin + t, r["t"], r[name])  # noqa: E731
     v = np.minimum(get("v"), 84) * 0.55

@@ -206,13 +206,16 @@ def earth():
     wood, houses, shade = (p.math("MULTIPLY", v, known) for v in sheet(p, "grown", uv)[:3])
     big, middle, fine = p.noise(160, detail=6), p.noise(14, detail=7, rough=0.65), p.noise(0.7, detail=5)
     tone = p.math("ADD", p.math("MULTIPLY", big, 0.45), p.math("ADD", p.math("MULTIPLY", middle, 0.35), p.math("MULTIPLY", fine, 0.20)))
-    rough_grass = p.mix(p.between(tone, 0.38, 0.62, 0, 1), (0.012, 0.024, 0.006), (0.040, 0.058, 0.016))
+    rough_grass = p.mix(p.between(tone, 0.38, 0.62, 0, 1), (0.012, 0.030, 0.006), (0.036, 0.070, 0.016))
     # Straw where it is dry, and the grey of old runways that still come through.
-    rough_grass = p.mix(p.between(p.noise(55, detail=6, warp=0.8), 0.56, 0.72, 0, 0.55), rough_grass, (0.095, 0.082, 0.042))
+    rough_grass = p.mix(p.between(p.noise(55, detail=6, warp=0.8), 0.58, 0.74, 0, 0.45), rough_grass, (0.095, 0.082, 0.042))
     # Fields differ as a whole, and each has its own furrows.
     plough = p.node("TexNoise", p.node("VectorMath", p.node("Mapping", p.place, vector_type="POINT").outputs[0], (0.02, 0.35, 1), operation="MULTIPLY").outputs[0]).outputs[0]
-    fields = p.mix(field, (0.075, 0.066, 0.034), (0.030, 0.042, 0.013))
-    fields = p.mix(p.between(plough, 0.35, 0.65, 0, 0.5), fields, (0.030, 0.030, 0.014))
+    import country
+
+    fields = p.mix(field, (0.060, 0.068, 0.024), (0.022, 0.050, 0.011))
+    fields = p.mix(p.between(plough, 0.35, 0.65, 0, 0.5), fields, (0.030, 0.034, 0.013))
+    fields = p.mix(known, country.soil(p, known), fields)
     grass = p.mix(p.math("MULTIPLY", p.between(field, 0.05, 0.12, 0, 1), 0.8), rough_grass, fields)
     # The mower goes along the track, four metres wide, there and back: light and dark by turns. Only near the track.
     metres = p.math("MULTIPLY", far, 127.5)
@@ -229,7 +232,7 @@ def earth():
     colour = p.mix(hard, colour, old)
     water = p.between(p.math("ADD", p.noise(9, detail=3), p.math("MULTIPLY", fine, 0.06)), 0.56, 0.61, 0, 1)
     rough = p.mix(hard, 0.82, p.mix(water, p.between(middle, 0.3, 0.7, 0.28, 0.46), 0.07))
-    return p.finish(Base_Color=colour, Roughness=rough, Specular_IOR_Level=p.mix(hard, 0.25, 0.5), Normal=p.relief(p.math("MULTIPLY", tone, p.math("SUBTRACT", 1.0, hard)), 0.35, 0.5))
+    return p.finish(Base_Color=colour, Roughness=rough, Specular_IOR_Level=p.mix(hard, 0.05, 0.5), Normal=p.relief(p.math("MULTIPLY", tone, p.math("SUBTRACT", 1.0, hard)), 0.35, 0.5))
 
 
 def asphalt():
@@ -428,7 +431,7 @@ def houses(spot: Spot, people=True) -> None:
     """Houses: walls and a roof a little over them. Stands: steps, posts, a thin roof, and who sits there. No writing anywhere."""
     wall, top = facade(), worn("house roof", (0.21, 0.215, 0.225))
     free = cKDTree(survey()["line"][::4, :2])
-    seats = []
+    seats, roofs = [], []
     for kind in ("house", "stand"):
         for p, tall, shut in things(kind):
             if not shut or len(p) < 5:
@@ -456,6 +459,10 @@ def houses(spot: Spot, people=True) -> None:
             lid = solid(f"{kind} roof", roof, [tuple(range(n))], top, spot)
             thick = lid.modifiers.new("thick", "SOLIDIFY")
             thick.thickness = 0.45
+            roofs.append((p, base + tall + 0.05))
+    import country
+
+    country.on_roofs(spot, roofs)
     if people and seats:
         crowd(spot, np.concatenate(seats))
 
@@ -512,6 +519,20 @@ def stand(spot: Spot, p: np.ndarray, free: cKDTree, seats: list) -> bool:
             block(q + 1.6 + 0.42 * j, q + 2.05 + 0.42 * j, back - 1.9, back - 0.62, 0.30 * j, 0.30 * j + 0.07, 2)
         block(q + 1.6, q + 6.8, back - 1.95, back - 1.90, 0.0, 0.09, 2)
         block(q - 0.5, q + 0.5, back - 0.75, back - 0.60, 2.75, 2.87, 4)
+    # Under the steps it is open, as at each real stand: a walkway behind concrete posts, kiosks with light in them, rails.
+    for z0 in (0.0, 3.1) if high > 7 else (0.0,):
+        for k in range(count):
+            q = -half + wide * (k + 0.5) / count
+            lit = (k * 7 + int(z0)) % 5
+            block(q - 3.4, q + 3.4, back - 0.40, back - 0.37, z0 + 0.25, z0 + 2.65, 5)  # dark opening
+            if lit < 3:
+                block(q - 2.6 + lit, q - 0.3 + lit, back - 0.44, back - 0.41, z0 + 1.0, z0 + 2.25, 6)  # a hatch with warm light
+                block(q - 2.9 + lit, q + lit, back - 1.25, back - 0.44, z0 + 2.45, z0 + 2.53, 3)
+            block(q - 3.4, q + 3.4, back - 0.60, back - 0.56, z0 + 1.02, z0 + 1.08, 2)
+        block(-half, half, back - 2.3, back - 0.3, z0 - 0.22, z0 - 0.02, 0)
+    for k in range(0, count + 1, 2):  # braces
+        q = -half + wide * k / count
+        block(q - 0.22, q + 0.22, back - 2.3, back - 1.9, -0.3, high + 4.1, 2)
     for q in (-half - 0.6, half + 0.35):  # gutters and the edge of the roof
         block(q, q + 0.25, back - 1.25, front + 0.85, high + 4.0, high + 4.5, 2)
     block(-half - 0.6, half + 0.6, back - 1.32, back - 1.14, high + 3.95, high + 4.5, 2)
@@ -519,7 +540,7 @@ def stand(spot: Spot, p: np.ndarray, free: cKDTree, seats: list) -> bool:
         q = -half + 2.4 * k
         block(q, q + 0.07, back - 1.2, front + 0.8, high + 4.4, high + 4.47, 2)
     o = solid("stand", np.array(rows), faces, worn("stand step", (0.15, 0.15, 0.155)), spot)
-    for look in (worn("stand seat", (0.030, 0.045, 0.085)), metal_post(), worn("stand roof", (0.34, 0.35, 0.37)), kit.plain("stand lamp", (1.0, 0.72, 0.42), 0.5, glow=14)):
+    for look in (worn("stand seat", (0.030, 0.045, 0.085)), metal_post(), worn("stand roof", (0.34, 0.35, 0.37)), kit.plain("stand lamp", (1.0, 0.72, 0.42), 0.5, glow=14), kit.plain("stand opening", (0.012, 0.012, 0.014), 0.8), kit.plain("stand hatch", (1.0, 0.62, 0.30), 0.5, glow=1.6)):
         o.data.materials.append(look)
     o.data.polygons.foreach_set("material_index", kinds)
     pick = np.random.default_rng((8, int(abs(middle[0])), int(abs(middle[1]))))
@@ -731,7 +752,8 @@ def leaves():
     p = metal.Paint("leaves")
     own = p.node("ObjectInfo").outputs["Random"]
     cloud = p.noise(0.8, detail=6)
-    colour = p.mix(own, (0.016, 0.025, 0.007), (0.042, 0.050, 0.015))
+    colour = p.mix(own, (0.014, 0.030, 0.007), (0.052, 0.062, 0.016))
+    colour = p.mix(p.math("GREATER_THAN", p.math("FRACT", p.math("MULTIPLY", own, 17.3)), 0.90), colour, (0.085, 0.055, 0.014))  # one in ten is already turning
     colour = p.mix(p.between(cloud, 0.42, 0.62, 0, 0.8), colour, (0.006, 0.009, 0.003))
     return p.finish(Base_Color=colour, Roughness=0.7, Specular_IOR_Level=0.2)
 
@@ -817,19 +839,9 @@ def planted() -> np.ndarray:
         p = np.stack([np.interp(at, way, shape[:, k]) for k in (0, 1)], -1) + pick.normal(0, 0.4, (len(at), 2))
         tall = np.where(pick.random(len(p)) < 0.07, pick.uniform(7, 13, len(p)), pick.uniform(1.8, 3.4, len(p)))
         rows.append(np.c_[p, tall, np.maximum(2.6, 0.62 * tall)])
-    # The land around: hedges between fields, small woods. Nobody knows them, everybody would miss them.
-    for _ in range(330):
-        c = pick.uniform((-6500, -6500), (6500, 6500))
-        if WEST < c[0] < EAST and SOUTH < c[1] < NORTH:
-            continue
-        a, long = pick.choice((0.5, 0.5 + math.pi / 2)) + pick.normal(0, 0.25), pick.uniform(150, 620)
-        t = np.arange(-long / 2, long / 2, 6.0)
-        p = c + np.outer(t, (math.cos(a), math.sin(a))) + pick.normal(0, 1.2, (len(t), 2))
-        rows.append(np.c_[p, pick.uniform(4, 12, len(p)), pick.uniform(7, 13, len(p))])
-        if pick.random() < 0.3:
-            m = int(pick.integers(60, 260))
-            rows.append(np.c_[c + pick.normal(0, 1, (m, 2)) * pick.uniform(30, 90, 2), pick.uniform(8, 16, m), pick.uniform(7, 11, m)])
-    all_ = np.concatenate(rows)
+    import country
+
+    all_ = np.concatenate(rows + [country.hedges()])
     line = survey()["line"]
     free = cKDTree(line[::4, :2]).query(all_[:, :2])[0] > 13
     return all_[free]
@@ -884,10 +896,10 @@ def parked(spot: Spot) -> None:
             continue
         low, high = shape.min(0), shape.max(0)
         a = pick.uniform(0, math.pi)
-        for kind, apart, share in (("lorry", (17.0, 4.2), 0.20), ("car", (5.6, 2.9), 0.30)):
+        for kind, apart, share in (("lorry", (17.0, 4.2), 0.16), ("car", (5.6, 2.9), 0.62)):
             u, v = np.meshgrid(np.arange(-260, 260, apart[0]), np.arange(-260, 260, apart[1]))
             p = np.stack([u.ravel(), v.ravel()], -1) @ np.array(((math.cos(a), math.sin(a)), (-math.sin(a), math.cos(a)))) + (low + high) / 2
-            p = p[inside(p, shape) & (pick.random(len(p)) < share) & (gaussian_field(p) > 0.05)]
+            p = p[inside(p, shape) & (pick.random(len(p)) < share) & (gaussian_field(p) > (0.15 if kind == "lorry" else -0.35))]
             rows[kind] += [(*q + pick.normal(0, 0.3, 2), a + pick.normal(0, 0.03)) for q in p]
     main = cKDTree(survey()["line"][::4, :2])
     for kind, (long, wide, tall) in (("lorry", (13.5, 2.55, 3.9)), ("car", (4.4, 1.8, 1.45))):
@@ -900,10 +912,17 @@ def parked(spot: Spot) -> None:
             points += [(x + c * i * long / 2 - s * j * wide / 2, y + s * i * long / 2 + c * j * wide / 2, z + k * tall) for i in (-1, 1) for j in (-1, 1) for k in (0, 1)]
             faces += [tuple(first + q for q in f) for f in ((0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (1, 5, 7, 3))]
             kinds += [int(pick.integers(4))] * 5
+            if kind == "car":  # bonnet, cabin, boot: from the air that is a car, a box is a box
+                n, colour = len(points), kinds[-1]
+                points[first:] = [(px, py, z + (pz - z) * 0.60) for px, py, pz in points[first:]]
+                points += [(x + c * (i * 1.15 - 0.15) * (0.80 if k else 1) - s * j * (0.70 if k else 0.84), y + s * (i * 1.15 - 0.15) * (0.80 if k else 1) + c * j * (0.70 if k else 0.84), z + (1.45 if k else 0.86)) for i in (-1, 1) for j in (-1, 1) for k in (0, 1)]
+                faces += [tuple(n + q for q in f) for f in ((0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (1, 5, 7, 3))]
+                kinds += [4] * 4 + [colour]
         if points:
             o = solid(kind, np.array(points), faces, worn(f"{kind}0", (0.42, 0.42, 0.42)), spot)
             for k, colour in enumerate(((0.04, 0.045, 0.06), (0.22, 0.02, 0.015), (0.10, 0.11, 0.12)), 1):
                 o.data.materials.append(worn(f"{kind}{k}", colour))
+            o.data.materials.append(kit.plain("car glass", (0.012, 0.015, 0.018), 0.08))
             o.data.polygons.foreach_set("material_index", kinds)
 
 

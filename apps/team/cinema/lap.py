@@ -411,8 +411,8 @@ def water(shot: str, f: float) -> None:
         bpy.context.scene.collection.objects.link(bpy.data.objects.new("spray", cloud))
     mist = np.concatenate(mist).astype(np.float32)
     if shot == "dive":  # from far away their water is a low veil and no ball of cotton
-        mist[:, 4] *= 0.10 + 0.90 * float(drive3.blend(f, 96, 150))
-        mist = mist[mist[:, 2] < 0.9 + 2.2 * float(drive3.blend(f, 96, 150))]
+        mist[:, 4] *= 0.02 + 0.98 * float(drive3.blend(f, 142, 200))
+        mist = mist[mist[:, 2] < 0.9 + 2.2 * float(drive3.blend(f, 142, 200))]
     take.BESIDE["mist"] = mist
 
 
@@ -582,12 +582,12 @@ def build(shot: str, f: float) -> None:
     sun = dusk.sky(shot, here, 40 + f / 24, mirrored=True)
     land.ground(here)
     if shot == "dive":
-        land.LINE[0], land.SHINE[0] = 1.3 * float(1 - drive3.blend(f, 62, 104)), 0.45 + 0.55 * float(drive3.blend(f, 50, 100))
+        land.LINE[0], land.SHINE[0] = 0.0, 0.45 + 0.55 * float(drive3.blend(f, 80, 136))
     s0, s1 = (c["s"] - 260, c["s"] + 420) if shot != "race_i" else (c["s"] - 420, c["s"] + 120)
     long = drive3.state(shot, 0, cut.V3[shot][1])["s"], drive3.state(shot, 0, 0)["s"]
     near = (min(long) - 25, max(long) + 75) if shot != "race_i" else (min(long) - 75, max(long) + 10)
     if shot in ("dive", "race_k"):
-        s0, s1, near = (3860, 4640, (4130.0, 4500.0)) if shot == "dive" else (4330, 4900, (4395.0, 4560.0))
+        s0, s1, near = (3760, 4640, (4130.0, 4500.0)) if shot == "dive" else (4330, 4900, (4395.0, 4560.0))
     land.road(here, min(s0, near[0] - 2), max(s1, near[1] + 2), 1.0, near, shot)
     land.LINE[0], land.SHINE[0] = 0.0, 1.0
     land.kerbs(here)
@@ -600,19 +600,23 @@ def build(shot: str, f: float) -> None:
         land.EMPTY[:] = dive.low_way(here)
         dusk.lights_come_on(200, here, 3.2, here.back(Vector(eye(shot, f)[0]) * SCALE), 420.0)
         dive.hang(f)
-        if f < 150:
+        if f < 190:
             land.parked(here)
+            import country
+
+            country.farms(here)
+            country.camps(here)
     if shot == "race_h":
         a, b = (here.back(Vector(v) * SCALE)[:2] for v in eye(shot, f)[:2])
         land.EMPTY[:] = [(*(a + (b - a) * u), 34) for u in np.linspace(0, 1, 8)]
     land.NOW[0] = 40 + f / 24
     land.houses(here)
     lens_ = here.back(Vector(eye(shot, f)[0]) * SCALE)
-    if shot != "dive" or f > 88:
+    if shot != "dive" or f > 84:
         land.verge(here, s0 if shot != "dive" else 4000, s1, lens_)
         land.treeline(here, s0 - 120, s1 + 200, lens_, land.EMPTY)
         land.crumbs(here, *near, lens_)
-    land.woods(here, Vector(eye(shot, f)[0]) * SCALE, 2600 if shot != "dive" or f > 150 else 5200)
+    land.woods(here, Vector(eye(shot, f)[0]) * SCALE, 2600 if shot != "dive" or f > 190 else 5200)
     rails(here, s0 if shot != "race_m" else 3952, s1)
     water(shot, f)
     if shot == "race_d":
@@ -630,7 +634,7 @@ def build(shot: str, f: float) -> None:
     gold_light(shot, f, sun)
     if shot == "race_m":  # rain in the air has no colour of its own; only towards the sun a little warmth
         dusk.AIR["near"], dusk.AIR["far"] = (0.46, 0.38, 0.31), (0.170, 0.190, 0.215)
-    dusk.haze(sun, thick=0.00010 if shot == "race_d" else {"race_m": 0.0038}.get(shot, 0.0009) if shot != "dive" else 0.00011 + 0.0006 * float(drive3.blend(f, 96, 180)), most={"race_m": 0.97}.get(shot, 0.9))
+    dusk.haze(sun, thick=0.00010 if shot == "race_d" else {"race_m": 0.0038}.get(shot, 0.0009) if shot != "dive" else 0.00011 + 0.0006 * float(drive3.blend(f, 136, 246)), most={"race_m": 0.97}.get(shot, 0.9))
     brakes(shot, f)
     take.BESIDE |= {"sun": np.array(sun), "lights": np.array([[*(stand(shot, k, f) @ (Vector((158, 0, 33)) * SCALE)), blinks(k, f, shot)] for k in drive3.cars(shot)[1:]] or np.zeros((0, 4)))}
 
@@ -654,7 +658,7 @@ def gold_light(shot: str, f: float, sun: Vector) -> None:
         fill(way, (230, side * 90, 70), (124, side * 26, 20), (30, 70), 60.0, (0.72, 0.84, 1.0))
         fill(way, (121, side * 110, 3), (121, side * 33, 10), (80, 10), 24.0, (1.0, 0.74, 0.46))
     if shot == "dive":  # the side of the wheel that we go for must be read, though the sun stands behind it
-        near = float(drive3.blend(f, 150, 226))
+        near = float(drive3.blend(f, 216, 292))
         fill(way, (-50, -170, 110), (0, -33, 14), (90, 60), 2.0 + 8.0 * near, (1.0, 0.86, 0.70))
         fill(way, (70, -120, 50), (0, -33, 14), (20, 70), 9.0 * near, (0.62, 0.78, 1.0))
     if shot == "race_f":  # the sky through the halo on his hands, and a little of the red before him

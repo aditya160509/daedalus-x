@@ -1448,6 +1448,7 @@ Render power is left out on purpose. All names were looked up in the files on th
 5. **Race:** everything at very high volume.
 6. **End:** the evening sky of 1:20 is beautiful and turns black too soon. He asks: same sky with the feather, or black? Our choice, to be tested on stills: the sky stays behind wings and logo, deep enough that the gold reads; at the very end a feather falls slowly. Colourful, poetic, elegant, no ting.
 7. **The quality round (F34) may start**, tools chosen by me, real F1 clips as measure, round after round.
+8. **Added by him the same morning:** quality and realism of the *whole circuit* and everything round it (road, kerbs, stands, buildings, grass, trees, fences, crowd), from the air as from the ground. It is part of the same push, not a separate job.
 Joins are liked and stay. The final render still needs his yes.
 
 ## F18. Done means

@@ -82,6 +82,41 @@ def run(program: str, more: dict, *words: str) -> None:
     subprocess.run([sys.executable, f.name, *words], check=True, env=os.environ | {"PYTHONPATH": str(HERE)} | more)
 
 
+# How loud each place shall be: dB of its mean, and not of its peak. The garage whispers, the drop hits, the race screams.
+WANTED = {"feather": -35, "n_line": -29, "n_name": -24, "n_wheel": -20, "n_number": -18, "n_door": -16, "n_crest": -10, "dive": -9.5, "click": -22, "tick": -22, "heart": -21, "names": -19, "teeth": -18, "anchor": -17, "balance": -17, "train": -16, "flight": -14.5, "p_open": -13.5, "p_close": -13, "p_lock": -13, "tunnel": -9.5, "race_k": -7.5, "race_m": -8, "race_n": -7.5, "race_c": -7.5, "race_e": -7.5, "race_f": -8.5, "race_g": -7.5, "race_h": -8, "race_j": -10, "wings": -13, "crest": -14.5, "paper": -33, "hand": -33, "alone": -33, "click_off": -31, "last": -20}
+
+
+def finished(x: np.ndarray) -> np.ndarray:
+    """The level rides with the shots, slowly enough that no ear notices a hand; what sticks out after that is held, not cut."""
+    from scipy.ndimage import gaussian_filter1d, maximum_filter1d
+
+    step = round(0.02 * RATE)
+    at = {**AT, "": LONG}
+    names = list(AT)
+    gain = np.zeros(len(x) // step + 2)
+    for i, name in enumerate(names):
+        a, b = round(at[name] * RATE), round((at[names[i + 1]] if i + 1 < len(names) else LONG) * RATE)
+        now = 10 * np.log10((x[a:b] ** 2).mean() + 1e-9)
+        gain[a // step : b // step + 1] = np.clip(WANTED[name] - now, -14, 16)
+    drop = round((AT["n_crest"] + 33 / FPS) * RATE) // step  # before the drop it holds its breath: two levels in one shot
+    first = round(AT["n_crest"] * RATE)
+    for a, b, want in ((first, drop * step, -24.0), (drop * step, round(AT["dive"] * RATE), -7.5)):
+        gain[a // step : b // step] = np.clip(want - 10 * np.log10((x[a:b] ** 2).mean() + 1e-9), -14, 16)
+    hard = gain.copy()
+    gain = gaussian_filter1d(gain, 0.22 / 0.02, mode="nearest")
+    for cut_ in (drop, round(AT["click"] * RATE) // step, round(AT["race_k"] * RATE) // step):  # here it may jump: the picture does too
+        gain[cut_ : cut_ + 20], gain[cut_ - 20 : cut_] = hard[cut_ : cut_ + 20], hard[cut_ - 20 : cut_]
+    x = x * 10 ** (np.interp(np.arange(len(x)), np.arange(len(gain)) * step, gain) / 20)[:, None]
+    x = np.tanh(x * 0.9) / 0.9
+    top = maximum_filter1d(np.abs(x).max(1), round(0.006 * RATE))  # looks three milliseconds ahead
+    hold = np.minimum(1.0, 0.90 / np.maximum(top, 1e-6))
+    slow = hold[::32].copy()
+    for i in range(1, len(slow)):
+        slow[i] = min(slow[i], slow[i - 1] + (1 - slow[i - 1]) * 0.008)
+    hold = np.minimum(np.interp(np.arange(len(x)), np.arange(len(slow)) * 32, slow), hold)
+    return np.clip(x * hold[:, None], -0.93, 0.93)
+
+
 def main(sounds: Path, data: Path, out: Path) -> None:
     folder = Path(tempfile.mkdtemp())
     zero = entrance(sounds, folder / "a.wav")
@@ -112,8 +147,7 @@ def main(sounds: Path, data: Path, out: Path) -> None:
     lay(a, first + gone + door - 0.06, len(a) / RATE, AT["n_door"] - 0.06, 0.90, (0.12, 0.01))
     still = AT["dive"] + dive.STOPS / FPS
     lay(b, 0, AT["tunnel"] - still, still, 0.66, (0.01, 0.2))
-    mix = np.tanh(mix)
-    mix *= 0.89 / np.abs(mix).max()
+    mix = finished(mix)
     wavfile.write(out, RATE, np.int16(mix * 32767))
     level = [20 * np.log10(np.sqrt((mix[i : i + RATE] ** 2).mean()) + 1e-6) for i in range(0, len(mix) - RATE, RATE)]
     for name, at in AT.items():
