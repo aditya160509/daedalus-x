@@ -1645,7 +1645,7 @@ All in `film-work/` (git ignores it; `setup.sh` fills it, also with the scripts 
 
 | Want | Command |
 |---|---|
-| One picture here | `./r.sh take.py 960 12 race_f@0.5` (program, width, samples, shot@moment from 0 to 1); which program makes a shot stands in `cut.V3_WHO` |
+| One finished picture, as the farm makes it | `./one.sh race_f 26 960 12` (shot, picture, width, samples): renders, then puts on air, rain and film colours with `air3.py`. Without that second step mist and drops are missing. Result in `out/done/` |
 | Which pictures are missing | `python3 order.py <folders with pictures> "<shots to do again>" <shots> > out/order.json` |
 | Send an order to all 40 machines | `./push.sh "$(cat out/order.json)" "message"`: copies code and data, pushes both repositories |
 | Wait and fetch | `./wait4.sh <new folder> <run number Krishna> <run number Aditya>` |
@@ -1656,8 +1656,10 @@ All in `film-work/` (git ignores it; `setup.sh` fills it, also with the scripts 
 | Limiter | `ffmpeg -i out/mix.wav -af "aresample=176400,alimiter=limit=0.70:level=false:attack=3:release=60,aresample=48000" out/mixb.wav` |
 | Holes and jumps in the sound | `blender/bin/python sound_check.py out/mixb.wav` |
 | NVIDIA's check of a film, 7 minutes | `blender/bin/python ref/nanolize/nano-code2video/harness/kit/qc/qc.py shot FILM.mp4 OUT --jobs 3 --ffmpeg $(which ffmpeg) --set analysis_width=640`; it takes cuts for faults |
-| Photo or render? | `.../kit/photostats.py PICTURES --reference <folder of real frames>` (set `FFMPEG`); our numbers: `film-numbers.json` |
+| Photo or render? | `.../kit/photostats.py PICTURES --ref <folder of real frames>` (set `FFMPEG`); our numbers: `film-numbers.json` |
 | Film | `ffmpeg -framerate 24 -i f3/%05d.png -i out/mixb.wav -c:v libx264 -crf 18 -pix_fmt yuv420p -c:a aac -b:a 256k -shortest -movflags +faststart out/film.mp4` |
+
+**Tested on 2 January in an empty folder:** `setup.sh` runs through in about 3 minutes, and a cockpit picture made there differs from the film by 0.14 %. Only the sound needs the mp3.
 
 **How the farm works.** Every machine takes each 40th picture of the list. Shares 0 to 19 run in the render repository (a change of `film-data/render.json` starts them; the same order again needs a changed field such as `"round": 4`). Shares 20 to 39 run here through `.github/workflows/render-v3.yml`, **only on branch `film-v3-c`**, started by `apps/team/film-data.txt`. `push.sh` does both. Use a new folder for each fetch.
 
