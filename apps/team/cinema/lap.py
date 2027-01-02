@@ -511,7 +511,7 @@ def cockpit() -> list[str]:
 
 def brakes(shot: str, f: float) -> None:
     """When they brake, the gap between cover and rubber glows, and the road under it. How hot comes from the drive itself: what
-    was braked away in the last second, and it cools slowly."""
+    was braked away in the last second, and it cools slowly. Dim on purpose: brighter, it reads as a strip of light on the wheel."""
     r = drive3.run(shot, 0)
     now = float(drive3.when(shot, f))
     past = (r["t"] < now) & (r["t"] > now - 2.0)
@@ -529,7 +529,7 @@ def brakes(shot: str, f: float) -> None:
             p = metal.Paint(f"brake {where} {word}")
             cloud = p.between(p.noise(0.055, detail=6), 0.38, 0.66, 0.06, 1.0)
             warm = hot * share
-            look = p.finish(Base_Color=(0.02, 0.01, 0.01), Emission_Color=(1.0, 0.11 + 0.13 * warm, 0.010 + 0.02 * warm), Emission_Strength=p.math("MULTIPLY", cloud, 4.6 * warm**1.5))
+            look = p.finish(Base_Color=(0.02, 0.01, 0.01), Emission_Color=(1.0, 0.11 + 0.13 * warm, 0.010 + 0.02 * warm), Emission_Strength=p.math("MULTIPLY", cloud, 1.1 * warm**1.5))
             o = take.mesh(f"wheel_{where}_{word} brake", rows, faces, look)
             PARTS[0]["wheels"].append(o.name)
 
@@ -556,7 +556,7 @@ def build(shot: str, f: float) -> None:
         s0, s1, near = (3760, 4640, (4130.0, 4500.0)) if shot == "dive" else (4330, 4900, (4395.0, 4560.0))
     land.road(here, min(s0, near[0] - 2), max(s1, near[1] + 2), 1.0, near, shot)
     land.LINE[0], land.SHINE[0] = 0.0, 1.0
-    land.kerbs(here)
+    land.kerbs(here, 0.62 if shot == "race_c" else 1.0)
     land.CLOSE[:] = [here.back(Vector(eye(shot, f)[0]) * SCALE)[:2], 60.0]  # all of it is streaks
     land.EMPTY.clear()
     if shot == "dive":
@@ -579,10 +579,9 @@ def build(shot: str, f: float) -> None:
     land.NOW[0] = 40 + f / 24
     land.houses(here)
     lens_ = here.back(Vector(eye(shot, f)[0]) * SCALE)
-    if shot != "dive" or f > 84:
-        land.verge(here, s0 if shot != "dive" else 4000, s1, lens_)
-        land.treeline(here, s0 - 120, s1 + 200, lens_, land.EMPTY)
-        land.crumbs(here, *near, lens_)
+    land.verge(here, s0 if shot != "dive" else 4000, s1, lens_)
+    land.treeline(here, s0 - 120, s1 + 200, lens_, land.EMPTY)
+    land.crumbs(here, *near, lens_)
     land.woods(here, Vector(eye(shot, f)[0]) * SCALE, 2600 if shot != "dive" or f > 190 else 5200)
     rails(here, s0 if shot != "race_m" else 3952, s1)
     import country

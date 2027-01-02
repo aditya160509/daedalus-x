@@ -405,8 +405,9 @@ def racing_line() -> np.ndarray:
     return np.interp(np.arange(len(line)), np.r_[k, len(line)], np.r_[found, found[:1]])
 
 
-def kerbs(spot: Spot) -> None:
-    """Red and white on the inside of each bend and where one comes out of it."""
+def kerbs(spot: Spot, soiled: float = 1.0) -> None:
+    """Red and white on the inside of each bend and where one comes out of it. At speed the two melt into pink, so close to a fast
+    lens the white has to be dirtier (`soiled` under 1)."""
     _, bend = bends()
     length, rows, faces, kinds, lanes = len(bend) * STEP, [], [], [], []
     for s in np.arange(0, length, 2.0):
@@ -428,8 +429,8 @@ def kerbs(spot: Spot) -> None:
                     k = first + 2 * j
                     faces.append((k, k + 1, k + 3, k + 2))
                     kinds.append(part)
-    o = solid("kerbs", np.array(rows), faces, driven_over("kerb red", (0.27, 0.018, 0.013)), spot, lane=np.array(lanes))
-    o.data.materials.append(driven_over("kerb white", (0.47, 0.455, 0.42)))
+    o = solid("kerbs", np.array(rows), faces, driven_over("kerb red", tuple(c * soiled for c in (0.27, 0.018, 0.013))), spot, lane=np.array(lanes))
+    o.data.materials.append(driven_over("kerb white", tuple(c * soiled**2 for c in (0.47, 0.455, 0.42))))
     o.data.polygons.foreach_set("material_index", kinds)
 
 

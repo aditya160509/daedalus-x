@@ -47,6 +47,7 @@ done
 [ -f ref/opentrack-silverstone.geojson ] || curl -fsSL -o ref/opentrack-silverstone.geojson \
   https://raw.githubusercontent.com/chendo/opentrackdata/main/web/data/silverstone.geojson
 get render https://github.com/krishna31102004/blender-render-repo film
+git -C render pull -q --ff-only origin film || echo "render could not be brought up to date: look at it before you go on"
 
 mkdir -p data
 [ -f data/tum.csv ] || curl -fsSL -o data/tum.csv https://raw.githubusercontent.com/TUMFTM/racetrack-database/master/tracks/Silverstone.csv
