@@ -1,4 +1,6 @@
-# Handover: read this first
+# Handover of 31 December: old
+
+**The valid handover is section F43 in [`SITE-FILM.md`](SITE-FILM.md).** Below only section 5 (traps) and 6 (what the films teach) still hold; prompt, branches and shots are old.
 
 For whoever builds the film next, person or agent. It says what is agreed, where everything lies, how to work here, and what
 two of the best code-made films teach. What the film *is* stands in [`SITE-FILM.md`](SITE-FILM.md), the one plan. What the

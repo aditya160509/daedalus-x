@@ -1,5 +1,7 @@
 # Garuda: the film and the page
 
+> **New here, or a new account? Go to [F43. HANDOVER](#f43-handover-2-january-evening-film-version-message-every-tool-and-repository): film version, message for Claude, every repository and tool. It counts before everything else.** Newest film: rough film 5, 2 January 2027.
+
 **This is the one plan and the only file.** What Aditya and Claude agree on is changed here, in its place. Rewritten on 1 January 2027: the old plan of December is out (git still has it), version 2 stays live until version 3 is better. **State on 1 January, evening: every one of the 44 shots is built and renders; rough film 1 was seen by Aditya: read **F23** first, it counts before everything else** (section F19).
 
 **Part 1 is the film, and behind it the build book (F1 to F18): every number, every camera, every sound. Part 2 is the page. Part 3 is what we take over and older know-how.** Where the build book and another part differ, the build book holds.
@@ -20,6 +22,12 @@ Fixed by Aditya:
 
 ## YOUR CRITICISM: everything Aditya said, and where it stands (kept up to date, newest film on top)
 "Built" means it is in the program and will be seen in rough film 5. "OK" is only what Aditya himself called good.
+
+### After rough film 5 (2 January)
+| He said | Status |
+|---|---|
+| Almost everything is good | OK |
+| Hand over to another account; every tool and repository by name in one place, with a message and the film version | done: F43 |
 
 ### After rough film 4, and for rough film 5 (2 January)
 | He said | Status |
@@ -1573,6 +1581,164 @@ Ordered 12:01 UTC, 2,484 pictures, all but the watch. Since F41: exposure and co
 **Found by the checks and repaired before sending:** the edge of the long roof left the picture in one frame (now 14, as in the clip; 110 pictures done again); the scratching of the feather stopped several times while it still wrote (`qc_sound.py`). NVIDIA's `qc.py` over the whole picture: no unwanted flicker.
 
 **Open for the final film:** at 27.0 s a few far trees appear from one picture to the next (`lap.py`, trees only from picture 85 on); the watch still has the older, stronger grain; kerb and run-off in `race_c` a little pink; lens and film look (`lensfilm.py`) and camera shake (`cammount.py`) of NVIDIA not used.
+
+## F43. HANDOVER (2 January, evening): film version, message, every tool and repository
+
+**This section counts before everything else.** It is written for a new account and a new machine. Nothing but what is pushed survives; what is not pushed is listed under "What is NOT in git".
+
+### 1. Which film this is
+| | |
+|---|---|
+| Name | **Version 3, rough film 5** (`garuda-v3-rough-film-5.mp4`), sent 2 January 2027 |
+| Length | 2,800 pictures, 24 a second, **116.67 s**, half size (960 x 540), 12 samples |
+| Order of the shots | list `THIRD` in `apps/team/cinema/cut.py` |
+| Sound | song once, drop at 22.08 s; engine = Aditya's own Ferrari F2002 recording; loudness -9.4 LUFS |
+| Aditya's verdict | **"almost everything is good"**. He named no single fault yet |
+| Silent copy | `film-data/samples/rough-film-5-silent.mp4`, render repository, branch `film` |
+| Live on the website | still version 2: garuda-team.vercel.app. Version 3 is **not** on the site |
+
+Start of each shot in seconds: feather 0, garage 7.8 (lines, name 9.8, wheel 11.8, number 15.2, door 17.3, crest 20.7), flight over Silverstone 23.5, time stops 38.0, watch 41.1, gears to car 50.1, car opened 52.5, wind tunnel 58.7, race 69.7 to 86.3 (cockpit 78.7), wings 86.3, crest and names 93.2, desk 99.4, hand 102.1, alone 107.6, lamp off and feather 109.7, end 116.7.
+
+### 2. What is left, in this order
+1. **Ask Aditya for his criticism with times.** He may have none.
+2. Far trees appear at 27.0 s from one picture to the next: `lap.py`, woods are only built from picture 85 of `dive` on. Fade them in, or build them earlier.
+3. Sound peak is +0.6 dBFS after AAC. Lower the limiter in the command below from 0.80 to about 0.70 and measure the finished mp4.
+4. The watch (`click` to `flight`, 348 pictures) still has old pictures with stronger grain. The final render makes them new; look at a few first.
+5. `race_c`: kerb and run-off a little pink.
+6. Optional, never tried: NVIDIA's `kit/lensfilm/` (glow and softness of a real lens) and `cammount.py` (shake of a bolted camera).
+7. **Final film.** Full HD, 26 samples, no 4K, one order, **only after Aditya's yes**. Then, again only after his yes, onto the website.
+
+**Time of the final film, calculated, not measured:** the 21 shots that have Full HD tests need 4.4 h on 40 machines. The other 19 were never timed in Full HD; with about 200 s a picture they add 1.4 h. So **about 6 hours**. Each machine is stopped after 350 minutes (`timeout-minutes`, GitHub's own limit is 360). **That is too close.** Send the list as two halves from the same commit, one after the other, or lower the samples of `dive` and `race_*`. Time one Full HD picture of each of the 19 shots first.
+
+### 3. Message for the next Claude (Aditya copies this)
+Choose both repositories when the session starts: `aditya160509/daedalus-x` and `krishna31102004/blender-render-repo`, with the GitHub login `aditya160509`. Attach the Ferrari mp3.
+
+```text
+You take over the Garuda film, version 3. Work in aditya160509/daedalus-x on branch film-v3-c and push there;
+pictures are rendered through krishna31102004/blender-render-repo, branch film. You may push to both.
+
+1. git fetch origin film-v3-c && git checkout film-v3-c
+2. bash apps/team/cinema/setup.sh
+3. Copy the mp3 I attached to film-work/data/f2002.mp3 (my recording of the Ferrari engine).
+4. Read docs/team-site/SITE-FILM.md: first "F43. HANDOVER", then "YOUR CRITICISM" at the top, then F42, F41, F40.
+5. Watch film-work/render/film-data/samples/rough-film-5-silent.mp4 as rows of pictures.
+
+Rough film 5 is almost completely good. Do not rebuild it. Ask me what I want changed, with times.
+Fix that and the list in F43 part 2. Test with single pictures, no whole rough film unless I ask.
+Then tell me the measured time for the final film and ask for my yes. Full HD, in one version.
+Nothing goes to main or the website without my yes.
+Simple English, short, brutally honest. Update the plan the moment we agree on something.
+```
+
+### 4. Aditya's rules (the memory of the old account does not travel, so they stand here)
+- English only, simple words, short, honest: what is bad first. No em-dashes. He does not want to choose technical things.
+- **One plan**, this file. Changed in the same turn when something is agreed. His criticism goes to the top list.
+- Song **once**. **No "ting" anywhere.** Real sounds. The engine is his recording as it is, no made tones. Race very loud.
+- Camera smooth, and it moves for a reason. Never an empty background. Entrance dark, with suspense. End slow and poetic.
+- Names one by one. Heartbeat at the end. No hand in the garage. Only black tyres. No logos of Formula 1, no text on boards, no faces.
+- Take as much good free code as possible, then go beyond it. Licence read first. The bar is NVIDIA's watch.
+- Full HD, no 4K, no rented machine. The 40 free machines may be used freely for tests. Final film once, as a whole.
+- He judges finished pictures. Do not send a whole film each time. TinyFish only for search and reading, never to click through websites.
+
+### 5. How to work
+All in `film-work/` (git ignores it; `setup.sh` fills it, also with the scripts of `apps/team/cinema/farm/`).
+
+| Want | Command |
+|---|---|
+| One picture here | `./r.sh take.py 960 12 race_f@0.5` (program, width, samples, shot@moment from 0 to 1); which program makes a shot stands in `cut.V3_WHO` |
+| Which pictures are missing | `python3 order.py <folders with pictures> "<shots to do again>" <shots> > out/order.json` |
+| Send an order to all 40 machines | `./push.sh "$(cat out/order.json)" "message"`: copies code and data, pushes both repositories |
+| Wait and fetch | `./wait4.sh <new folder> <run number Krishna> <run number Aditya>` |
+| Join to `f3/` | `blender/bin/python join3.py <newest folder>,<older>` |
+| Jumps, black, standing pictures | `blender/bin/python jump.py` |
+| Flight: roof edge, place of the car, speed | `blender/bin/python flight_check.py` |
+| Sound | `blender/bin/python ../apps/team/cinema/mix4.py render/apps/team/public/sound data out/mix.wav` |
+| Limiter | `ffmpeg -i out/mix.wav -af "aresample=176400,alimiter=limit=0.70:level=false:attack=3:release=60,aresample=48000" out/mixb.wav` |
+| Holes and jumps in the sound | `blender/bin/python sound_check.py out/mixb.wav` |
+| NVIDIA's check of a film, 7 minutes | `blender/bin/python ref/nanolize/nano-code2video/harness/kit/qc/qc.py shot FILM.mp4 OUT --jobs 3 --ffmpeg $(which ffmpeg) --set analysis_width=640`; it takes cuts for faults |
+| Photo or render? | `.../kit/photostats.py PICTURES --reference <folder of real frames>` (set `FFMPEG`); our numbers: `film-numbers.json` |
+| Film | `ffmpeg -framerate 24 -i f3/%05d.png -i out/mixb.wav -c:v libx264 -crf 18 -pix_fmt yuv420p -c:a aac -b:a 256k -shortest -movflags +faststart out/film.mp4` |
+
+**How the farm works.** Every machine takes each 40th picture of the list. Shares 0 to 19 run in the render repository (a change of `film-data/render.json` starts them; the same order again needs a changed field such as `"round": 4`). Shares 20 to 39 run here through `.github/workflows/render-v3.yml`, **only on branch `film-v3-c`**, started by `apps/team/film-data.txt`. `push.sh` does both. Use a new folder for each fetch.
+
+**Runs of rough film 5** (pictures kept by GitHub until 2 April 2027): Krishna `53294454125`, Aditya `53294360738`; the repaired roof: Krishna `53304416437`, Aditya `53304420337`. `./fetch.sh r12 53294454125 53294360738` and `./fetch.sh r13 53304416437 53304420337`, then `join3.py r13,r12`. The watch is not in them: order it new.
+
+**What is NOT in git, on purpose (both repositories are public):** `f2002.mp3` (Aditya has it), the two Formula 1 clips and frames he uploaded for comparing, rough film 5 with sound (Aditya has it), keys of any kind.
+
+### 6. Every repository, by name
+**A. Its code or data is in the film.** Licence texts: `apps/team/cinema/licenses/`.
+
+| Repository | By | Licence | What is from it | Where in the film |
+|---|---|---|---|---|
+| [NVlabs/nanolize](https://github.com/NVlabs/nanolize), branch `code2video-watchmaker` | NVIDIA | Apache 2.0 | `nvidia/region_heart.py`, `shot_s3.py`, `base.py`, `craft.py`, `filmlook.py` | the whole watch, 41 to 50 s |
+| same, branch `code2video-rally` | NVIDIA | Apache 2.0 | driver, steering wheel, glove and hand (`nvidia/operate/`), wet road (`nvidia/rally/`), `kit/fitout` (`parts`, `wear`, `craft`), plants from `kit/flora`; way of trembling and springs | cockpit, race, garage, desk hand |
+| same, branch `code2video-projection-booth` | NVIDIA | Apache 2.0 | workbench wall: bench, racks, chair, jacket (`booth_bake.py`) | garage |
+| same, branch `code2video-robot-badminton` | NVIDIA | Apache 2.0 | pillars, gallery, roof (`hall_bake.py`) | hall of the wind tunnel |
+| same, branch `main`, `nano-code2video/harness/kit` | NVIDIA | Apache 2.0 | tools only: `qc.py`, `qc_sound.py`, `photostats.py`, `cards/*.md`, `judge/TELLS.md` | judging |
+| [Leonxlnx/escapement](https://github.com/Leonxlnx/escapement) | Leon Lin | MIT | `leon/act1_gears.py`, `act1_kit.py`, `common.py`, `desk.py`, `shotlist.json`; list of engine recordings; hits of the assembly | gears to car, car closes, desk |
+| [Leonxlnx/city-after-dark](https://github.com/Leonxlnx/city-after-dark) | Leon Lin | MIT | bodies of the crowd (`people.npz`, `fans.py`) | stands |
+| [matthewthedude/rallybench-film](https://github.com/matthewthedude/rallybench-film) | Matthew Abides | scripts MIT | `rallybench/spray_core.py` (spray), `sound_engine.py`, `sound_dsp.py`, `sound_road.py`; `rain_sim.c` run once for the visor (`visor.npz`); way of his evening sky | race, flight, visor. His engine sound is **no longer heard** |
+| [aipulsedaily/f1-round2](https://github.com/aipulsedaily/f1-round2) | aipulsedaily | GPL 3 | oaks grown by `tree_oak.py` (`oaks.npz`) | woods of Silverstone |
+| [Berkay2002/formula-racing](https://github.com/Berkay2002/formula-racing) | Berkay Orhan | MIT, map ODbL | line and heights of Silverstone, map extract (`silverstone.npz`) | flight, race |
+| [TUMFTM/racetrack-database](https://github.com/TUMFTM/racetrack-database) | TU Munich | LGPL 3 | widths of the track | flight, race |
+
+**B. Written anew after their way.** No code of theirs runs.
+
+| Repository | By | Licence | What we learned |
+|---|---|---|---|
+| [RWitzner/first-tracks-ski-film](https://github.com/RWitzner/first-tracks-ski-film) | Robin Witzner | MIT | air and haze put on after the render: `air3.py` |
+| [elcronos/window-seat](https://github.com/elcronos/window-seat) | elcronos | MIT | drops on the lens: `air3.py` |
+| [wheresryan22/anatomy](https://github.com/wheresryan22/anatomy) | Ryan | MIT | rules of the drawings on the **page** (`apps/team/src/draw/`), not in the film |
+
+**C. Fetched by `setup.sh` and read, nothing of it in the film.** Free to use if a shot needs more.
+
+| Repository | Licence | Good for |
+|---|---|---|
+| [Leonxlnx/castle-cinematic](https://github.com/Leonxlnx/castle-cinematic) | MIT | burning sky, 23,000 trees, wet stone |
+| [Prithvi-Web/cinematic-city-blender](https://github.com/Prithvi-Web/cinematic-city-blender) ("Manhattan") | MIT | steam with torn edges, roofs from above |
+| [KhademOHAli1/amber-window](https://github.com/KhademOHAli1/amber-window) | MIT | cup, liquid, warm light on a table |
+| [chendo/opentrackdata](https://github.com/chendo/opentrackdata) | MIT, data ODbL | Silverstone, to check our line |
+| NVlabs/nanolize, branches `code2video-street-corner-after-rain`, `-apollo-11`, `-black-hole`, `-concorde`, `-fish-market`, `-last-bowl`, `-pear-tree`, `-pyramids`, `-relay-station`, `-space-elevator` | Apache 2.0 | wet street, rigs, tools, lenses |
+
+**D. Found and noted, not fetched, not used in the film.**
+[TUMFTM/laptime-simulation](https://github.com/TUMFTM/laptime-simulation) (LGPL 3), [DasEtwas/enginesound](https://github.com/DasEtwas/enginesound) (MIT), [rawcommit-dev/engine-sound-synth](https://github.com/rawcommit-dev/engine-sound-synth) (MIT), [andreavolpato/spektrafilm](https://github.com/andreavolpato/spektrafilm) (GPL 3), [Kim2091/numos-sky](https://github.com/Kim2091/numos-sky) (Apache 2.0), [alexderbin/sketch3d-blender-plants](https://github.com/alexderbin/sketch3d-blender-plants) (MIT), [Cod-e-Codes/procedural-motocross-track](https://github.com/Cod-e-Codes/procedural-motocross-track) (MIT), [Haoming9527/realistic](https://github.com/Haoming9527/realistic), [remi-kailli/blender-procedural-animation-skill](https://github.com/remi-kailli/blender-procedural-animation-skill), [vargHQ/skills](https://github.com/vargHQ/skills), [manfye/blender-film-making](https://github.com/manfye/blender-film-making), [Leonxlnx/this-house-doesnt-exist](https://github.com/Leonxlnx/this-house-doesnt-exist) (MIT), [digitalsamba/agent-video-toolkit](https://github.com/digitalsamba/agent-video-toolkit), [anomalyco/bloodshot](https://github.com/anomalyco/bloodshot).
+**No licence found, so only to look at:** [Leonxlnx/procedural-alpine-lake](https://github.com/Leonxlnx/procedural-alpine-lake), [polina-sorokoumova/silverstone-telemetry-lap-sim](https://github.com/polina-sorokoumova/silverstone-telemetry-lap-sim).
+
+**E. For the page, from the plan of 30 December (`PLAN.md`), not for the film.**
+[cullenwebber/three-skull](https://github.com/cullenwebber/three-skull), [elvarofficial/teardown](https://github.com/elvarofficial/teardown), [Spoon221/exploded-niva-concept](https://github.com/Spoon221/exploded-niva-concept), [dgreenheck/three-pinata](https://github.com/dgreenheck/three-pinata), [flavioow/threejs-depth-portrait](https://github.com/flavioow/threejs-depth-portrait), [artcodev/three-fluid-fx](https://github.com/artcodev/three-fluid-fx), [Faraz-Portfolio/demo-2025-car-paint](https://github.com/Faraz-Portfolio/demo-2025-car-paint), [Egaliy/monet-100](https://github.com/Egaliy/monet-100), [soundza/soundkit](https://github.com/soundza/soundkit).
+
+### 7. Everything that is not a repository
+| What | From | Licence |
+|---|---|---|
+| Skies `belfast_sunset`, `industrial_sunset`, `kloppenheim_06`, `overcast_soil` | [Poly Haven](https://polyhaven.com) | CC0 |
+| Grounds and walls: `asphalt_01`, `worn_asphalt`, `road_damaged`, `bitumen`, `aerial_asphalt_01`, `brown_mud_02`, `brown_mud_dry`, `dirt_floor`, `forrest_ground_01`, `gravel_floor_02`, `sandy_gravel`, `rocky_terrain_02`, `leafy_grass`, `aerial_mud_1`, `corrugated_iron`, `concrete_wall_003`, `concrete_wall_006` | Poly Haven | CC0 |
+| Scanned screwdriver, pliers, wrench (`tools.blend`) | Poly Haven | CC0 |
+| `Ground037`, `Asphalt031`, `CorrugatedSteel005` | [ambientCG](https://ambientcg.com) | CC0 |
+| Woods, hedges, stands, houses, roads | OpenStreetMap | ODbL |
+| Heights along the track, 1 m laser survey 2022 | Environment Agency | Open Government Licence 3 |
+| Rain, wind, thunder, tools, hits | freesound.org, each named in `cinema/recordings/CREDITS.md` | CC0 |
+| Engine | Aditya's own file, Ferrari F2002 | his |
+| Handwriting of the feather | fonts of Alejandro Paul, Herr Von Muellerhoff | OFL 1.1 |
+| AgX colour curve | Troy Sobotka, Benjamin Wrensch | MIT |
+
+**Programs:** Blender 5.3.1 as a Python module (`bpy`), Cycles on processors, Open Image Denoise, numpy, scipy, Pillow, OpenEXR, ffmpeg, ImageMagick, `uv`, GitHub Actions, `gh`. **For searching:** TinyFish and Exa. **For the site:** Vercel.
+
+### 8. Our own files, one line each (`apps/team/cinema/`)
+| File | Does |
+|---|---|
+| `cut.py` | order and length of all shots, which program makes which |
+| `take.py` | renders one picture; film, rain and light data beside it |
+| `air3.py` | everything after the render: air, rain, drops, film colours, grain |
+| `dive.py`, `drive3.py` | camera of the flight; how the car drives |
+| `land.py`, `country.py`, `survey.py`, `oaks.py`, `surfaces.py` | Silverstone: ground, stands, fields, trees, map |
+| `lap.py`, `pov.py`, `driver_bake.py`, `spray3.py`, `tarmac.py` | race, cockpit, driver, water, road |
+| `metal.py`, `worn.py`, `dusk.py`, `skies.py`, `lens.py` | gold and rubber, wear, light, skies, glow |
+| `again.py`, `quill.py`, `bench.py` | feather and garage at the start; handwriting; desk at the end |
+| `entry.py`, `works.py`, `opened.py`, `parts.py` | garage, watch, car opened and closed |
+| `tunnel.py`, `flow.py`, `hall_bake.py`, `tear.py` | wind tunnel, solved air, hall, way out into the light |
+| `mix3.py`, `mix4.py` | sound: places, then levels |
+| `motor.py`, `v10.py`, `v10.npz` | made engine sounds. Not heard any more |
+| `farm/` | orders, fetching, joining, checks |
 
 ## F18. Done means
 1. All 2504 pictures, none missing, none twice.

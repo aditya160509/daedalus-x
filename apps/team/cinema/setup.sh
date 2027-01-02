@@ -50,8 +50,11 @@ get render https://github.com/krishna31102004/blender-render-repo film
 
 mkdir -p data
 [ -f data/tum.csv ] || curl -fsSL -o data/tum.csv https://raw.githubusercontent.com/TUMFTM/racetrack-database/master/tracks/Silverstone.csv
-cp -r render/film-data/{skies,surfaces} data/
-cp render/film-data/{car.npz,cuts.npz,people.npz,silverstone.npz,oaks.npz,flow.npz,driver.blend,booth.blend,crest.png,mark.png} data/
+cp -r render/film-data/{skies,surfaces,photos} data/
+cp render/film-data/*.npz render/film-data/*.blend render/film-data/*.png render/film-data/sounds/*.mp3 data/
+cp -r ../apps/team/cinema/farm/. .   # orders, fetching, joining, checks: they run here, in film-work
+mkdir -p out/log
+[ -f data/f2002.mp3 ] || echo "MISSING: data/f2002.mp3, Aditya's recording of the Ferrari engine. Ask him for it; without it there is no sound."
 
 if [ "$(uname)" = Linux ] && [ "$(id -u)" = 0 ] && ! ldconfig -p | grep -q libXxf86vm; then
   apt-get update -qq || true
@@ -63,4 +66,4 @@ uv pip install -q --python blender/bin/python bpy==5.3.1 numpy scipy pillow Open
 
 blender/bin/python ../apps/team/cinema/shoot.py data/car.npz data out crest --at 0.51 --wide 96 --samples 1 \
   | tail -1
-echo "Ready. Now read docs/team-site/SITE-FILM.md, the build book F1 to F18"
+echo "Ready. Now read docs/team-site/SITE-FILM.md, section F43 first"
