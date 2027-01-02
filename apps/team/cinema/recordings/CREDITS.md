@@ -32,3 +32,6 @@ credit required. We name the people anyway. Each file is a cut from the public p
 
 The list of engines comes from Leon Lin's [escapement](https://github.com/Leonxlnx/escapement) (`audio/manifest.json`).
 The real car has no engine. It runs on gas. The engine is what it dreams of.
+| rain (data folder) | [Heavy rain and thunder](https://freesound.org/s/432216/) | neilraouf |
+| wind (data folder) | [Strong Wind, Manchester 2](https://freesound.org/s/376534/) | keirofinch |
+| thunder (data folder) | [Heavy Thunder Strike](https://freesound.org/s/446753/) | BlueDelta |

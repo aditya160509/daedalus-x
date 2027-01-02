@@ -188,6 +188,37 @@ def sheet(p: metal.Paint, name: str, uv):
     return p.node("SeparateColor", image.outputs[0]).outputs
 
 
+PHOTO_MEAN: dict = {}
+
+
+def photo(p: metal.Paint, name: str, metres: float, much: float, where=None, turn=0.35):
+    """A scanned surface of Poly Haven (CC0) as what it knows better than any noise: its light and dark, over our own colour.
+    Gives a factor round one. Laid twice, in two sizes and two directions, so that no eye finds the tile."""
+    file = FOLDER[0] / "photos" / f"{name}.jpg"
+    if not file.exists():
+        return None
+    if name not in PHOTO_MEAN:
+        small = np.asarray(Image.open(file).resize((128, 128)), float) / 255
+        PHOTO_MEAN[name] = tuple(float(v) for v in (small**2.2).mean((0, 1)))
+    place, parts = where or p.place, []
+    for size, angle, off in ((metres, turn, 0.0), (metres * 2.73, turn + 1.1, 0.37)):
+        way = p.node("Mapping", place, vector_type="POINT")
+        way.inputs["Scale"].default_value = (1 / size,) * 3
+        way.inputs["Rotation"].default_value = (0, 0, angle)
+        way.inputs["Location"].default_value = (off, off * 0.7, 0)
+        t = p.node("TexImage", way.outputs[0], interpolation="Cubic")
+        t.image = bpy.data.images.load(str(file), check_existing=True)
+        mean = PHOTO_MEAN[name]
+        parts.append(p.mix(1.0, t.outputs[0], tuple(1 / max(0.01, v) for v in mean), "MULTIPLY"))
+    both = p.mix(1.0, parts[0], p.mix(0.55, (1, 1, 1), parts[1]), "MULTIPLY")
+    return p.mix(much, (1, 1, 1), both)
+
+
+def with_photo(p: metal.Paint, colour, *scan):
+    found = photo(p, *scan)
+    return colour if found is None else p.mix(1.0, colour, found, "MULTIPLY")
+
+
 def earth():
     """All ground in one material: mown grass in stripes, rough grass, fields, gravel, old asphalt, all of it just rained on."""
     p = metal.Paint("earth")
@@ -223,8 +254,12 @@ def earth():
     stripe = p.math("GREATER_THAN", p.math("FRACT", p.math("DIVIDE", p.math("ADD", metres, p.math("MULTIPLY", middle, 0.9)), 8.0)), 0.5)
     mown = p.mix(stripe, (0.022, 0.046, 0.010), (0.046, 0.080, 0.020))
     mown = p.mix(p.between(tone, 0.40, 0.66, 0, 0.6), mown, (0.060, 0.058, 0.024))
+    grass = with_photo(p, grass, "meadow", 46.0, 0.85)
+    grass = with_photo(p, grass, "leaf", 3.1, 0.55)
+    mown = with_photo(p, mown, "leaf", 2.3, 0.75)
     colour = p.mix(p.between(metres, 34, 52, 1, 0), grass, mown)
     old = p.mix(p.between(tone, 0.36, 0.64, 0, 1), (0.036, 0.036, 0.038), (0.078, 0.076, 0.073))
+    old = with_photo(p, old, "asphalt", 31.0, 0.95)
     stones = p.mix(p.between(fine, 0.3, 0.7, 0, 1), (0.115, 0.098, 0.072), (0.215, 0.188, 0.145))
     colour = p.mix(p.math("MULTIPLY", shade, 0.6), colour, (0.012, 0.013, 0.006))
     colour = p.mix(wood, colour, (0.010, 0.010, 0.006))
@@ -249,6 +284,7 @@ def asphalt():
     drawn_.inputs["Detail"].default_value, drawn_.inputs["Scale"].default_value = 6, 1.0
     colour = p.mix(p.between(patch, 0.33, 0.67, 0, 1), (0.018, 0.018, 0.0195), (0.034, 0.034, 0.035))
     colour = p.mix(p.between(stones, 0.4, 0.75, 0, 0.5), colour, (0.075, 0.072, 0.068))
+    colour = with_photo(p, colour, "asphalt", 24.0, 0.95)  # tyre marks of somebody else, seen from a drone
     off = p.math("ABSOLUTE", p.math("SUBTRACT", across, drive))
     off = p.math("ADD", off, p.math("MULTIPLY", p.math("SUBTRACT", drawn_.outputs[0], 0.5), 2.4))
     dry = p.between(off, 1.2, 3.4, 1, 0)
@@ -422,6 +458,8 @@ def worn(name: str, colour):
     p = metal.Paint(name)
     cloud = p.noise(0.9, detail=7)
     tone = p.mix(p.between(cloud, 0.35, 0.7, 0, 0.75), colour, tuple(0.28 * c + 0.01 for c in colour))
+    if name.startswith(("stand step", "stand roof", "house roof", "duct", "hut", "tin")):
+        tone = with_photo(p, tone, "concrete", 3.6, 0.8)
     return p.finish(Base_Color=tone, Roughness=p.between(cloud, 0.3, 0.7, 0.25, 0.6))
 
 

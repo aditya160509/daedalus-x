@@ -187,6 +187,7 @@ def visor(light: np.ndarray, frame: int) -> np.ndarray:
         return light
     water = np.load(file)["rain"]
     water = water[min(frame, len(water) - 1)].astype(np.float32) / 127
+    water = water[::-1] * np.array((1, -1, 1), np.float32)  # at 285 km/h it does not run down: the wind pushes it up over the helmet
     high, wide, _ = light.shape
     h, w, _ = water.shape
     part = water[int(h * 0.34) : int(h * 0.34) + int(w * 0.26 * high / wide), int(w * 0.38) : int(w * 0.64)]
@@ -244,6 +245,77 @@ def look(light: np.ndarray, warm=1.0) -> np.ndarray:
     return np.clip(shown * ((1 - tone) * np.array((0.985, 1.0, 1.035)) + tone * np.array((1.018, 1.0, 0.975))) ** warm, 0, 1)
 
 
+# How much of its colour each hue keeps, by degrees round the wheel. Measured against 98 pictures of two real films of Formula 1
+# (`photostats.py` of NVIDIA): their mean is 0.17, ours was 0.21 to 0.50. The world is quiet, and what is gold or red may speak.
+KEEPS = ((0, 0.92), (22, 0.90), (42, 0.88), (60, 0.66), (90, 0.50), (140, 0.46), (180, 0.44), (210, 0.42), (240, 0.44), (285, 0.56), (325, 0.78), (360, 0.92))
+WARM_SHOTS = {"race_j": 1.0, "wings": 1.0, "crest": 1.0, "last": 1.0, "race_h": 0.5}  # the evening that he loves keeps its colours
+
+
+def falling(light: np.ndarray, deep: np.ndarray, side: dict) -> np.ndarray:
+    """Rain as the lens sees it: drops of one to three millimetres that fall with eight metres a second in gusts of wind. What is
+    seen of each is the way it goes past the lens while the shutter is open. It has no light of its own: it is a small lens that
+    shows the bright sky upside down, so before a dark wood one sees it and before a white sky not."""
+    if "rain" not in side or "eye" not in side or side["rain"][5] <= 0:
+        return light
+    gx, gy, gz, pace, clock, much = (float(v) for v in side["rain"])
+    high, wide, _ = light.shape
+    eye, turn, scale = side["eye"], side["turn"], float(side["lens"]) / 36 * wide
+    pick, box = np.random.default_rng(77), np.array((26.0, 26.0, 20.0)) * np.clip(float(side["lens"]) / 45, 1, 4)  # a long lens looks through more of it
+    n = int(15000 * much * np.clip(float(side["lens"]) / 45, 1, 4) ** 1.6)
+    home, wind = pick.random((n, 3)) * box, np.array((2.6, -1.9, 0.0))
+    size = np.clip(pick.lognormal(0.2, 0.42, n), 0.5, 3.2)  # mm
+    fall = np.c_[np.tile(wind, (n, 1)) * (1 + 0.25 * pick.normal(size=(n, 1))), -3.4 * size**0.62 - 1.6][:, [0, 1, 3]]
+    at = (home + fall * clock - eye) % box - box / 2  # the box goes with the lens, each drop stays where it is in the world
+    rush = (fall - np.array((gx, gy, gz)) / max(pace, 0.05) * (pace > 0.05)) * pace  # against the lens, in metres a second
+    a, b = at @ turn, (at + rush * (0.5 / 24)) @ turn
+    ok = (a[:, 2] < -0.55) & (b[:, 2] < -0.55) & (a[:, 2] > -13 * np.clip(float(side["lens"]) / 45, 1, 4))
+    a, b, size = a[ok], b[ok], size[ok]
+    px = lambda p: (p[:, 0] / -p[:, 2] * scale + wide / 2, high / 2 - p[:, 1] / -p[:, 2] * scale)  # noqa: E731
+    (x0, y0), (x1, y1) = px(a), px(b)
+    long = np.hypot(x1 - x0, y1 - y0)
+    seen = (np.maximum(x0, x1) > 0) & (np.minimum(x0, x1) < wide) & (np.maximum(y0, y1) > 0) & (np.minimum(y0, y1) < high) & (long < wide * 1.5)
+    sheet = np.zeros((high, wide), np.float32)
+    far = -(a[:, 2] + b[:, 2]) / 2
+    broad = size * 1e-3 / far * scale  # its width in pixels, mostly much less than one
+    # What one sees of a streak: the thinner and the faster, the fainter, but by the root only, for it is a lens that burns bright
+    strong = 0.62 * np.clip(broad * 1920 / wide, 0.05, 1.6) ** 0.75 * (26.0 / (26.0 + long * 1920 / wide)) ** 0.5
+    steps = 200
+    for u in (np.arange(steps) + pick.random()) / steps:
+        x, y = (x0 + (x1 - x0) * u)[seen], (y0 + (y1 - y0) * u)[seen]
+        i, j = np.floor(x).astype(int), np.floor(y).astype(int)
+        inside = (i >= 0) & (i < wide - 1) & (j >= 0) & (j < high - 1)
+        i, j, fx, fy = i[inside], j[inside], (x - np.floor(x))[inside], (y - np.floor(y))[inside]
+        part = (strong * np.maximum(long, 1.0) / steps * np.sin(np.pi * (0.08 + 0.84 * u)))[seen][inside] * (deep[j, i] > far[seen][inside])
+        for di, dj, w in ((0, 0, (1 - fx) * (1 - fy)), (1, 0, fx * (1 - fy)), (0, 1, (1 - fx) * fy), (1, 1, fx * fy)):
+            np.add.at(sheet, (j + dj, i + di), part * w)
+    sheet = np.clip(gaussian_filter(sheet, 0.55 * wide / 1920), 0, 0.6)[..., None]
+    sky = np.percentile(light[: high // 2 : 6, ::6].reshape(-1, 3), 82, axis=0)
+    behind = gaussian_filter(light, (wide / 60, wide / 60, 0))
+    shows = 0.75 * sky + 0.45 * np.maximum(behind, 0.5 * sky)
+    return light * (1 - 0.8 * sheet) + shows * sheet
+
+
+def graded(shown: np.ndarray, shot: str) -> np.ndarray:
+    """The print: each hue for itself, a toe that never closes, cool in the shadow, a breath of cream in the light."""
+    if not shot.startswith(("race", "dive", "wings", "crest")):
+        return shown
+    keep = WARM_SHOTS.get(shot, 0.0)
+    top, low_ = shown.max(-1), shown.min(-1)
+    span = np.maximum(top - low_, 1e-6)
+    red, green, blue = shown[..., 0], shown[..., 1], shown[..., 2]
+    hue = np.where(top == red, ((green - blue) / span) % 6, np.where(top == green, (blue - red) / span + 2, (red - green) / span + 4)) * 60
+    much = np.interp(hue, *zip(*KEEPS, strict=True))
+    much = much + (1 - much) * 0.72 * keep
+    much = gaussian_filter(much, shown.shape[1] / 640)[..., None]  # no edge between two hues
+    grey = (shown @ np.array((0.2126, 0.7152, 0.0722)))[..., None]
+    out = grey + (shown - grey) * much
+    tone = grey[..., 0:1]
+    toe = 0.020 * (1 - keep)  # black of a print
+    out = toe + out * (1 - toe)
+    split = np.array((-0.006, 0.0005, 0.005)) * np.clip(1 - 2.2 * tone, 0, 1) + np.array((0.008, 0.004, -0.008)) * np.clip(2 * tone - 1, 0, 1)
+    return np.clip(out + split * (1 - 0.5 * keep), 0, 1)
+
+
 def grain(shown: np.ndarray, seed: int) -> np.ndarray:
     high, wide, _ = shown.shape
     pick = np.random.default_rng(seed)
@@ -251,7 +323,7 @@ def grain(shown: np.ndarray, seed: int) -> np.ndarray:
     n = gaussian_filter(0.8 * one + 0.35 * three, (0.5 * wide / 1920, 0.5 * wide / 1920, 0))
     n /= n.std()
     tone = shown.mean(-1, keepdims=True)
-    return np.clip(shown + 0.030 * (tone * (1.1 - tone) + 0.012) * n, 0, 1)
+    return np.clip(shown + 0.011 * (tone * (1.1 - tone) + 0.012) * n, 0, 1)
 
 
 def bars(shown: np.ndarray, shot: str, f: int) -> np.ndarray:
@@ -312,6 +384,7 @@ def finish(file: Path, shot: str, f: int, first: int) -> np.ndarray:
     if "veil" in side:  # inside a cloud
         v = float(side["veil"])
         light = light * (1 - v) + v * np.array((1.05, 0.90, 0.76))
+    light = falling(light, raw["deep"], side)
     light = rays(light, side, 0.16 if shot.startswith(("race_g", "race_j", "race_h", "out", "over")) else 0.0)
     light = wet_lens(light, shot, f)
     if shot == "race_f":
@@ -327,7 +400,7 @@ def finish(file: Path, shot: str, f: int, first: int) -> np.ndarray:
         answered = np.zeros_like(light, dtype=np.float64)
         star(answered, float(u), float(v), float(power))
         light = light + (1.1 * answered).astype(light.dtype)
-    return bars(grain(look(light), first + f), shot, f)
+    return bars(grain(graded(look(light), shot), first + f), shot, f)
 
 
 def main() -> None:

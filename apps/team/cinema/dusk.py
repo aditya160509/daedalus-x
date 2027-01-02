@@ -34,14 +34,14 @@ SUNS = {
 }
 
 
-PHOTOS = {"race_j": "belfast_sunset", "race_i": "belfast_sunset", "race_h": "belfast_sunset", "wings": "belfast_sunset"}  # the others: industrial_sunset
+PHOTOS = {"race_j": "belfast_sunset", "race_i": "belfast_sunset", "race_h": "belfast_sunset", "wings": "belfast_sunset"}  # the others: overcast_soil, storm clouds with one slit of light under them
 AIR: dict = {"near": (0.72, 0.37, 0.14), "far": (0.10, 0.135, 0.20)}  # the colour of the far air, towards the sun and away from it
 
 
 def sky(shot: str, spot: land.Spot, seconds=0.0, gain=1.7, mirrored=True) -> Vector:
     """A photographed evening sky (Poly Haven, CC0; `skies.py` makes it small), turned until its sun stands over ours."""
     up, compass, strong, colour = SUNS.get(shot, SUNS["day"])
-    name = PHOTOS.get(shot, "industrial_sunset")
+    name = PHOTOS.get(shot, "overcast_soil")
     folder = land.FOLDER[0] / "skies"
     seen = json.loads((folder / "skies.json").read_text())[name]
     up = 0.35 * up + 0.65 * seen["up"]

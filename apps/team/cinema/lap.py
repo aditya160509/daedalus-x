@@ -361,6 +361,7 @@ def drop_look(white: float, boost: float):
     return p.mat
 
 
+RAIN = {"dive": 0.55, "race_j": 0.35, "race_h": 0.8, "race_f": 0.7, "race_k": 0.9}  # how hard it falls; a driver said of the film: half of it
 NEAR = {"race_e": 0.9, "race_c": 0.9, "race_f": 0.5, "race_b": 0.4}  # no drop nearer to the lens than this, in metres: it would be a grey stripe
 
 
@@ -564,7 +565,7 @@ def build(shot: str, f: float) -> None:
         land.CLOSE[1] = 90.0
         land.ROOF[:] = [dive.long_roof()]
         land.EMPTY[:] = dive.low_way(here)
-        dusk.lights_come_on(200, here, 3.2, here.back(Vector(eye(shot, f)[0]) * SCALE), 420.0)
+        dusk.lights_come_on(120, here, 3.2, here.back(Vector(eye(shot, f)[0]) * SCALE), 420.0)
         dive.hang(f)
         if f < 190:
             land.parked(here)
@@ -593,7 +594,15 @@ def build(shot: str, f: float) -> None:
     if shot == "race_f":
         import pov
 
-        PARTS[0]["body"] += seated("pilot") + pov.built(EYES, c, f)
+        hands, cabin = seated("pilot"), pov.built(EYES, c, f)
+        # the road is wet and the car dances: small corrections, never still, never a wave
+        angle = 3.2 * c["steer"] + math.radians(5.5) * float(drive3.hum(f / 24, 311, 1.5)) + math.radians(2.2) * float(drive3.hum(f / 24, 317, 4.2))
+        hub, axis = Vector((26.0, 0, 46.0)) * SCALE, Vector((0.94, 0, 0.34)).normalized()
+        held = Matrix.Translation(hub) @ Matrix.Rotation(angle, 4, axis) @ Matrix.Translation(-hub)
+        bpy.context.view_layer.update()
+        for name in (*hands, "display"):
+            bpy.data.objects[name].matrix_world = held @ bpy.data.objects[name].matrix_world
+        PARTS[0]["body"] += hands + cabin
     elif shot in COCKPIT:
         PARTS[0]["body"] += seated("helmet", HEAD)
     if shot in COCKPIT:
@@ -607,6 +616,9 @@ def build(shot: str, f: float) -> None:
         dusk.AIR["near"], dusk.AIR["far"] = (0.50, 0.37, 0.26), (0.120, 0.145, 0.180)
     dusk.haze(sun, thick=0.00010 if shot == "race_d" else {"race_m": 0.0010}.get(shot, 0.0009) if shot != "dive" else 0.00011 + 0.0006 * float(drive3.blend(f, 136, 246)), most={"race_m": 0.97}.get(shot, 0.9))
     brakes(shot, f)
+    a, b = (np.array(Vector(eye(shot, f + k)[0]) * SCALE) for k in (-0.5, 0.5))
+    pace = float(drive3.when(shot, f + 0.5) - drive3.when(shot, f - 0.5)) * 24  # when time stands, rain stands
+    take.BESIDE |= {"rain": np.array((*((b - a) * 24), pace, float(drive3.when(shot, f)), RAIN.get(shot, 0.8)))}
     take.BESIDE |= {"sun": np.array(sun), "lights": np.array([[*(stand(shot, k, f) @ (Vector((158, 0, 33)) * SCALE)), blinks(k, f, shot)] for k in drive3.cars(shot)[1:]] or np.zeros((0, 4)))}
 
 

@@ -1,7 +1,9 @@
 """Photographed evening skies (Poly Haven, CC0) made small: clamped sun, half floats, DWAA. Writes data/skies.json with where the sun is and what the horizon looks like."""
 import OpenEXR,numpy as np,json,glob,os
 out={}
-for f in sorted(glob.glob('data/skies/*_puresky.exr')):
+import sys
+old=json.load(open('data/skies/skies.json')); out.update(old)
+for f in [f'data/skies/{k}_puresky.exr' for k in sys.argv[1:]]:
     k=os.path.basename(f)[:-12]
     with OpenEXR.File(f,separate_channels=True) as x:
         c=x.channels(); a=np.stack([c[n].pixels for n in ('R','G','B')],-1).astype(np.float32)

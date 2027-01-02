@@ -109,7 +109,7 @@ def soil(p, known):
     colour = p.mix(p.between(rows.outputs[0], 0.32, 0.68, 0, 0.55), ramp.outputs[0], (0.030, 0.030, 0.013))
     colour = p.mix(p.between(uneven, 0.52, 0.70, 0, 0.45), colour, (0.085, 0.080, 0.034))
     colour = p.mix(p.math("MULTIPLY", lines, 0.55), colour, (0.030, 0.024, 0.014))
-    return p.mix(rim, colour, (0.024, 0.036, 0.011))
+    return p.mix(rim, land.with_photo(p, colour, "mud", 17.0, 0.45), (0.024, 0.036, 0.011))
 
 
 def boxes(name: str, rows: list, spot, looks) -> None:
