@@ -1307,6 +1307,25 @@ So the bases are complete. **What is missing now is use, not material.** From F2
 6. Sound of all of it.
 7. Rough film 3. **He sees it before any final render.**
 
+## F30. Building rough film 3 (2 January, 06:20 to 07:00 UTC)
+Order and lengths stand in `cut.THIRD`: 106 seconds. Built, each judged by single pictures, the film as a whole still to be judged:
+| Issue (F29) | Done | Where |
+|---|---|---|
+| 1, 2 star | The garage always ordered it, the new lens program never drew it. Now it does, for both crests, with a thin glass "ting" only there | `take.py`, `air3.py`, `mix3.star` |
+| 3 hand | out | `cut.THIRD` |
+| 4, 5, 6, 7 | **The dive**, one lens: above Silverstone, over the roof of the stand at metre 4,090, down to the field at 260 km/h, beside our car, time stops, between the drops into the hub, the watch grows out of it | `dive.py`, `lap.py` |
+| 8 gear to wheel | December's move; rubber grows round the gear in seven pictures | `again.built`, `join3.py` |
+| 9 build | December's hall: same staging and seconds; new: wet concrete floor, today's car, rubber, lens, film | `again.built`, `wet_hall` |
+| 10 tunnel | 11 s in place of 15.5; wheels, belt and air several times faster, lamps run past as a pulse, everything trembles more with each sweep | `tunnel.py` |
+| 11 into the race | Fire behind the car, over the halo, the honeycomb bursts cell by cell, behind it the race over the same halo | `tear.py`, `race_k` |
+| 12 head | no outside shot of `rage` and `race_0` any more; a helmet is left only in `race_g`, `race_h` | |
+| 13 tyres | one black rubber; checked in garage, hall, tunnel, blue and golden light | `metal.tyre` |
+| 14 race | new: long lens from the front, swing past the stand; mist is gold only against the sun and grey-blue elsewhere; gold gets its warm mirror where the lens sees the flank; helicopter and the empty last straight are out | `lap.py`, `air3.py` |
+| 15 same instant | `race_k` begins in the state in which the dive stopped, the drops still hang | `drive3.py` |
+| Sound | RallyBench's engine (pipes, turbo, straight gears) on our own drive; racing heard through the shutter; crowd under the roof; song once, from star to the stop | `motor.py`, `mix3.py`, `mix4.py` |
+
+**Not built yet from F27 and F28:** water that refracts on the visor, brake disc, NVIDIA's verge and trees beside the track, litter, moving people, the turbo engine as a picture, wear on everything near, a real cockpit opening.
+
 ## F18. Done means
 1. All 2504 pictures, none missing, none twice.
 2. Every number in F12 holds, or its exception is written down with a reason.

@@ -28,3 +28,5 @@
 | Ryan, [anatomy](https://github.com/wheresryan22/anatomy) | The rules of the drawings on the page (`../../src/draw/`): one camera, four tones, one lit subject. The code is ours | MIT, `anatomy.txt` |
 | Alejandro Paul, Herr Von Muellerhoff | The hand the feather writes with (`../../fonts/`, `../../tools/write.py`) | OFL 1.1, `../../fonts/OFL.txt` |
 | Makers of the recordings | See `../recordings/CREDITS.md` | CC0 1.0 |
+
+- `cinema/rallybench/sound_engine.py` and `sound_dsp.py`: the engine of RallyBench by Matthew Abides (MIT), unchanged; `motor.py` drives it with our own race.
