@@ -2062,6 +2062,28 @@ Time: today's film is 5.2 hours. Crowd, scans, new scenes and more samples may m
 
 **What stays out of reach:** NVIDIA's hours on graphics cards, real faces, real crowds near the lens, water that one could drink. We hide that with night, rain, speed and closeness; that is not cheating, it is how films are made.
 
+
+## F48. The night's work (2 January, night): what is built, what fell out
+
+Order agreed with Aditya: pictures to him, he approves, **then** rough film 6 (half size) on the machines. No Full HD.
+
+| Thing | State |
+|---|---|
+| Flight (F47.1) | built: one pull, 52 to 68 m/s, the head turns once. Far silent lightning at pictures 50 to 70, the seed of the storm |
+| Storm is Garuda (`race_s`, `storm.py`) | built: first one wing, then the whole bird. Second of zero in the sound: 84.94 to 85.98 s. The sun is taken away there, else the road flickers |
+| Through goes Garuda (`race_m`, `race_q`, `race_r`) | built, lens by lens after his clip |
+| Hand from the sky (`reach`, `giant.py`) | built: 144 pictures. Lesson: `SMALLEST` was wrong by 1000, `plan.hold(seconds=)` is the length of the travel, not of the holding |
+| Red blink at the very end | built: picture 157 of `click_off`, the last heartbeat lies on it |
+| Frozen moment | spray was 72 % white paint, now real water when time stands |
+| `race_g` | a stand with people, less mist, more spray |
+| Cockpit | the red light comes from 11.5 to 7 m, he takes the next gear at picture 34 |
+| Road | fine tracks along the way, each with its own shine |
+| Commentator (`commentator.py`) | our own voice, shouted with WORLD, loudspeakers. A speech program understands every word in the mix. Engines go down 6 dB under "Through goes Garuda" |
+| Shadow with wings | **out**: one round made, nobody would read it as wings |
+| Liquid gold | not made, comes last as its own test |
+
+New helpers: `quick.sh` (small looks here), `sheet.sh` (a shot on one sheet). Sound: `mix4.py` then the limiter of F43, always measure the finished file.
+
 ## F18. Done means
 1. All 2504 pictures, none missing, none twice.
 2. Every number in F12 holds, or its exception is written down with a reason.
