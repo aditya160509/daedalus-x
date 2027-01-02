@@ -583,12 +583,12 @@ def moving(seats: np.ndarray, seconds: float) -> np.ndarray:
     return out
 
 
-def crowd(spot: Spot, seats: np.ndarray) -> None:
+def crowd(spot: Spot, seats: np.ndarray, orange=False) -> None:
     """Leon Lin's people (city-after-dark, MIT) in our poses, one in six under an umbrella. Far away they are only colours."""
     eye = CLOSE[0] if CLOSE[0] is not None else spot.at[:2]
     far = np.hypot(*(seats[:, :2] - eye).T)
     seats, far = seats[far < 900], far[far < 900]
-    if NOW[0] is not None and len(seats):
+    if NOW[0] is not None and len(seats) and not orange:
         seats = moving(seats, NOW[0])
     file = FOLDER[0] / "people.npz"
     if not len(seats) or not file.exists():
@@ -602,6 +602,9 @@ def crowd(spot: Spot, seats: np.ndarray) -> None:
         for word, low, high in (("Hue", 0.40, 0.60), ("Saturation", 0.05, 0.75), ("Value", 0.16, 0.95)):
             p.feed(shift.inputs[word], p.between(own, 0, 1, low, high))
         shift.inputs["Color"].default_value = (float(r), float(g), float(b), 1)
+        if orange and max(float(r), float(g), float(b)) > 0.02 and "skin" not in str(name).lower() and "hair" not in str(name).lower():  # marshals
+            looks.append(p.finish(Base_Color=(0.52, 0.115, 0.012), Roughness=0.7))
+            continue
         looks.append(p.finish(Base_Color=shift.outputs[0], Roughness=max(0.45, float(rough))))
     for level, count, which in (("near", 24, far < CLOSE[1]), ("far", 36, far >= CLOSE[1])):
         some = seats[which]
@@ -618,6 +621,8 @@ def crowd(spot: Spot, seats: np.ndarray) -> None:
             mesh.shade_smooth()
             shelf.objects.link(bpy.data.objects.new(f"{level}{i:02}", mesh))
         scatter(f"crowd {level}", some[:, :3], np.ones((len(some), 3)), shelf, spot, some[:, 3] - math.pi / 2)
+    if orange:
+        return
     pick = np.random.default_rng(4)
     under = seats[(pick.random(len(seats)) < 0.24) & (far < 420)]
     if len(under):

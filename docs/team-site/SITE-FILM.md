@@ -1451,6 +1451,20 @@ Render power is left out on purpose. All names were looked up in the files on th
 8. **Added by him the same morning:** quality and realism of the *whole circuit* and everything round it (road, kerbs, stands, buildings, grass, trees, fences, crowd), from the air as from the ground. It is part of the same push, not a separate job.
 Joins are liked and stay. The final render still needs his yes.
 
+## F37. Round 1 of the climb (2 January), for rough film 4
+| Wish | What is built | Checked |
+|---|---|---|
+| no ting | both taken out; at 19.83 s only song, boom and light; a deep soft beat at the last logo | measured |
+| flight like the F1 title film | size, place and horizon of their car read from the clip second by second, `dive.GLIDE` and `dive.CHASE`; 66 pictures longer | 40 stills |
+| V8 | `v8.py`: two banks of four, flat crank, on RallyBench's pipes; in the tunnel he plays with the pedal, then the limiter | measured |
+| loud | each shot has a level (`mix4.WANTED`): race -8 to -9 dB (was -15), tunnel -10 (was -15 to -19), drop -8 | measured |
+| tunnel rushes | wind there from the first picture, gusts, air past the ear from left to right | test running |
+| end | sky stays behind wings and crest; new last shot `last`: still water, the same evening, one feather sinks, one ring, dark | stills |
+| circuit | `country.py`: 3,500 fields with hedges, farms, villages, camps, full car parks, things on roofs; grass no longer mirrors the sun; stands open at the back; tyre walls, marshals in orange, light panels, towers, boards | stills |
+| rain on our gold | beads, threads drawn by the wind, a skin of water | stills |
+
+**The bad back tyre, real cause at last:** the zero of the rear wheels lay 121 mm before their axle. Between two moments the renderer goes straight from place to place, so at 280 km/h the rubber was thrown about and gone, on all cars. What F32 says (spray, shade) was only half of it. Cure: `take.on_its_axle`.
+
 ## F18. Done means
 1. All 2504 pictures, none missing, none twice.
 2. Every number in F12 holds, or its exception is written down with a reason.

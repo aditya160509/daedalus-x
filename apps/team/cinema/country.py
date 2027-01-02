@@ -210,3 +210,104 @@ def on_roofs(spot, roofs: list) -> None:
             else:
                 rows.append((x, y, z, a, 4.2, 3.0, 2.6, 0, 2))
     boxes("roof things", rows, spot, (land.worn("duct", (0.34, 0.35, 0.36)), land.worn("skylight", (0.06, 0.075, 0.09)), land.worn("hut", (0.20, 0.19, 0.18))))
+
+
+def beside_the_road(spot, s0: float, s1: float, eye) -> None:
+    """What belongs to a circuit and to nothing else: walls of tyres where one flies off, posts for marshals with a light panel,
+    towers for cameras, striped boards before the corners, cones, joints in the steel. No writing on any of it."""
+    line, bend = land.survey()["line"], land.bends()[1]
+    length, pick, rows = len(line) * land.STEP, np.random.default_rng(83), []
+    orange, grey, white, black, screen, steel = range(0, 12, 2)
+    people = []
+
+    def place(s, out, side):
+        a, way, wide = (v[0] for v in land.track(np.array([s % length])))
+        right = np.array((way[1], -way[0]))
+        here = wide[0] if side > 0 else wide[1]
+        loose = np.clip(-side * bend[int((s % length) / land.STEP)] * 2400, 0, 20)  # the rail stands farther out there, see `lap.rails`
+        q = a[:2] + right * side * (here + loose + out)
+        return q, math.atan2(way[1], way[0]), float(land.height(*q)), right * side
+
+    def free(q, room):
+        return np.hypot(*(q - np.array(eye[:2]))) > room and all(np.hypot(q[0] - x, q[1] - y) > r for x, y, r in land.EMPTY)
+
+    tyres = []
+    for s in np.arange(s0, s1, 0.66):  # tyres: two deep, four high, each pile a little off
+        c = bend[int((s % length) / land.STEP)]
+        if abs(c) < 0.0045:
+            continue
+        side = -np.sign(c)
+        for deep in (0, 1):
+            q, _, z, _ = place(s + 0.33 * deep, 6.9 - 0.62 * deep, side)
+            if free(q, 7):
+                tyres += [(*(q + pick.normal(0, 0.018, 2)), z + 0.13 + 0.235 * k) for k in range(4)]
+    if tyres:
+        ring_of_rubber(spot, np.array(tyres), pick)
+    for k, s in enumerate(np.arange(s0 // 170 * 170 + 60, s1, 170.0)):
+        side = 1 if k % 2 else -1
+        q, a, z, out = place(s, 10.4, side)
+        if not free(q, 24):
+            continue
+        c, n = math.cos(a), math.sin(a)
+        at = lambda u, v: (q[0] + c * u + out[0] * v, q[1] + n * u + out[1] * v)  # noqa: B023, E731
+        for u in (-1.1, 1.1):
+            for v in (-0.8, 0.8):
+                rows.append((*at(u, v), z, a, 0.09, 0.09, 1.3 if v else 1.3, 0, steel))
+        rows += [(*at(0, 0), z + 1.3, a, 2.6, 2.0, 0.10, 0, grey), (*at(0, 0.95), z + 1.4, a, 2.6, 0.06, 2.1, 0, white), (*at(0, 0), z + 3.5, a, 3.0, 2.5, 0.09, 0, grey)]
+        rows += [(*at(u, 0.0), z + 1.4, a, 0.05, 2.0, 1.0, 0, orange) for u in (-1.28, 1.28)]
+        rows += [(*at(-3.0, -1.2), z, a, 0.10, 0.10, 2.3, 0, steel), (*at(-3.0, -1.25), z + 2.2, a, 0.10, 1.25, 0.95, 0, black), (*at(-3.07, -1.25), z + 2.28, a, 0.03, 1.1, 0.80, 0, screen)]
+        for u, v, up in ((-0.5, -0.3, 1.4), (0.5, -0.1, 1.4), (2.4, -0.6, 0.0)):
+            people.append((*at(u, v), z + up, math.atan2(-out[1], -out[0]) + pick.normal(0, 0.4)))
+        if k % 3 == 1:  # a tower of scaffolding, a box with a lens on it
+            for u in (-0.9, 0.9):
+                for v in (3.1, 4.9):
+                    rows.append((*at(8 + u, v), z, a, 0.06, 0.06, 6.2, 0, steel))
+            rows += [(*at(8, 4), z + h, a, 1.9, 0.05, 0.05, 0, steel) for h in (1.5, 3.0, 4.5)]
+            rows += [(*at(8, 4), z + 5.0, a, 2.1, 2.1, 0.08, 0, grey), (*at(8, 3.5), z + 6.1, a, 0.34, 0.9, 0.36, 0, black), (*at(8, 4), z + 7.3, a, 2.3, 2.3, 0.05, 0, white)]
+            people.append((*at(8, 4.2), z + 5.08, math.atan2(-out[1], -out[0])))
+    sharp = np.abs(bend) > 0.010
+    for s in np.nonzero(sharp & ~np.roll(sharp, 1))[0] * land.STEP:  # boards: three bars, two, one
+        for far, bars in ((150, 3), (100, 2), (50, 1)):
+            t = s - far
+            if not s0 < t < s1:
+                continue
+            side = -np.sign(bend[int(s / land.STEP)])
+            q, a, z, _ = place(t, 5.6, side)
+            if free(q, 12):
+                rows.append((*q, z + 0.5, a, 0.06, 1.0, 1.35, 0, white))
+                rows += [(q[0] - math.cos(a) * 0.05, q[1] - math.sin(a) * 0.05, z + 0.62 + 0.38 * b, a, 0.03, 0.92, 0.17, 0, orange) for b in range(bars)]
+    for s in np.arange(s0, s1, 4.0):  # each beam overlaps the next, with its plate
+        for side in (-1, 1):
+            q, a, z, out = place(s, 7.42, side)
+            if free(q, 3):
+                rows += [(*q, z + h + 0.03, a, 0.34, 0.03, 0.25, 0, steel) for h in (0.22, 0.54, 0.86)]
+    looks = []
+    for k, colour in enumerate(((0.42, 0.095, 0.012), (0.16, 0.165, 0.17), (0.46, 0.46, 0.44), (0.014, 0.014, 0.016), None, (0.24, 0.245, 0.25))):
+        look = land.worn(f"beside{k}", colour) if colour else land.kit.plain("light panel", (1.0, 0.56, 0.03), 0.4, glow=7.0)
+        looks += [look, look]
+    boxes("beside the road", rows, spot, looks)
+    if people:
+        land.crowd(spot, np.array(people), orange=True)
+
+
+def ring_of_rubber(spot, at: np.ndarray, pick) -> None:
+    """Old road tyres as copies of four, lying flat."""
+    import bmesh
+
+    shelf = bpy.data.collections.new("tyres")
+    for k in range(4):
+        r0, r1, h, n = 0.19 + 0.01 * k, 0.315 + 0.006 * k, 0.105, 18
+        outline = ((r0, -h * 0.6), (r0 + 0.02, -h * 0.95), (r1 - 0.05, -h), (r1, -h * 0.5), (r1, h * 0.5), (r1 - 0.05, h), (r0 + 0.02, h * 0.95), (r0, h * 0.6))
+        b = bmesh.new()
+        rows = [[b.verts.new((r * math.cos(a), r * math.sin(a), z)) for r, z in outline] for a in np.linspace(0, math.tau, n, endpoint=False)]
+        for i in range(n):
+            for j in range(len(outline)):
+                q = (j + 1) % len(outline)
+                b.faces.new((rows[i][j], rows[(i + 1) % n][j], rows[(i + 1) % n][q], rows[i][q]))
+        mesh = bpy.data.meshes.new(f"old tyre {k}")
+        b.to_mesh(mesh)
+        b.free()
+        mesh.shade_smooth()
+        mesh.materials.append(land.worn(f"old tyre {k}", ((0.020, 0.020, 0.021), (0.026, 0.025, 0.024), (0.016, 0.016, 0.017), (0.30, 0.018, 0.014))[k]))
+        shelf.objects.link(bpy.data.objects.new(f"old tyre {k}", mesh))
+    land.scatter("tyre wall", at, np.ones((len(at), 3)), shelf, spot, pick.uniform(0, math.tau, len(at)))

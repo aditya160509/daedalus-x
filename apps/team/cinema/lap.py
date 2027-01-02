@@ -618,6 +618,9 @@ def build(shot: str, f: float) -> None:
         land.crumbs(here, *near, lens_)
     land.woods(here, Vector(eye(shot, f)[0]) * SCALE, 2600 if shot != "dive" or f > 190 else 5200)
     rails(here, s0 if shot != "race_m" else 3952, s1)
+    import country
+
+    country.beside_the_road(here, s0 if shot != "race_m" else 3952, s1, lens_)
     water(shot, f)
     if shot == "race_d":
         winged(f)
