@@ -71,7 +71,7 @@ def misted(light: np.ndarray, deep: np.ndarray, side: dict, shot: str) -> np.nda
     places = [((q[:3] - eye) @ turn, q[3]) for q in lamps]
     torn = np.exp(0.26 * noise((h, w), 9, 5) + 0.13 * noise((h, w), 23, 6))
     if shot in ("race_i", "race_h"):  # torn by the wind, no cotton
-        torn = torn * np.exp(0.55 * noise((h, w), 15, 8) + 0.35 * noise((h, w), 40, 9)) * 0.8
+        torn = torn * np.exp(0.22 * noise((h, w), 15, 8) + 0.12 * noise((h, w), 40, 9)) * 0.7
     above = np.zeros((h, w))
     for i in range(SLICES):
         here = which == i
@@ -171,9 +171,9 @@ def visor(light: np.ndarray, frame: int) -> np.ndarray:
     water = water[min(frame, len(water) - 1)].astype(np.float32) / 127
     high, wide, _ = light.shape
     h, w, _ = water.shape
-    part = water[int(h * 0.20) : int(h * 0.20) + int(w * 0.62 * high / wide), int(w * 0.19) : int(w * 0.81)]
+    part = water[int(h * 0.34) : int(h * 0.34) + int(w * 0.26 * high / wide), int(w * 0.38) : int(w * 0.64)]
     grow = np.stack([zoom(part[..., c], (high / part.shape[0], wide / part.shape[1]), order=1)[:high, :wide] for c in range(3)], -1)
-    grow = gaussian_filter(grow, (wide / 900, wide / 900, 0))
+    grow = gaussian_filter(grow, (wide / 420, wide / 420, 0))
     gx, gy, deep = grow[..., 0], grow[..., 1], np.clip(grow[..., 2], 0, 1)
     there = np.clip(deep / 0.10, 0, 1)
     y, x = np.mgrid[0:high, 0:wide].astype(np.float32)

@@ -186,7 +186,7 @@ def eye(shot: str, f: float):
     if shot == "race_m":  # the long lens at Stowe stands where the road would go on if it did not turn
         s = 3925.0
         at, way, _ = land.track(np.array(s))
-        home = here.place((*(at[:2] + way * 80 + np.array((-way[1], way[0])) * 1.5), at[2] + 1.25))
+        home = here.place((*(at[:2] + way * 80 + np.array((way[1], -way[0])) * 4.5), at[2] + 1.25))
         late = f - 0.7
         car_ = stand(shot, 0, late) @ Vector((0.2, 0.0, 0.40))
         far = (car_ - home).length
@@ -499,12 +499,12 @@ def brakes(shot: str, f: float) -> None:
         n, rows, faces = 72, [], []
         for face in (33.10, 18.5):
             first = len(rows)
-            for rad in ((9.1, 9.75) if face > 30 else (4.2, 9.2)):
+            for rad in ((9.32, 9.62) if face > 30 else (5.0, 9.0)):
                 rows += [(rad * math.cos(t), side * face, 14.15 + rad * math.sin(t)) for t in np.linspace(0, math.tau, n, endpoint=False)]
             faces += [(first + i, first + (i + 1) % n, first + n + (i + 1) % n, first + n + i) for i in range(n)]
         p = metal.Paint(f"brake {word}")
-        cloud = p.between(p.noise(0.03, detail=4), 0.3, 0.7, 0.35, 1.0)
-        look = p.finish(Base_Color=(0.02, 0.01, 0.01), Emission_Color=(1.0, 0.16 + 0.16 * hot, 0.02 + 0.03 * hot), Emission_Strength=p.math("MULTIPLY", cloud, 26.0 * hot**1.5))
+        cloud = p.between(p.noise(0.055, detail=6), 0.38, 0.66, 0.06, 1.0)
+        look = p.finish(Base_Color=(0.02, 0.01, 0.01), Emission_Color=(1.0, 0.11 + 0.13 * hot, 0.010 + 0.02 * hot), Emission_Strength=p.math("MULTIPLY", cloud, 6.5 * hot**1.5))
         o = take.mesh(f"wheel_front_{word} brake", rows, faces, look)
         PARTS[0]["wheels"].append(o.name)
 
@@ -552,7 +552,7 @@ def build(shot: str, f: float) -> None:
     if shot != "dive" or f > 88:
         land.verge(here, s0 if shot != "dive" else 4000, s1, lens_)
     land.woods(here, Vector(eye(shot, f)[0]) * SCALE, 2600 if shot != "dive" or f > 150 else 5200)
-    rails(here, s0, s1)
+    rails(here, s0 if shot != "race_m" else 3912, s1)
     water(shot, f)
     if shot == "race_d":
         winged(f)
@@ -563,6 +563,8 @@ def build(shot: str, f: float) -> None:
     if shot in COCKPIT:
         PARTS[0]["body"] += cockpit()
     gold_light(shot, f, sun)
+    if shot == "race_m":  # rain in the air has no colour of its own; only towards the sun a little warmth
+        dusk.AIR["near"], dusk.AIR["far"] = (0.46, 0.38, 0.31), (0.170, 0.190, 0.215)
     dusk.haze(sun, thick=0.00010 if shot == "race_d" else {"race_m": 0.0062}.get(shot, 0.0009) if shot != "dive" else 0.00011 + 0.0006 * float(drive3.blend(f, 96, 180)), most={"race_m": 0.97}.get(shot, 0.9))
     brakes(shot, f)
     take.BESIDE |= {"sun": np.array(sun), "lights": np.array([[*(stand(shot, k, f) @ (Vector((158, 0, 33)) * SCALE)), blinks(k, f, shot)] for k in drive3.cars(shot)[1:]] or np.zeros((0, 4)))}
@@ -593,7 +595,7 @@ def gold_light(shot: str, f: float, sun: Vector) -> None:
     for where, size, glow, colour in {
         "race_a": (((240, -120, 90), (160, 110), 1.6, (0.62, 0.78, 1.0)),),
         # under a blue sky gold turns green: each of these mirrors a warm sheet over it in place of the zenith
-        "race_m": (((-360, 30, 150), (460, 240), 9.0, (1.0, 0.76, 0.46)), ((-420, 0, 36), (420, 50), 7.0, (1.0, 0.84, 0.60))),
+        "race_m": (((-360, 30, 150), (460, 240), 9.0, (1.0, 0.76, 0.46)), ((-420, 0, 36), (420, 50), 7.0, (1.0, 0.84, 0.60)), ((-90, -300, 90), (520, 280), 4.5, (1.0, 0.74, 0.44))),
         "race_n": (((-60, 190, 120), (300, 130), 4.2, (1.0, 0.76, 0.48)),),
         "dive": (((20, -190, 130), (340, 120), 4.2, (1.0, 0.76, 0.46)), ((-30, -260, 50), (190, 70), 2.6, (1.0, 0.84, 0.62)), ((90, -230, 24), (200, 26), 3.0, (1.0, 0.90, 0.74))),
         "race_k": (((60, 0, 190), (320, 200), 3.6, (1.0, 0.72, 0.42)),),
