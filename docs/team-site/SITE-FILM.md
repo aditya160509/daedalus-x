@@ -1750,7 +1750,7 @@ All in `film-work/` (git ignores it; `setup.sh` fills it, also with the scripts 
 | 3. Sound peak | the mp3 is there, the sound can be built again. Limiter 0.70: peak **-2.1 dB**, loudness -10.1 (0.80 gave +0.6). Careful: 0.65 gave +0.9, the packing into AAC is moody, so always measure the finished file |
 | 4. Watch in new quality | three Full HD pictures of each of its shots ordered |
 | 5. Pink kerb in `race_c` | white of the kerb dirtier and warmer there (`land.kerbs(soiled)`). **Repaired**, seen in picture 14 |
-| 7. Time of the final film | being **measured**: three pictures of every shot, Full HD, 26 samples. Runs: Krishna `53310086397`, Aditya `53310090441` |
+| 7. Time of the final film | **measured** with 111 Full HD pictures, 26 samples: **5.2 hours** on 40 machines for the film as it is (rough film 5), plus joining and sound. Too near to the limit of 350 minutes a machine, so the order goes out in two halves. Slowest: `race_m` 705 s a picture, `race_e` 548, `race_c` 517, `tunnel` 497. The new scenes of F46 come on top |
 
 **Found by the new pair of eyes, Aditya decides:** the brake glow (71 to 86 s) is a neon ring on the wheel and a neon square on the gold; it reads as an LED, and only black tyres were wanted. A dim version (`lap.brakes`, 0.28 in place of 4.6) is in the code and was seen in `race_c` picture 14; it stays only if he says yes. `race_h` (83 to 85 s) is the weakest shot: road purple, trees grey and flat. His own name stands complete on the plate for only about a third of a second before the cut (45.6 to 46.0 s).
 
