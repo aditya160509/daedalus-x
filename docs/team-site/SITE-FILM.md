@@ -1799,6 +1799,12 @@ All in `film-work/` (git ignores it; `setup.sh` fills it, also with the scripts 
 
 He wants more than that: **whole scenes of the size of McQueen, Apple, Silverstone, thought up by Claude, without limits.** Offered to him on the same evening; what he takes is written here.
 
+| Scene offered | Aditya |
+|---|---|
+| The storm is Garuda: lightning in the silence, for a blink the sky is a giant bird | likes it, wants it explained more |
+| Through a raindrop (also idea 10 of 1 January) | **out** |
+| The world folds into the drawing; the car born from liquid gold | wants them explained more, open |
+
 ## F18. Done means
 1. All 2504 pictures, none missing, none twice.
 2. Every number in F12 holds, or its exception is written down with a reason.
