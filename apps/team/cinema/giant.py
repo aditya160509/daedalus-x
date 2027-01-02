@@ -276,9 +276,9 @@ def build(f: float) -> Vector:
     room = bpy.data.objects["room"]
     for o in bpy.data.objects:  # before the roll has passed nobody may see that there is a room
         if o != room and under(o, room):
-            o.hide_render = f < PASSES - 6
+            o.hide_render = f < GONE + 10
     bpy.data.objects["sheet"].hide_render = True  # ours is rolled up
-    bpy.data.objects["top"].hide_render = f < GONE + 6
+    bpy.data.objects["top"].hide_render = f < GONE + 10
     his = [o for o in bpy.data.objects if o.type == "MESH" and under(o, bpy.data.objects["from the sky"])]
     if f < LONG - 30:  # only an arm comes out of the clouds; who it belongs to one learns at the desk
         for o in his:
