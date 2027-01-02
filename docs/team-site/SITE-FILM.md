@@ -1359,7 +1359,7 @@ He said: take everything worth it, also rethink each no; the back tyre is bad, t
 
 **The back tyre:** the tyre was right, the picture was not. Drops of the front wheel hang before it, the mist program took each for a surface and cut holes; and it stood in the shade. Now: a mask of our car that is rendered with it (`take.mark_gold`, `air3.clean`), no water between lens and back wheel, its own light, a weak glow of its brake.
 
-**Not taken, and why:** people with motion capture: NVIDIA gives the code but not the recordings. Black hole: its light is a program that bends space round a lens, not threads; our gold air is already made of calculated air. Stones on the road: need photographs of a library that we do not have. Steel arms: he wants the old build as it was.
+**Not taken, and why:** people with motion capture: NVIDIA gives the code but not the recordings; **Aditya, later: leave them out**, the crowd that jumps stays. Black hole: its light is a program that bends space round a lens, not threads; our gold air is already made of calculated air. Stones on the road: need photographs of a library that we do not have. Steel arms: he wants the old build as it was.
 
 ## F18. Done means
 1. All 2504 pictures, none missing, none twice.
