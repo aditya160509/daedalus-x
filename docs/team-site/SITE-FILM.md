@@ -2082,6 +2082,17 @@ Order agreed with Aditya: pictures to him, he approves, **then** rough film 6 (h
 | Shadow with wings | **out**: one round made, nobody would read it as wings |
 | Liquid gold | not made, comes last as its own test |
 
+**A list of 16 techniques that Aditya brought (ChatGPT), checked in the code:**
+
+| State | Techniques |
+|---|---|
+| in | atmospheric extinction (`dusk.haze`), self-shadowing of the storm (`storm.py`), suspension (`drive3.body`), land to blueprint as one movement, peak limiter, loudness measured (-10.1 LUFS, peak -2.8 dBFS) |
+| simplified | multiple scattering (light is softened slice by slice), slip angle (a slide of the body, no tyre model), acoustic perspective (loudspeakers later and duller, duller far cars, no model of the place), highlights (bevels and samples only) |
+| missing | temporal filter with disocclusion masks (each picture is cleaned alone), filtering of scratch normals, contact deformation (the glove grips, leather does not give way), spectral gold (not worth it, RGB gold is right) |
+| to finish | flash test `farm/flash.py`: first look at `race_s`, every second picture, old version: 3 flashes in a second, exactly the limit. It counts fast movement too, so it must be made finer and run on all pictures |
+
+The temporal filter can only be judged on pictures in a row: with rough film 6.
+
 New helpers: `quick.sh` (small looks here), `sheet.sh` (a shot on one sheet). Sound: `mix4.py` then the limiter of F43, always measure the finished file.
 
 ## F18. Done means
