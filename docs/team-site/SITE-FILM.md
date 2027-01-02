@@ -18,6 +18,50 @@ Fixed by Aditya:
 
 # PART 1: THE FILM
 
+## YOUR CRITICISM: everything Aditya said, and where it stands (kept up to date, newest film on top)
+"Built" means it is in the program and will be seen in rough film 5. "OK" is only what Aditya himself called good.
+
+### After rough film 4, and for rough film 5 (2 January)
+| He said | Status |
+|---|---|
+| Use my recording of the engine itself, no tones of yours | built: his Ferrari F2002, cut to each shot |
+| The writing at the start feels rough, make it smooth | built: 4.8 s in place of 3.1 |
+| The line that comes after "built" is not needed | built: gone |
+| Song and light at the first logo are right | OK |
+| Camera in the flight at 0:26 to 0:27 more like the clip | built: long roof under the lens |
+| Tunnel into race (1:07) could be better | built: as one drives out of a tunnel |
+| POV at the level of NVIDIA's Rally | built: whole cockpit, mirrors, display, hands |
+| Does the ending make sense? The feather slow, maybe in the dark | built: one ending at the desk, feather beside the car |
+| Cinematic sky; if it rains, moody clouds, drops and wind to be heard | built |
+| Must not look like a 3D model; use Poly Haven, all kits, learn from the best | built: storm sky, scanned grounds and tools, film colours measured at his two clips |
+| Rough film only when I say so; after it only the final film | rule |
+| Make the rough film, no risk | rendering |
+
+### After rough film 3
+| He said | Status |
+|---|---|
+| No ting, only song, boom, light | built |
+| Copy the camera of the air shot from the F1 clip | built, then made better after film 4 |
+| The car must rage; sound too low; race very loud | built, engine changed again after film 4 |
+| In the tunnel the air must rush | built; "wind feels nice": OK |
+| The evening sky is beautiful, end more poetic | sky behind wings and logo: built; the last shot in the sunset was taken out again in favour of the desk |
+| X-ray good, engine in the car makes no sense, out | built |
+| The back tyre is bad | built: real cause found, wheels turned about a wrong point |
+| The whole circuit must look real, not only the camera | built: fields, hedges, stands, marshals, kerbs |
+
+### After rough film 1 and 2
+| He said | Status |
+|---|---|
+| Song once only; no random sounds | rule, built |
+| Camera smooth, with a reason | rule |
+| Never an empty background | rule |
+| Names one by one; heartbeat at the end | built |
+| No hand in the garage; old car build with the red dial back | built |
+| Nothing but black tyres | built |
+
+### Standing rules
+English in simple words, short, honest. One plan. As much good free code as possible, then beyond. Full HD, no 4K, no rented machine. The final film in one whole, only after his yes. Nothing goes on the website or `main` without his yes.
+
 ## 1. The film in one breath
 **At night a golden car, 20 centimetres long, lies on a desk. It dreams that it is real, and that it races at Silverstone. Then it wakes up.**
 
@@ -1522,6 +1566,9 @@ He said yes to all of F39 with the **desk ending**, and gave a recording of a **
 **What the measure said of rough film 4:** ten of eleven pictures could not be told from the real ones by any of 36 numbers. Only together two things gave us away: colour 0.21 to 0.50 (theirs 0.17) and grain three times theirs. Both are changed.
 
 **Found in the kits, to be used yet:** `soundcheck.py` with `soundsheet.py`; `lensfilm.py` (its halation and scatter against ours); `cammount.py` (how a camera shakes on what carries it).
+
+## F42. Rough film 5 (2 January)
+Ordered 12:01 UTC, 2,484 pictures, all but the watch. Since F41: exposure and contrast set to the numbers of the two real clips (`photostats.py` called us too flat and too dim); the spray shot no longer brown; rain in fast shots fainter, it looked like scratches; scanned screwdriver, pliers and wrench on the desk; steering corrections smaller. To be run over the finished film: NVIDIA's `qc.py` (flicker, jumps, drop-outs).
 
 ## F18. Done means
 1. All 2504 pictures, none missing, none twice.
